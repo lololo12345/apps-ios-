@@ -122,7 +122,10 @@ final class BastionUITests: UITestCase {
         let app = launch(["-skipTitle", "-seed", "night"])
         waitFor("hud.raid", app, timeout: 45)
         dismissCelebration(app)
-        snapshot("20-night", app, settle: 6)
+        // Missions completed at dusk can pop up a moment later: clear them before the picture.
+        Thread.sleep(forTimeInterval: 5)
+        dismissCelebration(app)
+        snapshot("20-night", app, settle: 1)
     }
 
     /// The bear that guards the second river.
