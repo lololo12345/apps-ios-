@@ -92,6 +92,8 @@ struct GameScreen: View {
     }
 
     private func buildWorld() async {
+        // Unit tests run inside the app: they never look at the valley, so do not build it.
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil && !LaunchOptions.isUITesting { return }
         game.loading = true
         // Let the loading screen appear before the valley is built.
         try? await Task.sleep(for: .milliseconds(60))

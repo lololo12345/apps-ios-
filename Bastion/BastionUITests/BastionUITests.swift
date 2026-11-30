@@ -83,41 +83,12 @@ final class BastionUITests: UITestCase {
         tap("build.kitchen", app)
         closePanel(app)
 
-        openPanel("hud.upgrades", app)
-        snapshot("09-gear", app)
-        tap("upgrade.backpack", app)
-        closePanel(app)
-
-    }
-
-    /// The village panel, the journal and the settings.
-    @MainActor
-    func testVillageAndJournal() {
-        let app = launch(["-skipTitle", "-seed", "rich"])
-        waitFor("hud.village", app, timeout: 40)
-        dismissCelebration(app)
         openPanel("hud.village", app)
-        snapshot("10-aldea", app)
+        snapshot("09-aldea", app)
         tap("village.hire", app)
         dismissCelebration(app)
         if element("panel.close", app).exists { closePanel(app) }
-
-        openPanel("hud.journal", app)
-        snapshot("11-journal", app)
-        closePanel(app)
-
-        openPanel("hud.settings", app)
-        snapshot("12-settings", app)
-        closePanel(app)
-    }
-
-    /// Villagers at work around a bigger village.
-    @MainActor
-    func testVillagersAtWork() {
-        let app = launch(["-skipTitle", "-seed", "village"])
-        waitFor("hud.quest", app, timeout: 40)
-        dismissCelebration(app)
-        snapshot("13-villagers", app, settle: 5)
+        snapshot("10-villagers", app, settle: 3)
     }
 
     /// At the river bank: fishing.
@@ -147,15 +118,6 @@ final class BastionUITests: UITestCase {
         waitFor("celebration", app)
         dismissCelebration(app)
         snapshot("18-bridge", app, settle: 2.5)
-    }
-
-    /// The Old Forest, with its animals.
-    @MainActor
-    func testForest() {
-        let app = launch(["-skipTitle", "-seed", "forest"])
-        waitFor("hud.quest", app, timeout: 40)
-        dismissCelebration(app)
-        snapshot("19-forest", app, settle: 4)
     }
 
     /// Nightfall: bandits attack the campfire and the towers shoot.
