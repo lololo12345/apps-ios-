@@ -8,7 +8,7 @@ import UIKit
 /// Map coordinates (used by the game logic): x grows east, y grows north, one unit per tile, tile `col` spans x ∈ [col, col+1).
 /// World coordinates (SceneKit): x = map x, z = −map y, y is up.
 @MainActor
-enum Terrain {
+enum Ground {
     static let margin = 10
     static let resolution = 3
     static let waterLevel: Float = -0.2

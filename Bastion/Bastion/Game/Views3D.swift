@@ -41,7 +41,7 @@ final class PreviewStage: NSObject {
     let scene = SCNScene()
     let camera = SCNNode()
     private var rig: HumanRig?
-    private var look: Appearance?
+    private var look: HeroLook?
     private var link: CADisplayLink?
     private var last: CFTimeInterval = 0
     private var angle: Float = 0.5
@@ -85,7 +85,7 @@ final class PreviewStage: NSObject {
         scene.rootNode.addChildNode(camera)
     }
 
-    func show(_ look: Appearance) {
+    func show(_ look: HeroLook) {
         guard look != self.look else { return }
         self.look = look
         rig?.node.removeFromParentNode()
@@ -128,7 +128,7 @@ private final class PreviewTicker: NSObject {
 }
 
 struct HeroPreview: UIViewRepresentable {
-    let look: Appearance
+    let look: HeroLook
 
     func makeCoordinator() -> PreviewStage { PreviewStage() }
 
@@ -161,12 +161,12 @@ struct HeroPreview: UIViewRepresentable {
 struct CharacterCreator: View {
     let game: GameModel
     let done: () -> Void
-    @State private var look: Appearance
+    @State private var look: HeroLook
 
     init(game: GameModel, done: @escaping () -> Void) {
         self.game = game
         self.done = done
-        _look = State(initialValue: game.state.hero ?? Appearance(body: 0, skin: 1, hair: 0, hairColor: 1, outfit: 0))
+        _look = State(initialValue: game.state.hero ?? HeroLook(body: 0, skin: 1, hair: 0, hairColor: 1, outfit: 0))
     }
 
     private var styles: [String] { look.body == 0 ? ["Corto", "Con barba", "Rizado"] : ["Melena", "Moño", "Trenza"] }
@@ -195,7 +195,7 @@ struct CharacterCreator: View {
                     }
                 }
                 row("Peinado") {
-                    ForEach(0..<Appearance.hairStyles, id: \.self) { i in
+                    ForEach(0..<HeroLook.hairStyles, id: \.self) { i in
                         Button(styles[i]) { withAnimation(.snappy) { look.hair = i } }
                             .font(.caption.weight(.bold))
                             .buttonStyle(.glass)

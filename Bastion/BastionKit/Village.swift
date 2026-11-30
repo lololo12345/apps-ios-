@@ -1,7 +1,7 @@
 import Foundation
 
 /// How a person looks: the hero (chosen at the start) and every villager.
-struct Appearance: Codable, Equatable, Hashable, Sendable {
+struct HeroLook: Codable, Equatable, Hashable, Sendable {
     /// 0 man, 1 woman.
     var body = 0
     var skin = 1
@@ -14,8 +14,8 @@ struct Appearance: Codable, Equatable, Hashable, Sendable {
     static let hairColors = 5
     static let outfits = 6
 
-    static func random(_ rng: inout SplitMix) -> Appearance {
-        Appearance(body: Int(rng.next() % 2), skin: Int(rng.next() % UInt64(skins)), hair: Int(rng.next() % UInt64(hairStyles)),
+    static func random(_ rng: inout SplitMix) -> HeroLook {
+        HeroLook(body: Int(rng.next() % 2), skin: Int(rng.next() % UInt64(skins)), hair: Int(rng.next() % UInt64(hairStyles)),
                    hairColor: Int(rng.next() % UInt64(hairColors)), outfit: Int(rng.next() % UInt64(outfits)))
     }
 }
@@ -49,7 +49,7 @@ struct Villager: Codable, Equatable, Identifiable, Sendable {
     let id: Int
     let name: String
     var job: Job
-    let look: Appearance
+    let look: HeroLook
 
     static let names = ["Lucía", "Mateo", "Elena", "Hugo", "Carmen", "Pablo", "Inés", "Diego", "Alba", "Marco", "Nora", "Bruno"]
     /// Body type that matches each name above.

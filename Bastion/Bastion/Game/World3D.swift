@@ -36,7 +36,7 @@ final class Enemy {
         health = Double(kind.health)
         if kind == .bandit {
             var rng = SplitMix(seed: UInt64(abs(Int(point.x * 977 + point.y * 131))) + 1)
-            let rig = HumanRig(look: Appearance.random(&rng), role: .bandit)
+            let rig = HumanRig(look: HeroLook.random(&rng), role: .bandit)
             rig.setTool(.club)
             self.rig = rig
         } else {
@@ -142,7 +142,7 @@ final class World3D: NSObject {
     private let leaves = Particles.fallingLeaves()
     private let leafEmitter = SCNNode()
     private var fireSystem = Particles.fire()
-    private var heroLook: Appearance
+    private var heroLook: HeroLook
 
     private var ticker: FrameTicker?
     private var link: CADisplayLink?
@@ -173,14 +173,14 @@ final class World3D: NSObject {
     private var timers: [(at: Double, action: () -> Void)] = []
     private var tweens: [(node: SCNNode, start: Double, duration: Double, apply: (SCNNode, Float) -> Void)] = []
 
-    private static var c: SIMD2<Double> { Terrain.campfire }
+    private static var c: SIMD2<Double> { Ground.campfire }
 
     init(model: GameModel) {
         self.model = model
         clock = model.state.clock
         let spawn = model.spawn.map { SIMD2(Double($0.x) + 0.5, Double($0.y) + 0.5) }
-        heroPos = spawn ?? Terrain.campfire + SIMD2(1.4, -1.2)
-        let look = model.state.hero ?? Appearance()
+        heroPos = spawn ?? Ground.campfire + SIMD2(1.4, -1.2)
+        let look = model.state.hero ?? HeroLook()
         heroLook = look
         hero = HumanRig(look: look, role: .hero)
         super.init()
@@ -192,7 +192,7 @@ final class World3D: NSObject {
         guard !ready else { return }
         scene.rootNode.addChildNode(root)
         setupSky()
-        root.addChildNode(Terrain.build())
+        root.addChildNode(Ground.build())
         setupLights()
         buildNodes()
         buildDecor()
@@ -301,9 +301,9 @@ final class World3D: NSObject {
     func height(_ p: SIMD2<Double>) -> Float {
         if case .bridge(let id) = WorldMap.terrain(Tile(col: Int((p.x - 0.5).rounded()), row: Int((p.y - 0.5).rounded()))),
            model.state.bridges.contains(id) {
-            return Terrain.waterLevel + 0.3
+            return Ground.waterLevel + 0.3
         }
-        return Float(Terrain.height(p))
+        return Float(Ground.height(p))
     }
 
     func pos3(_ p: SIMD2<Double>, lift: Float = 0) -> SCNVector3 {
@@ -441,17 +441,17 @@ final class World3D: NSObject {
             if zone == .quarry { continue }
             let v = Int(dr.next() % 4)
             let roll = dr.unit()
-            let river = Terrain.riverDistance(p)
+            let river = Ground.riverDistance(p)
             let village = simd_length(p - Self.c)
             var prop: SCNNode?
             if river < 0.75 {
                 guard roll < 0.12, abs(p.y - 15) > 2.5, abs(p.y - 10) > 2.5 else { continue }
                 prop = Props.lilyPad(v)
-                prop?.position = SCNVector3(Float(p.x), Terrain.waterLevel + 0.005, Float(-p.y))
+                prop?.position = SCNVector3(Float(p.x), Ground.waterLevel + 0.005, Float(-p.y))
             } else if river < 1.7 {
                 guard river > 1.05 else { continue }
                 prop = roll < 0.6 ? Props.reeds(v) : Props.pebbles(v)
-            } else if village < 5.6 || Terrain.pathDistance(p) < 0.6 {
+            } else if village < 5.6 || Ground.pathDistance(p) < 0.6 {
                 guard roll < 0.12 else { continue }
                 prop = Props.pebbles(v)
             } else {
@@ -503,7 +503,7 @@ final class World3D: NSObject {
         let width = Float(site.rows.count) - 0.15
         let bridge = Props.bridge(length: length, width: width)
         let c = bridgeCenter(id)
-        bridge.position = SCNVector3(Float(c.x), Terrain.waterLevel + 0.27, Float(-c.y))
+        bridge.position = SCNVector3(Float(c.x), Ground.waterLevel + 0.27, Float(-c.y))
         root.addChildNode(bridge)
         bridgeNodes[id] = bridge
         if let sign = signs[id] {
@@ -514,7 +514,7 @@ final class World3D: NSObject {
         tween(bridge, 1.6) { node, k in node.scale = SCNVector3(max(0.01, k), 1, 1) }
         for i in 0..<8 {
             let x = Float(c.x) - length / 2 + Float(i) * length / 8
-            let point = SCNVector3(x, Terrain.waterLevel + 0.35, Float(-c.y))
+            let point = SCNVector3(x, Ground.waterLevel + 0.35, Float(-c.y))
             after(Double(i) * 0.2) { [weak self] in
                 self?.burst(at: point, color: UIColor(hex: Look.Hex.woodLight), count: 10)
                 self?.model.hapticsTick += 1
@@ -558,7 +558,7 @@ final class World3D: NSObject {
         }
         guard let wanted else {
             let y = 17.5 + Double(villager.id % 4) * 1.6
-            return SIMD2(Terrain.riverX(0, y) - 1.45, y)
+            return SIMD2(Ground.riverX(0, y) - 1.45, y)
         }
         let near = nodes.filter { $0.node.kind == wanted && $0.node.zone == .clearing }
             .sorted { simd_length($0.point - Self.c) < simd_length($1.point - Self.c) }
@@ -755,7 +755,7 @@ final class World3D: NSObject {
         for site in WorldMap.bridges where !model.state.bridges.contains(site.id) {
             if simd_length(heroPos - bridgeCenter(site.id)) < 2.7 { place = .bridge(site.id) }
         }
-        let river = Terrain.riverDistance(heroPos)
+        let river = Ground.riverDistance(heroPos)
         if place == nil, river < 1.85, river > 0.9 { place = .river }
         if model.place != place { withAnimation(.snappy) { model.place = place } }
         if simd_length(heroPos - lastDebug) > 0.15 {
@@ -775,7 +775,7 @@ final class World3D: NSObject {
 
     private func footDust() {
         let p = pos3(heroPos, lift: 0.02)
-        let onEarth = simd_length(heroPos - Self.c) < 5.4 || Terrain.pathDistance(heroPos) < 0.5 || Terrain.riverDistance(heroPos) < 2
+        let onEarth = simd_length(heroPos - Self.c) < 5.4 || Ground.pathDistance(heroPos) < 0.5 || Ground.riverDistance(heroPos) < 2
         let system = Particles.dust(onEarth ? UIColor(hex: 0xC9B08A, alpha: 0.8) : UIColor(hex: 0xA8C080, alpha: 0.4))
         scene.addParticleSystem(system, transform: SCNMatrix4MakeTranslation(p.x, p.y, p.z))
     }
@@ -989,7 +989,7 @@ final class World3D: NSObject {
     private func spawnBossIfNeeded() {
         guard model.state.bridges.contains(0), !model.state.counters.bossesDefeated.contains(.bear),
               !enemies.contains(where: { $0.kind == .bear }) else { return }
-        add(Enemy(kind: .bear, at: Terrain.lair, raid: false))
+        add(Enemy(kind: .bear, at: Ground.lair, raid: false))
     }
 
     private func add(_ enemy: Enemy) {

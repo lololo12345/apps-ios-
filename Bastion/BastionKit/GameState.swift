@@ -34,7 +34,7 @@ struct GameState: Codable, Equatable, Sendable {
     var rewardStreak = 0
     var tutorialDone = false
     /// Chosen in the character creator; nil until then.
-    var hero: Appearance?
+    var hero: HeroLook?
     var villagers: [Villager] = []
     var villagersUpdated = Date.distantPast
     /// Fractions of goods already worked but not yet whole.
@@ -241,7 +241,7 @@ struct GameState: Codable, Equatable, Sendable {
         coins -= hireCost
         let n = villagers.count
         var rng = SplitMix(seed: UInt64(n * 7_919 + 17))
-        var look = Appearance.random(&rng)
+        var look = HeroLook.random(&rng)
         look.body = Villager.bodies[n % Villager.bodies.count]
         let villager = Villager(id: n, name: Villager.names[n % Villager.names.count], job: Job.allCases[n % Job.allCases.count], look: look)
         villagers.append(villager)

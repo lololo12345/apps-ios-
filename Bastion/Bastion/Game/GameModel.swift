@@ -110,7 +110,7 @@ final class GameModel {
             g.questIndex = 4
             g.gardenStock = 24
         }
-        if game.hero == nil { game.hero = Appearance(body: 0, skin: 1, hair: 1, hairColor: 1, outfit: 0) }
+        if game.hero == nil { game.hero = HeroLook(body: 0, skin: 1, hair: 1, hairColor: 1, outfit: 0) }
         func at(_ col: Double, _ row: Double) -> CGPoint { CGPoint(x: col, y: row) }
         switch name {
         case "rich":
@@ -270,7 +270,7 @@ final class GameModel {
         save()
     }
 
-    func setHero(_ look: Appearance) {
+    func setHero(_ look: HeroLook) {
         state.hero = look
         commands.append(.heroChanged)
         save()

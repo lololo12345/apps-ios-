@@ -68,7 +68,7 @@ final class HumanRig: Creature {
     private var swing: Double?
     private var swingDuration = 0.45
 
-    init(look: Appearance, role: Role) {
+    init(look: HeroLook, role: Role) {
         let bandit = role == .bandit
         let woman = look.body == 1 && !bandit
         let skin = Look.material(Look.skins[look.skin % Look.skins.count], roughness: 0.55)
@@ -111,7 +111,7 @@ final class HumanRig: Creature {
             head.add(box(0.2, 0.06, 0.04, 0.02), Look.material(0x1E1816, roughness: 0.9), at: v(0, 0.085, 0.095))
         } else {
             head.add(ball(0.125, 18), hair, at: v(0, 0.19, -0.03), scale: v(1.03, 0.72, 1.02))
-            switch (woman, look.hair % Appearance.hairStyles) {
+            switch (woman, look.hair % HeroLook.hairStyles) {
             case (true, 0):
                 head.add(box(0.25, 0.32, 0.08, 0.04), hair, at: v(0, 0.03, -0.085))
             case (true, 1):
