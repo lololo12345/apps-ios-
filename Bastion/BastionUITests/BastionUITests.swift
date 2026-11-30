@@ -73,14 +73,6 @@ final class BastionUITests: UITestCase {
         dismissCelebration(app)
         snapshot("06-village", app, settle: 2)
 
-        openPanel("hud.market", app)
-        snapshot("07-market", app)
-        closePanel(app)
-
-        openPanel("hud.workshop", app)
-        snapshot("08-workshop", app)
-        closePanel(app)
-
         openPanel("hud.village", app)
         snapshot("09-aldea", app)
         closePanel(app)
