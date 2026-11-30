@@ -208,8 +208,10 @@ struct AdventureTests {
         let noRoom = game.hire(now: start)
         #expect(noRoom == nil)
         game.buildings[.cabin] = 1
-        let first = try #require(game.hire(now: start))
-        let second = try #require(game.hire(now: start))
+        let hiredFirst = game.hire(now: start)
+        let hiredSecond = game.hire(now: start)
+        let first = try #require(hiredFirst)
+        let second = try #require(hiredSecond)
         let third = game.hire(now: start)
         #expect(third == nil)
         #expect(first.name != second.name && first.job != second.job)
