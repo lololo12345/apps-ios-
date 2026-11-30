@@ -12,6 +12,21 @@ enum Ground {
     static let margin = 10
     static let resolution = 3
     static let waterLevel: Float = -0.2
+    /// Heights sampled when the mesh is built, so the game never recomputes the noise.
+    private static var grid: [Double] = []
+    private static var gridCols = 0
+    private static var gridRows = 0
+
+    /// Ground height at a map point from the sampled grid (bilinear), or computed if not built yet.
+    static func sampledHeight(_ p: SIMD2<Double>) -> Double {
+        guard !grid.isEmpty else { return height(p) }
+        let fx = (p.x + Double(margin)) * Double(resolution), fy = (p.y + Double(margin)) * Double(resolution)
+        let i = min(max(Int(fx.rounded(.down)), 0), gridCols - 2), j = min(max(Int(fy.rounded(.down)), 0), gridRows - 2)
+        let tx = min(max(fx - Double(i), 0), 1), ty = min(max(fy - Double(j), 0), 1)
+        let a = grid[j * gridCols + i], b = grid[j * gridCols + i + 1]
+        let c = grid[(j + 1) * gridCols + i], d = grid[(j + 1) * gridCols + i + 1]
+        return (a + (b - a) * tx) + ((c + (d - c) * tx) - (a + (b - a) * tx)) * ty
+    }
 
     // MARK: Shape
 
@@ -118,6 +133,9 @@ enum Ground {
             SIMD2(Double(i) * step - Double(margin), Double(j) * step - Double(margin))
         }
         for j in 0..<rows { for i in 0..<cols { heights[j * cols + i] = height(mapPoint(i, j)) } }
+        grid = heights
+        gridCols = cols
+        gridRows = rows
         var vertices: [SCNVector3] = []
         var normals: [SCNVector3] = []
         var colors: [SIMD4<Float>] = []

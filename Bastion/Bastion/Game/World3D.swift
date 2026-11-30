@@ -307,7 +307,7 @@ final class World3D: NSObject {
            model.state.bridges.contains(id) {
             return Ground.waterLevel + 0.3
         }
-        return Float(Ground.height(p))
+        return Float(Ground.sampledHeight(p))
     }
 
     func pos3(_ p: SIMD2<Double>, lift: Float = 0) -> SCNVector3 {
