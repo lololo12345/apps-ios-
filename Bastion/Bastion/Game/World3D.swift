@@ -633,6 +633,13 @@ final class World3D: NSObject {
         syncOverlaySize()
         handleCommands()
         let playing = model.started && model.panel == nil
+        // Behind a panel the valley stands still: stop redrawing it (saves battery, keeps the panel smooth).
+        let frozen = model.panel != nil || model.showCreator
+        if let view, view.rendersContinuously == frozen {
+            view.rendersContinuously = !frozen
+            view.isPlaying = !frozen
+        }
+        if frozen { return }
         if playing {
             moveHero(dt)
             let fighting = updateCombat(dt)

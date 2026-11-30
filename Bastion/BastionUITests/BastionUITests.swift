@@ -88,6 +88,14 @@ final class BastionUITests: UITestCase {
         tap("upgrade.backpack", app)
         closePanel(app)
 
+    }
+
+    /// The village panel, the journal and the settings.
+    @MainActor
+    func testVillageAndJournal() {
+        let app = launch(["-skipTitle", "-seed", "rich"])
+        waitFor("hud.village", app, timeout: 40)
+        dismissCelebration(app)
         openPanel("hud.village", app)
         snapshot("10-aldea", app)
         tap("village.hire", app)
