@@ -5,52 +5,79 @@ import SwiftUI
 struct GameScreen: View {
     @Environment(AppModel.self) private var app
     @Bindable var game: GameModel
-    @State private var scene: WorldScene?
+    @State private var world: World3D?
     @State private var zoneBanner: Zone?
+    @State private var pinchStart = 1.0
 
     var body: some View {
-        GeometryReader { proxy in
-            ZStack {
-                if let scene {
-                    SpriteView(scene: scene, isPaused: game.panel != nil || !game.started,
-                               preferredFramesPerSecond: 120, options: [.ignoresSiblingOrder])
-                        .id(game.generation)
-                        .ignoresSafeArea()
-                        .accessibilityHidden(true)
-                }
-                if game.started {
-                    Joystick(game: game)
-                    HUD(game: game)
-                        .transition(.opacity)
-                    if let zoneBanner {
-                        ZoneBanner(zone: zoneBanner)
-                            .transition(.scale(scale: 0.9).combined(with: .opacity))
-                            .allowsHitTesting(false)
-                    }
-                } else {
-                    TitleScreen(game: game)
-                        .transition(.opacity)
-                }
-                if let panel = game.panel {
-                    PanelHost(game: game, panel: panel)
-                        .transition(.opacity.combined(with: .scale(scale: 0.97)))
-                }
-                if let celebration = game.celebration {
-                    CelebrationCard(celebration: celebration) {
-                        withAnimation(.smooth) { game.celebration = nil }
-                    }
-                    .transition(.scale(scale: 0.85).combined(with: .opacity))
-                }
+        ZStack {
+            if let world {
+                WorldView(world: world)
+                    .id(ObjectIdentifier(world))
+                    .ignoresSafeArea()
+                    .accessibilityHidden(true)
+                    .simultaneousGesture(
+                        MagnifyGesture()
+                            .onChanged { value in game.zoom = min(1.5, max(0.65, pinchStart / value.magnification)) }
+                            .onEnded { _ in pinchStart = game.zoom }
+                    )
             }
-            .onAppear {
-                if scene == nil { scene = WorldScene(model: game, size: proxy.size) }
+            if game.loading {
+                LoadingView()
+                    .transition(.opacity)
+            } else if game.started {
+                Joystick(game: game)
+                HUD(game: game)
+                    .transition(.opacity)
+                if let zoneBanner {
+                    ZoneBanner(zone: zoneBanner)
+                        .transition(.scale(scale: 0.9).combined(with: .opacity))
+                        .allowsHitTesting(false)
+                }
+            } else {
+                TitleScreen(game: game)
+                    .transition(.opacity)
             }
-            .onChange(of: game.generation) {
-                scene = WorldScene(model: game, size: proxy.size)
+            if game.showCreator && game.started {
+                ZStack {
+                    Color.black.opacity(0.45).ignoresSafeArea()
+                    CharacterCreator(game: game) { withAnimation(.smooth) { game.showCreator = false } }
+                }
+                .transition(.opacity)
             }
+            if game.panel == .fishing {
+                FishingGame(game: game)
+                    .transition(.opacity.combined(with: .scale(scale: 0.97)))
+            } else if let panel = game.panel {
+                PanelHost(game: game, panel: panel)
+                    .transition(.opacity.combined(with: .scale(scale: 0.97)))
+            }
+            if let celebration = game.celebration {
+                CelebrationCard(celebration: celebration) {
+                    withAnimation(.smooth) { game.celebration = nil }
+                }
+                .transition(.scale(scale: 0.85).combined(with: .opacity))
+            }
+            if LaunchOptions.isUITesting {
+                Text(game.debugPosition)
+                    .font(.system(size: 1))
+                    .opacity(0.01)
+                    .accessibilityIdentifier("debug.position")
+                    .allowsHitTesting(false)
+            }
+        }
+        .task {
+            guard world == nil else { return }
+            await buildWorld()
+        }
+        .onChange(of: game.generation) {
+            world?.stop()
+            world = nil
+            Task { await buildWorld() }
         }
         .animation(.smooth(duration: 0.3), value: game.panel)
         .animation(.smooth(duration: 0.35), value: game.started)
+        .animation(.smooth(duration: 0.4), value: game.loading)
         .sensoryFeedback(.impact(weight: .light, intensity: 0.6), trigger: game.hapticsTick) { _, _ in app.hapticsOn }
         .sensoryFeedback(.impact(weight: .heavy), trigger: game.hurtTick) { _, _ in app.hapticsOn }
         .onChange(of: game.zone) { _, zone in
@@ -62,6 +89,35 @@ struct GameScreen: View {
         }
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
+    }
+
+    private func buildWorld() async {
+        game.loading = true
+        // Let the loading screen appear before the valley is built.
+        try? await Task.sleep(for: .milliseconds(60))
+        let fresh = World3D(model: game)
+        fresh.build()
+        world = fresh
+    }
+}
+
+struct LoadingView: View {
+    @State private var spin = false
+
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(hex: 0x1C3A24), Color(hex: 0x0E1E14)], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
+            VStack(spacing: 14) {
+                Image(systemName: "mountain.2.fill")
+                    .font(.system(size: 44, weight: .bold))
+                    .foregroundStyle(Palette.accentSoft)
+                    .symbolEffect(.pulse, options: .repeating)
+                Text("Preparando el valle…")
+                    .font(.system(.headline, design: .rounded, weight: .bold))
+                    .foregroundStyle(.white)
+            }
+        }
+        .accessibilityIdentifier("loading")
     }
 }
 
@@ -352,12 +408,15 @@ struct ContextButtons: View {
                     action("Mercado", "cart.fill", "hud.market", Palette.gold) { game.panel = .market }
                     action("Taller", "hammer.fill", "hud.workshop", Color(hex: 0xC48A4F)) { game.panel = .workshop }
                     action("Equipo", "shield.lefthalf.filled", "hud.upgrades", Palette.sky) { game.panel = .upgrades }
+                    action("Aldea", "person.3.fill", "hud.village", Color(hex: 0x7AAE48)) { game.panel = .village }
                     action("Tablón", "list.clipboard.fill", "hud.board", Palette.secondary) { game.panel = .board }
                 }
             case .bridge(let id):
                 action(game.state.bridges.contains(id) ? "Puente" : "Construir puente", "hammer.circle.fill", "hud.bridge", Palette.gold) {
                     game.panel = .bridge(id)
                 }
+            case .river:
+                action("Pescar", "figure.fishing", "hud.fish", Palette.sky) { game.panel = .fishing }
             case nil:
                 EmptyView()
             }
@@ -438,7 +497,7 @@ struct ZoneBanner: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            Text(zone == .clearing ? "Hogar" : zone == .oldForest ? "Zona nueva" : "En la Niebla")
+            Text(zone == .clearing ? "Hogar" : zone == .oldForest ? "Zona nueva" : "Tras la niebla")
                 .font(.caption.weight(.heavy))
                 .textCase(.uppercase)
                 .tracking(2)
@@ -496,57 +555,72 @@ struct CelebrationCard: View {
 
 struct TitleScreen: View {
     let game: GameModel
-    @State private var showTips = false
-    @State private var float = false
+    private enum Step { case title, creator, tips }
+    @State private var step = Step.title
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Color(hex: 0x0F2418).opacity(0.8), Color(hex: 0x0F2418).opacity(0.55), Color(hex: 0x0F2418).opacity(0.85)],
-                           startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [.black.opacity(0.55), .black.opacity(0.15), .black.opacity(0.6)], startPoint: .leading, endPoint: .trailing)
                 .ignoresSafeArea()
-            if showTips {
+                .allowsHitTesting(false)
+            switch step {
+            case .title:
+                HStack(spacing: 28) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Bastión")
+                            .font(.system(size: 66, weight: .black, design: .serif))
+                            .foregroundStyle(LinearGradient(colors: [.white, Color(hex: 0xF2E3B8)], startPoint: .top, endPoint: .bottom))
+                            .shadow(color: .black.opacity(0.5), radius: 12, y: 4)
+                        Text("El valle salvaje")
+                            .font(.title3.weight(.semibold))
+                            .foregroundStyle(.white.opacity(0.9))
+                        Text("Recoge, comercia, levanta tu pueblo y defiéndelo de los bandidos.")
+                            .font(.subheadline)
+                            .foregroundStyle(.white.opacity(0.85))
+                            .shadow(color: .black.opacity(0.6), radius: 4)
+                            .frame(maxWidth: 320, alignment: .leading)
+                        PrimaryButton(title: game.state.tutorialDone ? "Continuar" : "Jugar", systemImage: "play.fill") { next() }
+                            .frame(maxWidth: 260)
+                            .padding(.top, 6)
+                            .accessibilityIdentifier("title.play")
+                    }
+                    Spacer(minLength: 0)
+                    if let look = game.state.hero {
+                        HeroPreview(look: look)
+                            .frame(width: 220, height: 300)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .padding(.horizontal, 48)
+                .transition(.opacity)
+            case .creator:
+                CharacterCreator(game: game) { withAnimation(.smooth) { finishCreator() } }
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            case .tips:
                 Tips {
                     game.state.tutorialDone = true
                     game.save()
                     game.started = true
                 }
                 .transition(.move(edge: .trailing).combined(with: .opacity))
-            } else {
-                HStack(spacing: 32) {
-                    Image(decorative: Art.brote(frame: 0).cgImage(), scale: 2)
-                        .resizable()
-                        .interpolation(.high)
-                        .frame(width: 150, height: 172)
-                        .offset(y: float ? -8 : 8)
-                        .shadow(color: Palette.accent.opacity(0.5), radius: 30)
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("Bastión")
-                            .font(.system(size: 64, weight: .black, design: .rounded))
-                            .foregroundStyle(LinearGradient(colors: [.white, Palette.accentSoft], startPoint: .top, endPoint: .bottom))
-                            .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
-                        Text("El valle de la Niebla")
-                            .font(.title3.weight(.semibold))
-                            .foregroundStyle(.white.opacity(0.85))
-                        Text("Recoge, vende, construye puentes y devuelve la luz al valle.")
-                            .font(.subheadline)
-                            .foregroundStyle(.white.opacity(0.8))
-                            .shadow(color: .black.opacity(0.5), radius: 4)
-                        PrimaryButton(title: game.state.tutorialDone ? "Continuar" : "Jugar", systemImage: "play.fill") {
-                            if game.state.tutorialDone {
-                                game.started = true
-                            } else {
-                                withAnimation(.smooth) { showTips = true }
-                            }
-                        }
-                        .frame(maxWidth: 260)
-                        .padding(.top, 6)
-                        .accessibilityIdentifier("title.play")
-                    }
-                }
-                .transition(.opacity)
             }
         }
-        .onAppear { withAnimation(.easeInOut(duration: 1.6).repeatForever()) { float = true } }
+    }
+
+    private func next() {
+        if game.state.hero == nil {
+            withAnimation(.smooth) { step = .creator }
+        } else {
+            finishCreator()
+        }
+    }
+
+    private func finishCreator() {
+        if game.state.tutorialDone {
+            game.started = true
+        } else {
+            withAnimation(.smooth) { step = .tips }
+        }
     }
 }
 
@@ -554,9 +628,9 @@ struct Tips: View {
     let start: () -> Void
 
     private let tips: [(String, String, String, Color)] = [
-        ("hand.draw.fill", "Muévete", "Toca la izquierda de la pantalla y arrastra. Tu Brote recoge solo lo que tiene cerca.", Palette.accent),
-        ("cart.fill", "Vende y mejora", "Vuelve a la base: se guarda todo. Vende en el mercado, fabrica en el taller y mejora tu equipo.", Palette.gold),
-        ("moon.stars.fill", "Defiende la hoguera", "De noche la Niebla ataca. Tu Brote pelea solo; ⚡ es el golpe fuerte.", Palette.secondary),
+        ("hand.draw.fill", "Muévete", "Arrastra el dedo en la izquierda de la pantalla. Tu personaje tala, pica y recoge solo lo que tiene cerca. Pellizca para acercar.", Palette.accent),
+        ("person.3.fill", "Haz crecer el pueblo", "Vende en el mercado, construye cabañas y contrata aldeanos: trabajan para ti aunque cierres el juego.", Palette.gold),
+        ("moon.stars.fill", "Defiende la hoguera", "De noche llegan bandidos y lobos. Tu personaje pelea solo; ⚡ es el golpe fuerte.", Palette.secondary),
     ]
 
     var body: some View {

@@ -33,6 +33,12 @@ struct GameState: Codable, Equatable, Sendable {
     var lastRewardDay = -1
     var rewardStreak = 0
     var tutorialDone = false
+    /// Chosen in the character creator; nil until then.
+    var hero: Appearance?
+    var villagers: [Villager] = []
+    var villagersUpdated = Date.distantPast
+    /// Fractions of goods already worked but not yet whole.
+    var villagerCarry: [Job: Double] = [:]
 
     // MARK: Derived
 
@@ -43,6 +49,8 @@ struct GameState: Codable, Equatable, Sendable {
     var isFull: Bool { carried >= capacity }
     var maxHealth: Int { Stats.maxHealth(armor: level(.armor)) }
     var forestOpen: Bool { bridges.contains(0) }
+    var villagerCap: Int { Stats.villagerCap(cabins: level(.cabin)) }
+    var hireCost: Int { Stats.hireCost(count: villagers.count) }
     var currentQuest: Quest? { Quests.all.indices.contains(questIndex) ? Quests.all[questIndex] : nil }
 
     // MARK: Gathering
@@ -176,7 +184,7 @@ struct GameState: Codable, Equatable, Sendable {
     @discardableResult
     mutating func contribute(toBridge id: Int) -> Bool {
         guard let site = WorldMap.bridges.first(where: { $0.id == id }), !bridges.contains(id) else { return false }
-        if site.needsBoss && !counters.bossesDefeated.contains(.boss) { return false }
+        if site.needsBoss && !counters.bossesDefeated.contains(.bear) { return false }
         var progress = bridgeProgress[id, default: [:]]
         for (item, needed) in site.cost.items {
             let missing = needed - progress[item, default: 0]
@@ -208,14 +216,68 @@ struct GameState: Codable, Equatable, Sendable {
 
     // MARK: Combat and nights
 
-    mutating func defeated(_ kind: EnemyKind) {
+    /// Returns what it dropped into the backpack.
+    @discardableResult
+    mutating func defeated(_ kind: EnemyKind) -> [Item: Int] {
         counters.enemiesDefeated += 1
         coins += kind.coins
         counters.coinsEarned += kind.coins
-        if kind == .boss { counters.bossesDefeated.insert(.boss) }
+        if kind.isBoss { counters.bossesDefeated.insert(kind) }
+        var got: [Item: Int] = [:]
+        for (item, n) in kind.drop.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
+            let taken = pick(item, n)
+            if taken > 0 { got[item] = taken }
+        }
+        return got
     }
 
-    /// The Brote fell: back to the campfire, half the backpack lost, full health.
+    // MARK: Village
+
+    /// Hires the next villager if there is room in the cabins and coins to pay.
+    @discardableResult
+    mutating func hire(now: Date = .now) -> Villager? {
+        guard villagers.count < villagerCap, coins >= hireCost else { return nil }
+        settleVillagers(now: now)
+        coins -= hireCost
+        let n = villagers.count
+        var rng = SplitMix(seed: UInt64(n * 7_919 + 17))
+        var look = Appearance.random(&rng)
+        look.body = Villager.bodies[n % Villager.bodies.count]
+        let villager = Villager(id: n, name: Villager.names[n % Villager.names.count], job: Job.allCases[n % Job.allCases.count], look: look)
+        villagers.append(villager)
+        if villagersUpdated == .distantPast { villagersUpdated = now }
+        return villager
+    }
+
+    mutating func assign(_ id: Int, to job: Job, now: Date = .now) {
+        guard let index = villagers.firstIndex(where: { $0.id == id }) else { return }
+        settleVillagers(now: now)
+        villagers[index].job = job
+    }
+
+    /// Brings in what the villagers produced since the last time (at most 8 hours count). Returns the new goods.
+    @discardableResult
+    mutating func settleVillagers(now: Date = .now) -> [Item: Int] {
+        guard !villagers.isEmpty, villagersUpdated != .distantPast else { villagersUpdated = now; return [:] }
+        let hours = min(8, max(0, now.timeIntervalSince(villagersUpdated)) / 3600)
+        villagersUpdated = now
+        var made: [Item: Int] = [:]
+        for job in Job.allCases {
+            let workers = villagers.filter { $0.job == job }.count
+            guard workers > 0 else { continue }
+            let total = villagerCarry[job, default: 0] + Stats.villagerRate * Double(workers) * hours
+            let whole = Int(total)
+            villagerCarry[job] = total - Double(whole)
+            if whole > 0 {
+                storage[job.item, default: 0] += whole
+                counters.gathered[job.item, default: 0] += whole
+                made[job.item] = whole
+            }
+        }
+        return made
+    }
+
+    /// The hero fell: back to the campfire, half the backpack lost, full health.
     mutating func knockedOut() {
         backpack = Combat.penalty(backpack)
         health = maxHealth
@@ -270,6 +332,7 @@ struct GameState: Codable, Equatable, Sendable {
         case .defeat(let n): counters.enemiesDefeated >= n
         case .boss(let kind): counters.bossesDefeated.contains(kind)
         case .request(let n): counters.requestsDone >= n
+        case .villagers(let n): villagers.count >= n
         }
     }
 
@@ -287,6 +350,7 @@ struct GameState: Codable, Equatable, Sendable {
         case .defeat(let n): return f(counters.enemiesDefeated, n)
         case .boss(let kind): return counters.bossesDefeated.contains(kind) ? 1 : 0
         case .request(let n): return f(counters.requestsDone, n)
+        case .villagers(let n): return f(villagers.count, n)
         }
     }
 
@@ -312,6 +376,7 @@ struct GameState: Codable, Equatable, Sendable {
     mutating func catchUp(now: Date = .now) {
         collectJobs(now: now)
         settleGarden(now: now)
+        settleVillagers(now: now)
         lastSeen = now
     }
 

@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Panels that pause the world while open.
 enum Panel: Identifiable, Equatable {
-    case market, workshop, upgrades, board, bridge(Int), journal, settings
+    case market, workshop, upgrades, board, bridge(Int), journal, settings, village, fishing
 
     var id: String {
         switch self {
@@ -14,9 +14,9 @@ enum Panel: Identifiable, Equatable {
     }
 }
 
-/// Where the Brote is standing, for the context buttons.
+/// Where the hero is standing, for the context buttons.
 enum Place: Equatable {
-    case base, bridge(Int)
+    case base, bridge(Int), river
 }
 
 struct Toast: Identifiable, Equatable {
@@ -37,7 +37,7 @@ struct Celebration: Identifiable, Equatable {
 
 /// Things the HUD asks the world to do (the world reads and clears them every frame).
 enum WorldCommand: Equatable {
-    case buildingsChanged, bridgeBuilt(Int), respawn
+    case buildingsChanged, bridgeBuilt(Int), respawn, villagersChanged, heroChanged
 }
 
 /// The game for the UI: saved state + what the HUD shows. The SpriteKit world writes here only when
@@ -68,10 +68,19 @@ final class GameModel {
     /// Joystick, -1…1 on both axes. Read by the world every frame, so not observed.
     @ObservationIgnored var stick = CGVector.zero
     @ObservationIgnored var heavyRequested = false
+    /// Camera distance, 0.65 (close) … 1.5 (far). Changed by pinching.
+    @ObservationIgnored var zoom = 1.0
+    /// Where a test world starts, in tile coordinates.
     @ObservationIgnored let spawn: CGPoint?
+    /// Hero position in tiles, only kept up to date for UI tests.
+    var debugPosition = ""
+    /// The 3D world is being built.
+    var loading = true
+    /// The character creator is open (first game, or from Settings).
+    var showCreator = false
 
     private let defaults: UserDefaults
-    private static let key = "bastion.save.v1"
+    private static let key = "bastion.save.v2"
 
     init(defaults: UserDefaults = LaunchOptions.defaults, now: Date = .now) {
         self.defaults = defaults
@@ -93,15 +102,16 @@ final class GameModel {
         let rich: (inout GameState) -> Void = { g in
             g.coins = 2400
             g.storage = [.wood: 120, .berries: 70, .stone: 60, .mushroom: 18, .planks: 14, .brick: 6, .goldenLog: 2]
-            g.buildings = [.sawmill: 1, .garden: 1, .tower: 1]
+            g.buildings = [.sawmill: 1, .garden: 1, .tower: 1, .cabin: 2]
+            for _ in 0..<3 { g.coins += 500; g.hire(now: .now) }
+            g.coins = 2400
             g.counters.gathered = [.wood: 140, .berries: 80, .stone: 60]
             g.counters.coinsEarned = 300
             g.questIndex = 4
             g.gardenStock = 24
         }
-        func at(_ col: Double, _ row: Double) -> CGPoint {
-            CGPoint(x: (col + 0.5) * WorldMap.tileSize, y: (row + 0.5) * WorldMap.tileSize)
-        }
+        if game.hero == nil { game.hero = Appearance(body: 0, skin: 1, hair: 1, hairColor: 1, outfit: 0) }
+        func at(_ col: Double, _ row: Double) -> CGPoint { CGPoint(x: col, y: row) }
         switch name {
         case "rich":
             rich(&game)
@@ -129,10 +139,19 @@ final class GameModel {
         case "boss":
             rich(&game)
             game.bridges = [0]
-            game.gear = [.axe: 3, .backpack: 3, .boots: 3, .sword: 5, .armor: 5]
+            game.gear = [.axe: 3, .backpack: 3, .boots: 3, .sword: 5, .armor: 5, .rod: 1]
             game.health = Stats.maxHealth(armor: 5)
-            game.questIndex = 13
-            return at(Double(WorldMap.bossLair.col) - 5, Double(WorldMap.bossLair.row))
+            game.questIndex = 16
+            return at(Double(WorldMap.bossLair.col) - 4, Double(WorldMap.bossLair.row))
+        case "river":
+            rich(&game)
+            return at(19.4, 19)
+        case "village":
+            rich(&game)
+            game.buildings[.cabin] = 4
+            for _ in 0..<3 { game.coins += 500; game.hire(now: .now) }
+            game.coins = 2400
+            return at(5.5, 15.5)
         default:
             return nil
         }
@@ -176,7 +195,9 @@ final class GameModel {
     }
 
     func resetGame() {
+        let hero = state.hero
         state = GameState()
+        state.hero = hero
         state.tutorialDone = true
         health = state.maxHealth
         boss = nil
@@ -229,6 +250,44 @@ final class GameModel {
             panel = nil
             commands.append(.bridgeBuilt(id))
             celebrate("¡Puente construido!", "El \(WorldMap.bridges[id].opens.name) te espera al otro lado.", "road.lanes", tint: Palette.gold)
+        }
+        hapticsTick += 1
+        progressChanged()
+    }
+
+    func hire() {
+        guard let villager = state.hire() else { return }
+        commands.append(.villagersChanged)
+        celebrate("¡Llega \(villager.name)!", "Trabajará de \(villager.job.name.lowercased()) aunque cierres el juego.", "person.crop.circle.badge.plus", tint: Palette.accent)
+        hapticsTick += 1
+        progressChanged()
+    }
+
+    func assign(_ villager: Villager, to job: Job) {
+        state.assign(villager.id, to: job)
+        commands.append(.villagersChanged)
+        hapticsTick += 1
+        save()
+    }
+
+    func setHero(_ look: Appearance) {
+        state.hero = look
+        commands.append(.heroChanged)
+        save()
+    }
+
+    /// The fishing mini-game ended.
+    func fished(_ count: Int) {
+        panel = nil
+        guard count > 0 else {
+            toast("Se ha escapado…", "fish", tint: Palette.secondary)
+            return
+        }
+        let got = state.pick(.fish, count)
+        if got > 0 {
+            toast("+\(got) 🐟 ¡Buena pesca!", "fish.fill", tint: Palette.sky)
+        } else {
+            toast("Mochila llena: vuelve al pueblo", "backpack.fill", tint: Palette.gold)
         }
         hapticsTick += 1
         progressChanged()

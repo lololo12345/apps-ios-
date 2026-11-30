@@ -16,12 +16,12 @@ struct SplitMix: RandomNumberGenerator, Sendable {
     mutating func unit() -> Double { Double(next() >> 11) / Double(1 << 53) }
 }
 
-/// Everything the Brote can carry, sell or craft.
+/// Everything the hero can carry, sell or craft.
 enum Item: String, CaseIterable, Codable, Sendable, Identifiable {
-    // Gathered in the world.
-    case wood, berries, stone, mushroom, goldenLog
+    // Gathered, fished or hunted in the world.
+    case wood, berries, stone, mushroom, goldenLog, fish, meat, hide
     // Crafted at the base.
-    case planks, pie, brick, stew
+    case planks, pie, brick, stew, grilledFish, roast
 
     var id: String { rawValue }
 
@@ -32,6 +32,11 @@ enum Item: String, CaseIterable, Codable, Sendable, Identifiable {
         case .stone: "Piedra"
         case .mushroom: "Setas"
         case .goldenLog: "Tronco dorado"
+        case .fish: "Pescado"
+        case .meat: "Carne"
+        case .hide: "Piel"
+        case .grilledFish: "Pescado a la brasa"
+        case .roast: "Asado"
         case .planks: "Tablas"
         case .pie: "Tarta de bayas"
         case .brick: "Ladrillos"
@@ -46,6 +51,11 @@ enum Item: String, CaseIterable, Codable, Sendable, Identifiable {
         case .stone: "🪨"
         case .mushroom: "🍄"
         case .goldenLog: "✨"
+        case .fish: "🐟"
+        case .meat: "🥩"
+        case .hide: "🧥"
+        case .grilledFish: "🍢"
+        case .roast: "🍖"
         case .planks: "🪚"
         case .pie: "🥧"
         case .brick: "🧱"
@@ -61,6 +71,11 @@ enum Item: String, CaseIterable, Codable, Sendable, Identifiable {
         case .stone: 4
         case .mushroom: 7
         case .goldenLog: 45
+        case .fish: 6
+        case .meat: 5
+        case .hide: 9
+        case .grilledFish: 16
+        case .roast: 19
         case .planks: 7
         case .pie: 13
         case .brick: 11
@@ -86,6 +101,8 @@ struct Recipe: Sendable, Identifiable, Equatable {
         Recipe(output: .pie, inputs: [.berries: 3], seconds: 6, station: .kitchen),
         Recipe(output: .brick, inputs: [.stone: 2], seconds: 6, station: .masonry),
         Recipe(output: .stew, inputs: [.mushroom: 2, .berries: 2], seconds: 10, station: .kitchen),
+        Recipe(output: .grilledFish, inputs: [.fish: 2], seconds: 8, station: .kitchen),
+        Recipe(output: .roast, inputs: [.meat: 2, .berries: 2], seconds: 10, station: .kitchen),
     ]
 
     static func making(_ item: Item) -> Recipe? { all.first { $0.output == item } }
@@ -115,7 +132,7 @@ enum Market {
 
     static func starItem(day: Int) -> Item {
         var rng = SplitMix(seed: UInt64(bitPattern: Int64(day)) &* 131 &+ 3)
-        let candidates: [Item] = [.wood, .berries, .stone, .mushroom, .planks, .pie, .brick, .stew]
+        let candidates: [Item] = [.wood, .berries, .stone, .mushroom, .fish, .meat, .planks, .pie, .brick, .stew, .grilledFish]
         return candidates[Int(rng.next() % UInt64(candidates.count))]
     }
 

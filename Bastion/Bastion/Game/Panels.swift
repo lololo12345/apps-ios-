@@ -44,6 +44,8 @@ struct PanelHost: View {
         case .bridge(let id): return ("Puente hacia \(WorldMap.bridges[id].opens.name)", "road.lanes", "Aporta materiales y monedas poco a poco")
         case .journal: return ("Diario", "book.fill", "Misiones y logros")
         case .settings: return ("Ajustes", "gearshape.fill", "Apariencia, vibración y partida")
+        case .village: return ("Aldea", "person.3.fill", "Aldeanos que trabajan para ti, también con el juego cerrado")
+        case .fishing: return ("Pescar", "figure.fishing", "")
         }
     }
 
@@ -55,6 +57,8 @@ struct PanelHost: View {
         case .board, .journal: Palette.secondary
         case .bridge: Palette.gold
         case .settings: Palette.accent
+        case .village: Color(hex: 0x7AAE48)
+        case .fishing: Palette.sky
         }
     }
 
@@ -94,6 +98,8 @@ struct PanelHost: View {
         case .bridge(let id): BridgePanel(game: game, id: id)
         case .journal: JournalPanel(game: game)
         case .settings: SettingsPanel(game: game)
+        case .village: VillagePanel(game: game)
+        case .fishing: FishingGame(game: game)
         }
     }
 }
@@ -138,7 +144,7 @@ struct MarketPanel: View {
         let goods = Item.allCases.filter { state.storage[$0, default: 0] > 0 }
         if goods.isEmpty {
             EmptyState(systemImage: "shippingbox", title: "El almacén está vacío",
-                       message: "Sal a recoger madera, bayas o piedra y vuelve a la base: se guarda sola.")
+                       message: "Sal a recoger madera, bayas, piedra o pescado y vuelve al pueblo: se guarda solo.")
         } else {
             LazyVGrid(columns: columns, spacing: 10) {
                 ForEach(goods) { item in
@@ -372,9 +378,9 @@ struct BridgePanel: View {
         VStack(alignment: .leading, spacing: 14) {
             if site.opens.comingSoon {
                 EmptyState(systemImage: "cloud.fog.fill", title: "La Cantera sigue en la Niebla",
-                           message: state.counters.bossesDefeated.contains(.boss)
-                               ? "Has vencido al Gran Lobo. Este puente abrirá en la próxima actualización."
-                               : "Primero vence al Gran Lobo de Humo, que guarda este río.")
+                           message: state.counters.bossesDefeated.contains(.bear)
+                               ? "Has vencido al Oso Pardo. Este puente abrirá en la próxima actualización."
+                               : "Primero vence al Oso Pardo, que guarda este río.")
             } else {
                 HStack(alignment: .center, spacing: 16) {
                     ProgressRing(fraction: state.bridgeFraction(id), tint: Palette.gold, size: 86)
@@ -482,7 +488,19 @@ struct SettingsPanel: View {
             }
             .card()
             VStack(alignment: .leading, spacing: 8) {
-                SectionHeader(title: "Tu partida", subtitle: "Noche \(game.state.night) · \(game.state.counters.enemiesDefeated) criaturas vencidas · \(game.state.achievements.count) logros")
+                SectionHeader(title: "Tu personaje", subtitle: "Cambia su aspecto cuando quieras.")
+                Button {
+                    game.panel = nil
+                    game.showCreator = true
+                } label: {
+                    Label("Cambiar aspecto", systemImage: "person.crop.circle").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.glass)
+                .accessibilityIdentifier("settings.creator")
+            }
+            .card()
+            VStack(alignment: .leading, spacing: 8) {
+                SectionHeader(title: "Tu partida", subtitle: "Noche \(game.state.night) · \(game.state.counters.enemiesDefeated) enemigos vencidos · \(game.state.villagers.count) aldeanos · \(game.state.achievements.count) logros")
                 Button(role: .destructive) { confirmReset = true } label: {
                     Label("Empezar una partida nueva", systemImage: "arrow.counterclockwise").frame(maxWidth: .infinity)
                 }
@@ -496,3 +514,74 @@ struct SettingsPanel: View {
         }
     }
 }
+
+// MARK: - Village
+
+struct VillagePanel: View {
+    let game: GameModel
+
+    var body: some View {
+        let state = game.state
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 14) {
+                ProgressRing(fraction: state.villagerCap == 0 ? 0 : Double(state.villagers.count) / Double(state.villagerCap), tint: Color(hex: 0x7AAE48), size: 64)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("\(state.villagers.count) de \(state.villagerCap) aldeanos")
+                        .font(.system(.headline, design: .rounded, weight: .bold))
+                    Text(state.villagerCap == 0 ? "Construye una cabaña en el Taller para que lleguen los primeros."
+                         : "Cada aldeano trae \(Int(Stats.villagerRate)) de su recurso por hora al almacén (hasta 8 horas sin jugar).")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 8)
+                if state.villagers.count < state.villagerCap {
+                    Button {
+                        game.hire()
+                    } label: {
+                        Label("Contratar · \(state.hireCost) 🪙", systemImage: "person.badge.plus")
+                            .font(.subheadline.weight(.bold))
+                    }
+                    .buttonStyle(.glassProminent)
+                    .tint(Color(hex: 0x7AAE48))
+                    .disabled(state.coins < state.hireCost)
+                    .accessibilityIdentifier("village.hire")
+                }
+            }
+            .card(tint: Color(hex: 0x7AAE48))
+            if state.villagers.isEmpty {
+                EmptyState(systemImage: "house", title: "Todavía no vive nadie aquí",
+                           message: "Con una cabaña caben dos aldeanos. Cada nivel de cabañas da cobijo a dos más.")
+            }
+            ForEach(state.villagers) { villager in
+                HStack(spacing: 12) {
+                    Text(villager.look.body == 1 ? "👩" : "👨")
+                        .font(.title)
+                        .frame(width: 44, height: 44)
+                        .background(Circle().fill(Color(uiColor: UIColor(hex: Look.outfits[villager.look.outfit % Look.outfits.count].tunic)).opacity(0.5)))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(villager.name).font(.system(.headline, design: .rounded, weight: .bold))
+                        Text("\(villager.job.name) · \(villager.job.item.emoji) \(villager.job.item.name.lowercased())")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 8)
+                    Menu {
+                        ForEach(Job.allCases) { job in
+                            Button("\(job.item.emoji) \(job.name)") { game.assign(villager, to: job) }
+                        }
+                    } label: {
+                        Label("Cambiar trabajo", systemImage: "arrow.triangle.2.circlepath")
+                            .font(.caption.weight(.bold))
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .background(Capsule().fill(.white.opacity(0.12)))
+                    }
+                    .accessibilityIdentifier("village.job.\(villager.id)")
+                }
+                .card(padding: 10)
+            }
+        }
+    }
+}
+

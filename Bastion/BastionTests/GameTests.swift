@@ -200,4 +200,64 @@ struct AdventureTests {
         let copy = try #require(GameState.decoded(game.encoded()))
         #expect(copy == game)
     }
+
+    @Test func villagersNeedCabinsAndWorkWhileAway() throws {
+        var game = GameState()
+        let start = Date(timeIntervalSince1970: 3_000_000)
+        game.coins = 1000
+        let noRoom = game.hire(now: start)
+        #expect(noRoom == nil)
+        game.buildings[.cabin] = 1
+        let first = try #require(game.hire(now: start))
+        let second = try #require(game.hire(now: start))
+        let third = game.hire(now: start)
+        #expect(third == nil)
+        #expect(first.name != second.name && first.job != second.job)
+        #expect(game.coins == 1000 - Stats.hireCost(count: 0) - Stats.hireCost(count: 1))
+        game.assign(second.id, to: .woodcutter, now: start)
+        let made = game.settleVillagers(now: start.addingTimeInterval(3600))
+        #expect(made[.wood] == Int(Stats.villagerRate) * 2)
+        // At most eight hours count, however long the game stays closed.
+        let later = game.settleVillagers(now: start.addingTimeInterval(3600 * 100))
+        #expect(later[.wood] == Int(Stats.villagerRate) * 2 * 8)
+    }
+
+    @Test func villagerWorkAddsUpEvenInTinySteps() {
+        var game = GameState()
+        let start = Date(timeIntervalSince1970: 4_000_000)
+        game.coins = 100
+        game.buildings[.cabin] = 1
+        game.hire(now: start)
+        for second in 1...3600 { game.settleVillagers(now: start.addingTimeInterval(Double(second))) }
+        let job = game.villagers[0].job.item
+        #expect(game.storage[job, default: 0] >= Int(Stats.villagerRate) - 1)
+    }
+
+    @Test func huntingDropsGoodsAndTheBearOpensTheQuarryBridge() {
+        var game = GameState()
+        let got = game.defeated(.boar)
+        #expect(got[.meat] == 2 && game.coins == EnemyKind.boar.coins)
+        game.defeated(.bear)
+        #expect(game.counters.bossesDefeated.contains(.bear))
+        game.coins = 10_000
+        game.storage = [.planks: 100, .brick: 100]
+        let built = game.contribute(toBridge: 1)
+        #expect(built)
+    }
+
+    @Test func fishingWindowGrowsWithTheRod() {
+        #expect(Fishing.caught(position: 0.5, zone: 0.5, rod: 1))
+        #expect(!Fishing.caught(position: 0.7, zone: 0.5, rod: 1))
+        #expect(Fishing.caught(position: 0.62, zone: 0.5, rod: 6))
+        #expect(Stats.fishingWindow(rod: 6) > Stats.fishingWindow(rod: 1))
+        #expect((0..<100).map { Fishing.haul(roll: Double($0) / 100) }.allSatisfy { (1...3).contains($0) })
+    }
+
+    @Test func newRecipesPayOff() {
+        for item in [Item.grilledFish, .roast] {
+            let recipe = Recipe.making(item)
+            #expect(recipe != nil && recipe!.profit > 0)
+        }
+    }
 }
+

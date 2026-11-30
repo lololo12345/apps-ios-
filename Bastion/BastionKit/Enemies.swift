@@ -1,64 +1,81 @@
 import Foundation
 
-/// Creatures of the Mist.
+/// Wild animals by day, bandits by night, and the bear that guards the second river.
 enum EnemyKind: String, CaseIterable, Codable, Sendable {
-    case slime, wolf, boss
+    case wolf, boar, bandit, bear
 
     var name: String {
         switch self {
-        case .slime: "Babosa de Niebla"
-        case .wolf: "Lobo de Humo"
-        case .boss: "Gran Lobo de Humo"
+        case .wolf: "Lobo gris"
+        case .boar: "Jabalí"
+        case .bandit: "Bandido"
+        case .bear: "Oso pardo"
         }
     }
 
+    var isBoss: Bool { self == .bear }
+
     var health: Int {
         switch self {
-        case .slime: 18
-        case .wolf: 46
-        case .boss: 520
+        case .wolf: 40
+        case .boar: 55
+        case .bandit: 48
+        case .bear: 600
         }
     }
 
     var damage: Int {
         switch self {
-        case .slime: 4
-        case .wolf: 9
-        case .boss: 18
+        case .wolf: 8
+        case .boar: 11
+        case .bandit: 9
+        case .bear: 20
         }
     }
 
-    /// Points per second.
+    /// Tiles per second.
     var speed: Double {
         switch self {
-        case .slime: 58
-        case .wolf: 118
-        case .boss: 96
+        case .wolf: 2.2
+        case .boar: 1.8
+        case .bandit: 1.7
+        case .bear: 1.6
         }
     }
 
-    /// Distance (points) from which it hits.
-    var reach: Double { self == .boss ? 70 : 38 }
-    var attackInterval: Double { self == .boss ? 1.3 : 1.0 }
-    /// How far away it notices the Brote.
-    var sight: Double { self == .boss ? 330 : 240 }
+    /// Distance (tiles) from which it hits.
+    var reach: Double { self == .bear ? 1.3 : 0.75 }
+    var attackInterval: Double { self == .bear ? 1.3 : 1.0 }
+    /// How far away (tiles) it notices the hero.
+    var sight: Double { self == .bear ? 6 : 4.3 }
 
     var coins: Int {
         switch self {
-        case .slime: 3
         case .wolf: 8
-        case .boss: 260
+        case .boar: 9
+        case .bandit: 12
+        case .bear: 300
+        }
+    }
+
+    /// What it leaves behind (goes into the backpack if there is room).
+    var drop: [Item: Int] {
+        switch self {
+        case .wolf: [.hide: 1]
+        case .boar: [.meat: 2]
+        case .bandit: [:]
+        case .bear: [.hide: 4, .meat: 4]
         }
     }
 }
 
 /// Player combat numbers.
 enum Combat {
-    static let attackRange = 78.0
+    static let attackRange = 1.4
     static let attackInterval = 0.55
     static let critChance = 0.15
     static let heavyCooldown = 4.0
-    static let heavyRadius = 96.0
+    static let heavyRadius = 1.8
     static let heavyMultiplier = 3
 
     /// Damage of one auto-attack; `roll` in 0…1 decides the critical hit.
@@ -73,7 +90,7 @@ enum Combat {
     }
 }
 
-/// Day and night. Each night the Mist raids the base.
+/// Day and night. Each night bandits raid the village.
 enum DayCycle {
     static let dayLength = 150.0
     static let nightLength = 70.0
@@ -99,20 +116,30 @@ enum DayCycle {
     }
 }
 
-/// Who attacks the base on night `n` (1-based).
+/// Who attacks the village on night `n` (1-based).
 struct RaidPlan: Equatable, Sendable {
     let night: Int
-    let slimes: Int
+    let bandits: Int
     let wolves: Int
 
     init(night: Int) {
         self.night = night
-        slimes = min(3 + night, 14)
-        wolves = min(max(night - 2, 0), 7)
+        bandits = min(2 + night, 12)
+        wolves = min(max(night - 2, 0), 6)
     }
 
-    var total: Int { slimes + wolves }
+    var total: Int { bandits + wolves }
     var reward: Int { 25 + night * 15 }
-    /// Share of the stored goods the Mist steals if the campfire goes out.
+    /// Share of the stored goods the bandits steal if the campfire goes out.
     static let stolenShare = 0.2
+}
+
+/// Fishing: a fish swims along a bar; tap while it is inside the catch zone.
+enum Fishing {
+    /// How many fish a good catch brings.
+    static func haul(roll: Double) -> Int { roll < 0.15 ? 3 : roll < 0.5 ? 2 : 1 }
+    /// Whether the fish at `position` (0…1) is inside a zone centred at `zone` of the rod's width.
+    static func caught(position: Double, zone: Double, rod: Int) -> Bool {
+        abs(position - zone) <= Stats.fishingWindow(rod: rod) / 2
+    }
 }
