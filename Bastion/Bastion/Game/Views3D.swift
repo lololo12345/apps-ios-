@@ -12,9 +12,10 @@ struct WorldView: UIViewRepresentable {
         view.scene = world.scene
         view.pointOfView = world.cameraNode
         view.backgroundColor = .black
-        view.preferredFramesPerSecond = 120
+        let lite = LaunchOptions.isUITesting
+        view.preferredFramesPerSecond = lite ? 30 : 120
         view.rendersContinuously = true
-        view.antialiasingMode = .multisampling4X
+        view.antialiasingMode = lite ? .none : .multisampling4X
         view.isPlaying = true
         view.isJitteringEnabled = false
         view.overlaySKScene = world.overlay
@@ -77,8 +78,7 @@ final class PreviewStage: NSObject {
         scene.rootNode.addChildNode(fill)
         let cam = SCNCamera()
         cam.fieldOfView = 26
-        cam.wantsHDR = true
-        cam.bloomIntensity = 0.3
+        cam.wantsHDR = !LaunchOptions.isUITesting
         camera.camera = cam
         camera.position = SCNVector3(0, 0.62, 2.35)
         camera.eulerAngles = SCNVector3(-0.12, 0, 0)
@@ -139,8 +139,8 @@ struct HeroPreview: UIViewRepresentable {
         view.pointOfView = context.coordinator.camera
         view.backgroundColor = .clear
         view.isOpaque = false
-        view.antialiasingMode = .multisampling4X
-        view.preferredFramesPerSecond = 60
+        view.antialiasingMode = LaunchOptions.isUITesting ? .none : .multisampling4X
+        view.preferredFramesPerSecond = LaunchOptions.isUITesting ? 20 : 60
         view.rendersContinuously = true
         view.isPlaying = true
         context.coordinator.show(look)

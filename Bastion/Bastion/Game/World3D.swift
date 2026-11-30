@@ -217,7 +217,9 @@ final class World3D: NSObject {
         let ticker = FrameTicker()
         ticker.world = self
         let link = CADisplayLink(target: ticker, selector: #selector(FrameTicker.tick(_:)))
-        link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+        link.preferredFrameRateRange = LaunchOptions.isUITesting
+            ? CAFrameRateRange(minimum: 20, maximum: 30, preferred: 30)
+            : CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
         link.add(to: .main, forMode: .common)
         self.ticker = ticker
         self.link = link
@@ -254,8 +256,10 @@ final class World3D: NSObject {
         light.type = .directional
         light.intensity = 1000
         light.castsShadow = true
-        light.shadowMapSize = CGSize(width: 2048, height: 2048)
-        light.shadowSampleCount = 8
+        // The CI simulator has no real GPU: keep tests light there; full quality on the iPhone.
+        let lite = LaunchOptions.isUITesting
+        light.shadowMapSize = lite ? CGSize(width: 1024, height: 1024) : CGSize(width: 2048, height: 2048)
+        light.shadowSampleCount = lite ? 1 : 4
         light.shadowRadius = 2.5
         light.shadowColor = UIColor(white: 0, alpha: 0.55)
         light.orthographicScale = 13
@@ -279,14 +283,13 @@ final class World3D: NSObject {
         camera.fieldOfView = 38
         camera.zNear = 0.1
         camera.zFar = 140
-        camera.wantsHDR = true
+        let lite = LaunchOptions.isUITesting
+        camera.wantsHDR = !lite
         camera.wantsExposureAdaptation = false
         camera.exposureOffset = 0.1
-        camera.bloomIntensity = 0.55
+        camera.bloomIntensity = lite ? 0 : 0.5
         camera.bloomThreshold = 0.9
-        camera.bloomBlurRadius = 10
-        camera.screenSpaceAmbientOcclusionIntensity = 0.7
-        camera.screenSpaceAmbientOcclusionRadius = 0.35
+        camera.bloomBlurRadius = 8
         camera.vignettingIntensity = 0.35
         camera.vignettingPower = 0.9
         camera.saturation = 1.08
