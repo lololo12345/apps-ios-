@@ -1163,7 +1163,7 @@ final class World3D: NSObject {
         }
         // The campfire flickers.
         // The campfire only lights things up once the sun goes down.
-        campLight.light?.intensity = CGFloat(night * 140) * CGFloat(0.85 + 0.15 * sin(time * 17) * sin(time * 7.3))
+        campLight.light?.intensity = CGFloat(night * 38) * CGFloat(0.85 + 0.15 * sin(time * 17) * sin(time * 7.3))
         let seconds = Int(DayCycle.secondsToChange(clock: clock))
         if seconds != reportedSeconds {
             reportedSeconds = seconds
@@ -1202,11 +1202,11 @@ final class World3D: NSObject {
                           blue: CGFloat(mix(mix(0.88, 0.6, warm), 0.25, n)), alpha: 1)
         scene.fogColor = fog
         scene.background.contents = fog
-        Look.window.emission.intensity = CGFloat(0.12 + n * 1.6)
+        Look.window.emission.intensity = CGFloat(0.12 + n * 1.1)
         fireflies.birthRate = CGFloat(n * 7)
-        lantern.light?.intensity = CGFloat(n * 60)
+        lantern.light?.intensity = CGFloat(n * 18)
         for torch in towerLights {
-            torch.light?.intensity = CGFloat(n * 90)
+            torch.light?.intensity = CGFloat(n * 28)
             torch.isHidden = n < 0.05
         }
     }
