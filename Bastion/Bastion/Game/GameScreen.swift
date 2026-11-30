@@ -340,7 +340,7 @@ struct BossBar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Label("Gran Lobo de Humo", systemImage: "crown.fill")
+            Label("Oso Pardo", systemImage: "crown.fill")
                 .font(.caption.weight(.heavy))
                 .foregroundStyle(Color(hex: 0xFF8A8A))
             Meter(fraction: Double(boss.health) / Double(max(boss.max, 1)), colors: [Color(hex: 0xFF6B7D), Color(hex: 0xC8203A)])

@@ -77,11 +77,12 @@ final class PreviewStage: NSObject {
         fill.light?.intensity = 320
         scene.rootNode.addChildNode(fill)
         let cam = SCNCamera()
-        cam.fieldOfView = 26
+        cam.fieldOfView = 24
+        cam.projectionDirection = .vertical
         cam.wantsHDR = !LaunchOptions.isUITesting
         camera.camera = cam
-        camera.position = SCNVector3(0, 0.62, 2.35)
-        camera.eulerAngles = SCNVector3(-0.12, 0, 0)
+        camera.position = SCNVector3(0, 0.62, 3.1)
+        camera.eulerAngles = SCNVector3(-0.05, 0, 0)
         scene.rootNode.addChildNode(camera)
     }
 

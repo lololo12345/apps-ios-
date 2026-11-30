@@ -351,7 +351,7 @@ final class World3D: NSObject {
         smoke.addParticleSystem(Particles.smoke(strength: 0.8))
         campfire.addChildNode(flame)
         campfire.addChildNode(smoke)
-        campLight.light = omni(color: UIColor(hex: 0xFF9A4A), intensity: 300, range: 7)
+        campLight.light = omni(color: UIColor(hex: 0xFF9A4A), intensity: 0, range: 6)
         campLight.position = SCNVector3(0, 0.6, 0)
         campfire.addChildNode(campLight)
         let flies = SCNNode()
@@ -1155,7 +1155,8 @@ final class World3D: NSObject {
             applyLight(warm: warm)
         }
         // The campfire flickers.
-        campLight.light?.intensity = CGFloat(260 + night * 1100) * CGFloat(0.9 + 0.1 * sin(time * 17) * sin(time * 7.3))
+        // The campfire only lights things up once the sun goes down.
+        campLight.light?.intensity = CGFloat(night * 140) * CGFloat(0.85 + 0.15 * sin(time * 17) * sin(time * 7.3))
         let seconds = Int(DayCycle.secondsToChange(clock: clock))
         if seconds != reportedSeconds {
             reportedSeconds = seconds
@@ -1196,9 +1197,9 @@ final class World3D: NSObject {
         scene.background.contents = fog
         Look.window.emission.intensity = CGFloat(0.12 + n * 1.6)
         fireflies.birthRate = CGFloat(n * 7)
-        lantern.light?.intensity = CGFloat(n * 380)
+        lantern.light?.intensity = CGFloat(n * 60)
         for torch in towerLights {
-            torch.light?.intensity = CGFloat(n * 700)
+            torch.light?.intensity = CGFloat(n * 90)
             torch.isHidden = n < 0.05
         }
     }
@@ -1293,7 +1294,7 @@ final class World3D: NSObject {
     private func placeCamera(dt: Double, snap: Bool) {
         let pitch: Float = 0.92
         var target: SIMD3<Float>
-        var distance = Float(10.5 * model.zoom)
+        var distance = Float(7.2 * model.zoom)
         var yaw: Float = 0
         if model.started {
             let ahead = SIMD2(Double(model.stick.dx), Double(model.stick.dy)) * 0.9
@@ -1304,7 +1305,7 @@ final class World3D: NSObject {
         } else {
             // Title: a slow flight round the village.
             target = SIMD3(Float(Self.c.x), 0.6, Float(-Self.c.y))
-            distance = 11
+            distance = 9
             yaw = Float(time * 0.06)
         }
         let k = snap ? 1 : Float(1 - exp(-dt * 6))
