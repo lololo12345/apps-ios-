@@ -120,10 +120,11 @@ final class PreviewStage: NSObject {
     }
 }
 
+@MainActor
 private final class PreviewTicker: NSObject {
     weak var stage: PreviewStage?
     @objc func tick(_ link: CADisplayLink) {
-        MainActor.assumeIsolated { stage?.tick(link) }
+        stage?.tick(link)
     }
 }
 

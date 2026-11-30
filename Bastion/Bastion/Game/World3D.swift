@@ -99,10 +99,11 @@ private struct Floater {
 }
 
 /// Drives the drop-in display link without keeping the world alive.
+@MainActor
 private final class FrameTicker: NSObject {
     weak var world: World3D?
     @objc func tick(_ link: CADisplayLink) {
-        MainActor.assumeIsolated { world?.step(link) }
+        world?.step(link)
     }
 }
 
