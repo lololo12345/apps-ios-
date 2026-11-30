@@ -240,7 +240,13 @@ final class World3D: NSObject {
         scene.fogColor = UIColor(hex: 0xC9DCE0)
     }
 
-    private func omni(color: UIColor, intensity: CGFloat, range: CGFloat) -> SCNLight {
+    /// Point lights are the costliest thing at night; the CI simulator (no real GPU) does without them.
+    private func omni(color: UIColor, intensity: CGFloat, range: CGFloat) -> SCNLight? {
+        guard !LaunchOptions.isUITesting else { return nil }
+        return makeOmni(color: color, intensity: intensity, range: range)
+    }
+
+    private func makeOmni(color: UIColor, intensity: CGFloat, range: CGFloat) -> SCNLight {
         let light = SCNLight()
         light.type = .omni
         light.color = color
