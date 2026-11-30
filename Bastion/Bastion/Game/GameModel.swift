@@ -145,7 +145,8 @@ final class GameModel {
             return at(Double(WorldMap.bossLair.col) - 4, Double(WorldMap.bossLair.row))
         case "river":
             rich(&game)
-            return at(19.4, 19)
+            // On the bank, a step from the water (river centre at column 23 on this row).
+            return at(Double(WorldMap.riverCenter(river: 0, row: 19)) - 1.9, 19)
         case "village":
             rich(&game)
             game.buildings[.cabin] = 4

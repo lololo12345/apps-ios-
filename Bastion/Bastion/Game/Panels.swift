@@ -236,7 +236,7 @@ struct WorkshopPanel: View {
                 .card(padding: 12)
             }
             SectionHeader(title: "Edificios")
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 10)], spacing: 10) {
+            VStack(spacing: 10) {
                 ForEach(Building.allCases) { building in
                     BuildingCard(game: game, building: building)
                 }
