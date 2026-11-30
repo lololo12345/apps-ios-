@@ -1,39 +1,33 @@
-# Bastión: el valle de la Niebla
+# Bastión: el valle salvaje
 
-Aventura y construcción para iPhone, en horizontal. Llevas a un pequeño Brote por el valle: recoges madera, bayas,
-piedra y setas, las vendes en el mercado, fabricas productos que valen más, mejoras tu equipo y tu base, construyes
-puentes para cruzar el río y defiendes la hoguera de la Niebla cada noche.
+Juego de aventura y construcción en 3D para iPhone, en horizontal y a 120 Hz. Creas tu personaje, recoges madera,
+bayas, piedra y setas, pescas y cazas, vendes en el mercado, levantas un pueblo con aldeanos que trabajan para ti,
+construyes puentes para cruzar el río y defiendes la hoguera de los bandidos cada noche.
 
 | | |
 |---|---|
-| ![Título](docs/screenshots/01-title.jpg) | ![Base](docs/screenshots/04-base.jpg) |
-| ![Mercado](docs/screenshots/05-market.jpg) | ![Equipo](docs/screenshots/07-gear.jpg) |
-| ![Puente](docs/screenshots/15-bridge.jpg) | ![Bosque Viejo](docs/screenshots/16-forest.jpg) |
-| ![Noche](docs/screenshots/17-night.jpg) | ![Jefe](docs/screenshots/18-boss.jpg) |
+| ![Título](docs/screenshots/01-title.jpg) | ![Creador de personaje](docs/screenshots/02-creator.jpg) |
+| ![Pueblo](docs/screenshots/06-village.jpg) | ![Aldea](docs/screenshots/09-aldea.jpg) |
+| ![Pesca](docs/screenshots/15-fishing.jpg) | ![Puente](docs/screenshots/18-bridge.jpg) |
+| ![Noche](docs/screenshots/20-night.jpg) | ![Oso Pardo](docs/screenshots/21-boss.jpg) |
 
-## Qué incluye (primera entrega)
-- **Mundo con dos zonas**: el Claro y el Bosque Viejo, separados por un río; más allá, la Cantera en la Niebla
-  (próxima entrega). Mapa de 64 × 30 casillas con 140 árboles, arbustos, rocas, setas y árboles dorados.
-- **Recoger**: tu Brote recoge solo lo que tiene cerca. Rachas (cada 8 golpes seguidos, uno extra), árboles dorados
-  con troncos de oro, mochila con límite.
-- **Base**: al entrar se guarda todo en el almacén. Mercado con precios que cambian cada día y un producto estrella,
-  taller para fabricar (tablas, tartas, ladrillos, guisos), huerto que crece también con el juego cerrado, torres y
-  empalizada.
-- **Equipo**: hacha, mochila, botas, espada y armadura, 6 niveles cada uno.
-- **Puentes**: se pagan poco a poco con madera, piedra y monedas, y se construyen tabla a tabla.
-- **Enemigos**: babosas y lobos de la Niebla en el bosque; golpe automático y golpe fuerte ⚡.
-- **Noches**: cada noche la Niebla asalta la hoguera; las torres disparan. Si aguantas, recompensa; si no, roban
-  parte del almacén.
-- **Jefe**: el Gran Lobo de Humo guarda el segundo río. Avisa antes de embestir y, a media vida, aúlla y llama a
-  dos lobos.
-- **Siempre un objetivo**: 14 misiones guiadas, 12 logros, encargos de los vecinos cada día y regalo diario con racha.
-- Día y noche, luciérnagas, hojas, chispas, números de daño, vibración y apariencia clara/oscura de los paneles.
+## Qué incluye
+- **Mundo 3D (SceneKit)**: valle con relieve, ríos hundidos con agua animada, colinas en el horizonte, materiales
+  físicos, sombras del sol, ciclo de día, atardecer y noche, hoguera, antorchas y ventanas iluminadas, humo, brasas,
+  luciérnagas y hojas que caen.
+- **Personaje de verdad**: hombre o mujer, piel, peinado, color de pelo y ropa (cambiable en Ajustes). Brazos y piernas
+  animados al andar y al usar hacha, pico, hoz, espada o caña.
+- **Aldea**: cabañas, aldeanos que contratas y a los que das trabajo (leñador, recolector, cantero, pescador); se les
+  ve trabajar y producen también con el juego cerrado (hasta 8 horas).
+- **Economía**: mercado con precios diarios y producto estrella, taller con recetas (tablas, ladrillos, tartas, guisos,
+  pescado a la brasa, asados), encargos de vecinos, regalo diario con racha, 17 misiones y 14 logros.
+- **Pesca** con minijuego en la orilla y **caza**: los lobos dan piel y los jabalíes carne.
+- **Noches**: bandidos y lobos atacan la hoguera; torres con arqueros y empalizada para defenderla.
+- **Jefe**: el Oso Pardo guarda el segundo río; avisa antes de embestir y llama a los lobos a media vida.
+- Joystick flotante, golpe fuerte, pellizco para acercar la cámara.
 
 ## Proyecto
-- `BastionKit/`: reglas del juego (objetos, recetas, mercado, equipo, edificios, mapa, enemigos, noches, misiones,
-  partida guardada). Solo Foundation: se comprueba y se simula en Linux.
-- `Bastion/Game/`: el mundo en SpriteKit (`WorldScene`), el arte dibujado con código (`Art`), la interfaz en SwiftUI
-  con cristal de iOS 26 (`GameScreen`, `Panels`) y el puente entre ambos (`GameModel`).
-- Tests: reglas con Swift Testing y siete recorridos por la interfaz con capturas.
-
-Todo se guarda solo en el iPhone, sin cuentas.
+- `BastionKit/`: reglas del juego (economía, aldeanos, pesca, combate, misiones), probadas con Swift Testing.
+- `Bastion/Game/`: mundo 3D (`World3D`, `Terrain3D`, `Props3D`, `Rigs3D`, `Look3D`), pantallas y paneles.
+- UI tests: primer arranque con creador y un test que arrastra el joystick y comprueba que el personaje anda; aldea,
+  pesca, puente, noche y jefe. En `-uiTesting` el mundo se dibuja más ligero (el simulador de la CI no tiene GPU).
