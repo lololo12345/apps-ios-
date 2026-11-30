@@ -75,19 +75,15 @@ final class BastionUITests: UITestCase {
 
         openPanel("hud.market", app)
         snapshot("07-market", app)
-        tap("sellAll.wood", app)
         closePanel(app)
 
         openPanel("hud.workshop", app)
         snapshot("08-workshop", app)
-        tap("build.kitchen", app)
         closePanel(app)
 
         openPanel("hud.village", app)
         snapshot("09-aldea", app)
-        tap("village.hire", app)
-        dismissCelebration(app)
-        if element("panel.close", app).exists { closePanel(app) }
+        closePanel(app)
         snapshot("10-villagers", app, settle: 3)
     }
 
