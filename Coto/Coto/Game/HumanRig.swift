@@ -266,6 +266,28 @@ enum Gear3D {
 
     /// Points along +z from the hand (the barrel looks forward when the arm is raised).
     static func weapon(_ w: Weapon) -> SCNNode {
+        let real: (String, Float, [String: UInt32])? = switch w {
+        case .shotgun: ("Prop_Shotgun_1", 1.0, [:])
+        case .rifle: ("Prop_SniperRifle_2", 1.1, [:])
+        case .sniper: ("Prop_SniperRifle_5", 1.2, [:])
+        case .golden: ("Prop_SniperRifle_6", 1.15, ["DarkMetal": 0xE8B53A, "Grey": 0xF2C94C, "Black": 0xB8862A])
+        default: nil
+        }
+        if let real, let gun = Props.model(real.0, size: real.1, centred: false, metal: real.2) {
+            // The gun files point along +x with the grip at the origin; the hand holds the grip and we want +z.
+            let holder = SCNNode()
+            gun.eulerAngles.y = -.pi / 2
+            // Undo the forearm turn that `HumanRig.hold` applies to the hand-built tools.
+            let fix = SCNNode()
+            fix.eulerAngles.x = .pi / 2
+            fix.addChildNode(gun)
+            holder.addChildNode(fix)
+            return holder
+        }
+        return weaponBuilt(w)
+    }
+
+    private static func weaponBuilt(_ w: Weapon) -> SCNNode {
         Props.proto("weapon-\(w.rawValue)", flatten: true) {
             let n = SCNNode()
             let walnut = m(0x6A4024, 0.55), steel = m(0x3A3E44, 0.3, metal: 0.95), black = m(0x1E2024, 0.45, metal: 0.4)
@@ -291,7 +313,7 @@ enum Gear3D {
             case .shotgun:
                 root.add(block(0.055, 0.09, 0.32, 0.02), walnut, at: v3(0, -0.02, -0.12))
                 root.add(block(0.05, 0.06, 0.14, 0.01), steel, at: v3(0, 0, 0.1))
-                for x in [Float(-0.014), 0.014] { root.add(tube(0.014, 0.6, 10), steel, at: v3(x, 0.015, 0.45), euler: v3(.pi / 2, 0, 0)) }
+                for x in ([-0.014, 0.014] as [Float]) { root.add(tube(0.014, 0.6, 10), steel, at: v3(x, 0.015, 0.45), euler: v3(.pi / 2, 0, 0)) }
                 root.add(block(0.05, 0.035, 0.2, 0.01), walnut, at: v3(0, -0.015, 0.3))
             case .rifle, .sniper, .golden:
                 let metal = w == .golden ? gold : steel
@@ -310,7 +332,7 @@ enum Gear3D {
                 }
                 root.add(block(0.012, 0.03, 0.012), black, at: v3(0.03, 0.03, 0.02))
                 if w != .rifle {
-                    for x in [Float(-0.03), 0.03] { root.add(tube(0.006, 0.18, 6), black, at: v3(x, -0.05, 0.42), euler: v3(0.3, 0, x * 8)) }
+                    for x in ([-0.03, 0.03] as [Float]) { root.add(tube(0.006, 0.18, 6), black, at: v3(x, -0.05, 0.42), euler: v3(0.3, 0, x * 8)) }
                 }
             }
             return n

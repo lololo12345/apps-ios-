@@ -88,7 +88,16 @@ extension Props {
     static let stackStep: Float = 0.072
 
     static func good(_ g: Good) -> SCNNode {
-        proto("good-\(g.rawValue)") {
+        let real: (String, Float)? = switch g {
+        case .meat: ("Prop_ChickenLeg", 0.24)
+        case .steak: ("Prop_Steak", 0.2)
+        case .burger: ("Prop_Cheeseburger", 0.15)
+        case .fish: ("Prop_Fish", 0.3)
+        case .fishPlate: ("Prop_Fries", 0.16)
+        default: nil
+        }
+        if let real, let node = model(real.0, size: real.1) { return node }
+        return proto("good-\(g.rawValue)") {
             let n = SCNNode()
             switch g {
             case .meat:
@@ -124,7 +133,7 @@ extension Props {
             case .coat:
                 n.add(box(0.2, 0.04, 0.17, 0.02), m(0x8A5A3A, 0.85), at: v(0, 0.02, 0))
                 n.add(box(0.2, 0.02, 0.05, 0.01), m(0xE8DCC8, 1), at: v(0, 0.048, 0.06))
-                for z in [Float(-0.02), 0.03] { n.add(sphere(0.008, 6), m(0x2A1A10, 0.3), at: v(0.02, 0.044, z)) }
+                for z in ([-0.02, 0.03] as [Float]) { n.add(sphere(0.008, 6), m(0x2A1A10, 0.3), at: v(0.02, 0.044, z)) }
             case .fishPlate:
                 n.add(cyl(0.085, 0.012, 18), m(0xF6F4EE, 0.3), at: v(0, 0.006, 0))
                 for k in 0..<7 {
@@ -185,7 +194,7 @@ extension Props {
             let postM = s == .beachBar ? m(0xB89A5A, 0.8) : wood
             for (x, z) in [(-1.45, 0.3), (1.45, 0.3), (-1.45, -1.9), (1.45, -1.9)] as [(Float, Float)] {
                 n.add(cyl(0.05, 1.75, 10), postM, at: v(x, 0.875, z))
-                if s == .beachBar { for y in [Float(0.4), 0.9, 1.4] { n.add(cyl(0.056, 0.03, 10), m(0x8A6A3A), at: v(x, y, z)) } }
+                if s == .beachBar { for y in ([0.4, 0.9, 1.4] as [Float]) { n.add(cyl(0.056, 0.03, 10), m(0x8A6A3A), at: v(x, y, z)) } }
             }
             // Roof: a striped awning, or palm thatch for the chiringuito.
             if s == .beachBar {
@@ -235,7 +244,7 @@ extension Props {
                 n.add(box(0.3, 0.9, 0.3, 0.02), m(0x3A3A3E, 0.4, metal: 0.6), at: v(1.25, 0.95, -1.5))
             case .tannery:
                 // Stretching frame with a hide, and a rack of coats.
-                for x in [Float(0.35), 1.25] { n.add(cyl(0.035, 1.3, 8), m(H.wood), at: v(x, 0.65, -1.6)) }
+                for x in ([0.35, 1.25] as [Float]) { n.add(cyl(0.035, 1.3, 8), m(H.wood), at: v(x, 0.65, -1.6)) }
                 n.add(cyl(0.03, 1.0, 8), m(H.wood), at: v(0.8, 1.28, -1.6), euler: v(0, 0, .pi / 2))
                 n.add(cyl(0.03, 1.0, 8), m(H.wood), at: v(0.8, 0.25, -1.6), euler: v(0, 0, .pi / 2))
                 n.add(box(0.75, 0.85, 0.02, 0.1), m(0x8A6040, 0.95), at: v(0.8, 0.76, -1.6))
@@ -287,7 +296,7 @@ extension Props {
                 n.add(box(0.09, 0.62, 0.09, 0.015), m(H.wood), at: v(x, 0.31, 0))
                 n.add(cone(0, 0.065, 0.08, 4), m(H.woodDark), at: v(x, 0.66, 0), euler: v(0, .pi / 4, 0))
             }
-            for y in [Float(0.22), 0.46] { n.add(box(CGFloat(length), 0.06, 0.035, 0.01), m(H.woodLight), at: v(0, y, 0.05)) }
+            for y in ([0.22, 0.46] as [Float]) { n.add(box(CGFloat(length), 0.06, 0.035, 0.01), m(H.woodLight), at: v(0, y, 0.05)) }
             return n
         }
     }
@@ -306,7 +315,7 @@ extension Props {
     static func gateDoor() -> SCNNode {
         proto("gateDoor") {
             let n = SCNNode()
-            for y in [Float(0.2), 0.75] { n.add(box(1.1, 0.07, 0.05, 0.01), m(H.woodDark), at: v(0.55, y, 0)) }
+            for y in ([0.2, 0.75] as [Float]) { n.add(box(1.1, 0.07, 0.05, 0.01), m(H.woodDark), at: v(0.55, y, 0)) }
             for k in 0..<6 { n.add(box(0.12, 0.8, 0.04, 0.01), m(k.isMultiple(of: 2) ? H.wood : H.woodLight), at: v(0.1 + Float(k) * 0.18, 0.47, 0.03)) }
             n.add(box(1.2, 0.06, 0.04, 0.01), m(H.woodDark), at: v(0.55, 0.47, 0.06), euler: v(0, 0, 0.6))
             return n
@@ -334,7 +343,7 @@ extension Props {
             let n = SCNNode()
             for k in 0..<3 { n.add(box(0.9, 0.03, 0.08, 0.01), m(H.woodLight), at: v(0, 0.24, -0.1 + Float(k) * 0.1)) }
             for k in 0..<2 { n.add(box(0.9, 0.08, 0.03, 0.01), m(H.woodLight), at: v(0, 0.36 + Float(k) * 0.1, -0.17), euler: v(-0.2, 0, 0)) }
-            for x in [Float(-0.38), 0.38] { n.add(box(0.05, 0.24, 0.3, 0.01), m(0x2A2E32, 0.4, metal: 0.8), at: v(x, 0.12, 0)) }
+            for x in ([-0.38, 0.38] as [Float]) { n.add(box(0.05, 0.24, 0.3, 0.01), m(0x2A2E32, 0.4, metal: 0.8), at: v(x, 0.12, 0)) }
             return n
         }
     }
@@ -360,7 +369,7 @@ extension Props {
             let n = SCNNode()
             n.add(cyl(0.18, 0.5, 14), m(H.wood), at: v(0, 0.25, 0))
             n.add(sphere(0.19, 14), m(H.wood), at: v(0, 0.25, 0), scale: v(1, 1.2, 1))
-            for y in [Float(0.08), 0.42] { n.add(cyl(0.195, 0.03, 14), m(H.iron, 0.4, metal: 0.8), at: v(0, y, 0)) }
+            for y in ([0.08, 0.42] as [Float]) { n.add(cyl(0.195, 0.03, 14), m(H.iron, 0.4, metal: 0.8), at: v(0, y, 0)) }
             return n
         }
     }
@@ -369,7 +378,7 @@ extension Props {
         proto("crate") {
             let n = SCNNode()
             n.add(box(0.42, 0.42, 0.42, 0.02), m(H.woodLight), at: v(0, 0.21, 0))
-            for y in [Float(0.06), 0.36] { n.add(box(0.44, 0.06, 0.44, 0.01), m(H.wood), at: v(0, y, 0)) }
+            for y in ([0.06, 0.36] as [Float]) { n.add(box(0.44, 0.06, 0.44, 0.01), m(H.wood), at: v(0, y, 0)) }
             n.add(box(0.44, 0.06, 0.44, 0.01), m(H.wood), at: v(0, 0.21, 0), euler: v(0, 0, 0.8), scale: v(1.2, 1, 1.01))
             return n
         }
@@ -399,7 +408,7 @@ extension Props {
             n.add(roof, m(gunShop ? 0x4A5A6A : H.roof, 0.85), at: v(0, 1.4, 0))
             // Door and windows on the +x side.
             n.add(box(0.05, 0.75, 0.42, 0.01), m(H.woodDark), at: v(0.8, 0.42, 0))
-            for z in [Float(-0.6), 0.6] {
+            for z in ([-0.6, 0.6] as [Float]) {
                 let frame = n.add(box(0.05, 0.36, 0.42, 0.01), m(H.woodDark), at: v(0.8, 0.85, z))
                 let glass = SCNNode(geometry: box(0.03, 0.28, 0.34))
                 glass.geometry?.materials = [Look.window]
@@ -430,12 +439,12 @@ extension Props {
             n.add(box(0.06, 0.32, 0.7, 0.03), m(0x1A2A34, 0.05, metal: 0.6), at: v(1.32, 0.86, 0))
             n.add(box(0.5, 0.3, 0.84, 0.03), m(0x1A2A34, 0.05, metal: 0.6), at: v(0.92, 0.88, 0))
             n.add(box(0.2, 0.2, 0.84, 0.05), paint, at: v(1.33, 0.48, 0))
-            for z in [Float(-0.3), 0.3] {
+            for z in ([-0.3, 0.3] as [Float]) {
                 n.add(cyl(0.05, 0.02, 10), Look.material(0xFFF6D8, roughness: 0.1, emission: 0xFFE8A0), at: v(1.43, 0.5, z), euler: v(0, 0, .pi / 2))
             }
             // Cargo box with the brand.
             n.add(box(1.75, 1.05, 0.9, 0.03), m(0xF4F2EC, 0.6), at: v(-0.45, 0.92, 0))
-            for side in [Float(1), -1] {
+            for side in ([1, -1] as [Float]) {
                 let logo = SCNPlane(width: 1.5, height: 0.42)
                 logo.materials = [Look.painted(Look.signImage("Coto Dorado", symbol: "crown.fill", background: 0xC8362E, border: 0xF6E7C8))]
                 let l = SCNNode(geometry: logo)
@@ -443,8 +452,8 @@ extension Props {
                 l.eulerAngles = v(0, side > 0 ? 0 : .pi, 0)
                 n.addChildNode(l)
             }
-            for x in [Float(-1.0), -0.25, 0.95] {
-                for z in [Float(-0.4), 0.4] {
+            for x in ([-1.0, -0.25, 0.95] as [Float]) {
+                for z in ([-0.4, 0.4] as [Float]) {
                     n.add(cyl(0.19, 0.14, 16), m(0x1A1A1C, 0.8), at: v(x, 0.19, z), euler: v(.pi / 2, 0, 0))
                     n.add(cyl(0.1, 0.15, 10), m(0xB8BCC0, 0.3, metal: 0.9), at: v(x, 0.19, z), euler: v(.pi / 2, 0, 0))
                 }
@@ -535,7 +544,7 @@ extension Props {
         proto("hay") {
             let n = SCNNode()
             n.add(cyl(0.32, 0.5, 18), m(0xD8B860, 0.95), at: v(0, 0.25, 0), euler: v(0, 0, .pi / 2))
-            for x in [Float(-0.15), 0.15] { n.add(cyl(0.325, 0.03, 18), m(0xB89A4A, 0.9), at: v(x, 0.25, 0), euler: v(0, 0, .pi / 2)) }
+            for x in ([-0.15, 0.15] as [Float]) { n.add(cyl(0.325, 0.03, 18), m(0xB89A4A, 0.9), at: v(x, 0.25, 0), euler: v(0, 0, .pi / 2)) }
             return n
         }
     }
@@ -654,5 +663,65 @@ extension Particles {
         p.blendMode = .additive
         p.propertyControllers = [.opacity: fade([0, 1, 0], [0, 0.3, 1])]
         return p
+    }
+}
+
+// MARK: - Real trees (Quaternius' textured tree pack, CC0)
+
+@MainActor
+extension Props {
+    /// A tree from the model files, `height` map units tall (falls back to the hand-built ones without the files).
+    static func plant(_ name: String, height: Float) -> SCNNode {
+        let node = proto("plant-\(name)", flatten: false) {
+            guard let model = RigModel.named("Plant_\(name)") else { return name.hasPrefix("Pine") ? pine(0) : oak(0) }
+            let n = SCNNode(geometry: model.geometry)
+            // One unit tall; the caller's height scales the holder.
+            let s = 1 / max(0.1, model.file.height)
+            n.scale = SCNVector3(s, s, s)
+            n.castsShadow = true
+            let holder = SCNNode()
+            holder.addChildNode(n)
+            return holder
+        }
+        let fallback = RigModel.named("Plant_\(name)") == nil
+        let k = fallback ? height / 2.4 : height
+        node.scale = SCNVector3(k, k, k)
+        return node
+    }
+
+    static let leafyTrees = ["Tree_1", "Tree_2", "Tree_3", "Tree_4", "Tree_5"]
+    static let pines = ["Pine_1", "Pine_2", "Pine_3", "Pine_4", "Pine_5"]
+}
+
+// MARK: - Food and guns (Quaternius' food and gun packs, CC0)
+
+@MainActor
+extension Props {
+    /// A model from the files, its longest side `size` map units, resting on the ground and centred.
+    static func model(_ name: String, size: Float, centred: Bool = true, metal: [String: UInt32] = [:]) -> SCNNode? {
+        guard let model = RigModel.named(name) else { return nil }
+        let key = "model-\(name)-\(size)-\(metal.keys.sorted().joined())"
+        return proto(key, flatten: false) {
+            let geometry: SCNGeometry
+            if metal.isEmpty {
+                geometry = model.geometry
+            } else {
+                geometry = model.geometry.copy() as! SCNGeometry
+                geometry.materials = model.materialNames.enumerated().map { k, name in
+                    if let hex = metal[name] { return RigModel.material([1, 1, 1, 1], rough: 0.25, metal: 1, tint: hex, emission: 0x2A1E00) }
+                    return model.geometry.materials[k]
+                }
+            }
+            let n = SCNNode(geometry: geometry)
+            let s = size / max(0.01, model.file.extent)
+            n.scale = SCNVector3(s, s, s)
+            if centred, let b = model.file.header.bounds {
+                n.position = SCNVector3(-(b[0] + b[3]) / 2 * s, -b[1] * s, -(b[2] + b[5]) / 2 * s)
+            }
+            n.castsShadow = true
+            let holder = SCNNode()
+            holder.addChildNode(n)
+            return holder
+        }
     }
 }

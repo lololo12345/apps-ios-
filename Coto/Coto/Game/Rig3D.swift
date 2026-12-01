@@ -42,6 +42,10 @@ final class RigModel {
         let normals = SCNGeometrySource(data: floatData(h.normals, n * 3), semantic: .normal, vectorCount: n, usesFloatComponents: true,
                                         componentsPerVector: 3, bytesPerComponent: 4, dataOffset: 0, dataStride: 12)
         var sources = [positions, normals]
+        if let uv = h.uvs {
+            sources.append(SCNGeometrySource(data: floatData(uv, n * 2), semantic: .texcoord, vectorCount: n, usesFloatComponents: true,
+                                             componentsPerVector: 2, bytesPerComponent: 4, dataOffset: 0, dataStride: 8))
+        }
         if let c = h.colors, c >= 0 {
             sources.append(SCNGeometrySource(data: floatData(c, n * 4), semantic: .color, vectorCount: n, usesFloatComponents: true,
                                              componentsPerVector: 4, bytesPerComponent: 4, dataOffset: 0, dataStride: 16))
@@ -64,13 +68,46 @@ final class RigModel {
             elements.append(element)
             let info = h.materials?[part.material]
             names.append(info?.name ?? "")
-            materials.append(Self.material(info?.color ?? [1, 1, 1, 1], rough: info?.rough ?? 0.8, metal: info?.metal ?? 0))
+            if let texture = info?.texture {
+                materials.append(Self.textured(texture))
+            } else {
+                materials.append(Self.material(info?.color ?? [1, 1, 1, 1], rough: info?.rough ?? 0.8, metal: info?.metal ?? 0))
+            }
         }
         let g = SCNGeometry(sources: sources, elements: elements)
         g.materials = materials
         geometry = g
         materialNames = names
     }
+
+    private static var textures: [String: SCNMaterial] = [:]
+
+    /// Bark and leaves: leaves are cut out by the texture's alpha (no blending, so no sorting problems).
+    static func textured(_ file: String) -> SCNMaterial {
+        if let m = textures[file] { return m }
+        let m = SCNMaterial()
+        m.lightingModel = .physicallyBased
+        let name = (file as NSString).deletingPathExtension, ext = (file as NSString).pathExtension
+        if let url = Bundle.main.url(forResource: name, withExtension: ext) ?? Bundle.main.url(forResource: name, withExtension: ext, subdirectory: "Models") {
+            m.diffuse.contents = UIImage(contentsOfFile: url.path)
+        } else {
+            m.diffuse.contents = UIColor(hex: file.contains("Leaves") ? 0x4F8A2E : 0x5B3E26)
+        }
+        m.diffuse.wrapS = .repeat
+        m.diffuse.wrapT = .repeat
+        m.diffuse.mipFilter = .linear
+        m.roughness.contents = NSNumber(value: 0.9)
+        if file.contains("Leaves") {
+            m.isDoubleSided = true
+            m.blendMode = .replace
+            m.shaderModifiers = [.fragment: "if (_output.color.a < 0.45) { discard_fragment(); }"]
+        }
+        textures[file] = m
+        return m
+    }
+
+    /// A model without bones (trees, rocks): its geometry, ready to share.
+    static func plant(_ name: String) -> SCNGeometry? { RigModel.named(name)?.geometry }
 
     /// glTF colours are linear; SceneKit expects sRGB colours.
     static func material(_ linear: [Float], rough: Float, metal: Float, tint: UInt32? = nil, emission: UInt32? = nil) -> SCNMaterial {

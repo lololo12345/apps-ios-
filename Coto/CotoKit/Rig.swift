@@ -15,6 +15,7 @@ struct RigHeader: Decodable, Sendable {
         let color: [Float]
         let metal: Float
         let rough: Float
+        let texture: String?
     }
     struct Part: Decodable, Sendable {
         let material: Int
@@ -51,6 +52,7 @@ struct RigHeader: Decodable, Sendable {
     let normals: Int?
     let weights: Int?
     let colors: Int?
+    let uvs: Int?
     let boneIndices: Int?
     let bounds: [Float]?
     let clips: [Clip]
@@ -97,6 +99,12 @@ final class RigFile: @unchecked Sendable {
     var height: Float {
         guard let b = header.bounds, b.count == 6 else { return 1 }
         return b[4] - min(0, b[1])
+    }
+
+    /// Longest side of the bounding box.
+    var extent: Float {
+        guard let b = header.bounds, b.count == 6 else { return 1 }
+        return max(b[3] - b[0], b[4] - b[1], b[5] - b[2])
     }
 
     func clip(named name: String) -> RigHeader.Clip? { header.clips.first { $0.name == name } }

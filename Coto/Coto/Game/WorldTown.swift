@@ -60,8 +60,8 @@ extension World3D {
         }
         for k in 0..<10 {
             let y = Double(k) * 1.4 - 0.5
-            addProp(Props.oak(k), at: MapPoint(-12.0 + rng.r(-0.3, 0.3), y), turn: Float(rng.r(0, 6)), to: decor)
-            addProp(Props.oak(k + 1), at: MapPoint(12.0 + rng.r(-0.3, 0.3), y + 0.7), turn: Float(rng.r(0, 6)), to: decor)
+            addProp(Props.plant(Props.leafyTrees[k % 5], height: 2.6), at: MapPoint(-12.0 + rng.r(-0.3, 0.3), y), turn: Float(rng.r(0, 6)), to: decor)
+            addProp(Props.plant(Props.leafyTrees[(k + 2) % 5], height: 2.6), at: MapPoint(12.0 + rng.r(-0.3, 0.3), y + 0.7), turn: Float(rng.r(0, 6)), to: decor)
         }
         // Beyond the road: a hedge and fields.
         for k in 0..<16 {
@@ -147,13 +147,14 @@ extension World3D {
             return MapPoint(side * r.r(minX, maxX), r.r(zone.south + 0.8, zone.north - 0.4))
         }
         func tree(_ k: Int) -> SCNNode {
+            let h = Float(r.r(0.85, 1.2))
             switch zone {
-            case .meadow: return r.chance(0.8) ? Props.oak(k) : Props.pine(k)
-            case .forest: return r.chance(0.55) ? Props.oak(k) : Props.pine(k)
-            case .river: return Props.oak(k)
-            case .savanna: return Props.acacia(k)
-            case .mountain: return Props.pine(k)
-            case .snow: return Props.snowPine(k)
+            case .meadow: return r.chance(0.85) ? Props.plant(Props.leafyTrees[k % 5], height: 2.5 * h) : Props.plant(Props.pines[k % 5], height: 3.2 * h)
+            case .forest: return r.chance(0.5) ? Props.plant(Props.leafyTrees[k % 5], height: 2.9 * h) : Props.plant(Props.pines[k % 5], height: 3.6 * h)
+            case .river: return r.chance(0.7) ? Props.plant(Props.leafyTrees[k % 5], height: 2.6 * h) : Props.plant("Birch_1", height: 3.2 * h)
+            case .savanna: return r.chance(0.75) ? Props.acacia(k) : Props.plant(k % 2 == 0 ? "DeadTree_1" : "DeadTree_2", height: 2.2 * h)
+            case .mountain: return Props.plant(Props.pines[k % 5], height: 3.4 * h)
+            case .snow: return r.chance(0.6) ? Props.snowPine(k) : Props.plant(k % 2 == 0 ? "DeadTree_1" : "DeadTree_2", height: 2.2 * h)
             }
         }
         // Trees along both sides, beyond where animals walk.
@@ -161,7 +162,6 @@ extension World3D {
         for k in 0..<sideTrees {
             let p = spot(10.6, 15)
             let t = tree(k)
-            t.scale = v3(Float(r.r(0.9, 1.3)), Float(r.r(0.9, 1.35)), Float(r.r(0.9, 1.3)))
             addProp(t, at: p, turn: Float(r.r(0, 6)), to: flat)
         }
         // A few trees inside (they block the way and fade when the hunter walks behind them).
@@ -171,7 +171,6 @@ extension World3D {
             if zone == .river { while abs(p.y - Map.riverY(x: p.x)) < 2.4 { p = spot(2.2, 9.5) } }
             if p.y > zone.north - 3.6 && abs(p.x) < 3 { continue }
             let t = tree(k + 7)
-            t.scale = v3(Float(r.r(0.95, 1.2)), Float(r.r(0.95, 1.25)), Float(r.r(0.95, 1.2)))
             addProp(t, at: p, turn: Float(r.r(0, 6)))
             obstacles.append((p, zone == .savanna ? 0.25 : 0.32))
             fadeTrees.append((t, p))

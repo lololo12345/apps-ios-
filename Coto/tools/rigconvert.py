@@ -302,9 +302,66 @@ def anims(src, dst, clip_names):
     write(dst, header, blob)
     print(dst, "clips", len(header["clips"]), "KB", round(len(blob.f) * 4 / 1024))
 
+TEXTURES = {"Bark": "Tree_Bark.jpg", "Tree_Leaves": "Tree_Leaves.png", "Pine_Leaves": "Pine_Leaves.png",
+            "Birch_Bark": "Birch_Bark.png", "Birch_Leaves": "Birch_Leaves_Green.png"}
+
+def static(src, dst):
+    """An OBJ (+MTL) without bones: trees, rocks… Faces are triangulated, vertices shared per (v, vt, vn)."""
+    vs, vts, vns = [], [], []
+    groups = {}
+    mat = None
+    for line in open(src):
+        p = line.split()
+        if not p: continue
+        if p[0] == "v": vs.append(tuple(map(float, p[1:4])))
+        elif p[0] == "vt": vts.append(tuple(map(float, p[1:3])))
+        elif p[0] == "vn": vns.append(tuple(map(float, p[1:4])))
+        elif p[0] == "usemtl": mat = p[1]
+        elif p[0] == "f":
+            corners = []
+            for c in p[1:]:
+                k = c.split("/")
+                corners.append((int(k[0]) - 1, int(k[1]) - 1 if len(k) > 1 and k[1] else -1, int(k[2]) - 1 if len(k) > 2 and k[2] else -1))
+            for k in range(1, len(corners) - 1):
+                groups.setdefault(mat, []).extend([corners[0], corners[k], corners[k + 1]])
+    colors = {}
+    mtl = src[:-4] + ".mtl"
+    try:
+        cur = None
+        for line in open(mtl):
+            p = line.split()
+            if p and p[0] == "newmtl": cur = p[1]
+            if p and p[0] == "Kd" and cur: colors[cur] = [float(x) for x in p[1:4]] + [1]
+    except FileNotFoundError:
+        pass
+    blob = Blob()
+    index = {}
+    pos, nor, uv = [], [], []
+    parts, mats = [], []
+    for name, corners in groups.items():
+        start = len(blob.i)
+        for c in corners:
+            if c not in index:
+                index[c] = len(pos)
+                pos.append(vs[c[0]]); nor.append(vns[c[2]] if c[2] >= 0 else (0, 1, 0))
+                t = vts[c[1]] if c[1] >= 0 else (0, 0)
+                uv.append((t[0], 1 - t[1]))
+            blob.i.append(index[c])
+        mats.append({"name": name, "color": colors.get(name, [0.64, 0.64, 0.64, 1]), "metal": 0, "rough": 0.9,
+                     "texture": TEXTURES.get(name)})
+        parts.append({"material": len(mats) - 1, "start": start, "count": len(blob.i) - start})
+    xs = [p[0] for p in pos]; ys = [p[1] for p in pos]; zs = [p[2] for p in pos]
+    header = {"kind": "static", "joints": [], "clips": [], "materials": mats, "parts": parts, "vertexCount": len(pos),
+              "positions": blob.floats([c for v in pos for c in v]), "normals": blob.floats([c for v in nor for c in v]),
+              "uvs": blob.floats([c for v in uv for c in v]), "bounds": [min(xs), min(ys), min(zs), max(xs), max(ys), max(zs)]}
+    write(dst, header, blob)
+    print(dst, "verts", len(pos), "tris", len(blob.i) // 3, "height", round(max(ys) - min(ys), 2))
+
 if __name__ == "__main__":
     args = sys.argv[1:]
     mode, src, dst = args[0], args[1], args[2]
+    if mode == "static":
+        static(src, dst); sys.exit(0)
     clip_names, attaches = [], []
     k = 3
     while k < len(args):

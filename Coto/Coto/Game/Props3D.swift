@@ -299,7 +299,7 @@ enum Props {
             n.add(box(CGFloat(w + 0.45), 0.08, CGFloat(slant), 0.02), m(roofColor, 0.9), at: v(0, wallTop + rise / 2, -run / 2), euler: v(-angle, 0, 0))
             for k in 1..<5 {
                 let t = Float(k) / 5
-                for side in [Float(1), -1] {
+                for side in ([1, -1] as [Float]) {
                     n.add(box(CGFloat(w + 0.47), 0.02, 0.03), m(big ? H.roofDark : 0x8C7440), at: v(0, wallTop + rise * (1 - t) + 0.05, side * run * t), euler: v(side * angle, 0, 0))
                 }
             }
@@ -360,7 +360,7 @@ enum Props {
     static func board() -> SCNNode {
         proto("board") {
             let n = SCNNode()
-            for x in [Float(-0.45), 0.45] { n.add(cyl(0.04, 1.2, 8), m(H.wood), at: v(x, 0.6, 0)) }
+            for x in ([-0.45, 0.45] as [Float]) { n.add(cyl(0.04, 1.2, 8), m(H.wood), at: v(x, 0.6, 0)) }
             n.add(box(1.0, 0.65, 0.06, 0.02), m(H.woodLight), at: v(0, 0.85, 0))
             n.add(box(1.15, 0.05, 0.3, 0.01), m(H.roof, 0.9), at: v(0, 1.22, 0.02), euler: v(0.3, 0, 0))
             for (x, y, r) in [(-0.28, 0.9, -0.06), (0.02, 0.8, 0.05), (0.3, 0.92, -0.02)] as [(Float, Float, Float)] {
@@ -379,7 +379,7 @@ enum Props {
             n.add(box(0.3, 0.6, 0.3), m(H.stoneDark, 0.95), at: v(0.6, 1.2, -0.4))
             // Saw bench in front.
             n.add(box(0.7, 0.05, 0.35), m(H.plank), at: v(-0.4, 0.38, 0.85))
-            for x in [Float(-0.68), -0.12] { n.add(box(0.05, 0.38, 0.3), m(H.wood), at: v(x, 0.19, 0.85)) }
+            for x in ([-0.68, -0.12] as [Float]) { n.add(box(0.05, 0.38, 0.3), m(H.wood), at: v(x, 0.19, 0.85)) }
             n.add(cyl(0.16, 0.01, 18), Look.material(H.iron, roughness: 0.35, metalness: 0.9), at: v(-0.4, 0.48, 0.85), euler: v(.pi / 2, 0, 0))
             for (x, y) in [(0.75, 0.08), (0.9, 0.08), (0.82, 0.21)] as [(Float, Float)] {
                 n.add(cyl(0.075, 0.55, 10), m(H.bark), at: v(x, y, 0.7), euler: v(.pi / 2, 0, 0))
@@ -418,7 +418,7 @@ enum Props {
             for (x, z) in [(-0.4, -0.4), (0.4, -0.4), (-0.4, 0.4), (0.4, 0.4)] as [(Float, Float)] {
                 n.add(cyl(0.05, 1.9, 8), m(H.wood), at: v(x * 0.92, 0.95, z * 0.92), euler: v(z * 0.06, 0, -x * 0.06))
             }
-            for y in [Float(0.5), 1.1] {
+            for y in ([0.5, 1.1] as [Float]) {
                 n.add(box(0.85, 0.04, 0.04), m(H.woodDark), at: v(0, y, 0.38), euler: v(0, 0, 0.6))
                 n.add(box(0.85, 0.04, 0.04), m(H.woodDark), at: v(0, y, -0.38), euler: v(0, 0, -0.6))
             }
@@ -455,7 +455,7 @@ enum Props {
                 n.add(sphere(CGFloat(rng.r(0.07, 0.1)), 6), m(rng.pick([H.stone, H.stoneDark]), 0.95), at: v(cos(a) * 0.32, 0.04, sin(a) * 0.32), scale: v(1.2, 0.7, 1))
             }
             n.add(cyl(0.25, 0.02, 14), m(0x2A1C12, 0.95), at: v(0, 0.01, 0))
-            for a in [Float(0.3), 1.9, 3.5, 5.0] {
+            for a in ([0.3, 1.9, 3.5, 5.0] as [Float]) {
                 n.add(cyl(0.04, 0.5, 8), m(H.barkDark), at: v(cos(a) * 0.08, 0.12, sin(a) * 0.08), euler: v(sin(a) * 0.9, 0, -cos(a) * 0.9))
             }
             return n
