@@ -4,12 +4,12 @@ final class CotoUITests: UITestCase {
     /// Mission or achievement cards cover the screen: close them before tapping the HUD.
     @MainActor
     private func dismissCelebration(_ app: XCUIApplication) {
-        for id in ["celebration.ok", "offline.ok"] {
-            let ok = element(id, app)
-            if ok.waitForExistence(timeout: 1.2) {
-                ok.tap()
-                _ = waitToDisappear(ok, timeout: 3)
-            }
+        // One query for both cards: every query is a full snapshot of the app, slow on the GPU-less CI simulator.
+        let ok = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier IN %@", ["celebration.ok", "offline.ok"])).firstMatch
+        if ok.waitForExistence(timeout: 1) {
+            ok.tap()
+            _ = waitToDisappear(ok, timeout: 3)
         }
     }
 

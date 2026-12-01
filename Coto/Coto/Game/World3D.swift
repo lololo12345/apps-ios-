@@ -344,6 +344,8 @@ final class World3D: NSObject {
             let big = q == .high && !LaunchOptions.isUITesting
             light.shadowMapSize = big ? CGSize(width: 2048, height: 2048) : CGSize(width: 1024, height: 1024)
             light.shadowSampleCount = big ? 4 : 1
+            // Without a GPU (CI simulator) the shadow pass is the heaviest part of a frame.
+            if LaunchOptions.isUITesting { light.castsShadow = false }
         }
         view?.antialiasingMode = q == .high && !LaunchOptions.isUITesting ? .multisampling4X : .none
     }
