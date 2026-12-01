@@ -489,7 +489,7 @@ struct MapPanel: View {
                     } else {
                         Text(next ? Money.short(zone.cost) : "—")
                             .font(.subheadline.weight(.heavy))
-                            .foregroundStyle(next ? Palette.gold.ink : .secondary)
+                            .foregroundStyle(next ? AnyShapeStyle(Palette.gold.ink) : AnyShapeStyle(.secondary))
                     }
                 }
                 .card(tint: open ? color(zone) : nil)

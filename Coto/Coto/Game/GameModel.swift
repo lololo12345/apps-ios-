@@ -125,7 +125,8 @@ final class GameModel {
 
     init(defaults: UserDefaults = LaunchOptions.defaults, now: Date = .now) {
         self.defaults = defaults
-        day = Calendar2.dayNumber(now)
+        let today = Calendar2.dayNumber(now)
+        day = today
         var loaded = defaults.data(forKey: Self.key).flatMap(GameState.decoded) ?? GameState()
         let seeded = Self.seed(LaunchOptions.value(after: "-seed"), into: &loaded)
         spawn = seeded
@@ -134,7 +135,7 @@ final class GameModel {
         } else {
             loaded.lastSeen = now
         }
-        loaded.roll(day: day)
+        loaded.roll(day: today)
         state = loaded
         health = loaded.maxHealth
         soundOn = LaunchOptions.isUITesting ? false : (defaults.object(forKey: "coto.sound") as? Bool ?? true)
