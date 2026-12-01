@@ -1,0 +1,509 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXContainerItemProxy section */
+		96219E92197A276A441A36CB /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BF557982DA260DEC4D54CD33 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 328C5CE870641C3D8B52AC2A;
+			remoteInfo = Coto;
+		};
+		ABEA0221659990377590AB7D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BF557982DA260DEC4D54CD33 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 328C5CE870641C3D8B52AC2A;
+			remoteInfo = Coto;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		34A137B3F4CF7F9503229DDD /* Coto.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Coto.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4313B510D5BF364E8EA667E8 /* CotoTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CotoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		21819E765CCE5631E3609C89 /* CotoUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CotoUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		4106413917A61378BFFBF030 /* Coto */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Coto;
+			sourceTree = "<group>";
+		};
+		B3F1072EDCCB272B670924C9 /* CotoTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = CotoTests;
+			sourceTree = "<group>";
+		};
+		FAB6494920211E6F08562503 /* CotoUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = CotoUITests;
+			sourceTree = "<group>";
+		};
+		94F671437865814B8AE4C24B /* CotoKit */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = CotoKit;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		D776FE591C6DF320F00D0C6A = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B99475399B86209C37B8F598 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AF74A295EB9FC7BEDEAB275A = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		F727560F7939980E41A6A7A5 = {
+			isa = PBXGroup;
+			children = (
+				4106413917A61378BFFBF030 /* Coto */,
+				B3F1072EDCCB272B670924C9 /* CotoTests */,
+				FAB6494920211E6F08562503 /* CotoUITests */,
+				94F671437865814B8AE4C24B /* CotoKit */,
+				8F32213BEA1B5C78D904CFC9 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		8F32213BEA1B5C78D904CFC9 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				34A137B3F4CF7F9503229DDD /* Coto.app */,
+				4313B510D5BF364E8EA667E8 /* CotoTests.xctest */,
+				21819E765CCE5631E3609C89 /* CotoUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		328C5CE870641C3D8B52AC2A /* Coto */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5A0DFBBC8E4E4F5A0D3E33E7;
+			buildPhases = (
+				8D7CCCA73BF760A5303C8B3B /* Sources */,
+				D776FE591C6DF320F00D0C6A /* Frameworks */,
+				0EB7231F60A381B8BBCE8A56 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				4106413917A61378BFFBF030 /* Coto */,
+				94F671437865814B8AE4C24B /* CotoKit */,
+			);
+			name = Coto;
+			packageProductDependencies = (
+			);
+			productName = Coto;
+			productReference = 34A137B3F4CF7F9503229DDD /* Coto.app */;
+			productType = "com.apple.product-type.application";
+		};
+		D106A2C1F81B567D291D0CF2 /* CotoTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D0306A75A312D2FE5893A140;
+			buildPhases = (
+				B014CD2553F59C45202D835F /* Sources */,
+				B99475399B86209C37B8F598 /* Frameworks */,
+				254B4D9E0769EC4C32DB9829 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				2A3DBBFBFDA95DA62A96A387 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				B3F1072EDCCB272B670924C9 /* CotoTests */,
+			);
+			name = CotoTests;
+			packageProductDependencies = (
+			);
+			productName = CotoTests;
+			productReference = 4313B510D5BF364E8EA667E8 /* CotoTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		A9BADF15993834197FFEA8BD /* CotoUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 61CE69CDF778FA06A50159BF;
+			buildPhases = (
+				5A8E02D95783D96C7FC3C650 /* Sources */,
+				AF74A295EB9FC7BEDEAB275A /* Frameworks */,
+				552E0D4A1A7C9E792384BD6B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				F14D2C6B72183B2F55B54168 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				FAB6494920211E6F08562503 /* CotoUITests */,
+			);
+			name = CotoUITests;
+			packageProductDependencies = (
+			);
+			productName = CotoUITests;
+			productReference = 21819E765CCE5631E3609C89 /* CotoUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		BF557982DA260DEC4D54CD33 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					328C5CE870641C3D8B52AC2A = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					D106A2C1F81B567D291D0CF2 = {
+						CreatedOnToolsVersion = 26.0;
+						TestTargetID = 328C5CE870641C3D8B52AC2A;
+					};
+					A9BADF15993834197FFEA8BD = {
+						CreatedOnToolsVersion = 26.0;
+						TestTargetID = 328C5CE870641C3D8B52AC2A;
+					};
+				};
+			};
+			buildConfigurationList = 738502594B12D5DAE6C1D739;
+			developmentRegion = es;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				es,
+				Base,
+			);
+			mainGroup = F727560F7939980E41A6A7A5;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 8F32213BEA1B5C78D904CFC9 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				328C5CE870641C3D8B52AC2A /* Coto */,
+				D106A2C1F81B567D291D0CF2 /* CotoTests */,
+				A9BADF15993834197FFEA8BD /* CotoUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		0EB7231F60A381B8BBCE8A56 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		254B4D9E0769EC4C32DB9829 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		552E0D4A1A7C9E792384BD6B = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		8D7CCCA73BF760A5303C8B3B = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B014CD2553F59C45202D835F = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5A8E02D95783D96C7FC3C650 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		2A3DBBFBFDA95DA62A96A387 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 328C5CE870641C3D8B52AC2A /* Coto */;
+			targetProxy = 96219E92197A276A441A36CB /* PBXContainerItemProxy */;
+		};
+		F14D2C6B72183B2F55B54168 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 328C5CE870641C3D8B52AC2A /* Coto */;
+			targetProxy = ABEA0221659990377590AB7D /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		A77069ED7F5E3200D57871B5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		05B0E24999E3765B9D7E1583 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 6.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		DF5C16C0E510B035B70326CE /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Coto-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Coto Dorado";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "app.coto.dorado";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		DDD87430F4CE8CE22EC06DC9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Coto-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Coto Dorado";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "app.coto.dorado";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		8DE231F8B7A906A657FE77FA /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "app.coto.dorado.tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Coto.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Coto";
+			};
+			name = Debug;
+		};
+		B97E8052558B36E6A4EBE112 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "app.coto.dorado.tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Coto.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Coto";
+			};
+			name = Release;
+		};
+		B80B393335572ED90D746EB5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "app.coto.dorado.uitests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Coto;
+			};
+			name = Debug;
+		};
+		173BF83727FCC91C50C507BD /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "app.coto.dorado.uitests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Coto;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		738502594B12D5DAE6C1D739 /* Build configuration list for PBXProject */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A77069ED7F5E3200D57871B5 /* Debug */,
+				05B0E24999E3765B9D7E1583 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5A0DFBBC8E4E4F5A0D3E33E7 /* Build configuration list for Coto */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DF5C16C0E510B035B70326CE /* Debug */,
+				DDD87430F4CE8CE22EC06DC9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D0306A75A312D2FE5893A140 /* Build configuration list for CotoTests */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8DE231F8B7A906A657FE77FA /* Debug */,
+				B97E8052558B36E6A4EBE112 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		61CE69CDF778FA06A50159BF /* Build configuration list for CotoUITests */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B80B393335572ED90D746EB5 /* Debug */,
+				173BF83727FCC91C50C507BD /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = BF557982DA260DEC4D54CD33 /* Project object */;
+}

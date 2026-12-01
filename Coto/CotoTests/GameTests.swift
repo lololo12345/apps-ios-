@@ -1,0 +1,268 @@
+import Foundation
+import Testing
+@testable import Coto
+
+@Suite("Economía y negocios")
+struct EconomyTests {
+    @Test func backpackRespectsCapacityAndOrder() {
+        var g = GameState()
+        #expect(g.capacity == 10)
+        let fitted = g.pick(.meat, 7)
+        #expect(fitted == 7)
+        let more = g.pick(.hide, 7)
+        #expect(more == 3)
+        #expect(g.isFull)
+        #expect(g.backpack.last == .hide)
+    }
+
+    @Test func unloadOnlyMovesWhatTheBusinessUses() {
+        var g = GameState()
+        g.pick(.meat, 4)
+        g.pick(.hide, 2)
+        let moved = g.unload(at: .butcher)
+        #expect(moved == 4)
+        #expect(g.backpack == [.hide, .hide])
+        #expect(g.stations[.butcher]?.input == 4)
+        // Closed businesses take nothing.
+        let none = g.unload(at: .tannery)
+        #expect(none == 0)
+    }
+
+    @Test func attendedCounterSellsAndPilesMoney() {
+        var g = GameState()
+        g.stations[.butcher]?.input = 20
+        var paid = 0
+        for _ in 0..<900 {
+            for e in g.tick(0.1, attended: [.butcher]) {
+                if case .paid(_, _, let coins, _) = e { paid += coins }
+            }
+        }
+        #expect(paid > 0)
+        #expect(g.counters.sold[.steak, default: 0] > 0)
+        let pile = g.stations[.butcher]?.pile ?? 0
+        // Customers who leave angry still pay for what they got.
+        #expect(pile >= paid)
+        let collected = g.collect(.butcher)
+        #expect(collected == pile)
+        #expect(g.coins == pile)
+        #expect(g.counters.earned == pile)
+    }
+
+    @Test func unattendedCounterMakesCustomersLeave() {
+        var g = GameState()
+        g.stations[.butcher]?.input = 20
+        var angry = 0
+        for _ in 0..<1_200 {
+            for e in g.tick(0.1, attended: []) { if case .leftAngry = e { angry += 1 } }
+        }
+        #expect(angry > 0)
+        #expect(g.counters.sold[.steak, default: 0] == 0)
+    }
+
+    @Test func cashierServesWithoutTheHunter() {
+        var g = GameState()
+        g.coins = 10_000
+        let hired = g.hireCashier(.butcher)
+        #expect(hired)
+        g.stations[.butcher]?.input = 20
+        for _ in 0..<900 { _ = g.tick(0.1, attended: []) }
+        #expect(g.counters.sold[.steak, default: 0] > 0)
+    }
+
+    @Test func padsFillLittleByLittle() {
+        var g = GameState()
+        g.coins = 100
+        let first = g.pay(.station(.grill), upTo: 80)
+        #expect(first.paid == 80 && !first.done)
+        #expect(g.paid(.station(.grill)) == 80)
+        g.coins = 500
+        let second = g.pay(.station(.grill), upTo: 500)
+        #expect(second.paid == 70 && second.done)
+        #expect(g.stations[.grill]?.open == true)
+        #expect(g.coins == 430)
+    }
+
+    @Test func zonesOpenInOrder() {
+        var g = GameState()
+        g.coins = 1_000_000
+        #expect(!g.isAvailable(.zone(.river)))
+        let opened = g.pay(.zone(.forest), upTo: 1_000_000).done
+        #expect(opened)
+        #expect(g.isAvailable(.zone(.river)))
+        #expect(!g.isAvailable(.station(.beachBar)))
+        _ = g.pay(.zone(.river), upTo: 1_000_000)
+        #expect(g.isAvailable(.station(.beachBar)))
+    }
+
+    @Test func upgradesCostAndRaisePrices() {
+        var g = GameState()
+        let before = g.stations[.butcher]!.price
+        let broke = g.upgrade(.butcher, .price)
+        #expect(!broke)
+        g.coins = 10_000
+        let upgraded = g.upgrade(.butcher, .price)
+        #expect(upgraded)
+        #expect(g.stations[.butcher]!.price > before)
+        let bought = g.buy(.backpack)
+        #expect(bought)
+        #expect(g.capacity == Stats.capacity(backpack: 1))
+    }
+
+    @Test func huntingCountsAndPaysBounties() {
+        var g = GameState()
+        let drops = g.hunted(.deer)
+        #expect(drops[.meat] == 3)
+        _ = g.hunted(.giantBear)
+        #expect(g.defeated.contains(.giantBear))
+        #expect(g.coins == AnimalKind.giantBear.bounty)
+        #expect(g.counters.huntedTotal == 2)
+    }
+
+    @Test func knockOutLosesHalf() {
+        var g = GameState()
+        g.pick(.meat, 9)
+        let lost = g.knockOut()
+        #expect(lost == 4)
+        #expect(g.carried == 5)
+    }
+
+    @Test func truckArrivesAndPays() {
+        var g = GameState()
+        g.zones.insert(.forest)
+        g.truckTimer = 0.05
+        var arrived = false
+        for e in g.tick(0.1, attended: []) where e == .truckArrived { arrived = true }
+        #expect(arrived)
+        let order = g.truck!
+        g.gear[.backpack] = 12
+        g.pick(order.good, order.count + 2)
+        let result = g.loadTruck()
+        #expect(result.loaded == order.count)
+        #expect(result.reward == order.reward)
+        #expect(g.truck == nil)
+        #expect(g.counters.trucks == 1)
+        #expect(g.carried == 2)
+    }
+
+    @Test func offlineEarningsNeedCashiersAndAreCapped() {
+        var g = GameState()
+        g.coins = 1_000_000
+        _ = g.hireHunter()
+        let now = Date()
+        g.lastSeen = now.addingTimeInterval(-3_600)
+        #expect(g.catchUp(now: now) == nil)
+        _ = g.hireCashier(.butcher)
+        g.lastSeen = now.addingTimeInterval(-3_600)
+        let hour = g.catchUp(now: now)
+        #expect((hour?.coins ?? 0) > 0)
+        g.lastSeen = now.addingTimeInterval(-100 * 3_600)
+        let capped = g.catchUp(now: now)
+        #expect(capped?.minutes == 240)
+    }
+
+    @Test func savesRoundTrip() {
+        var g = GameState()
+        g.coins = 77
+        g.pick(.fish, 2)
+        g.hero = HeroLook(body: 1, skin: 2, hair: 1, hairColor: 3, outfit: 4, hat: 2, beard: 0)
+        let copy = GameState.decoded(g.encoded())
+        #expect(copy == g)
+    }
+}
+
+@Suite("Progreso y contenido")
+struct ProgressTests {
+    @Test func questsAdvanceAndPay() {
+        var g = GameState()
+        for _ in 0..<3 { _ = g.hunted(.rabbit) }
+        let done = g.advanceQuests()
+        #expect(done.map(\.id) == [0])
+        #expect(g.coins == Quest.all[0].reward)
+        #expect(g.currentQuest?.id == 1)
+    }
+
+    @Test func contentHasNoDuplicates() {
+        #expect(Set(Quest.all.map(\.title)).count == Quest.all.count)
+        #expect(Set(Achievement.all.map(\.id)).count == Achievement.all.count)
+        #expect(Set(Achievement.all.map(\.title)).count == Achievement.all.count)
+        #expect(Set(Zone.allCases.map(\.name)).count == Zone.allCases.count)
+        #expect(Set(AnimalKind.allCases.map(\.name)).count == AnimalKind.allCases.count)
+        for quest in Quest.all { #expect(quest.reward > 0) }
+    }
+
+    @Test func zonesAndAnimalsAgree() {
+        for zone in Zone.allCases {
+            #expect(!zone.animals.isEmpty)
+            // Animals of earlier zones may wander in; never from later ones.
+            for animal in zone.animals { #expect(animal.zone <= zone) }
+            if let boss = zone.boss { #expect(boss.isBoss && boss.zone == zone) }
+        }
+        // Each zone costs more than the one before.
+        let costs = Zone.allCases.map(\.cost)
+        #expect(costs == costs.sorted())
+        #expect(Map.zone(at: MapPoint(0, 5)) == nil)
+        #expect(Map.zone(at: Zone.forest.center) == .forest)
+    }
+
+    @Test func dailyOrdersAreStableAndFitTheGame() {
+        let a = DailyOrder.orders(day: 20_500, zones: [.meadow], stations: [.butcher], scale: 1)
+        let b = DailyOrder.orders(day: 20_500, zones: [.meadow], stations: [.butcher], scale: 1)
+        #expect(a == b)
+        #expect(a.count == 3)
+        for order in a {
+            if case .hunt(let kind?, _) = order.goal { #expect(kind.zone == .meadow) }
+            if case .sell(let good?, _) = order.goal { #expect(good == .steak) }
+        }
+    }
+
+    @Test func dailyOrdersClaimOnce() {
+        var g = GameState()
+        g.roll(day: 10)
+        let orders = g.orders(day: 10)
+        let order = orders[0]
+        guard case .hunt(let kind?, let n) = order.goal else { Issue.record("first order hunts"); return }
+        for _ in 0..<n { _ = g.hunted(kind) }
+        let first = g.claim(order)
+        let again = g.claim(order)
+        #expect(first && !again)
+        g.roll(day: 11)
+        #expect(g.today.huntedTotal == 0)
+    }
+
+    @Test func dailyGiftStreak() {
+        var g = GameState()
+        let first = g.claimDailyReward(day: 100)
+        let same = g.claimDailyReward(day: 100)
+        _ = g.claimDailyReward(day: 101)
+        #expect(first != nil && same == nil)
+        #expect(g.rewardStreak == 2)
+    }
+
+    @Test func gearPricesGrow() {
+        for gear in Gear.allCases {
+            let costs = (0..<gear.maxLevel).compactMap { gear.cost(from: $0) }
+            #expect(costs.count == gear.maxLevel)
+            #expect(costs == costs.sorted())
+            #expect(gear.cost(from: gear.maxLevel) == nil)
+        }
+        let damage = Weapon.allCases.map(\.damage)
+        #expect(damage == damage.sorted())
+    }
+
+    @Test func mapBlocksClosedZonesAndTheRiver() {
+        #expect(Map.walkable(Map.spawn, open: [.meadow]))
+        #expect(!Map.walkable(Zone.forest.center, open: [.meadow]))
+        #expect(Map.walkable(Zone.forest.center, open: [.meadow, .forest]))
+        let water = MapPoint(6, Map.riverY(x: 6))
+        #expect(!Map.walkable(water, open: Set(Zone.allCases)))
+        let bridge = MapPoint(0, Map.riverY(x: 0))
+        #expect(Map.walkable(bridge, open: Set(Zone.allCases)))
+    }
+
+    @Test func moneyText() {
+        #expect(Money.short(950) == "950")
+        #expect(Money.short(1_234) == "1.234")
+        #expect(Money.short(12_400) == "12,4 mil")
+        #expect(Money.short(3_100_000) == "3,1 M")
+    }
+}
