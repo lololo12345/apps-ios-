@@ -61,7 +61,7 @@ struct Station: Codable, Equatable, Sendable {
     var tableRoom: Int { max(0, tableCapacity - input) }
 
     /// Advances the cook and the queue. `attended`: the hunter stands at the till, or a cashier works here.
-    mutating func tick(_ dt: Double, attended: Bool, nextID: inout Int, rng: inout SplitMix, events: inout [BusinessEvent]) {
+    mutating func tick(_ dt: Double, attended: Bool, nextID: inout Int, rng: inout SplitMix, events: inout [BusinessEvent], queueLimit: Int = Station.maxQueue) {
         guard open else { return }
         // Cook.
         if input > 0 && output < shelf {
@@ -76,7 +76,7 @@ struct Station: Codable, Equatable, Sendable {
             progress = 0
         }
         // New customers.
-        if queue.count < Self.maxQueue {
+        if queue.count < queueLimit {
             spawnTimer -= dt
             if spawnTimer <= 0 {
                 spawnTimer = Stats.customerInterval(kind, level: priceLevel) * (0.75 + 0.5 * rng.unit())

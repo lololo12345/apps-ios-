@@ -89,6 +89,8 @@ struct GameState: Codable, Equatable, Sendable {
     var lastRewardDay = -1
     var rewardStreak = 0
     var rngState: UInt64 = 0x5EED
+    /// Fewer customers at a time (UI tests on a slow simulator). Nil: the normal five.
+    var queueLimit: Int?
 
     // MARK: Hunter
 
@@ -197,7 +199,8 @@ struct GameState: Codable, Equatable, Sendable {
         for kind in StationKind.allCases {
             guard var station = stations[kind], station.open else { continue }
             var local: [BusinessEvent] = []
-            station.tick(dt, attended: attended.contains(kind) || station.cashier, nextID: &nextCustomerID, rng: &rng, events: &local)
+            station.tick(dt, attended: attended.contains(kind) || station.cashier, nextID: &nextCustomerID, rng: &rng, events: &local,
+                         queueLimit: queueLimit ?? Station.maxQueue)
             for e in local {
                 switch e {
                 case .handed:

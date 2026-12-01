@@ -141,7 +141,7 @@ final class RigInstance {
     let mesh: SCNNode
     private var skipped: Float = 0
     /// Far away: the skeleton is posed every few frames only.
-    var lowDetail = false
+    var lowDetail = LaunchOptions.isUITesting
     private var frame = 0
 
     init(model: RigModel, animations: RigFile? = nil, tints: [String: UInt32] = [:], metal: [String: (UInt32, CGFloat)] = [:], emission: [String: UInt32] = [:]) {
@@ -224,7 +224,7 @@ final class RigInstance {
     func update(_ dt: Double) {
         frame += 1
         skipped += Float(dt)
-        if lowDetail && frame % 4 != 0 { return }
+        if (lowDetail || LaunchOptions.isUITesting) && frame % 4 != 0 { return }
         animator.update(skipped)
         skipped = 0
         let p = animator.pose

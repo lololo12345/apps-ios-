@@ -10,7 +10,7 @@ extension World3D {
 
     /// Keeps every open zone stocked: one animal per slot, plus its legend.
     func populate(_ zone: Zone, initial: Bool) {
-        for (slot, kind) in zone.animals.enumerated() {
+        for (slot, kind) in zone.animals.enumerated() where !LaunchOptions.isUITesting || slot < 3 {
             guard !animals.contains(where: { $0.zone == zone && $0.slot == slot && !$0.kind.isBoss }) else { continue }
             spawn(kind, in: zone, slot: slot, appear: !initial)
         }
@@ -88,7 +88,7 @@ extension World3D {
         if !respawns.isEmpty {
             let due = respawns.filter { $0.at <= time }
             respawns.removeAll { $0.at <= time }
-            for r in due where state.zones.contains(r.zone) {
+            for r in due where state.zones.contains(r.zone) && (!LaunchOptions.isUITesting || r.slot < 3) {
                 spawn(r.zone.animals[r.slot], in: r.zone, slot: r.slot, appear: true)
             }
         }

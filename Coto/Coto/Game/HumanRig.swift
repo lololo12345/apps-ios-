@@ -102,8 +102,8 @@ final class HumanRig: Creature {
         for key in ["Hair", "Hair_Brown", "Hair_Blond", "Eyebrows", "Moustache"] { tints[key] = key == "Eyebrows" ? HumanRig.shade(hair, 0.8) : hair }
         if role == .hunter || role == .helper && woman {
             let outfit = Look.outfits[look.outfit % Look.outfits.count]
-            tints["Green"] = outfit.jacket
-            tints["LightGreen"] = HumanRig.shade(outfit.jacket, 1.18)
+            tints["Green"] = outfit.vest
+            tints["LightGreen"] = HumanRig.shade(outfit.vest, 0.8)
             tints["Brown_02"] = outfit.trousers
         }
         if role == .customer {

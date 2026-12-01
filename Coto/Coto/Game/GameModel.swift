@@ -136,6 +136,7 @@ final class GameModel {
             loaded.lastSeen = now
         }
         loaded.roll(day: today)
+        if LaunchOptions.isUITesting { loaded.queueLimit = 2 }
         state = loaded
         health = loaded.maxHealth
         soundOn = LaunchOptions.isUITesting ? false : (defaults.object(forKey: "coto.sound") as? Bool ?? true)
