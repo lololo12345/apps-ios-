@@ -122,6 +122,7 @@ final class RigModel {
         m.roughness.contents = NSNumber(value: Double(max(0.55, rough)))
         m.metalness.contents = NSNumber(value: Double(metal))
         if let emission { m.emission.contents = UIColor(hex: emission) }
+        m.shaderModifiers = [.fragment: Look.rimLight]
         return m
     }
 

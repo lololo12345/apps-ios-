@@ -146,7 +146,8 @@ enum Ground {
         grid = heights
         gridCols = cols
         gridRows = rows
-        var vertices: [SCNVector3] = [], normals: [SCNVector3] = [], colors: [SIMD4<Float>] = []
+        var vertices: [SCNVector3] = [], normals: [SCNVector3] = [], colors: [SIMD4<Float>] = [], uvs: [CGPoint] = []
+        uvs.reserveCapacity(cols * rows)
         vertices.reserveCapacity(cols * rows)
         normals.reserveCapacity(cols * rows)
         colors.reserveCapacity(cols * rows)
@@ -159,8 +160,10 @@ enum Ground {
                 let normal = simd_normalize(SIMD3((hl - hr) / (2 * step), 1, (hu - hd) / (2 * step)))
                 vertices.append(SCNVector3(Float(p.x), Float(h), Float(-p.y)))
                 normals.append(SCNVector3(Float(normal.x), Float(normal.y), Float(normal.z)))
-                let c = color(p, height: h, slope: (1 - normal.y) * 6)
-                colors.append(SIMD4(Float(c.x), Float(c.y), Float(c.z), 1))
+                // The grass texture darkens by ~12 % on average: lift the colours to keep the tones.
+                let c = color(p, height: h, slope: (1 - normal.y) * 6) * 1.12
+                colors.append(SIMD4(Float(min(c.x, 1)), Float(min(c.y, 1)), Float(min(c.z, 1)), 1))
+                uvs.append(CGPoint(x: p.x / 2.6, y: -p.y / 2.6))
             }
         }
         var indices: [UInt32] = []
@@ -175,12 +178,15 @@ enum Ground {
         let colorSource = SCNGeometrySource(data: colorData, semantic: .color, vectorCount: colors.count, usesFloatComponents: true,
                                             componentsPerVector: 4, bytesPerComponent: MemoryLayout<Float>.size,
                                             dataOffset: 0, dataStride: MemoryLayout<SIMD4<Float>>.stride)
-        let geometry = SCNGeometry(sources: [SCNGeometrySource(vertices: vertices), SCNGeometrySource(normals: normals), colorSource],
+        let geometry = SCNGeometry(sources: [SCNGeometrySource(vertices: vertices), SCNGeometrySource(normals: normals), colorSource,
+                                             SCNGeometrySource(textureCoordinates: uvs)],
                                    elements: [SCNGeometryElement(indices: indices, primitiveType: .triangles)])
         geometry.materials = [Look.ground]
         let ground = SCNNode(geometry: geometry)
         ground.castsShadow = true
         node.addChildNode(ground)
+
+        node.addChildNode(townFloor())
 
         let plane = SCNPlane(width: CGFloat(width), height: CGFloat(Map.zoneDepth + 2))
         plane.materials = [Look.water]
@@ -191,6 +197,55 @@ enum Ground {
         water.castsShadow = false
         node.addChildNode(water)
         return node
+    }
+}
+
+extension Ground {
+    /// The town square in real paving stones, the asphalt road with its kerbs and centre line.
+    static func townFloor() -> SCNNode {
+        let n = SCNNode()
+        n.name = "townFloor"
+        let w = Float(Map.halfWidth * 2 - 0.6)
+        func slab(_ name: String, from y0: Double, to y1: Double, tile: Float, lift: Float) {
+            let d = Float(y1 - y0)
+            let plane = SCNPlane(width: CGFloat(w), height: CGFloat(d))
+            plane.materials = [Look.tiled(name, width: w, depth: d, tile: tile)]
+            let s = SCNNode(geometry: plane)
+            s.eulerAngles.x = -.pi / 2
+            s.position = SCNVector3(0, lift, Float(-(y0 + y1) / 2))
+            s.castsShadow = false
+            n.addChildNode(s)
+        }
+        let road = Map.roadY
+        slab("T_Cobble", from: road + 1.28, to: Map.zoneStart - 0.7, tile: 2.4, lift: 0.008)
+        slab("T_Cobble", from: road - 4.5, to: road - 1.28, tile: 2.4, lift: 0.008)
+        slab("T_Asphalt", from: road - 1.1, to: road + 1.1, tile: 3, lift: 0.006)
+        let kerb = Look.material(0xC9C4BA, roughness: 0.8)
+        for side in [-1.0, 1.0] {
+            let box = SCNBox(width: CGFloat(w), height: 0.07, length: 0.2, chamferRadius: 0.02)
+            box.materials = [kerb]
+            let k = SCNNode(geometry: box)
+            k.position = SCNVector3(0, 0.035, Float(-(road + side * 1.18)))
+            n.addChildNode(k)
+        }
+        // A low stone edge where the square meets the meadow.
+        let edge = SCNBox(width: CGFloat(w), height: 0.06, length: 0.22, chamferRadius: 0.03)
+        edge.materials = [Look.material(Look.Hex.stoneLight, roughness: 0.85)]
+        let e = SCNNode(geometry: edge)
+        e.position = SCNVector3(0, 0.03, Float(-(Map.zoneStart - 0.7)))
+        n.addChildNode(e)
+        let dash = Look.material(0xF2E2A0, roughness: 0.6)
+        var x = -Double(w) / 2 + 0.6
+        while x < Double(w) / 2 - 0.4 {
+            let box = SCNBox(width: 0.7, height: 0.004, length: 0.09, chamferRadius: 0)
+            box.materials = [dash]
+            let d = SCNNode(geometry: box)
+            d.position = SCNVector3(Float(x), 0.009, Float(-road))
+            d.castsShadow = false
+            n.addChildNode(d)
+            x += 1.6
+        }
+        return n.flattenedClone()
     }
 }
 

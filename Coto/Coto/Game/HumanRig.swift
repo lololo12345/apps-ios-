@@ -142,6 +142,7 @@ final class HumanRig: Creature {
         }
         body.scale = v3(unitScale, unitScale, unitScale)
         node.addChildNode(body)
+        node.addChildNode(Look.contactShadow(radius: 0.3))
         node.castsShadow = true
     }
 

@@ -339,6 +339,13 @@ final class World3D: NSObject {
         if let camera = cameraNode.camera {
             camera.wantsHDR = q != .battery && !LaunchOptions.isUITesting
             camera.bloomIntensity = q == .high && !LaunchOptions.isUITesting ? 0.45 : 0
+            // Soft contact darkening in corners and under eaves (only in high quality).
+            let ao = q == .high && !LaunchOptions.isUITesting
+            camera.screenSpaceAmbientOcclusionIntensity = ao ? 1.1 : 0
+            camera.screenSpaceAmbientOcclusionRadius = 0.35
+            camera.screenSpaceAmbientOcclusionBias = 0.03
+            camera.screenSpaceAmbientOcclusionDepthThreshold = 0.25
+            camera.screenSpaceAmbientOcclusionNormalThreshold = 0.3
         }
         if let light = sun.light {
             let big = q == .high && !LaunchOptions.isUITesting
@@ -384,7 +391,7 @@ final class World3D: NSObject {
         light.intensity = 1050
         light.castsShadow = true
         light.shadowRadius = 2.5
-        light.shadowColor = UIColor(white: 0, alpha: 0.5)
+        light.shadowColor = UIColor(red: 0.12, green: 0.12, blue: 0.3, alpha: 0.42)
         light.orthographicScale = 14
         light.zNear = 1
         light.zFar = 60
@@ -413,8 +420,8 @@ final class World3D: NSObject {
         camera.bloomBlurRadius = 8
         camera.vignettingIntensity = 0.3
         camera.vignettingPower = 0.8
-        camera.saturation = 1.1
-        camera.contrast = 0.06
+        camera.saturation = 1.18
+        camera.contrast = 0.1
         cameraNode.camera = camera
         scene.rootNode.addChildNode(cameraNode)
         applyQuality()

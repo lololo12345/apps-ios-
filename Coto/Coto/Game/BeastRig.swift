@@ -77,6 +77,7 @@ final class BeastRig: Creature {
         }
         body.scale = v3(scale, scale, scale)
         node.addChildNode(body)
+        node.addChildNode(Look.contactShadow(radius: max(0.22, look.height * 0.75)))
         node.castsShadow = true
     }
 

@@ -49,6 +49,13 @@ enum Look {
         let m = SCNMaterial()
         m.lightingModel = .physicallyBased
         m.diffuse.contents = UIColor(hex: hex, alpha: alpha)
+        // Wood, roofs, stone and straw get a hand-painted texture tinted with their colour.
+        if alpha == 1, emission == nil, metalness < 0.3, let family = Self.family(hex), let image = tinted(family, hex) {
+            m.diffuse.contents = image
+            m.diffuse.wrapS = .repeat
+            m.diffuse.wrapT = .repeat
+            m.diffuse.mipFilter = .linear
+        }
         m.roughness.contents = NSNumber(value: Double(roughness))
         m.metalness.contents = NSNumber(value: Double(metalness))
         if let emission {
@@ -61,6 +68,99 @@ enum Look {
         materials[key] = m
         return m
     }
+
+    /// Which painted texture a colour of the palette wears.
+    private static func family(_ hex: UInt32) -> String? {
+        switch hex {
+        case Hex.wood, Hex.woodLight, Hex.woodDark, Hex.plank: "T_Planks"
+        case Hex.roof, Hex.roofDark: "T_Roof"
+        case Hex.stone, Hex.stoneDark, Hex.stoneLight: "T_Stone"
+        case Hex.thatch: "T_Thatch"
+        default: nil
+        }
+    }
+
+    private static var textures: [String: UIImage] = [:]
+
+    /// A texture painted by `tools/paint_textures.py` (tileable, 512 px).
+    static func texture(_ name: String) -> UIImage? {
+        if let t = textures[name] { return t }
+        guard let url = Bundle.main.url(forResource: name, withExtension: "jpg") ?? Bundle.main.url(forResource: name, withExtension: "jpg", subdirectory: "Textures"),
+              let image = UIImage(contentsOfFile: url.path) else { return nil }
+        textures[name] = image
+        return image
+    }
+
+    /// A neutral painted texture multiplied by a colour (the colour stays what the palette says, the strokes add detail).
+    static func tinted(_ name: String, _ hex: UInt32) -> UIImage? {
+        let key = "\(name)-\(hex)"
+        if let t = textures[key] { return t }
+        guard let base = texture(name) else { return nil }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let size = base.size
+        // The strokes darken a little on average: lift the colour so the tone stays the same.
+        let c = UIColor(hex: hex)
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        c.getRed(&r, green: &g, blue: &b, alpha: &a)
+        let lift = UIColor(red: min(1, r * 1.12), green: min(1, g * 1.12), blue: min(1, b * 1.12), alpha: 1)
+        let image = UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+            lift.setFill()
+            ctx.fill(CGRect(origin: .zero, size: size))
+            base.draw(in: CGRect(origin: .zero, size: size), blendMode: .multiply, alpha: 1)
+        }
+        textures[key] = image
+        return image
+    }
+
+    /// A tiled colour texture for large flat surfaces (paving, asphalt). `tile` is the size in map units of one repeat.
+    static func tiled(_ name: String, width: Float, depth: Float, tile: Float, roughness: CGFloat = 0.9) -> SCNMaterial {
+        let m = SCNMaterial()
+        m.lightingModel = .physicallyBased
+        m.diffuse.contents = texture(name) ?? UIColor.gray
+        m.diffuse.wrapS = .repeat
+        m.diffuse.wrapT = .repeat
+        m.diffuse.mipFilter = .linear
+        m.diffuse.maxAnisotropy = 8
+        m.diffuse.contentsTransform = SCNMatrix4MakeScale(width / tile, depth / tile, 1)
+        m.roughness.contents = NSNumber(value: Double(roughness))
+        return m
+    }
+
+    /// A soft dark disc under a character or an animal, so they sit on the ground even without shadows.
+    static func contactShadow(radius: Float) -> SCNNode {
+        let plane = SCNPlane(width: CGFloat(radius * 2), height: CGFloat(radius * 2))
+        let m = SCNMaterial()
+        m.lightingModel = .constant
+        m.diffuse.contents = blob()
+        m.blendMode = .alpha
+        m.writesToDepthBuffer = false
+        plane.materials = [m]
+        let n = SCNNode(geometry: plane)
+        n.eulerAngles.x = -.pi / 2
+        n.position = SCNVector3(0, 0.02, 0)
+        n.castsShadow = false
+        n.renderingOrder = -1
+        n.name = "contactShadow"
+        return n
+    }
+
+    private static func blob() -> UIImage {
+        image("blob", size: CGSize(width: 64, height: 64)) { cg, size in
+            let c = CGPoint(x: size.width / 2, y: size.height / 2)
+            let colors = [UIColor(white: 0, alpha: 0.42).cgColor, UIColor(white: 0, alpha: 0.25).cgColor, UIColor(white: 0, alpha: 0).cgColor] as CFArray
+            let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 0.5, 1])!
+            cg.drawRadialGradient(g, startCenter: c, startRadius: 0, endCenter: c, endRadius: size.width / 2, options: [])
+        }
+    }
+
+    /// Warm light on the edges facing away from the camera: characters and animals pop out of the ground,
+    /// like in the best mobile games.
+    static let rimLight = """
+    float rimTerm = 1.0 - saturate(dot(_surface.normal, _surface.view));
+    _output.color.rgb += float3(1.0, 0.9, 0.7) * (pow(rimTerm, 3.0) * 0.32);
+    """
 
     /// Windows glow at night: one material for all, its emission turned up after sunset.
     static let window: SCNMaterial = {
@@ -77,7 +177,12 @@ enum Look {
     static let ground: SCNMaterial = {
         let m = SCNMaterial()
         m.lightingModel = .physicallyBased
-        m.diffuse.contents = UIColor.white
+        // Painted grass strokes, multiplied by the vertex colours of each zone.
+        m.diffuse.contents = texture("T_Grass") ?? UIColor.white
+        m.diffuse.wrapS = .repeat
+        m.diffuse.wrapT = .repeat
+        m.diffuse.mipFilter = .linear
+        m.diffuse.maxAnisotropy = 8
         m.roughness.contents = NSNumber(value: 0.95)
         m.metalness.contents = NSNumber(value: 0)
         return m
