@@ -28,13 +28,13 @@ struct Quest: Equatable, Sendable, Identifiable {
 
     static let all: [Quest] = {
         let list: [(String, String, Goal, Int)] = [
-            ("Caza 3 conejos", "Acércate a un conejo: disparas solo.", .hunt(.rabbit, 3), 20),
+            ("Caza 3 zorros", "Acércate a un zorro: disparas solo.", .hunt(.fox, 3), 20),
             ("Lleva la carne a la carnicería", "Ponte detrás del mostrador para descargar.", .unload(5), 25),
             ("Vende 10 filetes", "Quédate en la caja para atender la cola.", .sell(.steak, 10), 40),
             ("Mejora la mochila", "Pisa la armería del pueblo (a la izquierda).", .gear(.backpack, 1), 40),
             ("Abre el asador", "Pisa el cartel del asador con dinero.", .openStation(.grill), 60),
             ("Abre el bosque", "Paga la verja del norte de la pradera.", .unlockZone(.forest), 80),
-            ("Caza 2 jabalíes", "Embisten: no te quedes quieto.", .hunt(.boar, 2), 90),
+            ("Caza 2 lobos", "Atacan en cuanto te ven: no te quedes quieto.", .hunt(.wolf, 2), 90),
             ("Consigue la ballesta", "Más daño y más alcance.", .gear(.weapon, 1), 90),
             ("Compra un perro de caza", "Muerde a las presas y te las acerca.", .gear(.dog, 1), 120),
             ("Abre la peletería", "Las pieles se convierten en abrigos.", .openStation(.tannery), 150),
@@ -43,7 +43,7 @@ struct Quest: Equatable, Sendable, Identifiable {
             ("Abre el río", "Patos, pesca y un puente.", .unlockZone(.river), 250),
             ("Pesca 10 peces", "Ponte en un embarcadero y espera.", .fish(10), 250),
             ("Abre el chiringuito", "Pescaíto frito para todo el pueblo.", .openStation(.beachBar), 300),
-            ("Derrota al Oso Gigante", "Vive en el fondo del bosque.", .defeat(.giantBear), 500),
+            ("Derrota al Lobo Gigante", "Vive en el fondo del bosque.", .defeat(.giantWolf), 500),
             ("Llena 3 camiones", "Llegan al pueblo de vez en cuando.", .trucks(3), 450),
             ("Abre la sabana", "Antílopes y búfalos.", .unlockZone(.savanna), 600),
             ("Consigue el rifle", "Alcance largo, disparo rápido.", .gear(.weapon, 3), 700),
@@ -75,7 +75,7 @@ struct Achievement: Equatable, Sendable, Identifiable {
         Achievement(id: "earn1m", title: "Millonario", detail: "Gana 1.000.000 de monedas.", symbol: "crown.fill", goal: .earn(1_000_000)),
         Achievement(id: "allStations", title: "Todo abierto", detail: "Abre los cuatro negocios.", symbol: "storefront.fill", goal: .openStation(.beachBar)),
         Achievement(id: "snow", title: "Explorador", detail: "Abre todas las zonas.", symbol: "map.fill", goal: .unlockZone(.snow)),
-        Achievement(id: "giantBear", title: "Domador de osos", detail: "Derrota al Oso Gigante.", symbol: "pawprint.circle.fill", goal: .defeat(.giantBear)),
+        Achievement(id: "giantWolf", title: "Rey de la manada", detail: "Derrota al Lobo Gigante.", symbol: "pawprint.circle.fill", goal: .defeat(.giantWolf)),
         Achievement(id: "ironBuffalo", title: "Corazón de hierro", detail: "Derrota al Búfalo de Hierro.", symbol: "bolt.shield.fill", goal: .defeat(.ironBuffalo)),
         Achievement(id: "goldenElk", title: "Trofeo dorado", detail: "Derrota al Alce Dorado.", symbol: "trophy.fill", goal: .defeat(.goldenElk)),
         Achievement(id: "team", title: "Cuadrilla", detail: "Contrata a 3 cazadores.", symbol: "person.3.fill", goal: .hunters(3)),

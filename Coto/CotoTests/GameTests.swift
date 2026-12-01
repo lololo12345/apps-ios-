@@ -112,9 +112,9 @@ struct EconomyTests {
         var g = GameState()
         let drops = g.hunted(.deer)
         #expect(drops[.meat] == 3)
-        _ = g.hunted(.giantBear)
-        #expect(g.defeated.contains(.giantBear))
-        #expect(g.coins == AnimalKind.giantBear.bounty)
+        _ = g.hunted(.giantWolf)
+        #expect(g.defeated.contains(.giantWolf))
+        #expect(g.coins == AnimalKind.giantWolf.bounty)
         #expect(g.counters.huntedTotal == 2)
     }
 
@@ -174,7 +174,7 @@ struct EconomyTests {
 struct ProgressTests {
     @Test func questsAdvanceAndPay() {
         var g = GameState()
-        for _ in 0..<3 { _ = g.hunted(.rabbit) }
+        for _ in 0..<3 { _ = g.hunted(.fox) }
         let done = g.advanceQuests()
         #expect(done.map(\.id) == [0])
         #expect(g.coins == Quest.all[0].reward)
@@ -264,5 +264,56 @@ struct ProgressTests {
         #expect(Money.short(1_234) == "1.234")
         #expect(Money.short(12_400) == "12,4 mil")
         #expect(Money.short(3_100_000) == "3,1 M")
+    }
+}
+
+@Suite("Modelos 3D")
+struct RigTests {
+    private func file(_ name: String, _ ext: String) throws -> RigFile {
+        let url = try #require(Bundle.main.url(forResource: name, withExtension: ext))
+        return try RigFile(data: Data(contentsOf: url))
+    }
+
+    @Test func everyModelLoadsAndAnimates() throws {
+        let male = try file("HumanMale", "anim")
+        let female = try file("HumanFemale", "anim")
+        for clip in ["Idle", "Walk", "Run", "Run_Shoot", "Idle_Gun_Pointing", "Idle_Gun_Shoot", "Interact", "Wave", "HitRecieve", "Death"] {
+            #expect(male.clip(named: clip) != nil, "\(clip)")
+            #expect(female.clip(named: clip) != nil, "\(clip)")
+        }
+        let people = ["Man_Adventurer", "Man_Farmer", "Man_Casual_2", "Man_Casual_Hoodie", "Man_Suit", "Man_Beach", "Man_Punk", "Man_Worker",
+                      "Woman_Adventurer", "Woman_Casual", "Woman_Formal", "Woman_Suit", "Woman_Punk", "Woman_Worker"]
+        for name in people {
+            let rig = try file(name, "rig")
+            #expect(rig.height > 1.7 && rig.height < 2.1, "\(name)")
+            #expect(rig.header.attachments?.count == 3)
+            let animator = RigAnimator(model: rig, animations: name.hasPrefix("Man") ? male : female)
+            #expect(animator.play("Walk"))
+            animator.update(0.3)
+            #expect(animator.pose.r.count == rig.header.joints.count * 4)
+        }
+        for name in ["Fox", "Deer", "Stag", "Wolf", "Bull", "Alpaca", "ShibaInu"] {
+            let rig = try file("Animal_\(name)", "rig")
+            let animator = RigAnimator(model: rig)
+            for clip in ["Idle", "Walk", "Gallop", "Eating", "Death", "Idle_HitReact1"] {
+                #expect(animator.play(clip), "\(name) \(clip)")
+            }
+            #expect(animator.play("Attack", "Attack_Headbutt"))
+        }
+    }
+
+    @Test func oneShotsFinishAndPosesStayNormalised() throws {
+        let rig = try file("Animal_Deer", "rig")
+        let animator = RigAnimator(model: rig)
+        animator.play("Death", loop: false)
+        for _ in 0..<200 { animator.update(1 / 30) }
+        #expect(animator.finished)
+        animator.play("Walk", fade: 0.3)
+        animator.update(0.1)
+        for j in 0..<rig.header.joints.count {
+            let q = animator.pose.r[(j * 4)..<(j * 4 + 4)]
+            let length = q.reduce(Float(0)) { $0 + $1 * $1 }
+            #expect(abs(length - 1) < 0.001)
+        }
     }
 }

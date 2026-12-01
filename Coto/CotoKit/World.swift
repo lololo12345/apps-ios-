@@ -51,18 +51,18 @@ enum Zone: String, CaseIterable, Codable, Sendable, Identifiable, Comparable {
 
     var animals: [AnimalKind] {
         switch self {
-        case .meadow: [.rabbit, .rabbit, .deer, .deer, .rabbit, .deer]
-        case .forest: [.boar, .deer, .wolf, .boar, .rabbit, .wolf]
-        case .river: [.duck, .duck, .deer, .boar, .duck]
+        case .meadow: [.fox, .deer, .fox, .deer, .fox, .deer]
+        case .forest: [.stag, .wolf, .deer, .wolf, .stag, .fox]
+        case .river: [.deer, .fox, .stag, .deer, .fox]
         case .savanna: [.antelope, .buffalo, .antelope, .buffalo, .antelope]
-        case .mountain: [.goat, .goat, .elk, .goat, .elk]
-        case .snow: [.reindeer, .reindeer, .bear, .reindeer, .bear]
+        case .mountain: [.llama, .elk, .llama, .elk, .llama]
+        case .snow: [.reindeer, .arcticWolf, .reindeer, .arcticWolf, .reindeer]
         }
     }
 
     var boss: AnimalKind? {
         switch self {
-        case .forest: .giantBear
+        case .forest: .giantWolf
         case .savanna: .ironBuffalo
         case .mountain: .goldenElk
         default: nil
@@ -71,12 +71,12 @@ enum Zone: String, CaseIterable, Codable, Sendable, Identifiable, Comparable {
 
     var blurb: String {
         switch self {
-        case .meadow: "Conejos y ciervos entre flores. Perfecta para empezar."
-        case .forest: "Jabalíes y lobos bajo los robles. Cuidado: muerden."
-        case .river: "Patos, buena pesca y una orilla para el chiringuito."
+        case .meadow: "Zorros y ciervas entre flores. Perfecta para empezar."
+        case .forest: "Ciervos y lobos bajo los robles. Cuidado: muerden."
+        case .river: "Buena pesca, ciervas en la orilla y sitio para el chiringuito."
         case .savanna: "Antílopes veloces y búfalos que embisten."
-        case .mountain: "Cabras montesas y alces entre rocas."
-        case .snow: "Renos y osos en la tundra helada."
+        case .mountain: "Llamas y alces entre rocas."
+        case .snow: "Renos y lobos árticos en la tundra helada."
         }
     }
 }
@@ -121,27 +121,26 @@ enum Map {
     }
 }
 
-/// Every animal of the game, from rabbits to the three legends.
+/// Every animal of the game, from foxes to the three legends.
 enum AnimalKind: String, CaseIterable, Codable, Sendable, Identifiable {
-    case rabbit, deer, boar, wolf, duck, antelope, buffalo, goat, elk, reindeer, bear
-    case giantBear, ironBuffalo, goldenElk
+    case fox, deer, stag, wolf, buffalo, antelope, llama, elk, reindeer, arcticWolf
+    case giantWolf, ironBuffalo, goldenElk
 
     var id: String { rawValue }
 
     var name: String {
         switch self {
-        case .rabbit: "Conejo"
-        case .deer: "Ciervo"
-        case .boar: "Jabalí"
+        case .fox: "Zorro"
+        case .deer: "Cierva"
+        case .stag: "Ciervo"
         case .wolf: "Lobo"
-        case .duck: "Pato"
-        case .antelope: "Antílope"
         case .buffalo: "Búfalo"
-        case .goat: "Cabra montés"
+        case .antelope: "Antílope"
+        case .llama: "Llama"
         case .elk: "Alce"
         case .reindeer: "Reno"
-        case .bear: "Oso"
-        case .giantBear: "Oso Gigante"
+        case .arcticWolf: "Lobo ártico"
+        case .giantWolf: "Lobo Gigante"
         case .ironBuffalo: "Búfalo de Hierro"
         case .goldenElk: "Alce Dorado"
         }
@@ -149,56 +148,46 @@ enum AnimalKind: String, CaseIterable, Codable, Sendable, Identifiable {
 
     var plural: String {
         switch self {
-        case .rabbit: "conejos"
-        case .deer: "ciervos"
-        case .boar: "jabalíes"
+        case .fox: "zorros"
+        case .deer: "ciervas"
+        case .stag: "ciervos"
         case .wolf: "lobos"
-        case .duck: "patos"
-        case .antelope: "antílopes"
         case .buffalo: "búfalos"
-        case .goat: "cabras"
+        case .antelope: "antílopes"
+        case .llama: "llamas"
         case .elk: "alces"
         case .reindeer: "renos"
-        case .bear: "osos"
-        case .giantBear, .ironBuffalo, .goldenElk: name
+        case .arcticWolf: "lobos árticos"
+        case .giantWolf, .ironBuffalo, .goldenElk: name
         }
     }
 
     var emoji: String {
         switch self {
-        case .rabbit: "🐇"
-        case .deer: "🦌"
-        case .boar: "🐗"
-        case .wolf: "🐺"
-        case .duck: "🦆"
-        case .antelope: "🦌"
-        case .buffalo: "🐃"
-        case .goat: "🐐"
-        case .elk: "🫎"
-        case .reindeer: "🦌"
-        case .bear: "🐻"
-        case .giantBear: "🐻"
-        case .ironBuffalo: "🐃"
-        case .goldenElk: "🫎"
+        case .fox: "🦊"
+        case .deer, .stag, .antelope, .reindeer: "🦌"
+        case .wolf, .arcticWolf, .giantWolf: "🐺"
+        case .buffalo, .ironBuffalo: "🐃"
+        case .llama: "🦙"
+        case .elk, .goldenElk: "🫎"
         }
     }
 
-    var isBoss: Bool { self == .giantBear || self == .ironBuffalo || self == .goldenElk }
+    var isBoss: Bool { self == .giantWolf || self == .ironBuffalo || self == .goldenElk }
 
     var health: Double {
         switch self {
-        case .rabbit: 10
-        case .duck: 10
+        case .fox: 12
         case .deer: 30
-        case .antelope: 45
-        case .boar: 60
+        case .stag: 55
         case .wolf: 50
-        case .goat: 90
+        case .antelope: 45
         case .buffalo: 200
+        case .llama: 90
         case .elk: 170
         case .reindeer: 150
-        case .bear: 320
-        case .giantBear: 1_400
+        case .arcticWolf: 240
+        case .giantWolf: 1_400
         case .ironBuffalo: 2_600
         case .goldenElk: 4_000
         }
@@ -207,18 +196,17 @@ enum AnimalKind: String, CaseIterable, Codable, Sendable, Identifiable {
     /// What it leaves when hunted.
     var drops: [Good: Int] {
         switch self {
-        case .rabbit: [.meat: 1]
-        case .duck: [.meat: 1]
+        case .fox: [.meat: 1, .hide: 1]
         case .deer: [.meat: 3, .hide: 1]
-        case .antelope: [.meat: 3, .hide: 1]
-        case .boar: [.meat: 4, .hide: 1]
+        case .stag: [.meat: 4, .hide: 1]
         case .wolf: [.meat: 2, .hide: 2]
-        case .goat: [.meat: 4, .hide: 1]
+        case .antelope: [.meat: 3, .hide: 1]
         case .buffalo: [.meat: 7, .hide: 2]
+        case .llama: [.meat: 4, .hide: 2]
         case .elk: [.meat: 6, .hide: 2]
         case .reindeer: [.meat: 5, .hide: 2]
-        case .bear: [.meat: 8, .hide: 3]
-        case .giantBear: [.meat: 20, .hide: 8]
+        case .arcticWolf: [.meat: 5, .hide: 4]
+        case .giantWolf: [.meat: 20, .hide: 8]
         case .ironBuffalo: [.meat: 26, .hide: 10]
         case .goldenElk: [.meat: 30, .hide: 12]
         }
@@ -227,7 +215,7 @@ enum AnimalKind: String, CaseIterable, Codable, Sendable, Identifiable {
     /// Coins on top of the meat (only the legends).
     var bounty: Int {
         switch self {
-        case .giantBear: 600
+        case .giantWolf: 600
         case .ironBuffalo: 1_500
         case .goldenElk: 4_000
         default: 0
@@ -237,24 +225,23 @@ enum AnimalKind: String, CaseIterable, Codable, Sendable, Identifiable {
     /// Attacks the hunter when close (the rest run away).
     var aggressive: Bool {
         switch self {
-        case .wolf, .boar, .bear, .giantBear, .ironBuffalo, .goldenElk: true
-        case .buffalo, .elk: false
+        case .wolf, .arcticWolf, .giantWolf, .ironBuffalo, .goldenElk: true
         default: false
         }
     }
 
     /// Charges back only after being shot.
-    var defends: Bool { self == .buffalo || self == .elk || self == .goat }
+    var defends: Bool { self == .buffalo || self == .elk || self == .stag || self == .llama }
 
     var damage: Int {
         switch self {
         case .wolf: 8
-        case .boar: 10
-        case .goat: 8
+        case .stag: 9
+        case .llama: 8
         case .buffalo: 16
         case .elk: 14
-        case .bear: 20
-        case .giantBear: 24
+        case .arcticWolf: 18
+        case .giantWolf: 24
         case .ironBuffalo: 30
         case .goldenElk: 36
         default: 0
@@ -264,52 +251,48 @@ enum AnimalKind: String, CaseIterable, Codable, Sendable, Identifiable {
     /// Running speed in units per second.
     var speed: Double {
         switch self {
-        case .rabbit: 3.4
-        case .duck: 1.6
+        case .fox: 3.4
         case .deer: 3.2
-        case .antelope: 3.8
-        case .boar: 2.6
+        case .stag: 3.2
         case .wolf: 3.0
-        case .goat: 2.6
+        case .antelope: 3.8
         case .buffalo: 2.6
+        case .llama: 2.6
         case .elk: 2.8
         case .reindeer: 3.0
-        case .bear: 2.4
-        case .giantBear: 2.3
+        case .arcticWolf: 3.1
+        case .giantWolf: 2.6
         case .ironBuffalo: 2.6
         case .goldenElk: 2.9
         }
     }
 
-    /// Size used for hit tests and how big the model is (1 = a deer).
+    /// Size used for hit tests and labels (1 = a deer).
     var size: Double {
         switch self {
-        case .rabbit: 0.35
-        case .duck: 0.35
+        case .fox: 0.45
         case .deer: 1
+        case .stag: 1.15
+        case .wolf: 0.7
         case .antelope: 0.9
-        case .boar: 0.75
-        case .wolf: 0.8
-        case .goat: 0.8
         case .buffalo: 1.45
-        case .elk: 1.35
-        case .reindeer: 1.05
-        case .bear: 1.35
-        case .giantBear: 2.2
+        case .llama: 1.1
+        case .elk: 1.5
+        case .reindeer: 1.1
+        case .arcticWolf: 0.75
+        case .giantWolf: 1.9
         case .ironBuffalo: 2.1
-        case .goldenElk: 2.0
+        case .goldenElk: 2.2
         }
     }
 
     var zone: Zone {
         switch self {
-        case .rabbit: .meadow
-        case .deer: .meadow
-        case .boar, .wolf, .giantBear: .forest
-        case .duck: .river
+        case .fox, .deer: .meadow
+        case .stag, .wolf, .giantWolf: .forest
         case .antelope, .buffalo, .ironBuffalo: .savanna
-        case .goat, .elk, .goldenElk: .mountain
-        case .reindeer, .bear: .snow
+        case .llama, .elk, .goldenElk: .mountain
+        case .reindeer, .arcticWolf: .snow
         }
     }
 }

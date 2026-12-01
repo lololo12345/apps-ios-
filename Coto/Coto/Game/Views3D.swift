@@ -91,7 +91,7 @@ final class PreviewStage: NSObject {
         camera.position = SCNVector3(0, 0.62, 3.0)
         camera.eulerAngles = SCNVector3(-0.06, 0, 0)
         scene.rootNode.addChildNode(camera)
-        let d = BeastRig(spec: BeastSpec.dog)
+        let d = BeastRig.dog()
         d.node.position = SCNVector3(0.42, 0, 0.25)
         d.heading = 0.6
         d.node.eulerAngles.y = 0.6
@@ -105,6 +105,7 @@ final class PreviewStage: NSObject {
         rig?.node.removeFromParentNode()
         let rig = HumanRig(look: look, role: .hunter, seed: 1)
         rig.hold(.weapon(.rifle))
+        rig.aiming = true
         rig.heading = angle
         rig.node.eulerAngles.y = angle
         scene.rootNode.addChildNode(rig.node)
@@ -185,8 +186,6 @@ struct CharacterCreator: View {
         _look = State(initialValue: game.state.hero ?? HeroLook(body: 0, skin: 1, hair: 0, hairColor: 1, outfit: 0, hat: 1, beard: 1))
     }
 
-    private var styles: [String] { look.body == 0 ? ["Corto", "Tupé", "Rapado"] : ["Melena", "Moño", "Coleta"] }
-
     var body: some View {
         VStack(spacing: 0) {
             ZStack(alignment: .bottom) {
@@ -220,7 +219,6 @@ struct CharacterCreator: View {
                             swatch(Look.hairColors[i], selected: look.hairColor == i, id: "creator.hairColor.\(i)") { look.hairColor = i }
                         }
                     }
-                    row("Peinado") { choices(styles, selected: look.hair, id: "creator.hair") { look.hair = $0 } }
                     row("Ropa") {
                         ForEach(0..<Look.outfits.count, id: \.self) { i in
                             swatch(Look.outfits[i].vest, selected: look.outfit == i, id: "creator.outfit.\(i)") { look.outfit = i }
@@ -228,9 +226,6 @@ struct CharacterCreator: View {
                         }
                     }
                     row("Sombrero") { choices(HeroLook.hatNames, selected: look.hat, id: "creator.hat") { look.hat = $0 } }
-                    if look.body == 0 {
-                        row("Barba") { choices(HeroLook.beardNames, selected: look.beard, id: "creator.beard") { look.beard = $0 } }
-                    }
                 }
                 .padding(18)
                 .heroCard(tint: Palette.accent)

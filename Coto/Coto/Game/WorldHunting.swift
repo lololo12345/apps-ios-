@@ -80,6 +80,7 @@ extension World3D {
             let near = a.pos.distance(to: heroPos)
             // Far away animals only stand there (the camera does not see them).
             guard near < 16 || a.kind.isBoss && near < 22 else { i += 1; continue }
+            a.rig.far = near > 10
             think(a, dt, playing: playing, distance: near)
             i += 1
         }
@@ -272,7 +273,7 @@ extension World3D {
         if a.kind.defends { a.angryFor = 8 }
         if !a.kind.aggressive && !a.kind.defends && !byDog { a.mode = .flee; a.timer = 2.5 }
         let at = pos3(a.pos, lift: Float(a.kind.size) * 0.45 + 0.1)
-        burst(at: at, color: UIColor(hex: a.rig.spec.fur), count: 8, speed: 1.2, size: 0.04)
+        burst(at: at, color: UIColor(hex: a.rig.fur), count: 8, speed: 1.2, size: 0.04)
         if !byDog { floating("-\(Int(amount))", at: at, color: .white, size: a.kind.isBoss ? 18 : 14, life: 0.6) }
         if !a.kind.isBoss {
             a.barBack.alpha = 1
@@ -372,7 +373,7 @@ extension World3D {
             return
         }
         guard dog == nil else { return }
-        let d = BeastRig(spec: BeastSpec.dog)
+        let d = BeastRig.dog()
         dogPos = MapPoint(heroPos.x + 0.8, heroPos.y - 0.6)
         d.node.position = pos3(dogPos)
         root.addChildNode(d.node)

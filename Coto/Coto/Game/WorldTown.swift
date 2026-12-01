@@ -255,7 +255,7 @@ extension World3D {
             }
             if s.cashier && view.cashier == nil {
                 var r = SplitMix(seed: UInt64(kind.spot.x * 7 + 300))
-                let c = HumanRig(look: HeroLook.random(&r), role: .cook, seed: r.next())
+                let c = HumanRig(look: HeroLook.random(&r), role: .cashier, seed: r.next())
                 c.node.position = v3(1.12, 0, -0.5)
                 view.root.addChildNode(c.node)
                 view.cashier = c
@@ -470,6 +470,7 @@ extension World3D {
             } else if s.mode == .queued {
                 s.rig.heading = approachAngle(s.rig.heading, 0, 0.2)
             }
+            s.rig.far = s.pos.distance(to: heroPos) > 11
             s.rig.update(dt: dt, speed: speed)
             s.rig.node.position = pos3(s.pos)
         }
@@ -767,6 +768,7 @@ extension World3D {
                 }
             }
             h.rig.carrying = !h.carry.isEmpty
+            h.rig.far = h.pos.distance(to: heroPos) > 11
             h.rig.update(dt: dt, speed: speed)
             h.rig.node.position = pos3(h.pos)
         }
@@ -776,7 +778,7 @@ extension World3D {
         let dmg = 28 + 18 * Double(h.helper.zone.index)
         a.health -= dmg
         a.rig.hit()
-        burst(at: pos3(a.pos, lift: 0.3), color: UIColor(hex: a.rig.spec.fur), count: 6, speed: 1.1, size: 0.04)
+        burst(at: pos3(a.pos, lift: 0.3), color: UIColor(hex: a.rig.fur), count: 6, speed: 1.1, size: 0.04)
         if !a.kind.aggressive && !a.kind.defends { a.mode = .flee; a.timer = 2 }
         guard a.health <= 0 else {
             a.barBack.alpha = 1

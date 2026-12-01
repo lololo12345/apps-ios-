@@ -187,7 +187,7 @@ final class GameModel {
             g.stations[.butcher]?.pile = 120
             g.stations[.butcher]?.cashier = true
             g.gear = [.backpack: 4, .boots: 2, .weapon: 2, .dog: 1, .vest: 1]
-            g.counters.hunted = [.rabbit: 20, .deer: 12, .boar: 4]
+            g.counters.hunted = [.fox: 20, .deer: 12, .wolf: 4]
             g.counters.sold = [.steak: 60, .burger: 12]
             g.counters.earned = 2_400
             g.questIndex = 11

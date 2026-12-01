@@ -106,7 +106,7 @@ final class Hunter {
         rig = HumanRig(look: helper.look, role: .helper, seed: UInt64(helper.id + 5))
         rig.hold(.weapon(.rifle))
         rig.stackAnchor.addChildNode(stack)
-        stack.scale = v3(2, 2, 2)
+        stack.scale = v3(1 / rig.unitScale, 1 / rig.unitScale, 1 / rig.unitScale)
     }
 }
 
@@ -289,7 +289,7 @@ final class World3D: NSObject {
         root.addChildNode(hero.node)
         hero.node.position = pos3(heroPos)
         hero.stackAnchor.addChildNode(heroStack)
-        heroStack.scale = v3(2, 2, 2)
+        heroStack.scale = v3(1 / hero.unitScale, 1 / hero.unitScale, 1 / hero.unitScale)
         hero.hold(.weapon(state.weapon))
         refreshStack()
         refreshDog()
@@ -566,6 +566,7 @@ final class World3D: NSObject {
         old.node.removeFromParentNode()
         heroStack.removeFromParentNode()
         hero.stackAnchor.addChildNode(heroStack)
+        heroStack.scale = v3(1 / hero.unitScale, 1 / hero.unitScale, 1 / hero.unitScale)
         hero.hold(.weapon(state.weapon))
         root.addChildNode(hero.node)
     }
