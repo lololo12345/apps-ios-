@@ -188,6 +188,18 @@ enum Look {
         return m
     }()
 
+    static let snowGround: SCNMaterial = {
+        let m = SCNMaterial()
+        m.lightingModel = .physicallyBased
+        m.diffuse.contents = texture("T_Snow") ?? UIColor.white
+        m.diffuse.wrapS = .repeat
+        m.diffuse.wrapT = .repeat
+        m.diffuse.mipFilter = .linear
+        m.roughness.contents = NSNumber(value: 0.75)
+        m.metalness.contents = NSNumber(value: 0)
+        return m
+    }()
+
     static let water: SCNMaterial = {
         let m = SCNMaterial()
         m.lightingModel = .physicallyBased

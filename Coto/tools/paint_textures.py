@@ -161,6 +161,13 @@ def thatch(out):
             d.line([(x, y), (x + np.cos(ang) * L, y + np.sin(ang) * L)], fill=(int(255 * v), int(255 * v * 0.96), int(255 * v * 0.86), 200), width=2)
     save(compose(base, wrap_draw(N, strokes)), out)
 
+def snow(out):
+    n = fbm(N, 31, 5); c = fbm(N, 32, 24)
+    a = 0.93 + 0.05 * n + 0.03 * c
+    sparkle = rng.random((N, N)) > 0.9985
+    a = np.where(sparkle, 1.0, a)
+    save(np.stack([a * 0.97, a * 0.985, a], -1), out)
+
 def asphalt(out):
     n = fbm(N, 21, 20); a = 0.26 + 0.06 * n + 0.04 * rng.random((N, N))
     save(np.stack([a, a, a * 1.04], -1), out)
@@ -169,4 +176,4 @@ if __name__ == "__main__":
     o = sys.argv[1]
     os.makedirs(o, exist_ok=True)
     grass(f"{o}/T_Grass.jpg"); cobble(f"{o}/T_Cobble.jpg"); planks(f"{o}/T_Planks.jpg")
-    roof(f"{o}/T_Roof.jpg"); stone(f"{o}/T_Stone.jpg"); thatch(f"{o}/T_Thatch.jpg"); asphalt(f"{o}/T_Asphalt.jpg")
+    roof(f"{o}/T_Roof.jpg"); stone(f"{o}/T_Stone.jpg"); thatch(f"{o}/T_Thatch.jpg"); snow(f"{o}/T_Snow.jpg"); asphalt(f"{o}/T_Asphalt.jpg")

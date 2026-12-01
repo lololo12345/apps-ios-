@@ -166,12 +166,14 @@ enum Ground {
                 uvs.append(CGPoint(x: p.x / 2.6, y: -p.y / 2.6))
             }
         }
-        var indices: [UInt32] = []
+        // Two parts: the grass-painted ground and the snowfield (soft snow texture instead of grass strokes).
+        var indices: [UInt32] = [], snowIndices: [UInt32] = []
         indices.reserveCapacity((cols - 1) * (rows - 1) * 6)
+        let snowRow = Int(((Zone.snow.south + 0.6) - minY) * resolution)
         for j in 0..<(rows - 1) {
             for i in 0..<(cols - 1) {
                 let a = UInt32(j * cols + i), b = a + 1, c = a + UInt32(cols), d = c + 1
-                indices += [a, b, c, b, d, c]
+                if j >= snowRow { snowIndices += [a, b, c, b, d, c] } else { indices += [a, b, c, b, d, c] }
             }
         }
         let colorData = colors.withUnsafeBufferPointer { Data(buffer: $0) }
@@ -180,8 +182,9 @@ enum Ground {
                                             dataOffset: 0, dataStride: MemoryLayout<SIMD4<Float>>.stride)
         let geometry = SCNGeometry(sources: [SCNGeometrySource(vertices: vertices), SCNGeometrySource(normals: normals), colorSource,
                                              SCNGeometrySource(textureCoordinates: uvs)],
-                                   elements: [SCNGeometryElement(indices: indices, primitiveType: .triangles)])
-        geometry.materials = [Look.ground]
+                                   elements: [SCNGeometryElement(indices: indices, primitiveType: .triangles),
+                                              SCNGeometryElement(indices: snowIndices, primitiveType: .triangles)])
+        geometry.materials = [Look.ground, Look.snowGround]
         let ground = SCNNode(geometry: geometry)
         ground.castsShadow = true
         node.addChildNode(ground)
@@ -217,8 +220,8 @@ extension Ground {
             n.addChildNode(s)
         }
         let road = Map.roadY
-        slab("T_Cobble", from: road + 1.28, to: Map.zoneStart - 0.7, tile: 2.4, lift: 0.008)
-        slab("T_Cobble", from: road - 4.5, to: road - 1.28, tile: 2.4, lift: 0.008)
+        slab("T_Cobble", from: road + 1.28, to: Map.zoneStart - 0.7, tile: 1.3, lift: 0.008)
+        slab("T_Cobble", from: road - 4.5, to: road - 1.28, tile: 1.3, lift: 0.008)
         slab("T_Asphalt", from: road - 1.1, to: road + 1.1, tile: 3, lift: 0.006)
         let kerb = Look.material(0xC9C4BA, roughness: 0.8)
         for side in [-1.0, 1.0] {
