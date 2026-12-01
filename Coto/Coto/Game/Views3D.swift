@@ -19,7 +19,7 @@ struct WorldView: UIViewRepresentable {
         view.overlaySKScene = world.overlay
         world.overlay.scaleMode = .resizeFill
         // The CI simulator draws without a GPU: fewer pixels keep it responsive for the UI tests.
-        if LaunchOptions.isUITesting { view.contentScaleFactor = 1.5 }
+        if LaunchOptions.isUITesting { view.contentScaleFactor = 1 }
         world.view = view
         world.applyQuality()
         return view

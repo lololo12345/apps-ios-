@@ -244,15 +244,17 @@ extension World3D {
                     view.smoke = fire
                 }
                 var cr = SplitMix(seed: UInt64(kind.spot.x * 10 + 200))
-                let cook = HumanRig(look: HeroLook.random(&cr), role: .cook, seed: cr.next())
-                cook.hold(kind == .butcher ? .cleaver : .spatula)
-                cook.node.position = v3(0.8, 0, -0.45)
-                cook.heading = .pi
-                cook.node.eulerAngles.y = .pi
-                view.root.addChildNode(cook.node)
-                view.cook = cook
+                if !LaunchOptions.isUITesting || kind == .butcher {
+                    let cook = HumanRig(look: HeroLook.random(&cr), role: .cook, seed: cr.next())
+                    cook.hold(kind == .butcher ? .cleaver : .spatula)
+                    cook.node.position = v3(0.8, 0, -0.45)
+                    cook.heading = .pi
+                    cook.node.eulerAngles.y = .pi
+                    view.root.addChildNode(cook.node)
+                    view.cook = cook
+                }
             }
-            if s.cashier && view.cashier == nil {
+            if s.cashier && view.cashier == nil && !LaunchOptions.isUITesting {
                 var r = SplitMix(seed: UInt64(kind.spot.x * 7 + 300))
                 let c = HumanRig(look: HeroLook.random(&r), role: .cashier, seed: r.next())
                 c.node.position = v3(1.12, 0, -0.5)
