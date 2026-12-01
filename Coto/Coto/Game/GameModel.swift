@@ -262,7 +262,9 @@ final class GameModel {
             hapticsTick += 1
         }
         for medal in state.checkAchievements() {
-            celebrate("¡Logro desbloqueado!", "\(medal.title) · \(medal.detail)", medal.symbol, tint: Palette.gold)
+            // Achievements never stop the game: a gold banner is enough.
+            toast("Logro: \(medal.title)", medal.symbol, tint: Palette.gold)
+            hapticsTick += 1
         }
         if shouldSave { save() }
     }

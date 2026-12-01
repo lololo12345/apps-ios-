@@ -785,9 +785,9 @@ final class World3D: NSObject {
     // MARK: Camera
 
     func placeCamera(dt: Double, snap: Bool) {
-        var pitch: Float = 0.98
+        var pitch: Float = 0.92
         var target: SIMD3<Float>
-        var distance = Float(7.0 * model.zoom)
+        var distance = Float(5.9 * model.zoom)
         var yaw: Float = 0
         if model.started {
             let ahead = SIMD2(Double(model.stick.dx), Double(model.stick.dy)) * 0.8
