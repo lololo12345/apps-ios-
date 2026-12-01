@@ -199,7 +199,7 @@ extension Props {
             // Roof: a striped awning, or palm thatch for the chiringuito.
             if s == .beachBar {
                 for k in 0..<3 {
-                    n.add(box(3.5 - Float(k) * 0.35, 0.09, 3.0 - Float(k) * 0.3, 0.04), m([H.thatch, 0xA88A4A, 0xC8AA6A][k], 0.95),
+                    n.add(box(CGFloat(3.5 - Double(k) * 0.35), 0.09, CGFloat(3.0 - Double(k) * 0.3), 0.04), m([H.thatch, 0xA88A4A, 0xC8AA6A][k], 0.95),
                           at: v(0, 1.8 + Float(k) * 0.12, -0.8))
                 }
                 for k in 0..<24 {
