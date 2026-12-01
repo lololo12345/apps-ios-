@@ -767,9 +767,9 @@ final class World3D: NSObject {
         else { target = Float(1 - (t - (cycle - 12)) / 12) }
         night = target
         let dusk = 1 - abs(night - 0.5) * 2
-        sun.light?.intensity = CGFloat(1050 - 860 * night)
+        sun.light?.intensity = CGFloat(1050 - 660 * night)
         sun.light?.color = UIColor(red: CGFloat(1 - 0.35 * night), green: CGFloat(0.97 - 0.25 * night - 0.12 * dusk), blue: CGFloat(0.92 + 0.08 * night - 0.25 * dusk), alpha: 1)
-        ambient.light?.intensity = CGFloat(300 - 140 * night)
+        ambient.light?.intensity = CGFloat(300 - 90 * night)
         ambient.light?.color = UIColor(red: CGFloat(0.78 - 0.4 * night), green: CGFloat(0.84 - 0.36 * night), blue: CGFloat(0.93 - 0.2 * night), alpha: 1)
         let sky = night > 0.5
         if (scene.background.contents as? UIImage) !== Look.sky(night: sky) {
