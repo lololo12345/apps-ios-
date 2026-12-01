@@ -196,7 +196,14 @@ extension Props {
                 n.add(cyl(0.05, 1.75, 10), postM, at: v(x, 0.875, z))
                 if s == .beachBar { for y in ([0.4, 0.9, 1.4] as [Float]) { n.add(cyl(0.056, 0.03, 10), m(0x8A6A3A), at: v(x, y, z)) } }
             }
-            // Roof: a striped awning, or palm thatch for the chiringuito.
+            // Roof: a striped awning, or palm thatch for the chiringuito. It lives in its own node so the
+            // world can fade it while the hero works underneath.
+            let body = n
+            let roof = SCNNode()
+            roof.name = "roof"
+            body.addChildNode(roof)
+            do {
+            let n = roof
             if s == .beachBar {
                 for k in 0..<3 {
                     n.add(box(CGFloat(3.5 - Double(k) * 0.35), 0.09, CGFloat(3.0 - Double(k) * 0.3), 0.04), m([H.thatch, 0xA88A4A, 0xC8AA6A][k], 0.95),
@@ -213,6 +220,7 @@ extension Props {
                     // Scalloped front edge.
                     n.add(cyl(0.2, 0.035, 12), m(k.isMultiple(of: 2) ? t.awning : t.stripe, 0.9), at: v(x + 0.2, 1.7, 0.6), euler: v(.pi / 2 - 0.1, 0, 0), scale: v(1, 1, 0.6))
                 }
+            }
             }
             // Sign over the front.
             let sign = SCNPlane(width: 1.9, height: 0.52)

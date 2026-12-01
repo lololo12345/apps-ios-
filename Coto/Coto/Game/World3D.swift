@@ -217,6 +217,8 @@ final class World3D: NSObject {
     var gates: [Zone: (left: SCNNode, right: SCNNode, sign: SCNNode?)] = [:]
     var obstacles: [(p: MapPoint, r: Double)] = []
     var fadeTrees: [(node: SCNNode, p: MapPoint)] = []
+    /// Kiosk roofs, faded while the hero stands behind the counter so the camera sees them work.
+    var fadeRoofs: [(node: SCNNode, p: MapPoint)] = []
     var lamps: [SCNNode] = []
     var truckNode: SCNNode?
     var truckX = 14.0
@@ -787,7 +789,7 @@ final class World3D: NSObject {
     func placeCamera(dt: Double, snap: Bool) {
         var pitch: Float = 0.92
         var target: SIMD3<Float>
-        var distance = Float(5.9 * model.zoom)
+        var distance = Float(5.4 * model.zoom)
         var yaw: Float = 0
         if model.started {
             let ahead = SIMD2(Double(model.stick.dx), Double(model.stick.dy)) * 0.8
@@ -820,6 +822,12 @@ final class World3D: NSObject {
 
     private func updateTreeFade() {
         guard model.started else { return }
+        for r in fadeRoofs {
+            let d = MapPoint(heroPos.x - r.p.x, heroPos.y - r.p.y)
+            let under = abs(d.x) < 1.9 && d.y > -0.6 && d.y < 2.4
+            let wanted: CGFloat = under ? 0.18 : 1
+            if abs(r.node.opacity - wanted) > 0.01 { r.node.opacity += (wanted - r.node.opacity) * 0.15 } else { r.node.opacity = wanted }
+        }
         for t in fadeTrees where abs(t.p.x - heroPos.x) < 2 && abs(t.p.y - heroPos.y) < 3.5 || t.node.opacity < 1 {
             let d = MapPoint(t.p.x - heroPos.x, t.p.y - heroPos.y)
             let hides = d.y < -0.2 && d.y > -3.2 && abs(d.x) < 1.2

@@ -2,7 +2,10 @@
 
 Juego 3D en vertical de caza y negocios. Cazas animales, la carne se apila en tu espalda, la llevas a tus negocios, atiendes la cola de clientes y con el dinero desbloqueas zonas, mejoras y ayudantes.
 
-<!-- screenshots -->
+<p>
+<img src="docs/screenshots/02-creator.jpg" width="200"> <img src="docs/screenshots/07-hunting.jpg" width="200"> <img src="docs/screenshots/18-boss.jpg" width="200"> <img src="docs/screenshots/16-river.jpg" width="200">
+<img src="docs/screenshots/19-snow.jpg" width="200"> <img src="docs/screenshots/09-business-panel.jpg" width="200"> <img src="docs/screenshots/11-team.jpg" width="200"> <img src="docs/screenshots/17-business-dark.jpg" width="200">
+</p>
 
 ## Cómo se juega
 - **Muévete** arrastrando el dedo por cualquier parte de la pantalla; el joystick aparece bajo el pulgar. Pellizca para acercar o alejar la cámara.
@@ -13,11 +16,11 @@ Juego 3D en vertical de caza y negocios. Cazas animales, la carne se apila en tu
 
 ## Qué incluye
 - **6 zonas**: Pradera, Bosque, Río, Sabana, Montaña y Nieve, cada una con su terreno, vegetación y clima (hojas, motas de polvo, nieve).
-- **11 animales con su propio comportamiento**: conejo, ciervo, jabalí, lobo, pato, antílope, búfalo, cabra montés, alce, reno y oso.
-  - Unos pastan y huyen.
-  - Otros atacan, como el lobo, el jabalí o el oso.
-  - Otros embisten si les disparas, como el búfalo y el alce.
-- **3 jefes** con barra de vida y embestida anunciada: el Oso Gigante, el Búfalo de Hierro y el Alce Dorado.
+- **10 animales con su propio comportamiento**: zorro, cierva, ciervo, lobo, antílope, búfalo, llama, alce, reno y lobo ártico.
+  - Unos pastan y huyen, como el zorro, la cierva, el antílope o el reno.
+  - Los lobos atacan en cuanto te ven.
+  - Otros embisten si les disparas, como el ciervo, el búfalo, la llama y el alce.
+- **3 jefes** con barra de vida y embestida anunciada: el Lobo Gigante (ojos rojos), el Búfalo de Hierro y el Alce Dorado.
 - **4 negocios**:
   - Carnicería, que hace filetes.
   - Asador, que hace hamburguesas.
@@ -35,7 +38,7 @@ Juego 3D en vertical de caza y negocios. Cazas animales, la carne se apila en tu
   - 20 logros.
   - Ganancias mientras el juego está cerrado (hasta 4 horas), con la pantalla «Mientras no estabas…».
 - **Día y noche**: por la noche se encienden las farolas, aparecen luciérnagas y los lobos ven más lejos.
-- **Creador de personaje**: cuerpo, piel, pelo, peinado, ropa, sombrero y barba.
+- **Creador de personaje**: hombre o mujer, piel, pelo, ropa y sombrero.
 - **Ajustes**:
   - Sonido (efectos sintetizados, sin archivos).
   - Vibración.
@@ -44,13 +47,13 @@ Juego 3D en vertical de caza y negocios. Cazas animales, la carne se apila en tu
 
 ## Proyecto
 - `Coto/Game/`: el mundo 3D con SceneKit.
-  - Terreno de una pieza con colores por vértice.
-  - Personas y animales articulados, construidos a partir de un esqueleto paramétrico.
-  - Partículas y luz física.
-  - La interfaz (marcador, paneles y creador) está hecha en SwiftUI con Liquid Glass.
+  - Personas y animales son modelos 3D profesionales con esqueleto y animaciones (andar, correr, apuntar, disparar, pastar, galopar, atacar, morir…), de los packs gratuitos CC0 de [Quaternius](https://quaternius.com) (licencia en `tools/MODELS-LICENSE.txt`). Los árboles, las armas y la comida también son suyos.
+  - `tools/rigconvert.py` convierte los glTF a un formato binario propio (`.rig`/`.anim`, ~13 MB en total): animaciones remuestreadas a 30 fps, puntos de anclaje para el arma, la mochila y el sombrero, y piel y pelo teñibles.
+  - En el juego, `RigAnimator` (en CotoKit, probado) mezcla las animaciones con fundidos y `SCNSkinner` deforma la malla. La geometría se comparte entre copias y los personajes lejanos se animan menos a menudo.
+  - Terreno de una pieza con colores por vértice, partículas y luz física. La interfaz (marcador, paneles y creador) está hecha en SwiftUI con Liquid Glass.
 - `CotoKit/`: toda la lógica, solo con Foundation: economía, negocios y colas, zonas, animales, mejoras, misiones, encargos, camión y ganancias sin conexión.
 - Tests:
-  - 22 tests de lógica con Swift Testing.
+  - 28 tests con Swift Testing (lógica y carga y animación de todos los modelos 3D).
   - 6 recorridos de interfaz con capturas: primer arranque y paseo, caza, pueblo y paneles, río, jefe y nieve.
 
 Todo se guarda solo en el iPhone, sin cuentas ni anuncios.

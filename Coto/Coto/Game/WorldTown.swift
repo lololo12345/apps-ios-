@@ -235,6 +235,7 @@ extension World3D {
                 let k = Props.kiosk(kind)
                 view.root.addChildNode(k)
                 view.kiosk = k
+                if let roof = k.childNode(withName: "roof", recursively: false) { fadeRoofs.append((roof, kind.spot)) }
                 if kind == .grill || kind == .beachBar {
                     let fire = SCNNode()
                     if kind == .grill { fire.addParticleSystem(Particles.fire(scale: 0.6)) }
