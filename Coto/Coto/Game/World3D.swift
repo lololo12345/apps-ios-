@@ -207,6 +207,10 @@ final class World3D: NSObject {
     var zoneRoots: [Zone: SCNNode] = [:]
     /// Frame pacing: true while the game runs at a steady 60 Hz because 120 Hz was not being met.
     private var paced60 = false
+    /// The hunter has been standing still for a moment: 60 Hz are enough (the picture hardly moves) and the iPhone
+    /// stays cool. Back to 120 Hz the moment they move.
+    private var restful = false
+    private var stillFor = 0.0
     private var pacingFrames = 0
     private var pacingMisses = 0
     private var pacingSince = 0.0
@@ -374,7 +378,7 @@ final class World3D: NSObject {
         } else {
             // 120 Hz when the iPhone keeps up; a steady 60 when it does not or when it is getting hot (a steady 60
             // looks smoother than a 120 that keeps dropping frames).
-            let capped = q == .battery || paced60
+            let capped = q == .battery || paced60 || restful || ProcessInfo.processInfo.isLowPowerModeEnabled
             l?.preferredFrameRateRange = capped ? CAFrameRateRange(minimum: 60, maximum: 60, preferred: 60)
                                                 : CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
             view?.preferredFramesPerSecond = capped ? 60 : 120
@@ -596,6 +600,14 @@ final class World3D: NSObject {
     /// steady 60 Hz for 30 s, then 120 Hz is tried again.
     private func pace(_ interval: Double) {
         guard !LaunchOptions.isUITesting, model.quality != .battery, interval > 0, interval < 0.5 else { return }
+        let moving = heroSpeed > 0.05 || model.stick != .zero || shake > 0 || !flights.isEmpty
+        stillFor = moving ? 0 : stillFor + interval
+        let rest = model.started && stillFor > 1.2
+        if rest != restful {
+            restful = rest
+            applyQuality()
+        }
+        if restful { return }
         let hot = ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
         if paced60 {
             if !hot && time - pacingSince > 30 {
