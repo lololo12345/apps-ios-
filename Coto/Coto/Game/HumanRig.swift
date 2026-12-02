@@ -166,7 +166,8 @@ final class HumanRig: Creature {
                 back.addChildNode(stackAnchor)
             }
             if let head = instance.attachment("head") {
-                let top = model.file.height - instance.attachmentHeight("head")
+                // The textured people's head bone sits lower in the skull: their hats go down onto the hair.
+                let top = model.file.height - instance.attachmentHeight("head") - (modern ? 0.12 : 0)
                 Self.addHat(look: look, role: role, to: head, top: top)
             }
             instance.animator.play("Idle")
