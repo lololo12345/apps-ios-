@@ -76,3 +76,7 @@ Juego 3D en vertical de caza y negocios. Cazas animales, la carne se apila en tu
   - 6 recorridos de interfaz con capturas: primer arranque y paseo, caza, pueblo y paneles, río, jefe y nieve.
 
 Todo se guarda solo en el iPhone, sin cuentas ni anuncios.
+
+## Tienda de monedas
+
+Toca el contador de monedas (arriba a la izquierda) para abrir la tienda: seis packs, de «Bolsillo» (0,99 €) a «Mina de oro» (49,99 €), que dan más monedas cuantas más zonas tengas abiertas. Está hecha con StoreKit 2 pero **desactivada** (`Shop.purchasesEnabled = false` en `CotoKit/Shop.swift`): por ahora comprar solo avisa de que llegará pronto. Para activarla hace falta publicar en la App Store, crear los productos consumibles `coto.coins.*` en App Store Connect y poner la bandera a `true`.

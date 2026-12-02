@@ -180,7 +180,16 @@ struct HUD: View {
         let hud = game.hud
         VStack(spacing: 8) {
             HStack(alignment: .center, spacing: 8) {
-                CoinPill(coins: hud.coins)
+                Button {
+                    game.stick = .zero
+                    game.panel = .shop
+                } label: {
+                    CoinPill(coins: hud.coins)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(hud.coins) monedas")
+                .accessibilityHint("Abre la tienda")
+                .accessibilityIdentifier("hud.shop")
                 Spacer(minLength: 4)
                 GlassEffectContainer(spacing: 6) {
                     HStack(spacing: 6) {
@@ -248,6 +257,9 @@ struct CoinPill: View {
                 .contentTransition(.numericText(value: Double(coins)))
                 .lineLimit(1)
                 .fixedSize()
+            Image(systemName: "plus.circle.fill")
+                .font(.system(size: 18, weight: .bold))
+                .foregroundStyle(.white, Palette.good)
         }
         .padding(.leading, 6)
         .padding(.trailing, 14)
@@ -259,9 +271,6 @@ struct CoinPill: View {
             withAnimation(.spring(duration: 0.18, bounce: 0.6)) { bump = true }
             withAnimation(.spring(duration: 0.3).delay(0.15)) { bump = false }
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(coins) monedas")
-        .accessibilityIdentifier("hud.coins")
     }
 }
 

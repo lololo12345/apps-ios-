@@ -41,6 +41,7 @@ struct PanelHost: View {
         case .map: "Seis zonas, de la pradera a la nieve"
         case .medals: "Tus récords y logros"
         case .settings: "Sonido, gráficos, apariencia y partida"
+        case .shop: "Packs de monedas para ir más rápido"
         }
     }
 
@@ -53,6 +54,7 @@ struct PanelHost: View {
         case .map: Color(hex: 0x4AA8A0)
         case .medals: Palette.gold
         case .settings: Palette.secondary
+        case .shop: Palette.gold
         }
     }
 
@@ -88,6 +90,7 @@ struct PanelHost: View {
         case .map: MapPanel(game: game)
         case .medals: MedalsPanel(game: game)
         case .settings: SettingsPanel(game: game)
+        case .shop: ShopPanel(game: game)
         }
     }
 }

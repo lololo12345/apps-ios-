@@ -415,3 +415,39 @@ struct FunTests {
     }
 }
 
+
+@Suite("Tienda")
+struct ShopTests {
+    @Test func packsAreDistinctAndGetBetter() {
+        let packs = CoinPack.all
+        #expect(Set(packs.map(\.id)).count == packs.count)
+        #expect(Set(packs.map(\.name)).count == packs.count)
+        #expect(packs.allSatisfy { $0.id.hasPrefix("coto.coins.") })
+        for (a, b) in zip(packs, packs.dropFirst()) {
+            #expect(b.baseCoins > a.baseCoins)
+            #expect(b.bonus >= a.bonus)
+        }
+        #expect(CoinPack.pack(id: "coto.coins.cart")?.badge == "Más popular")
+    }
+
+    @Test func packsGrowWithProgressAndStayRound() {
+        let pack = CoinPack.all[0]
+        #expect(pack.coins(tier: 0) == 500)
+        #expect(pack.coins(tier: 5) > pack.coins(tier: 2))
+        #expect(pack.coins(tier: 99) == pack.coins(tier: 5))
+        for p in CoinPack.all { #expect(p.coins(tier: 3) % 50 == 0) }
+    }
+
+    @Test func grantingAddsCoinsButNotEarnings() {
+        var g = GameState()
+        let before = g.counters.earned
+        let got = g.grant(CoinPack.all[2])
+        #expect(got == 3_000)
+        #expect(g.coins == 3_000)
+        #expect(g.counters.earned == before)
+    }
+
+    @Test func purchasesAreOffForNow() {
+        #expect(Shop.purchasesEnabled == false)
+    }
+}

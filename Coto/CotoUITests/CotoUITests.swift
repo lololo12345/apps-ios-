@@ -111,6 +111,15 @@ final class CotoUITests: UITestCase {
         openPanel("hud.settings", app)
         snapshot("15-settings", app)
         closePanel(app)
+        // The coin store (purchases are off: buying explains it).
+        openPanel("hud.shop", app)
+        snapshot("20-shop", app)
+        tap("shop.buy.coto.coins.cart", app)
+        let ok = app.alerts.buttons["Vale"]
+        XCTAssertTrue(ok.waitForExistence(timeout: 5))
+        snapshot("21-shop-soon", app)
+        ok.tap()
+        closePanel(app)
     }
 
     /// On the pier: fishing by standing still.

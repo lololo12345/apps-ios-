@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Panels that pause the world while open.
 enum Panel: String, Identifiable, Equatable, CaseIterable {
-    case gear, business, team, orders, map, medals, settings
+    case gear, business, team, orders, map, medals, settings, shop
     var id: String { rawValue }
 
     var title: String {
@@ -16,6 +16,7 @@ enum Panel: String, Identifiable, Equatable, CaseIterable {
         case .map: "Mapa"
         case .medals: "Logros"
         case .settings: "Ajustes"
+        case .shop: "Tienda"
         }
     }
 
@@ -28,6 +29,7 @@ enum Panel: String, Identifiable, Equatable, CaseIterable {
         case .map: "map.fill"
         case .medals: "trophy.fill"
         case .settings: "gearshape.fill"
+        case .shop: "cart.fill"
         }
     }
 }
@@ -230,6 +232,17 @@ final class GameModel {
         default:
             return nil
         }
+    }
+
+    // MARK: Store
+
+    /// Gives a bought coin pack and saves at once (a purchase must never be lost).
+    @discardableResult
+    func grant(_ pack: CoinPack) -> Int {
+        let coins = state.grant(pack)
+        refreshHUD()
+        save()
+        return coins
     }
 
     // MARK: Saving
