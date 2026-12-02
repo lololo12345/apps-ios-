@@ -462,7 +462,7 @@ final class World3D: NSObject {
         camera.projectionDirection = .horizontal
         camera.fieldOfView = 52
         camera.zNear = 0.1
-        camera.zFar = 120
+        camera.zFar = 60
         camera.wantsExposureAdaptation = false
         camera.exposureOffset = 0.1
         camera.bloomThreshold = 0.9

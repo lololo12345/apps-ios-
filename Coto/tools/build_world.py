@@ -137,7 +137,7 @@ def character_textures(out):
                 if os.path.exists(path): break
             name = os.path.basename(path)
         im = Image.open(path).convert("RGB")
-        big = "Ranger" in name or "Peasant" in name
+        big = ("Ranger" in name or "Peasant" in name) and "Normal" not in name
         im.thumbnail((2048, 2048) if big else (1024, 1024), Image.LANCZOS)
         dst = "C_" + os.path.splitext(name)[0] + ".jpg"
         im.save(os.path.join(out, dst), quality=90)
