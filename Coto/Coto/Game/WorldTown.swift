@@ -389,8 +389,11 @@ extension World3D {
     }
 
     private func sync(_ nodes: inout [SCNNode], count: Int, in parent: SCNNode, good: Good, place: (Int) -> SCNVector3) {
+        // The goods are made big to read on the hunter's back; on the counters they sit in a grid, a bit smaller.
+        let k: Float = good.isRaw ? 0.55 : 0.72
         while nodes.count < count {
             let n = Props.good(good)
+            n.scale = v3(k, k, k)
             n.position = place(nodes.count)
             n.eulerAngles.y = Float(rng.r(-0.2, 0.2))
             parent.addChildNode(n)
@@ -489,6 +492,7 @@ extension World3D {
                 }, duration: 0.25, arc: 0.3) { [weak s] in
                     guard let s, s.bag == nil else { return }
                     let bag = Props.good(kind.output)
+                    bag.scale = v3(0.75, 0.75, 0.75)
                     bag.position = v3(0, 0.42, 0.16)
                     s.rig.node.addChildNode(bag)
                     s.bag = bag

@@ -243,13 +243,19 @@ extension World3D {
         }
     }
 
+    private static let tracer: SCNGeometry = {
+        let g = capsule(0.012, 0.22, 6)
+        g.materials = [Look.material(0xFFE6A0, roughness: 0.2, emission: 0xFFC860)]
+        return g
+    }()
+
     private func shoot(at a: Animal, from muzzle: SCNVector3, damage: Double, weapon: Weapon) {
         let node: SCNNode
         if weapon.usesArrows {
             node = Props.arrow()
         } else {
-            node = SCNNode(geometry: capsule(0.012, 0.22, 6))
-            node.geometry?.materials = [Look.material(0xFFE6A0, roughness: 0.2, emission: 0xFFC860)]
+            // One shared tracer geometry for every bullet (no new mesh to upload on each shot).
+            node = SCNNode(geometry: Self.tracer)
         }
         let dist = Double(simd_length(SIMD3(a.rig.node.position.x - muzzle.x, 0, a.rig.node.position.z - muzzle.z)))
         let speed = weapon.usesArrows ? 15.0 : 42.0

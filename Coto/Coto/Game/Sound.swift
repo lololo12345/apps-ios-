@@ -32,6 +32,12 @@ final class Sound {
         try? engine.start()
     }
 
+    /// Starts the audio engine and synthesises every effect now (behind the loading screen), not on the first shot.
+    func warmUp() {
+        guard enabled else { return }
+        start()
+    }
+
     func play(_ effect: Effect, volume: Float = 1) {
         guard enabled else { return }
         start()

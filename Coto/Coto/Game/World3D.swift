@@ -200,6 +200,9 @@ final class World3D: NSObject {
     let overlay = SKScene(size: CGSize(width: 400, height: 800))
     let cameraNode = SCNNode()
     weak var view: SCNView?
+    private var resolutionSet = LaunchOptions.isUITesting
+    private var viewProjection = matrix_identity_float4x4
+    private var transientEffects: [(system: SCNParticleSystem, until: Double)] = []
     private var prepared = LaunchOptions.isUITesting
     private(set) var ready = false
 
@@ -331,7 +334,10 @@ final class World3D: NSObject {
         for zone in Zone.allCases where state.zones.contains(zone) { populate(zone, initial: true) }
         updateDayCycle(0)
         // A few customers of every kind, built now (behind the loading screen) and kept for when they are needed.
-        if !LaunchOptions.isUITesting { HumanRig.prewarmCustomers() }
+        if !LaunchOptions.isUITesting {
+            HumanRig.prewarmCustomers()
+            Sound.shared.warmUp()
+        }
         ready = true
         model.loading = false
         let ticker = FrameTicker()
@@ -371,6 +377,14 @@ final class World3D: NSObject {
             if LaunchOptions.isUITesting { light.castsShadow = false }
         }
         view?.antialiasingMode = q == .high && !LaunchOptions.isUITesting ? .multisampling4X : .none
+        // Pixels drawn: native (3×) in high quality, 2× in balanced (more than half the GPU work saved, the leaves and
+        // grass cost the most), 1.6× when saving battery. The interface on top stays sharp.
+        if let view, !LaunchOptions.isUITesting, let screen = view.window?.screen {
+            let native = screen.nativeScale
+            let wanted: CGFloat = q == .high ? native : q == .balanced ? min(native, 2) : min(native, 1.6)
+            if abs(view.contentScaleFactor - wanted) > 0.01 { view.contentScaleFactor = wanted }
+            resolutionSet = true
+        }
     }
 
     func stop() {
@@ -494,13 +508,11 @@ final class World3D: NSObject {
         runTimers()
         syncOverlaySize()
         handleCommands()
-        // The river flows: its ripples drift downstream.
-        let flow = Float(time.truncatingRemainder(dividingBy: 1000))
-        Look.water.normal.contentsTransform = SCNMatrix4Mult(SCNMatrix4MakeScale(18, 11, 1), SCNMatrix4MakeTranslation(flow * 0.35, flow * 0.08, 0))
         if !prepared, let view {
             // Upload every texture and compile every shader before they are first seen (no hitch when the hunter
             // walks into a new zone or a new kind of customer arrives).
             prepared = true
+            applyQuality()  // now the view is on screen and knows its resolution
             var objects: [Any] = [scene]
             objects += HumanRig.pooledNodes
             view.prepare(objects, completionHandler: nil)
@@ -541,9 +553,11 @@ final class World3D: NSObject {
         placeCamera(dt: dt, snap: false)
         updateFloaters(dt)
         animateWater(dt)
+        cleanEffects()
         hudTimer += dt
         if hudTimer > 0.2 {
             hudTimer = 0
+            if !resolutionSet { applyQuality() }
             syncHUD()
         }
         saveTimer += dt
@@ -612,7 +626,9 @@ final class World3D: NSObject {
 
     private var waterOffset = 0.0
     private func animateWater(_ dt: Double) {
-        waterOffset += dt * 0.02
+        // The river flows: its ripples drift downstream.
+        waterOffset += dt * 0.12
+        if waterOffset > 1000 { waterOffset -= 1000 }
         let shift = SCNMatrix4MakeTranslation(Float(waterOffset), Float(waterOffset * 0.6), 0)
         Look.water.normal.contentsTransform = SCNMatrix4Mult(SCNMatrix4MakeScale(18, 11, 1), shift)
     }
@@ -676,7 +692,7 @@ final class World3D: NSObject {
         case .none: UIColor(hex: 0xC8C0B0, alpha: 0.5)
         default: UIColor(hex: 0xA8C080, alpha: 0.45)
         }
-        scene.addParticleSystem(Particles.dust(color), transform: SCNMatrix4MakeTranslation(p.x, p.y, p.z))
+        effect(Particles.dust(color), at: p)
     }
 
     func hurt(_ amount: Int, from: MapPoint) {
@@ -877,12 +893,22 @@ final class World3D: NSObject {
     // MARK: Effects
 
     func burst(at point: SCNVector3, color: UIColor, count: CGFloat, speed: CGFloat = 1.6, size: CGFloat = 0.05, leaf: Bool = false) {
-        let system = Particles.burst(color, count: count, speed: speed, size: size, leaf: leaf)
-        scene.addParticleSystem(system, transform: SCNMatrix4MakeTranslation(point.x, point.y, point.z))
+        effect(Particles.burst(color, count: count, speed: speed, size: size, leaf: leaf), at: point)
     }
 
+    /// A one-off effect. It is taken out of the scene once its last particle has gone (SceneKit keeps finished
+    /// systems otherwise, and hundreds of them slowed the game down over a long session).
     func effect(_ system: SCNParticleSystem, at point: SCNVector3) {
         scene.addParticleSystem(system, transform: SCNMatrix4MakeTranslation(point.x, point.y, point.z))
+        let life = Double(system.emissionDuration + system.particleLifeSpan + system.particleLifeSpanVariation)
+        transientEffects.append((system, time + (system.loops ? 3 : life) + 0.3))
+    }
+
+    private func cleanEffects() {
+        guard let first = transientEffects.first, first.until <= time else { return }
+        let done = transientEffects.filter { $0.until <= time }
+        transientEffects.removeAll { $0.until <= time }
+        for e in done { scene.removeParticleSystem(e.system) }
     }
 
     func floating(_ text: String, at point: SCNVector3, color: UIColor, size: CGFloat = 16, life: Double = 0.9) {
@@ -906,14 +932,24 @@ final class World3D: NSObject {
         place(label, at: point)
     }
 
+    /// Screen position of a world point, computed with the camera's matrices (no round trip to SceneKit's renderer,
+    /// which `projectPoint` makes and which can stall the frame when called for every bubble and label).
     func place(_ node: SKNode, at point: SCNVector3) {
-        guard let view else { return }
-        let p = view.projectPoint(point)
-        node.position = CGPoint(x: CGFloat(p.x), y: overlay.size.height - CGFloat(p.y))
-        node.isHidden = p.z < 0 || p.z > 1
+        let clip = viewProjection * SIMD4<Float>(point.x, point.y, point.z, 1)
+        guard clip.w > 0.01 else { node.isHidden = true; return }
+        let ndc = SIMD2<Float>(clip.x / clip.w, clip.y / clip.w)
+        node.position = CGPoint(x: CGFloat(ndc.x * 0.5 + 0.5) * overlay.size.width, y: CGFloat(ndc.y * 0.5 + 0.5) * overlay.size.height)
+        node.isHidden = abs(ndc.x) > 1.3 || abs(ndc.y) > 1.3
+    }
+
+    private func updateProjection() {
+        guard let camera = cameraNode.camera, overlay.size.width > 0 else { return }
+        let projection = simd_float4x4(camera.projectionTransform(withViewportSize: overlay.size))
+        viewProjection = projection * cameraNode.simdWorldTransform.inverse
     }
 
     private func updateFloaters(_ dt: Double) {
+        updateProjection()
         for i in floaters.indices.reversed() {
             floaters[i].age += dt
             floaters[i].world.y += Float(dt) * 0.8
