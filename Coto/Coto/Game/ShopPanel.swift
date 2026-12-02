@@ -156,7 +156,7 @@ private struct PackCard: View {
                 .contentTransition(.numericText(value: Double(coins)))
             Text(pack.bonus > 0 ? "+\(pack.bonus) % extra" : "Para empezar")
                 .font(.caption2.weight(.heavy))
-                .foregroundStyle(pack.bonus > 0 ? Palette.good.ink : .secondary)
+                .foregroundStyle(pack.bonus > 0 ? AnyShapeStyle(Palette.good.ink) : AnyShapeStyle(.secondary))
             Button(action: action) {
                 HStack(spacing: 4) {
                     if !available { Image(systemName: "lock.fill").font(.caption2) }
