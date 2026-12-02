@@ -318,7 +318,7 @@ extension World3D {
             state.earn(coins)
             model.coinTick += 1
             floating("¡Dorado! +\(Money.short(coins))", at: pos3(a.pos, lift: 1.2), color: UIColor(hex: 0xFFD24A), size: 22, life: 1.4)
-            effect(Particles.confetti(), at: pos3(a.pos, lift: 0.8))
+            effect(Particles.reused("confetti", Particles.confetti), at: pos3(a.pos, lift: 0.8))
             Sound.shared.play(.unlock, volume: 0.8)
         }
         // Kill streak: kills chained within a few seconds pay extra, more and more.
@@ -333,7 +333,7 @@ extension World3D {
         }
         if a.kind.isBoss {
             model.celebrate("¡\(a.kind.name) derrotado!", "+\(Money.short(a.kind.bounty)) monedas y un montón de carne y pieles.", "crown.fill", tint: Palette.gold)
-            effect(Particles.confetti(), at: pos3(a.pos, lift: 1))
+            effect(Particles.reused("confetti", Particles.confetti), at: pos3(a.pos, lift: 1))
             Sound.shared.play(.unlock)
         }
         // Pieces fly onto the back one after the other; what does not fit stays on the ground.
@@ -488,7 +488,7 @@ extension World3D {
             if fishTimer <= 0 {
                 fishTimer = rng.r(1.8, 3.2)
                 if state.carried + inFlightToBack < state.capacity {
-                    effect(Particles.splash(), at: bobber.position)
+                    effect(Particles.reused("splash", Particles.splash), at: bobber.position)
                     Sound.shared.play(.splash, volume: 0.6)
                     state.counters.fished += 1
                     state.today.fished += 1

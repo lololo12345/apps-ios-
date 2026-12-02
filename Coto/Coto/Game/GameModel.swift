@@ -109,6 +109,8 @@ final class GameModel {
     var generation = 0
     var loading = true
     var showCreator = false
+    /// The app is not in front (Control Center, a call, the app switcher): the world stops drawing.
+    var suspended = false
     var debugPosition = ""
     @ObservationIgnored var commands: [WorldCommand] = []
     @ObservationIgnored var stick = CGVector.zero

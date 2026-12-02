@@ -71,7 +71,7 @@ extension World3D {
         model.coinTick += 1
         model.hapticsTick += 1
         let at = pos3(c.pos, lift: 0.5)
-        effect(Particles.confetti(), at: at)
+        effect(Particles.reused("confetti", Particles.confetti), at: at)
         for k in 0..<8 {
             fly(Props.bills(), from: at, to: { [weak self] in self?.pos3(self?.heroPos ?? c.pos, lift: 0.6) ?? at },
                 duration: 0.35, delay: Double(k) * 0.05, arc: 0.9) {

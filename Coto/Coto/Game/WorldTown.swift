@@ -689,7 +689,7 @@ extension World3D {
     private func bought(_ pad: Pad) {
         Sound.shared.play(.unlock)
         model.hapticsTick += 1
-        effect(Particles.confetti(), at: pos3(pad.spot, lift: 0.5))
+        effect(Particles.reused("confetti", Particles.confetti), at: pos3(pad.spot, lift: 0.5))
         switch pad {
         case .zone(let z):
             setGate(z, open: true, animated: true)
@@ -754,7 +754,7 @@ extension World3D {
             truckLeaving = true
             Sound.shared.play(.cash)
             floating("+\(Money.short(result.reward))", at: dest + v3(0, 0.6, 0), color: UIColor(hex: 0xFFD24A), size: 22, life: 1.3)
-            effect(Particles.confetti(), at: dest)
+            effect(Particles.reused("confetti", Particles.confetti), at: dest)
             model.toast("¡Camión lleno! +\(Money.short(result.reward)) monedas", "truck.box.fill", tint: Palette.gold)
         }
         markProgress()

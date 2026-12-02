@@ -507,6 +507,17 @@ enum Props {
 
 @MainActor
 enum Particles {
+    private static var templates: [String: SCNParticleSystem] = [:]
+
+    /// A copy of a one-off effect built once (dust, chips, confetti, splashes fire many times a minute: copying is
+    /// far cheaper than building the system and its fade curves again).
+    static func reused(_ key: String, _ build: () -> SCNParticleSystem) -> SCNParticleSystem {
+        if let t = templates[key], let copy = t.copy() as? SCNParticleSystem { return copy }
+        let t = build()
+        if templates.count < 64 { templates[key] = t }
+        return (t.copy() as? SCNParticleSystem) ?? build()
+    }
+
     static func fade(_ values: [NSNumber], _ times: [NSNumber]) -> SCNParticlePropertyController {
         let anim = CAKeyframeAnimation()
         anim.values = values

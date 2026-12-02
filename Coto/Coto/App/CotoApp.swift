@@ -16,6 +16,7 @@ struct CotoApp: App {
         }
         .onChange(of: phase) { _, newPhase in
             // Save when leaving; on return, cashiers and hunters catch up on the time away.
+            game.suspended = newPhase != .active
             if newPhase == .background { game.save() }
             if newPhase == .active && !LaunchOptions.isUITesting, let report = game.state.catchUp() {
                 game.offline = report

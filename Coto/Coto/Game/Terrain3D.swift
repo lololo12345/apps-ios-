@@ -186,7 +186,9 @@ enum Ground {
                                               SCNGeometryElement(indices: snowIndices, primitiveType: .triangles)])
         geometry.materials = [Look.ground, Look.snowGround]
         let ground = SCNNode(geometry: geometry)
-        ground.castsShadow = true
+        // The gentle hills barely shade themselves: leaving the big ground mesh out of the shadow pass saves a lot of
+        // GPU work every frame (it still receives every shadow).
+        ground.castsShadow = false
         node.addChildNode(ground)
 
         node.addChildNode(townFloor())

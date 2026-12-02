@@ -210,6 +210,8 @@ final class World3D: NSObject {
     /// The hunter has been standing still for a moment: 60 Hz are enough (the picture hardly moves) and the iPhone
     /// stays cool. Back to 120 Hz the moment they move.
     private var restful = false
+    /// The iPhone is getting hot: fewer pixels and no costly extras until it cools down.
+    private var hot = false
     private var stillFor = 0.0
     private var pacingFrames = 0
     private var pacingMisses = 0
@@ -372,7 +374,8 @@ final class World3D: NSObject {
 
     func applyQuality(to link: CADisplayLink? = nil) {
         let l = link ?? self.link
-        let q = model.quality
+        // A hot iPhone draws like «Ahorro de batería» until it cools down.
+        let q: Quality = hot ? .battery : model.quality
         if LaunchOptions.isUITesting {
             l?.preferredFrameRateRange = CAFrameRateRange(minimum: 4, maximum: 8, preferred: 6)
         } else {
@@ -545,12 +548,12 @@ final class World3D: NSObject {
             view.prepare(objects, completionHandler: nil)
         }
         if let view, view.showsStatistics != model.showStats { view.showsStatistics = model.showStats }
-        let frozen = model.panel != nil || model.showCreator
+        let frozen = model.panel != nil || model.showCreator || model.suspended
         if let view, view.rendersContinuously == frozen {
             view.rendersContinuously = !frozen
             view.isPlaying = !frozen
         }
-        if model.panel != nil || model.showCreator { return }
+        if frozen { return }
         let playing = model.started
         if playing {
             moveHero(dt)
@@ -599,16 +602,22 @@ final class World3D: NSObject {
     /// Watches the real frame times. More than 10 % of frames late at 120 Hz over two seconds, or a hot iPhone:
     /// steady 60 Hz for 30 s, then 120 Hz is tried again.
     private func pace(_ interval: Double) {
-        guard !LaunchOptions.isUITesting, model.quality != .battery, interval > 0, interval < 0.5 else { return }
+        guard !LaunchOptions.isUITesting, interval > 0, interval < 0.5 else { return }
+        let hot = ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
+        if hot != self.hot {
+            self.hot = hot
+            applyQuality()
+        }
+        guard model.quality != .battery else { return }
         let moving = heroSpeed > 0.05 || model.stick != .zero || shake > 0 || !flights.isEmpty
         stillFor = moving ? 0 : stillFor + interval
-        let rest = model.started && stillFor > 1.2
+        // 60 Hz on the title screen and the character creator too (nothing moves fast there).
+        let rest = !model.started || stillFor > 1.2
         if rest != restful {
             restful = rest
             applyQuality()
         }
         if restful { return }
-        let hot = ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
         if paced60 {
             if !hot && time - pacingSince > 30 {
                 paced60 = false
@@ -757,7 +766,7 @@ final class World3D: NSObject {
         case .none: UIColor(hex: 0xC8C0B0, alpha: 0.5)
         default: UIColor(hex: 0xA8C080, alpha: 0.45)
         }
-        effect(Particles.dust(color), at: p)
+        effect(Particles.reused("dust-\(String(describing: z))") { Particles.dust(color) }, at: p)
     }
 
     func hurt(_ amount: Int, from: MapPoint) {
@@ -967,7 +976,8 @@ final class World3D: NSObject {
     // MARK: Effects
 
     func burst(at point: SCNVector3, color: UIColor, count: CGFloat, speed: CGFloat = 1.6, size: CGFloat = 0.05, leaf: Bool = false) {
-        effect(Particles.burst(color, count: count, speed: speed, size: size, leaf: leaf), at: point)
+        let key = "burst-\(color.description)-\(count)-\(speed)-\(size)-\(leaf)"
+        effect(Particles.reused(key) { Particles.burst(color, count: count, speed: speed, size: size, leaf: leaf) }, at: point)
     }
 
     /// A one-off effect. It is taken out of the scene once its last particle has gone (SceneKit keeps finished
