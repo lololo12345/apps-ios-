@@ -241,6 +241,7 @@ final class World3D: NSObject {
     var dogPos = MapPoint(0, 9)
     weak var dogTarget: Animal?
     var dogBite = 0.0
+    var dogLook = 0.0
     var animals: [Animal] = []
     var respawns: [(zone: Zone, slot: Int, at: Double)] = []
     var bossRespawn: [AnimalKind: Double] = [:]

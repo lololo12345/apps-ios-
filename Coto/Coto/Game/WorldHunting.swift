@@ -430,7 +430,9 @@ extension World3D {
             t.heldByDog = false
             dogTarget = nil
         }
-        if dogTarget == nil, Map.zone(at: heroPos) != nil {
+        dogLook -= dt
+        if dogTarget == nil, dogLook <= 0, Map.zone(at: heroPos) != nil {
+            dogLook = 0.25  // looks around four times a second, not every frame
             dogTarget = animals.filter { $0.alive && !$0.kind.isBoss && $0.pos.distance(to: heroPos) < 6.5 }
                 .min { $0.pos.distance(to: dogPos) < $1.pos.distance(to: dogPos) }
         }
