@@ -646,7 +646,8 @@ extension World3D {
         }
         guard show else { return }
         let left = p.pad.cost - state.paid(p.pad)
-        p.label.text = "\(p.pad.title)\n🪙 \(Money.short(left))"
+        let text = "\(p.pad.title)\n🪙 \(Money.short(left))"
+        if p.label.text != text { p.label.text = text }
     }
 
     func updatePads(_ dt: Double) {
@@ -674,8 +675,8 @@ extension World3D {
                 Sound.shared.play(.coin, volume: 0.3)
             }
             refreshPad(p)
-            if result.done { bought(p.pad) }
-            syncHUD()
+            // The coin counter follows within 0.2 s (the HUD refresh); syncing every frame redrew the HUD at 120 Hz.
+            if result.done { bought(p.pad); syncHUD() }
         }
     }
 
@@ -725,7 +726,9 @@ extension World3D {
         }
         if let order = state.truck {
             truckLabel.isHidden = false
-            truckLabel.text = "\(order.good.emoji) \(order.loaded)/\(order.count) · \(Int(order.timeLeft)) s"
+            // Only when it changes: every new text is drawn again into a texture.
+            let text = "\(order.good.emoji) \(order.loaded)/\(order.count) · \(Int(order.timeLeft)) s"
+            if truckLabel.text != text { truckLabel.text = text }
         } else {
             truckLabel.isHidden = true
         }
@@ -817,8 +820,7 @@ extension World3D {
                             h.rig.fire()
                             Sound.shared.play(.rifle, volume: 0.18)
                             let muzzle = pos3(h.pos, lift: 0.62)
-                            let tracer = SCNNode(geometry: capsule(0.01, 0.2, 6))
-                            tracer.geometry?.materials = [Look.material(0xFFE6A0, roughness: 0.2, emission: 0xFFC860)]
+                            let tracer = SCNNode(geometry: Self.tracer)
                             fly(tracer, from: muzzle, to: { [weak self, weak prey] in
                                 guard let self, let prey else { return muzzle }
                                 return self.pos3(prey.pos, lift: 0.3)

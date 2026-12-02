@@ -243,7 +243,7 @@ extension World3D {
         }
     }
 
-    private static let tracer: SCNGeometry = {
+    static let tracer: SCNGeometry = {
         let g = capsule(0.012, 0.22, 6)
         g.materials = [Look.material(0xFFE6A0, roughness: 0.2, emission: 0xFFC860)]
         return g
