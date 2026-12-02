@@ -168,7 +168,6 @@ struct HeroPreview: UIViewRepresentable {
     }
 
     func updateUIView(_ view: SCNView, context: Context) {
-        view.showsStatistics = world.model.showStats
         context.coordinator.show(look)
     }
 
