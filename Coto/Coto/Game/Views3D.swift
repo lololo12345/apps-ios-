@@ -12,7 +12,7 @@ struct WorldView: UIViewRepresentable {
         view.scene = world.scene
         view.pointOfView = world.cameraNode
         view.backgroundColor = .black
-        view.preferredFramesPerSecond = LaunchOptions.isUITesting ? 10 : 120
+        view.preferredFramesPerSecond = LaunchOptions.isUITesting ? 5 : 120
         view.rendersContinuously = true
         view.isPlaying = true
         view.isJitteringEnabled = false

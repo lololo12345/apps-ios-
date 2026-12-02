@@ -331,7 +331,7 @@ final class World3D: NSObject {
         let l = link ?? self.link
         let q = model.quality
         if LaunchOptions.isUITesting {
-            l?.preferredFrameRateRange = CAFrameRateRange(minimum: 8, maximum: 12, preferred: 10)
+            l?.preferredFrameRateRange = CAFrameRateRange(minimum: 4, maximum: 8, preferred: 6)
         } else {
             l?.preferredFrameRateRange = q == .battery ? CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
                                                        : CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
@@ -472,7 +472,7 @@ final class World3D: NSObject {
     func step(_ link: CADisplayLink) {
         guard ready else { return }
         let now = link.timestamp
-        let dt = lastTimestamp == 0 ? 1.0 / 60 : min(now - lastTimestamp, LaunchOptions.isUITesting ? 0.12 : 1.0 / 20)
+        let dt = lastTimestamp == 0 ? 1.0 / 60 : min(now - lastTimestamp, LaunchOptions.isUITesting ? 0.2 : 1.0 / 20)
         lastTimestamp = now
         time += dt
         runTimers()
