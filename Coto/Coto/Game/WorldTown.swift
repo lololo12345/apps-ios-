@@ -194,6 +194,12 @@ extension World3D {
     }
 
     private func buildDecor(_ zone: Zone) {
+        // Everything of the zone hangs from one node, switched off while the camera is far (SceneKit then skips its
+        // hundreds of trees, plants and rocks entirely instead of testing each one every frame).
+        let holder = SCNNode()
+        holder.name = "zone-\(zone.rawValue)"
+        root.addChildNode(holder)
+        zoneRoots[zone] = holder
         let flat = SCNNode()
         var r = SplitMix(seed: UInt64(zone.index * 1_009 + 17))
         func spot(_ minX: Double, _ maxX: Double) -> MapPoint {
@@ -217,7 +223,7 @@ extension World3D {
             let p = spot(10.6, 15)
             let t = tree(k)
             // Trees share their geometry and stay separate nodes: only the ones on screen are drawn.
-            addProp(t, at: p, turn: Float(r.r(0, 6)))
+            addProp(t, at: p, turn: Float(r.r(0, 6)), to: holder)
         }
         // A few trees inside (they block the way and fade when the hunter walks behind them).
         let inner = zone == .forest ? 12 : zone == .savanna ? 5 : zone == .snow || zone == .mountain ? 6 : 4
@@ -226,7 +232,7 @@ extension World3D {
             if zone == .river { while abs(p.y - Map.riverY(x: p.x)) < 2.4 { p = spot(2.2, 9.5) } }
             if p.y > zone.north - 3.6 && abs(p.x) < 3 { continue }
             let t = tree(k + 7)
-            addProp(t, at: p, turn: Float(r.r(0, 6)))
+            addProp(t, at: p, turn: Float(r.r(0, 6)), to: holder)
             obstacles.append((p, zone == .savanna ? 0.25 : 0.32))
             fadeTrees.append((t, p))
         }
@@ -288,7 +294,7 @@ extension World3D {
         for (_, n) in patches {
             let f = n.flattenedClone()
             f.castsShadow = false
-            root.addChildNode(f)
+            holder.addChildNode(f)
         }
         if zone == .meadow {
             for k in 0..<4 { addProp(Props.haystack(), at: spot(5, 9.5), turn: Float(k), to: flat) }
@@ -305,7 +311,7 @@ extension World3D {
                 }
             }
         }
-        root.addChildNode(flat.flattenedClone())
+        holder.addChildNode(flat.flattenedClone())
     }
 
     // MARK: Businesses

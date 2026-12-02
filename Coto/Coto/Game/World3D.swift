@@ -200,6 +200,12 @@ final class World3D: NSObject {
     let overlay = SKScene(size: CGSize(width: 400, height: 800))
     let cameraNode = SCNNode()
     weak var view: SCNView?
+    var zoneRoots: [Zone: SCNNode] = [:]
+    /// Frame pacing: true while the game runs at a steady 60 Hz because 120 Hz was not being met.
+    private var paced60 = false
+    private var pacingFrames = 0
+    private var pacingMisses = 0
+    private var pacingSince = 0.0
     private var resolutionSet = LaunchOptions.isUITesting
     private var viewProjection = matrix_identity_float4x4
     private var transientEffects: [(system: SCNParticleSystem, until: Double)] = []
@@ -355,8 +361,12 @@ final class World3D: NSObject {
         if LaunchOptions.isUITesting {
             l?.preferredFrameRateRange = CAFrameRateRange(minimum: 4, maximum: 8, preferred: 6)
         } else {
-            l?.preferredFrameRateRange = q == .battery ? CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
-                                                       : CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+            // 120 Hz when the iPhone keeps up; a steady 60 when it does not or when it is getting hot (a steady 60
+            // looks smoother than a 120 that keeps dropping frames).
+            let capped = q == .battery || paced60
+            l?.preferredFrameRateRange = capped ? CAFrameRateRange(minimum: 60, maximum: 60, preferred: 60)
+                                                : CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
+            view?.preferredFramesPerSecond = capped ? 60 : 120
         }
         if let camera = cameraNode.camera {
             camera.wantsHDR = q != .battery && !LaunchOptions.isUITesting
@@ -502,7 +512,9 @@ final class World3D: NSObject {
     func step(_ link: CADisplayLink) {
         guard ready else { return }
         let now = link.timestamp
-        let dt = lastTimestamp == 0 ? 1.0 / 60 : min(now - lastTimestamp, LaunchOptions.isUITesting ? 0.2 : 1.0 / 20)
+        let raw = lastTimestamp == 0 ? 1.0 / 60 : now - lastTimestamp
+        let dt = min(raw, LaunchOptions.isUITesting ? 0.2 : 1.0 / 20)
+        pace(raw)
         lastTimestamp = now
         time += dt
         runTimers()
@@ -551,6 +563,7 @@ final class World3D: NSObject {
         updateGuide()
         updateTreeFade()
         placeCamera(dt: dt, snap: false)
+        cullZones()
         updateFloaters(dt)
         animateWater(dt)
         cleanEffects()
@@ -564,6 +577,33 @@ final class World3D: NSObject {
         if saveTimer > 20 {
             saveTimer = 0
             model.save()
+        }
+    }
+
+    /// Watches the real frame times. More than 10 % of frames late at 120 Hz over two seconds, or a hot iPhone:
+    /// steady 60 Hz for 30 s, then 120 Hz is tried again.
+    private func pace(_ interval: Double) {
+        guard !LaunchOptions.isUITesting, model.quality != .battery, interval > 0, interval < 0.5 else { return }
+        let hot = ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
+        if paced60 {
+            if !hot && time - pacingSince > 30 {
+                paced60 = false
+                pacingFrames = 0
+                pacingMisses = 0
+                applyQuality()
+            }
+            return
+        }
+        pacingFrames += 1
+        if interval > 1.0 / 100 { pacingMisses += 1 }
+        if hot || pacingFrames >= 240 {
+            if hot || pacingMisses * 10 > pacingFrames {
+                paced60 = true
+                pacingSince = time
+                applyQuality()
+            }
+            pacingFrames = 0
+            pacingMisses = 0
         }
     }
 
@@ -871,6 +911,15 @@ final class World3D: NSObject {
         sun.position = SCNVector3(camTarget.x - 6, camTarget.y + 14, camTarget.z + 8)
         for e in [snowEmitter, moteEmitter, leafEmitter, fireflyEmitter] {
             e.position = SCNVector3(camTarget.x, camTarget.y + (e === fireflyEmitter ? 0.6 : 4), camTarget.z + 1)
+        }
+    }
+
+    /// Zones more than a screen away from the camera are hidden whole (the title flight sees the town and the first zones).
+    private func cullZones() {
+        let y = Double(-camTarget.z)
+        for (zone, node) in zoneRoots {
+            let far = y < zone.south - 9 || y > zone.north + 9
+            if node.isHidden != far { node.isHidden = far }
         }
     }
 
