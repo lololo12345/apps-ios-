@@ -28,15 +28,19 @@ final class Animal {
     let barBack: SKSpriteNode
     let barFill: SKSpriteNode
 
-    init(kind: AnimalKind, zone: Zone, at p: MapPoint, slot: Int) {
+    /// A rare golden animal: shines, leaves three times the pieces and a pile of coins.
+    let golden: Bool
+
+    init(kind: AnimalKind, zone: Zone, at p: MapPoint, slot: Int, golden: Bool = false) {
         self.kind = kind
+        self.golden = golden
         self.zone = zone
         self.slot = slot
         pos = p
         home = p
         target = p
         health = kind.health
-        rig = BeastRig.make(kind)
+        rig = golden ? BeastRig.golden(kind) : BeastRig.make(kind)
         let width: CGFloat = kind.isBoss ? 0 : 34
         barBack = SKSpriteNode(color: UIColor(white: 0, alpha: 0.55), size: CGSize(width: width, height: 5))
         barFill = SKSpriteNode(color: UIColor(hex: 0x7AE06A), size: CGSize(width: max(0, width - 2), height: 3))
@@ -206,6 +210,11 @@ final class World3D: NSObject {
     private var pacingFrames = 0
     private var pacingMisses = 0
     private var pacingSince = 0.0
+    /// Fun: kill streaks, the town's rush hour and treasure chests.
+    var streak = Streak()
+    var rush = RushHour()
+    var chests: [(node: SCNNode, pos: MapPoint, zone: Zone)] = []
+    var chestTimer = 40.0
     private var resolutionSet = LaunchOptions.isUITesting
     private var viewProjection = matrix_identity_float4x4
     private var transientEffects: [(system: SCNParticleSystem, until: Double)] = []
@@ -547,6 +556,7 @@ final class World3D: NSObject {
             updateTruck(dt)
             updateLoose(dt)
             updateHealth(dt)
+            updateFun(dt)
             if pendingActivity == nil && state.isFull { pendingActivity = .full }
             if model.activity != pendingActivity { model.activity = pendingActivity }
             pendingActivity = nil

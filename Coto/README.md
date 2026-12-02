@@ -37,6 +37,12 @@ Juego 3D en vertical de caza y negocios. Cazas animales, la carne se apila en tu
   - Regalo diario con racha.
   - 20 logros.
   - Ganancias mientras el juego está cerrado (hasta 4 horas), con la pantalla «Mientras no estabas…».
+- **Sorpresas para que no se haga pesado**:
+  - Animales dorados (7 %): brillan, dejan el triple de piezas y un montón de monedas.
+  - Rachas: cazar seguido da «¡Doble!», «¡Triple!», «¡Imparable!»… con monedas extra que crecen con la racha.
+  - Disparos críticos (12 %): más del doble de daño, con número grande.
+  - Cofres del tesoro que aparecen por las zonas abiertas cada minuto o dos.
+  - Hora punta en el pueblo cada pocos minutos: 45 s con el doble de clientes, que pagan +50 %.
 - **Día y noche**: por la noche se encienden las farolas, aparecen luciérnagas y los lobos ven más lejos.
 - **Creador de personaje**: hombre o mujer, piel, pelo, ropa y sombrero.
 - **Ajustes**:

@@ -359,3 +359,59 @@ struct RigTests {
         }
     }
 }
+
+@Suite("Sorpresas")
+struct FunTests {
+    @Test func streaksChainWithinTheWindowAndReset() {
+        var s = Streak()
+        #expect(s.kill() == 1)
+        s.tick(2)
+        #expect(s.kill() == 2)
+        s.tick(Streak.window + 0.1)
+        #expect(s.count == 0)
+        #expect(s.kill() == 1)
+        #expect(Streak.bonus(1, zone: .meadow) == 0)
+        #expect(Streak.bonus(3, zone: .forest) > Streak.bonus(2, zone: .forest))
+        #expect(Streak.bonus(3, zone: .snow) > Streak.bonus(3, zone: .meadow))
+        #expect(Streak.title(2) == "¡Doble!")
+        #expect(!Streak.title(10).isEmpty)
+    }
+
+    @Test func luckIsRareAndBossesAreNeverGolden() {
+        #expect(Luck.isGolden(0.01, .deer))
+        #expect(!Luck.isGolden(0.5, .deer))
+        #expect(!Luck.isGolden(0.0, .giantWolf))
+        #expect(Luck.isCritical(0.05))
+        #expect(!Luck.isCritical(0.9))
+        #expect(Luck.chestCoins(zone: .snow, roll: 0) > Luck.chestCoins(zone: .meadow, roll: 1) / 3)
+        #expect(Luck.chestCoins(zone: .forest, roll: 1) > Luck.chestCoins(zone: .forest, roll: 0))
+        #expect(Luck.chestDelay(0) >= 50 && Luck.chestDelay(1) <= 110)
+    }
+
+    @Test func rushHourStartsEndsAndMakesCustomersPayMore() {
+        var rush = RushHour()
+        var changes: [RushHour.Change] = []
+        for _ in 0..<2_000 {
+            let c = rush.tick(0.1)
+            if c != .none { changes.append(c) }
+        }
+        #expect(changes.first == .started)
+        #expect(changes.contains(.ended))
+        // Same customer, same price: with the rush they pay half as much again.
+        var calm = Station(kind: .butcher)
+        calm.open = true
+        calm.output = 10
+        var busy = calm
+        var rng1 = SplitMix(seed: 4), rng2 = SplitMix(seed: 4)
+        var id1 = 0, id2 = 0
+        var e1: [BusinessEvent] = [], e2: [BusinessEvent] = []
+        for _ in 0..<600 {
+            calm.tick(0.1, attended: true, nextID: &id1, rng: &rng1, events: &e1)
+            busy.tick(0.1, attended: true, nextID: &id2, rng: &rng2, events: &e2, rush: true)
+        }
+        let paid1 = e1.compactMap { if case .paid(_, _, let c, _) = $0 { c } else { nil } }.reduce(0, +)
+        let paid2 = e2.compactMap { if case .paid(_, _, let c, _) = $0 { c } else { nil } }.reduce(0, +)
+        #expect(paid2 > paid1)
+    }
+}
+

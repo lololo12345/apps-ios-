@@ -61,7 +61,8 @@ struct Station: Codable, Equatable, Sendable {
     var tableRoom: Int { max(0, tableCapacity - input) }
 
     /// Advances the cook and the queue. `attended`: the hunter stands at the till, or a cashier works here.
-    mutating func tick(_ dt: Double, attended: Bool, nextID: inout Int, rng: inout SplitMix, events: inout [BusinessEvent], queueLimit: Int = Station.maxQueue) {
+    mutating func tick(_ dt: Double, attended: Bool, nextID: inout Int, rng: inout SplitMix, events: inout [BusinessEvent], queueLimit: Int = Station.maxQueue,
+                       rush: Bool = false) {
         guard open else { return }
         // Cook.
         if input > 0 && output < shelf {
@@ -79,7 +80,7 @@ struct Station: Codable, Equatable, Sendable {
         if queue.count < queueLimit {
             spawnTimer -= dt
             if spawnTimer <= 0 {
-                spawnTimer = Stats.customerInterval(kind, level: priceLevel) * (0.75 + 0.5 * rng.unit())
+                spawnTimer = Stats.customerInterval(kind, level: priceLevel) * (0.75 + 0.5 * rng.unit()) * (rush ? RushHour.spawnFactor : 1)
                 let vip = rng.unit() < 0.1
                 let want = vip ? 3 + rng.int(3) : 1 + rng.int(3)
                 let customer = Customer(id: nextID, want: want, vip: vip, patience: vip ? 22 : 34, seed: rng.next())
@@ -105,7 +106,8 @@ struct Station: Codable, Equatable, Sendable {
             first.patience -= dt
         }
         if first.got >= first.want {
-            let coins = first.got * price * (first.vip ? 3 : 1)
+            let base = first.got * price * (first.vip ? 3 : 1)
+            let coins = rush ? Int((Double(base) * RushHour.payFactor).rounded()) : base
             pile += coins
             queue.removeFirst()
             events.append(.paid(kind, first.id, coins: coins, vip: first.vip))

@@ -193,14 +193,14 @@ struct GameState: Codable, Equatable, Sendable {
 
     var openStations: [StationKind] { StationKind.allCases.filter { stations[$0]?.open == true } }
 
-    mutating func tick(_ dt: Double, attended: Set<StationKind>) -> [BusinessEvent] {
+    mutating func tick(_ dt: Double, attended: Set<StationKind>, rush: Bool = false) -> [BusinessEvent] {
         var events: [BusinessEvent] = []
         var rng = SplitMix(seed: rngState)
         for kind in StationKind.allCases {
             guard var station = stations[kind], station.open else { continue }
             var local: [BusinessEvent] = []
             station.tick(dt, attended: attended.contains(kind) || station.cashier, nextID: &nextCustomerID, rng: &rng, events: &local,
-                         queueLimit: queueLimit ?? Station.maxQueue)
+                         queueLimit: queueLimit ?? Station.maxQueue, rush: rush)
             for e in local {
                 switch e {
                 case .handed:

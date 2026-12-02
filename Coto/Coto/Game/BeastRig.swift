@@ -60,6 +60,22 @@ final class BeastRig: Creature {
     /// Animals that died and faded, kept to come back as new ones of their kind (no hitch when they respawn).
     private static var pool: [AnimalKind: [BeastRig]] = [:]
 
+    /// A rare golden one: the same animal in shining gold (eyes kept), worth much more.
+    static func golden(_ kind: AnimalKind) -> BeastRig {
+        var look = BeastLook.of(kind)
+        if let model = RigModel.named(look.model) {
+            for name in Set(model.materialNames) where !name.lowercased().contains("eye") {
+                let light = name.contains("Light") || name.hasSuffix(".003")
+                look.metal[name] = (light ? 0xFFE08A : 0xE8B53A, 0.9)
+            }
+        }
+        let rig = BeastRig(look: look)
+        rig.isGolden = true
+        return rig
+    }
+
+    private(set) var isGolden = false
+
     static func make(_ kind: AnimalKind) -> BeastRig {
         if !kind.isBoss, let rig = pool[kind]?.popLast() { return rig }
         return BeastRig(kind: kind)
@@ -75,7 +91,7 @@ final class BeastRig: Creature {
         oneShot = nil
         pop = 0
         rig?.animator.play("Idle", fade: 0.01, restart: true)
-        guard !kind.isBoss, (Self.pool[kind]?.count ?? 0) < 8 else { return }
+        guard !kind.isBoss, !isGolden, (Self.pool[kind]?.count ?? 0) < 8 else { return }
         Self.pool[kind, default: []].append(self)
     }
 

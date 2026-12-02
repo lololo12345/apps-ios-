@@ -28,7 +28,16 @@ extension World3D {
     }
 
     private func spawn(_ kind: AnimalKind, in zone: Zone, slot: Int, appear: Bool) {
-        let a = Animal(kind: kind, zone: zone, at: randomSpot(in: zone), slot: slot)
+        // Now and then one is golden (never in the UI tests, which need the same world every time).
+        let golden = appear && !LaunchOptions.isUITesting && Luck.isGolden(rng.unit(), kind)
+        let a = Animal(kind: kind, zone: zone, at: randomSpot(in: zone), slot: slot, golden: golden)
+        if golden {
+            let aura = SCNNode()
+            aura.addParticleSystem(Particles.sparkles())
+            aura.position = v3(0, 0.5, 0)
+            a.rig.node.addChildNode(aura)
+            model.toast("¡\(kind.name) dorado en \(zone.name)!", "sparkles", tint: Palette.gold)
+        }
         a.rig.heading = Float(rng.r(-3, 3))
         a.rig.node.position = pos3(a.pos)
         root.addChildNode(a.rig.node)
@@ -229,6 +238,9 @@ extension World3D {
             flash.emittingDirection = SCNVector3(Float(forward.x), 0, Float(-forward.y))
             effect(flash, at: muzzle)
         }
+        // Now and then a critical shot: more than double damage and a big yellow number.
+        let crit = Luck.isCritical(rng.unit())
+        let power = weapon.damage * (crit ? Luck.criticalMultiplier : 1)
         if weapon.spread {
             // Pellets: every animal in a cone in front.
             for a in animals where a.alive {
@@ -236,10 +248,10 @@ extension World3D {
                 guard d < weapon.range else { continue }
                 let dir = SIMD2(a.pos.x - heroPos.x, a.pos.y - heroPos.y) / max(0.01, d)
                 guard simd_dot(dir, forward) > 0.9 else { continue }
-                shoot(at: a, from: muzzle, damage: weapon.damage * (a === target ? 1 : 0.6), weapon: weapon)
+                shoot(at: a, from: muzzle, damage: power * (a === target ? 1 : 0.6), weapon: weapon, crit: crit && a === target)
             }
         } else {
-            shoot(at: target, from: muzzle, damage: weapon.damage, weapon: weapon)
+            shoot(at: target, from: muzzle, damage: power, weapon: weapon, crit: crit)
         }
     }
 
@@ -249,7 +261,7 @@ extension World3D {
         return g
     }()
 
-    private func shoot(at a: Animal, from muzzle: SCNVector3, damage: Double, weapon: Weapon) {
+    private func shoot(at a: Animal, from muzzle: SCNVector3, damage: Double, weapon: Weapon, crit: Bool = false) {
         let node: SCNNode
         if weapon.usesArrows {
             node = Props.arrow()
@@ -268,11 +280,11 @@ extension World3D {
             return self.pos3(a.pos, lift: Float(a.kind.size) * 0.3 + 0.12)
         }, duration: max(0.05, dist / speed), arc: weapon.usesArrows ? 0.15 : 0, spin: false) { [weak self, weak a] in
             guard let self, let a, a.alive else { return }
-            self.damage(a, damage)
+            self.damage(a, damage, crit: crit)
         }
     }
 
-    func damage(_ a: Animal, _ amount: Double, byDog: Bool = false) {
+    func damage(_ a: Animal, _ amount: Double, byDog: Bool = false, crit: Bool = false) {
         guard a.alive else { return }
         a.health -= amount
         a.rig.hit()
@@ -280,7 +292,12 @@ extension World3D {
         if !a.kind.aggressive && !a.kind.defends && !byDog { a.mode = .flee; a.timer = 2.5 }
         let at = pos3(a.pos, lift: Float(a.kind.size) * 0.45 + 0.1)
         burst(at: at, color: UIColor(hex: a.rig.fur), count: 8, speed: 1.2, size: 0.04)
-        if !byDog { floating("-\(Int(amount))", at: at, color: .white, size: a.kind.isBoss ? 18 : 14, life: 0.6) }
+        if crit {
+            floating("¡CRÍTICO! -\(Int(amount))", at: at, color: UIColor(hex: 0xFFD24A), size: 21, life: 0.9)
+            shake = max(shake, 0.12)
+        } else if !byDog {
+            floating("-\(Int(amount))", at: at, color: .white, size: a.kind.isBoss ? 18 : 14, life: 0.6)
+        }
         if !a.kind.isBoss {
             a.barBack.alpha = 1
             a.barFill.xScale = CGFloat(max(0, a.health / a.kind.health))
@@ -292,9 +309,28 @@ extension World3D {
         a.mode = .dead
         a.rig.dead = true
         a.barBack.alpha = 0
-        let drops = state.hunted(a.kind)
+        var drops = state.hunted(a.kind)
         Sound.shared.play(.pop)
         model.hapticsTick += 1
+        if a.golden {
+            for (g, n) in drops { drops[g] = n * Luck.goldenDrops }
+            let coins = Luck.goldenBounty(zone: a.zone)
+            state.earn(coins)
+            model.coinTick += 1
+            floating("¡Dorado! +\(Money.short(coins))", at: pos3(a.pos, lift: 1.2), color: UIColor(hex: 0xFFD24A), size: 22, life: 1.4)
+            effect(Particles.confetti(), at: pos3(a.pos, lift: 0.8))
+            Sound.shared.play(.unlock, volume: 0.8)
+        }
+        // Kill streak: kills chained within a few seconds pay extra, more and more.
+        let chain = streak.kill()
+        let bonus = Streak.bonus(chain, zone: a.zone)
+        if bonus > 0 {
+            state.earn(bonus)
+            model.coinTick += 1
+            floating("\(Streak.title(chain)) +\(Money.short(bonus))", at: pos3(heroPos, lift: 1.5), color: UIColor(hex: 0xFF9A3A),
+                     size: CGFloat(min(26, 16 + chain * 2)), life: 1.2)
+            Sound.shared.play(.coin, volume: 0.6)
+        }
         if a.kind.isBoss {
             model.celebrate("¡\(a.kind.name) derrotado!", "+\(Money.short(a.kind.bounty)) monedas y un montón de carne y pieles.", "crown.fill", tint: Palette.gold)
             effect(Particles.confetti(), at: pos3(a.pos, lift: 1))

@@ -475,7 +475,7 @@ extension World3D {
 
     func updateBusinesses(_ dt: Double, playing: Bool) {
         guard playing else { return }
-        let events = state.tick(dt, attended: attended)
+        let events = state.tick(dt, attended: attended, rush: rush.isActive)
         guard !events.isEmpty else { return }
         for e in events {
             switch e {
