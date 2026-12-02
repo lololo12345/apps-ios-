@@ -15,3 +15,6 @@ Packs used (all CC0, by Quaternius — quaternius.com):
 - Ultimate Animated Character Pack, Ultimate Animated Animals, Food and Guns packs (characters, animals, props).
 - Stylized Nature MegaKit [Standard] (trees, grass, flowers, ferns, bushes, mushrooms, rocks) — tools/build_world.py.
 - Medieval Village MegaKit [Standard] (modular houses and their hand-painted textures) — tools/build_world.py.
+- Universal Base Characters [Standard], Modular Character Outfits - Fantasy [Standard] and Universal Animation Library [Standard]
+  (textured people, ranger and peasant outfits, hair, and their animations) — tools/build_world.py (people).
+- Fantasy Props MegaKit [Standard] (barrels, crates, stalls, benches, tables…) — tools/build_world.py props.

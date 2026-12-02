@@ -40,16 +40,45 @@ extension World3D {
             }
         }
         for (p, turn) in [(MapPoint(-1.6, 9.9), Float(0.4)), (MapPoint(1.6, 9.9), -0.4), (MapPoint(-1.4, 7.0), 2.6), (MapPoint(1.4, 7.0), -2.6)] {
-            addProp(Props.bench(), at: p, turn: turn + .pi)
+            addProp(RigModel.named("Fantasy_Bench") != nil ? Props.kit("Bench") : Props.bench(), at: p, turn: turn + .pi)
+        }
+        if RigModel.named("Fantasy_Stall_Cart_Empty") != nil {
+            // A small market by the road, the armoury's rack and the office's table.
+            let stripes: [UInt32] = [0xC0392B, 0x2E86C1, 0xE6A23C, 0x27AE60]
+            for (k, p) in [MapPoint(-7.6, 2.1), MapPoint(7.6, 2.1)].enumerated() {
+                addProp(Props.kit("Stall_Cart_Empty", tints: ["MI_Banner": stripes[k]]), at: p, turn: k == 0 ? 0.25 : -0.25 + .pi)
+                obstacles.append((p, 0.55))
+            }
+            for (k, p) in [MapPoint(-7.1, 2.25), MapPoint(8.1, 2.0)].enumerated() {
+                addProp(Props.kit(k == 0 ? "FarmCrate_Carrot" : "FarmCrate_Apple", tints: Props.apples), at: p, turn: Float(k), to: decor)
+            }
+            addProp(Props.kit("WeaponStand"), at: MapPoint(-9.4, 12.3), turn: .pi / 2, to: decor)
+            obstacles.append((MapPoint(-9.4, 12.3), 0.4))
+            addProp(Props.kit("Table_Large"), at: MapPoint(9.3, 12.2), turn: .pi / 2, to: decor)
+            let coins = Props.kit("Coin_Pile", tints: ["MI_Trim_Metal_Vertex": 0xF2C14E])
+            coins.scale = v3(2, 2, 2)
+            addProp(coins, at: MapPoint(9.3, 12.2))
+            coins.position.y += 0.37
+            obstacles.append((MapPoint(9.3, 12.2), 0.5))
+            for (p, t) in [(MapPoint(8.85, 12.25), Float(0.2)), (MapPoint(9.75, 12.15), Float(2.9))] {
+                addProp(Props.kit("Stool"), at: p, turn: t, to: decor)
+            }
         }
         for (i, p) in [MapPoint(-4.8, 9.4), MapPoint(4.8, 9.4), MapPoint(-9.8, 1.9), MapPoint(9.8, 1.9)].enumerated() {
             addProp(Props.planter(i), at: p, to: decor)
             obstacles.append((p, 0.35))
         }
         // Crates and barrels by the businesses.
-        for s in StationKind.allCases {
-            addProp(Props.barrel(), at: MapPoint(s.spot.x - 1.85, s.spot.y + 1.6), to: decor)
-            addProp(Props.crate(), at: MapPoint(s.spot.x + 1.85, s.spot.y + 1.9), turn: 0.3, to: decor)
+        let kitProps = RigModel.named("Fantasy_Barrel") != nil
+        for (i, s) in StationKind.allCases.enumerated() {
+            if kitProps {
+                addProp(Props.kit(i % 2 == 0 ? "Barrel" : "Barrel_Apples", tints: Props.apples), at: MapPoint(s.spot.x - 1.85, s.spot.y + 1.6), turn: Float(i), to: decor)
+                addProp(Props.kit(i % 2 == 0 ? "FarmCrate_Apple" : "Crate_Wooden", tints: Props.apples), at: MapPoint(s.spot.x + 1.85, s.spot.y + 1.9), turn: 0.3, to: decor)
+                addProp(Props.kit("Bucket_Wooden_1"), at: MapPoint(s.spot.x - 1.95, s.spot.y + 2.25), turn: Float(i) * 0.7, to: decor)
+            } else {
+                addProp(Props.barrel(), at: MapPoint(s.spot.x - 1.85, s.spot.y + 1.6), to: decor)
+                addProp(Props.crate(), at: MapPoint(s.spot.x + 1.85, s.spot.y + 1.9), turn: 0.3, to: decor)
+            }
             obstacles.append((MapPoint(s.spot.x - 1.85, s.spot.y + 1.6), 0.25))
             obstacles.append((MapPoint(s.spot.x + 1.85, s.spot.y + 1.9), 0.3))
         }

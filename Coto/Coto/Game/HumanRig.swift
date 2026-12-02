@@ -114,8 +114,48 @@ final class HumanRig: Creature {
                 for key in ["Purple", "Red_Dark", "Orange", "Pink", "LimeGreen"] { tints[key] = shirt }
             }
         }
-        if let model = RigModel.named(name) {
-            let anims = RigModel.animations(woman ? "HumanFemale" : "HumanMale")
+        // The textured characters (Universal Base Characters with the fantasy outfits) when bundled.
+        var people: String
+        switch role {
+        case .hunter: people = woman ? "Person_Hunter_F" : (look.hat == 0 && look.hairColor % 2 == 1 ? "Person_Hunter_M_Beard" : "Person_Hunter_M")
+        case .helper: people = woman ? "Person_Helper_F" : "Person_Helper_M"
+        case .customer: people = ["Person_Peasant_M1", "Person_Peasant_F1", "Person_Peasant_M2", "Person_Peasant_F2"][Int(seed % 4)]
+        case .cook: people = woman ? "Person_Peasant_F1" : "Person_Peasant_M1"
+        case .cashier: people = woman ? "Person_Peasant_F2" : "Person_Peasant_M2"
+        }
+        if role == .customer { woman = people.contains("_F") }
+        let modern = RigModel.named(people) != nil && RigModel.animations("People") != nil
+        if modern {
+            tints = [:]
+            // The painted skin is light: darker tones multiply it. Hair is painted grey: its colour multiplies it.
+            let base: UInt32 = 0xF1D2B6
+            func ratio(_ c: UInt32) -> UInt32 {
+                func ch(_ s: Int) -> UInt32 { UInt32(min(255, Double((c >> s) & 0xFF) / max(1, Double((base >> s) & 0xFF)) * 255)) << UInt32(s) }
+                return ch(16) | ch(8) | ch(0)
+            }
+            for key in ["MI_Superhero_Male", "MI_Superhero_Female", "MI_Regular_Male", "MI_Regular_Female"] { tints[key] = ratio(skin) }
+            var hairTone = Look.hairColors[look.hairColor % Look.hairColors.count]
+            if role == .customer || role == .cook || role == .cashier {
+                var r = SplitMix(seed: seed &+ 11)
+                hairTone = Look.hairColors[r.int(Look.hairColors.count)]
+                tints["MI_Superhero_Male"] = ratio(Look.skins[r.int(Look.skins.count)])
+                tints["MI_Superhero_Female"] = tints["MI_Superhero_Male"]
+                tints["MI_Regular_Male"] = tints["MI_Superhero_Male"]
+                tints["MI_Regular_Female"] = tints["MI_Superhero_Male"]
+            }
+            for key in ["MI_Hair_1", "MI_Hair_2"] { tints[key] = HumanRig.shade(hairTone, 1.25) }
+            if role == .hunter {
+                // The outfit colour tints the ranger's leather and cloth lightly.
+                let vest = Look.outfits[look.outfit % Look.outfits.count].vest
+                func soft(_ c: UInt32) -> UInt32 {
+                    func ch(_ s: UInt32) -> UInt32 { UInt32(Double((c >> s) & 0xFF) * 0.45 + 255 * 0.55) << s }
+                    return ch(16) | ch(8) | ch(0)
+                }
+                tints["MI_Ranger"] = soft(vest)
+            }
+        }
+        if let model = RigModel.named(modern ? people : name) {
+            let anims = RigModel.animations(modern ? "People" : woman ? "HumanFemale" : "HumanMale")
             let instance = RigInstance(model: model, animations: anims, tints: tints)
             rig = instance
             unitScale = 0.9 / model.file.height

@@ -121,8 +121,86 @@ def build_village(src, out):
     rc.composite([(P("Prop_Wagon"), 0, 0, 0, 0)], os.path.join(out, "Prop_Wagon.rig"), rename)
     rc.composite([(P("Prop_Crate"), 0, 0, 0, 0)], os.path.join(out, "Prop_Crate.rig"), rename)
 
+# MARK: People (Universal Base Characters + Modular Outfits + Universal Animation Library)
+
+def character_textures(out):
+    done = {}
+    def rename(path):
+        if path in done: return done[path]
+        name = os.path.basename(path)
+        if not os.path.exists(path):
+            # The glTF folders do not always carry every texture: look in the packs' texture folders.
+            for root in CHAR_TEXTURE_DIRS:
+                for cand_name in (name, name.replace("_png.png", ".png")):
+                    cand = os.path.join(root, cand_name)
+                    if os.path.exists(cand): path = cand; break
+                if os.path.exists(path): break
+            name = os.path.basename(path)
+        im = Image.open(path).convert("RGB")
+        big = "Ranger" in name or "Peasant" in name
+        im.thumbnail((2048, 2048) if big else (1024, 1024), Image.LANCZOS)
+        dst = "C_" + os.path.splitext(name)[0] + ".jpg"
+        im.save(os.path.join(out, dst), quality=90)
+        done[path] = dst
+        return dst
+    return rename
+
+CHAR_TEXTURE_DIRS = []
+
+# Game clip name = library clip name.
+CLIPS = ["Idle=Idle_Loop", "Walk=Walk_Loop", "Run=Jog_Fwd_Loop", "Run_Shoot=Jog_Fwd_Loop", "Idle_Gun_Pointing=Pistol_Aim_Neutral",
+         "Idle_Gun_Shoot=Pistol_Shoot", "Interact=Interact", "Wave=Dance_Loop", "HitRecieve=Hit_Chest", "Death=Death01",
+         "PickUp=PickUp_Table", "Talk=Idle_Talking_Loop", "Sprint=Sprint_Loop", "Kneel=Fixing_Kneeling"]
+
+def build_people(ubc, outfits, ual, out):
+    base = os.path.join(ubc, "Base Characters", "Godot - UE")
+    hair = os.path.join(ubc, "Hairstyles", "Rigged to Head Bone", "glTF (Godot -Unreal)")
+    wear = os.path.join(outfits, "Exports", "glTF (Godot-Unreal)", "Outfits")
+    CHAR_TEXTURE_DIRS[:] = [os.path.join(ubc, "Base Characters", "Textures", "Normals Unity - Godot"), os.path.join(ubc, "Base Characters", "Textures"),
+                            os.path.join(ubc, "Hairstyles", "Textures", "Normals Unity - Godot"), os.path.join(ubc, "Hairstyles", "Textures"),
+                            os.path.join(outfits, "Textures", "Ranger"), os.path.join(outfits, "Textures", "Peasant"), os.path.join(outfits, "Textures", "Base"), wear]
+    anim = os.path.join(ual, "Unreal-Godot", "UAL1_Standard.glb")
+    rename = character_textures(out)
+    rc.anims_renamed(anim, os.path.join(out, "People.anim"), CLIPS)
+    attach = ["gun:hand_r:Pistol_Aim_Neutral", "back:spine_03:Idle_Loop", "head:Head:Idle_Loop"]
+    M = lambda o: os.path.join(wear, o + ".gltf")
+    H = lambda h: os.path.join(hair, h + ".gltf")
+    male_head = os.path.join(base, "Superhero_Male_FullBody.gltf") + "::head"
+    female_head = os.path.join(base, "Superhero_Female_FullBody.gltf") + "::head"
+    ranger3 = "::tex=T_Ranger_BaseColor|" + os.path.join(outfits, "Textures", "Ranger", "T_Ranger_3_BaseColor.png")
+    peasant2 = "::tex=T_Peasant_BaseColor|" + os.path.join(outfits, "Textures", "Peasant", "T_Peasant_2_BaseColor.png")
+    people = {
+        "Person_Hunter_M": [M("Male_Ranger") + "::skip=Hood", male_head, H("Hair_SimpleParted"), H("Eyebrows_Regular")],
+        "Person_Hunter_M_Beard": [M("Male_Ranger") + "::skip=Hood", male_head, H("Hair_Buzzed"), H("Hair_Beard"), H("Eyebrows_Regular")],
+        "Person_Hunter_F": [M("Female_Ranger") + "::skip=Hood", female_head, H("Hair_Long"), H("Eyebrows_Female")],
+        "Person_Helper_M": [M("Male_Ranger") + ranger3, male_head, H("Hair_Buzzed"), H("Eyebrows_Regular")],
+        "Person_Helper_F": [M("Female_Ranger") + ranger3, female_head, H("Hair_Buns"), H("Eyebrows_Female")],
+        "Person_Peasant_M1": [M("Male_Peasant"), male_head, H("Hair_SimpleParted"), H("Eyebrows_Regular")],
+        "Person_Peasant_M2": [M("Male_Peasant") + peasant2, male_head, H("Hair_Buzzed"), H("Hair_Beard"), H("Eyebrows_Regular")],
+        "Person_Peasant_F1": [M("Female_Peasant"), female_head, H("Hair_Buns"), H("Eyebrows_Female")],
+        "Person_Peasant_F2": [M("Female_Peasant") + peasant2, female_head, H("Hair_Long"), H("Eyebrows_Female")],
+        "Person_Hood_M": [M("Male_Ranger"), male_head, H("Eyebrows_Regular")],
+    }
+    for name, parts in people.items():
+        rc.character(os.path.join(out, name + ".rig"), parts, anim, attach, rename)
+
+# MARK: Fantasy props (Fantasy Props MegaKit)
+
+PROPS = ["Barrel", "Barrel_Apples", "Crate_Wooden", "FarmCrate_Apple", "FarmCrate_Carrot", "FarmCrate_Empty", "Bench", "Stall_Cart_Empty",
+         "Stall_Empty", "Lantern_Wall", "Torch_Metal", "Bucket_Wooden_1", "Table_Large", "Stool", "Workbench", "Banner_1", "Banner_1_Cloth",
+         "Banner_2", "Banner_2_Cloth", "Cauldron", "WeaponStand", "Anvil", "Coin_Pile", "Coin_Pile_2", "Chest_Wood", "Bag", "Mug", "Pot_1"]
+
+def build_props(src, out):
+    rename = texture_copier([os.path.join(src, "Textures"), os.path.join(src, "Exports", "OBJ")], out, "F_")
+    for name in PROPS:
+        rc.static(os.path.join(src, "Exports", "OBJ", name + ".obj"), os.path.join(out, "Fantasy_" + name + ".rig"), rename)
+
 if __name__ == "__main__":
+    if sys.argv[1] == "props":
+        os.makedirs(sys.argv[3], exist_ok=True); build_props(sys.argv[2], sys.argv[3]); sys.exit(0)
     nature, village, out = sys.argv[1:4]
     os.makedirs(out, exist_ok=True)
-    build_nature(nature, out)
-    build_village(village, out)
+    if len(sys.argv) > 6:
+        build_people(sys.argv[4], sys.argv[5], sys.argv[6], out)
+    if nature != "-": build_nature(nature, out)
+    if village != "-": build_village(village, out)

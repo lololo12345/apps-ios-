@@ -50,6 +50,12 @@ Juego 3D en vertical de caza y negocios. Cazas animales, la carne se apila en tu
   - Personas y animales son modelos 3D profesionales con esqueleto y animaciones (andar, correr, apuntar, disparar, pastar, galopar, atacar, morir…), de los packs gratuitos CC0 de [Quaternius](https://quaternius.com) (licencia en `tools/MODELS-LICENSE.txt`). Los árboles, las armas y la comida también son suyos.
   - `tools/rigconvert.py` convierte los glTF a un formato binario propio (`.rig`/`.anim`, ~13 MB en total): animaciones remuestreadas a 30 fps, puntos de anclaje para el arma, la mochila y el sombrero, y piel y pelo teñibles.
   - En el juego, `RigAnimator` (en CotoKit, probado) mezcla las animaciones con fundidos y `SCNSkinner` deforma la malla. La geometría se comparte entre copias y los personajes lejanos se animan menos a menudo.
+  - Personas con textura pintada a mano (Universal Base Characters con los trajes de guardabosques y campesino del kit
+    Modular Character Outfits, pelo, barba y cejas), animadas con la Universal Animation Library: el cazador y sus ayudantes
+    van de guardabosques; clientes, cocineros y cajeros de campesinos. La piel se oscurece y el pelo toma el color elegido
+    multiplicando su pintura. Todo CC0 de Quaternius, unido por `tools/build_world.py` sobre un mismo esqueleto.
+  - Accesorios del Fantasy Props MegaKit: barriles (con manzanas), cajas, cubos, bancos, carros de mercado, el armero de
+    la armería y la mesa con monedas de la oficina.
   - Naturaleza y pueblo de los MegaKits CC0 de Quaternius (Stylized Nature y Medieval Village), montados por `tools/build_world.py`:
     - Árboles, hierba, flores, helechos, arbustos, setas y rocas, con texturas pintadas a mano; cada zona tiene su propia vegetación densa, repartida en parcelas para que solo se dibuje lo que se ve.
     - Casas de entramado, ladrillo y piedra hechas con las piezas modulares del kit (paredes, ventanas con contraventanas, puertas, tejados de teja, chimeneas), con mapas de relieve. La armería y la oficina también son casas del kit; las ventanas se encienden de noche.

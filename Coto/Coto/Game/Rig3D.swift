@@ -115,6 +115,11 @@ final class RigModel {
             m.normal.intensity = 0.9
         }
         m.roughness.contents = NSNumber(value: 0.85)
+        if file.hasPrefix("C_") {
+            // People: skin, cloth and hair keep the warm rim light of the characters.
+            m.shaderModifiers = [.fragment: Look.rimLight]
+            m.roughness.contents = NSNumber(value: 0.7)
+        }
         let leafy = cutout || file.contains("Leaves") || file.contains("Leaf_")
         if leafy {
             m.isDoubleSided = true
@@ -188,6 +193,12 @@ final class RigInstance {
                     return RigModel.material([1, 1, 1, 1], rough: 0.3, metal: Float(shiny.1), tint: shiny.0, emission: emission[name])
                 }
                 if let hex = tints[name] {
+                    // Textured: keep the painting and multiply it by the colour. Plain: the colour itself.
+                    if base.diffuse.contents is UIImage {
+                        let mat = base.copy() as! SCNMaterial
+                        mat.multiply.contents = UIColor(hex: hex)
+                        return mat
+                    }
                     return RigModel.material([1, 1, 1, 1], rough: 0.8, metal: 0, tint: hex, emission: emission[name])
                 }
                 if let e = emission[name] {

@@ -15,11 +15,20 @@ import base64, json, math, struct, sys
 FPS = 30
 
 def load(path):
+    """A .gltf (embedded or external buffers) or a binary .glb."""
+    if path.endswith(".glb"):
+        d = open(path, "rb").read()
+        n = struct.unpack_from("<I", d, 12)[0]
+        g = json.loads(d[20:20 + n])
+        off = 20 + n
+        bin_len = struct.unpack_from("<I", d, off)[0]
+        return g, [d[off + 8:off + 8 + bin_len]]
     g = json.load(open(path))
     bufs = []
+    folder = os.path.dirname(path)
     for b in g["buffers"]:
         uri = b["uri"]
-        bufs.append(base64.b64decode(uri.split(",", 1)[1]) if uri.startswith("data:") else open(uri, "rb").read())
+        bufs.append(base64.b64decode(uri.split(",", 1)[1]) if uri.startswith("data:") else open(os.path.join(folder, uri), "rb").read())
     return g, bufs
 
 COMP = {5126: ("f", 4), 5125: ("I", 4), 5123: ("H", 2), 5121: ("B", 1), 5122: ("h", 2), 5120: ("b", 1)}
@@ -302,6 +311,132 @@ def anims(src, dst, clip_names):
               "clips": clips_block(g, bufs, order, clip_names, blob, root_joint=index.get(g["skins"][0]["joints"][0]))}
     write(dst, header, blob)
     print(dst, "clips", len(header["clips"]), "KB", round(len(blob.f) * 4 / 1024))
+
+HEAD_JOINTS = {"Head", "neck_01"}
+
+def character(dst, parts, anim_src, attaches, rename=None):
+    """Merges skinned glTF pieces that share one skeleton (an outfit, a base body's head, hair, eyebrows) into one
+    textured .rig. A part "path:head" keeps only the triangles bound to the head and neck (the body under the clothes
+    is dropped). Attachments ("name:joint:clip") are measured on the animation file's skeleton in that clip's first frame."""
+    blob = Blob()
+    main = None
+    joints, skin_nodes, ibm_off = [], [], 0
+    pos, nor, uv, bw, bi = [], [], [], [], []
+    groups, mats, mat_index = {}, [], {}
+    for spec in parts:
+        path, _, mode = spec.partition("::")
+        skip = mode[5:] if mode.startswith("skip=") else None
+        tex_override = mode[4:] if mode.startswith("tex=") else None
+        g, bufs = load(path)
+        order, parent = skeleton(g)
+        skin = g["skins"][0]
+        names = [g["nodes"][j].get("name", "") for j in skin["joints"]]
+        if main is None:
+            main = names
+            index = {n: k for k, n in enumerate(order)}
+            for n in order:
+                t, r, sc = node_trs(g["nodes"][n])
+                joints.append({"name": g["nodes"][n].get("name", ""), "parent": index.get(parent.get(n), -1), "t": t, "r": r, "s": sc})
+            skin_nodes = [index[j] for j in skin["joints"]]
+            ibm = accessor(g, bufs, skin["inverseBindMatrices"])
+            ibm_off = blob.floats([c for m in ibm for c in m])
+        remap = [main.index(n) for n in names]
+        folder = os.path.dirname(path)
+        def material_of(k):
+            m = g["materials"][k]
+            name = m.get("name", "m%d" % k)
+            if name in mat_index: return mat_index[name]
+            pbr = m.get("pbrMetallicRoughness", {})
+            info = {"name": name, "color": [round(c, 4) for c in pbr.get("baseColorFactor", [1, 1, 1, 1])],
+                    "metal": pbr.get("metallicFactor", 0), "rough": pbr.get("roughnessFactor", 0.8)}
+            def image(ref):
+                img = g["images"][g["textures"][ref["index"]]["source"]]
+                file = os.path.join(folder, img["uri"])
+                return rename(file) if rename else os.path.basename(file)
+            if "baseColorTexture" in pbr: info["texture"] = image(pbr["baseColorTexture"])
+            if tex_override and "texture" in info and tex_override.split("|")[0] in info["texture"]:
+                old_name, new_file = tex_override.split("|")
+                info["texture"] = rename(new_file) if rename else os.path.basename(new_file)
+                name = name + "_" + os.path.splitext(os.path.basename(new_file))[0]
+                info["name"] = name
+                if name in mat_index: return mat_index[name]
+            if "normalTexture" in m: info["normal"] = image(m["normalTexture"])
+            mats.append(info); mat_index[name] = len(mats) - 1
+            return mat_index[name]
+        for n in g["nodes"]:
+            if "mesh" not in n or "skin" not in n: continue
+            if skip and skip in n.get("name", ""): continue
+            for p in g["meshes"][n["mesh"]]["primitives"]:
+                a = p["attributes"]
+                vp = accessor(g, bufs, a["POSITION"]); vn = accessor(g, bufs, a["NORMAL"])
+                vt = accessor(g, bufs, a["TEXCOORD_0"]) if "TEXCOORD_0" in a else [(0, 0)] * len(vp)
+                vj = accessor(g, bufs, a["JOINTS_0"]); vw = accessor(g, bufs, a["WEIGHTS_0"])
+                idx = [x[0] for x in accessor(g, bufs, p["indices"])]
+                if mode == "head":
+                    def dominant(v): return names[vj[v][max(range(4), key=lambda q: vw[v][q])]]
+                    keep = [dominant(v) in HEAD_JOINTS for v in range(len(vp))]
+                    tris = [idx[t:t + 3] for t in range(0, len(idx), 3)]
+                    idx = [v for tri in tris if all(keep[x] for x in tri) for v in tri]
+                    if not idx: continue
+                base = len(pos)
+                pos += vp; nor += vn; uv += [(t[0], t[1]) for t in vt]
+                bi += [tuple(remap[j] for j in js) for js in vj]; bw += vw
+                groups.setdefault(material_of(p.get("material", 0)), []).extend(x + base for x in idx)
+    parts_out = []
+    for mat, idx in sorted(groups.items()):
+        parts_out.append({"material": mat, "start": len(blob.i), "count": len(idx)})
+        blob.i.extend(idx)
+    header = {"kind": "model", "joints": joints, "skin": skin_nodes, "inverseBind": ibm_off, "materials": mats, "parts": parts_out,
+              "vertexCount": len(pos),
+              "positions": blob.floats([c for v in pos for c in v]),
+              "normals": blob.floats([c for v in nor for c in v]),
+              "uvs": blob.floats([c for v in uv for c in v]),
+              "weights": blob.floats([c for v in bw for c in v]),
+              "colors": -1, "boneIndices": len(blob.h), "clips": []}
+    blob.h.extend(c for v in bi for c in v)
+    xs = [p[0] for p in pos]; ys = [p[1] for p in pos]; zs = [p[2] for p in pos]
+    header["bounds"] = [min(xs), min(ys), min(zs), max(xs), max(ys), max(zs)]
+    # Attachments, measured on the animation skeleton.
+    ga, ba = load(anim_src)
+    order_a, parent_a = skeleton(ga)
+    by_name = {ga["nodes"][n].get("name"): n for n in order_a}
+    header["attachments"] = []
+    for spec in attaches:
+        name, joint_name, clip = spec.split(":")
+        j = next(k for k, jt in enumerate(joints) if jt["name"] == joint_name)
+        localR, localT = {}, {}
+        anim = next((a for a in ga["animations"] if a["name"] == clip), None)
+        if anim:
+            for ch in anim["channels"]:
+                smp = anim["samplers"][ch["sampler"]]
+                v = accessor(ga, ba, smp["output"])[0]
+                if ch["target"]["path"] == "rotation": localR[ch["target"]["node"]] = v
+                if ch["target"]["path"] == "translation": localT[ch["target"]["node"]] = v
+        node = by_name[joint_name]
+        wr = world_rot(ga, parent_a, node, localR)
+        header["attachments"].append({"name": name, "joint": j, "r": [round(c, 6) for c in qinv(wr)],
+                                      "world": [round(c, 4) for c in world_pos(ga, parent_a, node, localT, localR)]})
+    write(dst, header, blob)
+    print(dst, "verts", len(pos), "tris", len(blob.i) // 3, "joints", len(joints), "mats", [m["name"] for m in mats],
+          "height", round(max(ys) - min(ys), 3))
+
+def anims_renamed(src, dst, mapping):
+    """Animations of a library, renamed to the names the game plays (mapping "Game=Library", several may share one)."""
+    g, bufs = load(src)
+    order, parent = skeleton(g)
+    index = {n: k for k, n in enumerate(order)}
+    blob = Blob()
+    joints = [{"name": g["nodes"][n].get("name", ""), "parent": index.get(parent.get(n), -1)} for n in order]
+    clips = []
+    cache = {}
+    for pair in mapping:
+        game, lib = pair.split("=")
+        if lib not in cache:
+            cache[lib] = clips_block(g, bufs, order, [lib], blob, root_joint=index.get(g["skins"][0]["joints"][0]))[0]
+        c = dict(cache[lib]); c["name"] = game
+        clips.append(c)
+    write(dst, {"kind": "anims", "joints": joints, "clips": clips}, blob)
+    print(dst, "clips", [c["name"] for c in clips], "KB", round(len(blob.f) * 4 / 1024))
 
 TEXTURES = {"Bark": "Tree_Bark.jpg", "Tree_Leaves": "Tree_Leaves.png", "Pine_Leaves": "Pine_Leaves.png",
             "Birch_Bark": "Birch_Bark.png", "Birch_Leaves": "Birch_Leaves_Green.png"}

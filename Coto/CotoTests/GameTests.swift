@@ -302,6 +302,30 @@ struct RigTests {
         }
     }
 
+    /// The textured people (Universal Base Characters + outfits) and the animation library they share.
+    @Test func texturedPeopleLoadAndAnimate() throws {
+        let anims = try file("People", "anim")
+        for clip in ["Idle", "Walk", "Run", "Run_Shoot", "Idle_Gun_Pointing", "Idle_Gun_Shoot", "Interact", "Wave", "HitRecieve", "Death"] {
+            #expect(anims.clip(named: clip) != nil, "\(clip)")
+        }
+        for name in ["Person_Hunter_M", "Person_Hunter_M_Beard", "Person_Hunter_F", "Person_Helper_M", "Person_Helper_F",
+                     "Person_Peasant_M1", "Person_Peasant_M2", "Person_Peasant_F1", "Person_Peasant_F2"] {
+            let rig = try file(name, "rig")
+            #expect(rig.height > 1.7 && rig.height < 2.0, "\(name)")
+            #expect(rig.header.attachments?.map(\.name) == ["gun", "back", "head"], "\(name)")
+            #expect(rig.header.uvs != nil, "\(name)")
+            for material in rig.header.materials ?? [] {
+                if let texture = material.texture {
+                    #expect(Bundle.main.url(forResource: (texture as NSString).deletingPathExtension, withExtension: "jpg") != nil, "\(texture)")
+                }
+            }
+            let animator = RigAnimator(model: rig, animations: anims)
+            #expect(animator.play("Walk"))
+            animator.update(0.4)
+            #expect(animator.pose.r.count == rig.header.joints.count * 4)
+        }
+    }
+
     /// Houses, trees and ground cover from the village and nature kits: they load and every texture they use is bundled.
     @Test func worldModelsHaveTheirTextures() throws {
         let names = ["House_Cottage", "House_Brick", "House_Tall", "House_Long", "House_Shop", "House_Office", "Prop_Wagon", "Prop_Crate",

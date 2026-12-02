@@ -727,6 +727,34 @@ extension Props {
         }
     }
 
+    /// A prop from the Fantasy Props kit at village scale (metres → map units). `tints` colours parts painted white in the
+    /// kit (cloth, apples) by multiplying their texture.
+    static func kit(_ name: String, tints: [String: UInt32] = [:]) -> SCNNode {
+        let key = "kit-\(name)-" + tints.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: ",")
+        return proto(key, flatten: false) {
+            let holder = SCNNode()
+            guard let model = RigModel.named("Fantasy_\(name)") else { return holder }
+            var geometry = model.geometry
+            if !tints.isEmpty {
+                geometry = model.geometry.copy() as! SCNGeometry
+                geometry.materials = model.materialNames.enumerated().map { k, material in
+                    let base = model.geometry.materials[k]
+                    guard let hex = tints[material] else { return base }
+                    let m = base.copy() as! SCNMaterial
+                    m.multiply.contents = UIColor(hex: hex)
+                    return m
+                }
+            }
+            let n = SCNNode(geometry: geometry)
+            n.scale = SCNVector3(villageScale, villageScale, villageScale)
+            n.castsShadow = true
+            holder.addChildNode(n)
+            return holder
+        }
+    }
+
+    static let apples = ["MI_Trim_Props_Vertex": UInt32(0xD0382C)]
+
     /// The armoury and the hiring office: a village house turned to face the square (+x), with its sign.
     static func villageShop(gunShop: Bool) -> SCNNode {
         guard RigModel.named("House_Shop") != nil else { return shop(gunShop: gunShop) }
