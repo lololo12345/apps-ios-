@@ -9,6 +9,7 @@ little-endian arrays one after the other: float32 (positions, normals, weights, 
 keys), uint16 (bone indices) and uint32 (triangle indices). The header gives offsets in elements.
 Everything is in the model's own units; the app scales it to the size it wants.
 """
+import os
 import base64, json, math, struct, sys
 
 FPS = 30
@@ -305,8 +306,8 @@ def anims(src, dst, clip_names):
 TEXTURES = {"Bark": "Tree_Bark.jpg", "Tree_Leaves": "Tree_Leaves.png", "Pine_Leaves": "Pine_Leaves.png",
             "Birch_Bark": "Birch_Bark.png", "Birch_Leaves": "Birch_Leaves_Green.png"}
 
-def static(src, dst):
-    """An OBJ (+MTL) without bones: trees, rocks… Faces are triangulated, vertices shared per (v, vt, vn)."""
+def parse_obj(src):
+    """Reads an OBJ and its MTL: vertices, faces grouped by material, and each material's colour and textures."""
     vs, vts, vns = [], [], []
     groups = {}
     mat = None
@@ -324,38 +325,85 @@ def static(src, dst):
                 corners.append((int(k[0]) - 1, int(k[1]) - 1 if len(k) > 1 and k[1] else -1, int(k[2]) - 1 if len(k) > 2 and k[2] else -1))
             for k in range(1, len(corners) - 1):
                 groups.setdefault(mat, []).extend([corners[0], corners[k], corners[k + 1]])
-    colors = {}
+    info = {}
     mtl = src[:-4] + ".mtl"
     try:
         cur = None
         for line in open(mtl):
             p = line.split()
-            if p and p[0] == "newmtl": cur = p[1]
-            if p and p[0] == "Kd" and cur: colors[cur] = [float(x) for x in p[1:4]] + [1]
+            if not p: continue
+            if p[0] == "newmtl": cur = p[1]; info[cur] = {"color": [0.64, 0.64, 0.64, 1]}
+            elif cur is None: continue
+            elif p[0] == "Kd": info[cur]["color"] = [float(x) for x in p[1:4]] + [1]
+            elif p[0] == "map_Kd": info[cur]["texture"] = os.path.basename(line.split(None, 1)[1].strip().replace("\\", "/"))
+            elif p[0] == "map_d": info[cur]["cutout"] = True
+            elif p[0] == "map_Bump": info[cur]["normal"] = os.path.basename(line.strip().split(" ")[-1].replace("\\", "/"))
     except FileNotFoundError:
         pass
+    return vs, vts, vns, groups, info
+
+def emit_static(dst, pieces, rename=None):
+    """pieces: [(vs, vts, vns, groups, info, matrix3x3, translation)] merged into one static model, grouped by material."""
     blob = Blob()
-    index = {}
     pos, nor, uv = [], [], []
+    bymat = {}
+    for vs, vts, vns, groups, info, M, T in pieces:
+        index = {}
+        for name, corners in groups.items():
+            tris = bymat.setdefault(name, {"info": info.get(name, {}), "idx": []})
+            for c in corners:
+                if c not in index:
+                    index[c] = len(pos)
+                    v = vs[c[0]]
+                    pos.append(tuple(sum(M[r][k] * v[k] for k in range(3)) + T[r] for r in range(3)))
+                    n = vns[c[2]] if c[2] >= 0 else (0, 1, 0)
+                    nr = [sum(M[r][k] * n[k] for k in range(3)) for r in range(3)]
+                    l = math.sqrt(sum(x * x for x in nr)) or 1
+                    nor.append(tuple(x / l for x in nr))
+                    t = vts[c[1]] if c[1] >= 0 else (0, 0)
+                    uv.append((t[0], 1 - t[1]))
+                tris["idx"].append(index[c])
     parts, mats = [], []
-    for name, corners in groups.items():
+    for name, g in bymat.items():
         start = len(blob.i)
-        for c in corners:
-            if c not in index:
-                index[c] = len(pos)
-                pos.append(vs[c[0]]); nor.append(vns[c[2]] if c[2] >= 0 else (0, 1, 0))
-                t = vts[c[1]] if c[1] >= 0 else (0, 0)
-                uv.append((t[0], 1 - t[1]))
-            blob.i.append(index[c])
-        mats.append({"name": name, "color": colors.get(name, [0.64, 0.64, 0.64, 1]), "metal": 0, "rough": 0.9,
-                     "texture": TEXTURES.get(name)})
+        blob.i.extend(g["idx"])
+        i = g["info"]
+        tex = TEXTURES.get(name) or i.get("texture")
+        if rename and tex: tex = rename(tex)
+        nrm = i.get("normal")
+        if rename and nrm: nrm = rename(nrm)
+        m = {"name": name, "color": i.get("color", [0.64, 0.64, 0.64, 1]), "metal": 0, "rough": 0.9, "texture": tex}
+        if nrm: m["normal"] = nrm
+        if i.get("cutout"): m["cutout"] = True
+        mats.append(m)
         parts.append({"material": len(mats) - 1, "start": start, "count": len(blob.i) - start})
     xs = [p[0] for p in pos]; ys = [p[1] for p in pos]; zs = [p[2] for p in pos]
     header = {"kind": "static", "joints": [], "clips": [], "materials": mats, "parts": parts, "vertexCount": len(pos),
               "positions": blob.floats([c for v in pos for c in v]), "normals": blob.floats([c for v in nor for c in v]),
               "uvs": blob.floats([c for v in uv for c in v]), "bounds": [min(xs), min(ys), min(zs), max(xs), max(ys), max(zs)]}
     write(dst, header, blob)
-    print(dst, "verts", len(pos), "tris", len(blob.i) // 3, "height", round(max(ys) - min(ys), 2))
+    print(dst, "verts", len(pos), "tris", len(blob.i) // 3, "size", [round(max(xs) - min(xs), 2), round(max(ys) - min(ys), 2), round(max(zs) - min(zs), 2)])
+
+IDENTITY = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+
+def yaw(deg, s=1.0):
+    c, n = math.cos(math.radians(deg)) * s, math.sin(math.radians(deg)) * s
+    return [[c, 0, n], [0, s, 0], [-n, 0, c]]
+
+def static(src, dst, rename=None):
+    """An OBJ (+MTL) without bones: trees, rocks… Faces are triangulated, vertices shared per (v, vt, vn)."""
+    vs, vts, vns, groups, info = parse_obj(src)
+    emit_static(dst, [(vs, vts, vns, groups, info, IDENTITY, (0, 0, 0))], rename)
+
+def composite(spec, dst, rename=None):
+    """Several OBJ pieces placed by a list of (path, x, y, z, yaw degrees[, scale]) merged into one model."""
+    cache, pieces = {}, []
+    for item in spec:
+        path, x, y, z, deg = item[:5]
+        sc = item[5] if len(item) > 5 else 1.0
+        if path not in cache: cache[path] = parse_obj(path)
+        pieces.append((*cache[path], yaw(deg, sc), (x, y, z)))
+    emit_static(dst, pieces, rename)
 
 if __name__ == "__main__":
     args = sys.argv[1:]

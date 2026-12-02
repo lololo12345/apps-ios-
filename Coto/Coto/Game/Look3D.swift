@@ -85,7 +85,8 @@ enum Look {
     /// A texture painted by `tools/paint_textures.py` (tileable, 512 px).
     static func texture(_ name: String) -> UIImage? {
         if let t = textures[name] { return t }
-        guard let url = Bundle.main.url(forResource: name, withExtension: "jpg") ?? Bundle.main.url(forResource: name, withExtension: "jpg", subdirectory: "Textures"),
+        guard let url = Bundle.main.url(forResource: name, withExtension: "jpg") ?? Bundle.main.url(forResource: name, withExtension: "jpg", subdirectory: "Textures")
+                ?? Bundle.main.url(forResource: name, withExtension: "jpg", subdirectory: "Models"),
               let image = UIImage(contentsOfFile: url.path) else { return nil }
         textures[name] = image
         return image
@@ -115,7 +116,7 @@ enum Look {
     }
 
     /// A tiled colour texture for large flat surfaces (paving, asphalt). `tile` is the size in map units of one repeat.
-    static func tiled(_ name: String, width: Float, depth: Float, tile: Float, roughness: CGFloat = 0.9) -> SCNMaterial {
+    static func tiled(_ name: String, normal: String? = nil, width: Float, depth: Float, tile: Float, roughness: CGFloat = 0.9) -> SCNMaterial {
         let m = SCNMaterial()
         m.lightingModel = .physicallyBased
         m.diffuse.contents = texture(name) ?? UIColor.gray
@@ -124,6 +125,13 @@ enum Look {
         m.diffuse.mipFilter = .linear
         m.diffuse.maxAnisotropy = 8
         m.diffuse.contentsTransform = SCNMatrix4MakeScale(width / tile, depth / tile, 1)
+        if let normal, let map = texture(normal) {
+            m.normal.contents = map
+            m.normal.wrapS = .repeat
+            m.normal.wrapT = .repeat
+            m.normal.mipFilter = .linear
+            m.normal.contentsTransform = m.diffuse.contentsTransform
+        }
         m.roughness.contents = NSNumber(value: Double(roughness))
         return m
     }
@@ -203,7 +211,7 @@ enum Look {
     static let water: SCNMaterial = {
         let m = SCNMaterial()
         m.lightingModel = .physicallyBased
-        m.diffuse.contents = UIColor(hex: 0x2B7395, alpha: 0.82)
+        m.diffuse.contents = UIColor(hex: 0x2A93B8, alpha: 0.8)
         m.roughness.contents = NSNumber(value: 0.12)
         m.metalness.contents = NSNumber(value: 0.15)
         m.normal.contents = waterNormals()

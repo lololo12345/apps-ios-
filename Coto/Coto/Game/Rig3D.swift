@@ -68,8 +68,10 @@ final class RigModel {
             elements.append(element)
             let info = h.materials?[part.material]
             names.append(info?.name ?? "")
-            if let texture = info?.texture {
-                materials.append(Self.textured(texture))
+            if info?.name.contains("WindowGlass") == true {
+                materials.append(Look.window)
+            } else if let texture = info?.texture {
+                materials.append(Self.textured(texture, normal: info?.normal, cutout: info?.cutout ?? false))
             } else {
                 materials.append(Self.material(info?.color ?? [1, 1, 1, 1], rough: info?.rough ?? 0.8, metal: info?.metal ?? 0))
             }
@@ -82,27 +84,46 @@ final class RigModel {
 
     private static var textures: [String: SCNMaterial] = [:]
 
-    /// Bark and leaves: leaves are cut out by the texture's alpha (no blending, so no sorting problems).
-    static func textured(_ file: String) -> SCNMaterial {
-        if let m = textures[file] { return m }
+    static func image(_ file: String) -> UIImage? {
+        let name = (file as NSString).deletingPathExtension, ext = (file as NSString).pathExtension
+        guard let url = Bundle.main.url(forResource: name, withExtension: ext) ?? Bundle.main.url(forResource: name, withExtension: ext, subdirectory: "Models")
+        else { return nil }
+        return UIImage(contentsOfFile: url.path)
+    }
+
+    /// A textured material: colour map, optional normal map (relief) and alpha cut-out for leaves and petals
+    /// (no blending, so no sorting problems).
+    static func textured(_ file: String, normal: String? = nil, cutout: Bool = false) -> SCNMaterial {
+        let key = "\(file)|\(normal ?? "")|\(cutout)"
+        if let m = textures[key] { return m }
         let m = SCNMaterial()
         m.lightingModel = .physicallyBased
-        let name = (file as NSString).deletingPathExtension, ext = (file as NSString).pathExtension
-        if let url = Bundle.main.url(forResource: name, withExtension: ext) ?? Bundle.main.url(forResource: name, withExtension: ext, subdirectory: "Models") {
-            m.diffuse.contents = UIImage(contentsOfFile: url.path)
+        if let image = image(file) {
+            m.diffuse.contents = image
         } else {
             m.diffuse.contents = UIColor(hex: file.contains("Leaves") ? 0x4F8A2E : 0x5B3E26)
         }
         m.diffuse.wrapS = .repeat
         m.diffuse.wrapT = .repeat
         m.diffuse.mipFilter = .linear
-        m.roughness.contents = NSNumber(value: 0.9)
-        if file.contains("Leaves") {
+        m.diffuse.maxAnisotropy = 4
+        if let normal, let map = image(normal) {
+            m.normal.contents = map
+            m.normal.wrapS = .repeat
+            m.normal.wrapT = .repeat
+            m.normal.mipFilter = .linear
+            m.normal.intensity = 0.9
+        }
+        m.roughness.contents = NSNumber(value: 0.85)
+        let leafy = cutout || file.contains("Leaves") || file.contains("Leaf_")
+        if leafy {
             m.isDoubleSided = true
             m.blendMode = .replace
             m.shaderModifiers = [.fragment: "if (_output.color.a < 0.45) { discard_fragment(); }"]
+        } else if file.contains("Grass") {
+            m.isDoubleSided = true
         }
-        textures[file] = m
+        textures[key] = m
         return m
     }
 

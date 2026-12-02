@@ -697,8 +697,55 @@ extension Props {
         return node
     }
 
-    static let leafyTrees = ["Tree_1", "Tree_2", "Tree_3", "Tree_4", "Tree_5"]
+    static let leafyTrees = ["CommonTree_1", "CommonTree_2", "CommonTree_3", "CommonTree_4", "CommonTree_5"]
     static let pines = ["Pine_1", "Pine_2", "Pine_3", "Pine_4", "Pine_5"]
+}
+
+// MARK: - Nature and village (Quaternius' Stylized Nature and Medieval Village MegaKits, CC0)
+
+@MainActor
+extension Props {
+    /// Ground cover from the nature kit (`Flora_*`): grass, flowers, ferns, bushes, mushrooms, rocks. `size` is its
+    /// longest side in map units; each copy can be scaled a little more by the caller.
+    static func flora(_ name: String, size: Float) -> SCNNode {
+        model("Flora_\(name)", size: size) ?? SCNNode()
+    }
+
+    /// Metres of the village kit → map units (a person is 1.8 m and 0.9 units).
+    static let villageScale: Float = 0.45
+
+    /// A house assembled from the village kit, door facing +z, standing on its origin.
+    static func house(_ name: String) -> SCNNode {
+        proto("house-\(name)", flatten: false) {
+            let holder = SCNNode()
+            guard let model = RigModel.named("House_\(name)") else { return cabin(big: true) }
+            let n = SCNNode(geometry: model.geometry)
+            n.scale = SCNVector3(villageScale, villageScale, villageScale)
+            n.castsShadow = true
+            holder.addChildNode(n)
+            return holder
+        }
+    }
+
+    /// The armoury and the hiring office: a village house turned to face the square (+x), with its sign.
+    static func villageShop(gunShop: Bool) -> SCNNode {
+        guard RigModel.named("House_Shop") != nil else { return shop(gunShop: gunShop) }
+        return proto("vshop-\(gunShop)", flatten: false) {
+            let n = SCNNode()
+            let house = Props.house(gunShop ? "Shop" : "Office")
+            house.eulerAngles.y = .pi / 2
+            n.addChildNode(house)
+            let sign = SCNPlane(width: 1.5, height: 0.42)
+            sign.materials = [Look.painted(Look.signImage(gunShop ? "Armería" : "Oficina", symbol: gunShop ? "scope" : "person.badge.plus",
+                                                          background: gunShop ? 0x2E3E4E : 0x3E6A46, border: 0xF6E7C8))]
+            let s = SCNNode(geometry: sign)
+            s.position = v(1.06, 1.72, 0)
+            s.eulerAngles = v(0, .pi / 2, 0)
+            n.addChildNode(s)
+            n.add(box(0.08, 0.5, 1.6, 0.02), m(H.woodDark), at: v(1.0, 1.72, 0))
+            return n
+        }
+    }
 }
 
 // MARK: - Food and guns (Quaternius' food and gun packs, CC0)

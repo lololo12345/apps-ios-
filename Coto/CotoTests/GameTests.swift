@@ -302,6 +302,24 @@ struct RigTests {
         }
     }
 
+    /// Houses, trees and ground cover from the village and nature kits: they load and every texture they use is bundled.
+    @Test func worldModelsHaveTheirTextures() throws {
+        let names = ["House_Cottage", "House_Brick", "House_Tall", "House_Long", "House_Shop", "House_Office", "Prop_Wagon", "Prop_Crate",
+                     "Plant_CommonTree_1", "Plant_CommonTree_5", "Plant_Pine_1", "Plant_DeadTree_1", "Plant_TwistedTree_1",
+                     "Flora_GrassShort", "Flora_Flowers3", "Flora_Fern", "Flora_BushFlowers", "Flora_Rock1", "Flora_Mushroom"]
+        for name in names {
+            let rig = try file(name, "rig")
+            #expect(rig.header.kind == "static", "\(name)")
+            #expect(rig.height > 0, "\(name)")
+            for material in rig.header.materials ?? [] {
+                for texture in [material.texture, material.normal].compactMap({ $0 }) {
+                    let base = (texture as NSString).deletingPathExtension, ext = (texture as NSString).pathExtension
+                    #expect(Bundle.main.url(forResource: base, withExtension: ext) != nil, "\(name): \(texture)")
+                }
+            }
+        }
+    }
+
     @Test func oneShotsFinishAndPosesStayNormalised() throws {
         let rig = try file("Animal_Deer", "rig")
         let animator = RigAnimator(model: rig)

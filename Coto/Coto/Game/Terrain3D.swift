@@ -212,7 +212,12 @@ extension Ground {
         func slab(_ name: String, from y0: Double, to y1: Double, tile: Float, lift: Float) {
             let d = Float(y1 - y0)
             let plane = SCNPlane(width: CGFloat(w), height: CGFloat(d))
-            plane.materials = [Look.tiled(name, width: w, depth: d, tile: tile)]
+            // The village kit's hand-painted paving (with relief) when present, the painted cobbles otherwise.
+            if name == "T_Cobble", Look.texture("V_Plaza") != nil {
+                plane.materials = [Look.tiled("V_Plaza", normal: "V_Plaza_Normal", width: w, depth: d, tile: 2.0)]
+            } else {
+                plane.materials = [Look.tiled(name, width: w, depth: d, tile: tile)]
+            }
             let s = SCNNode(geometry: plane)
             s.eulerAngles.x = -.pi / 2
             s.position = SCNVector3(0, lift, Float(-(y0 + y1) / 2))

@@ -16,6 +16,9 @@ struct RigHeader: Decodable, Sendable {
         let metal: Float
         let rough: Float
         let texture: String?
+        /// Normal map (relief) and alpha cut-out (leaves, petals), for textured static models.
+        let normal: String?
+        let cutout: Bool?
     }
     struct Part: Decodable, Sendable {
         let material: Int

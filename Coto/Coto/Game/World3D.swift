@@ -478,6 +478,9 @@ final class World3D: NSObject {
         runTimers()
         syncOverlaySize()
         handleCommands()
+        // The river flows: its ripples drift downstream.
+        let flow = Float(time.truncatingRemainder(dividingBy: 1000))
+        Look.water.normal.contentsTransform = SCNMatrix4Mult(SCNMatrix4MakeScale(18, 11, 1), SCNMatrix4MakeTranslation(flow * 0.35, flow * 0.08, 0))
         let frozen = model.panel != nil || model.showCreator
         if let view, view.rendersContinuously == frozen {
             view.rendersContinuously = !frozen

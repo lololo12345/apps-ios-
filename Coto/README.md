@@ -50,6 +50,11 @@ Juego 3D en vertical de caza y negocios. Cazas animales, la carne se apila en tu
   - Personas y animales son modelos 3D profesionales con esqueleto y animaciones (andar, correr, apuntar, disparar, pastar, galopar, atacar, morir…), de los packs gratuitos CC0 de [Quaternius](https://quaternius.com) (licencia en `tools/MODELS-LICENSE.txt`). Los árboles, las armas y la comida también son suyos.
   - `tools/rigconvert.py` convierte los glTF a un formato binario propio (`.rig`/`.anim`, ~13 MB en total): animaciones remuestreadas a 30 fps, puntos de anclaje para el arma, la mochila y el sombrero, y piel y pelo teñibles.
   - En el juego, `RigAnimator` (en CotoKit, probado) mezcla las animaciones con fundidos y `SCNSkinner` deforma la malla. La geometría se comparte entre copias y los personajes lejanos se animan menos a menudo.
+  - Naturaleza y pueblo de los MegaKits CC0 de Quaternius (Stylized Nature y Medieval Village), montados por `tools/build_world.py`:
+    - Árboles, hierba, flores, helechos, arbustos, setas y rocas, con texturas pintadas a mano; cada zona tiene su propia vegetación densa, repartida en parcelas para que solo se dibuje lo que se ve.
+    - Casas de entramado, ladrillo y piedra hechas con las piezas modulares del kit (paredes, ventanas con contraventanas, puertas, tejados de teja, chimeneas), con mapas de relieve. La armería y la oficina también son casas del kit; las ventanas se encienden de noche.
+    - La plaza está empedrada con la textura del kit, también con relieve.
+  - El río fluye: las ondas del agua se desplazan corriente abajo.
   - Texturas pintadas a mano por `tools/paint_textures.py` (hierba, adoquines, asfalto, tablas, tejas, piedra y paja), que se repiten sin costuras y se tiñen con el color de cada material.
   - Acabado de juego móvil: luz cálida de borde en personajes y animales, sombra de contacto bajo cada uno, sombras tintadas de azul, oclusión ambiental y gradación de color (en calidad Alta).
   - Terreno de una pieza con colores por vértice, partículas y luz física. La interfaz (marcador, paneles y creador) está hecha en SwiftUI con Liquid Glass.

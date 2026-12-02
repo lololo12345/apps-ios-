@@ -22,8 +22,8 @@ extension World3D {
         water.addParticleSystem(Particles.splash().then { $0.loops = true; $0.emissionDuration = 1; $0.birthRate = 30; $0.particleVelocity = 1.1 })
         water.position = pos3(MapPoint(0, 8.4), lift: 1.05)
         root.addChildNode(water)
-        addProp(Props.shop(gunShop: true), at: MapPoint(-10.7, 10.6))
-        addProp(Props.shop(gunShop: false), at: MapPoint(10.7, 10.6), turn: .pi)
+        addProp(Props.villageShop(gunShop: true), at: MapPoint(-10.7, 10.6))
+        addProp(Props.villageShop(gunShop: false), at: MapPoint(10.7, 10.6), turn: .pi)
         obstacles.append((MapPoint(-10.6, 10.6), 1.25))
         obstacles.append((MapPoint(10.6, 10.6), 1.25))
         // Lamps that light up at night.
@@ -54,9 +54,14 @@ extension World3D {
             obstacles.append((MapPoint(s.spot.x + 1.85, s.spot.y + 1.9), 0.3))
         }
         // Houses beyond the edges, trees between them.
-        for (i, y) in [2.5, 7.5, 12.0].enumerated() {
-            addProp(Props.cabin(big: i != 1), at: MapPoint(-13.6, y), turn: .pi / 2, to: decor)
-            addProp(Props.cabin(big: i == 1), at: MapPoint(13.6, y), turn: -.pi / 2, to: decor)
+        let west = ["Tall", "Cottage", "Brick"], east = ["Cottage", "Long", "Tall"]
+        for (i, y) in [2.4, 7.4, 12.2].enumerated() {
+            addProp(Props.house(west[i]), at: MapPoint(-14.2, y), turn: .pi / 2, to: decor)
+            addProp(Props.house(east[i]), at: MapPoint(14.2 + (east[i] == "Long" ? 0.9 : 0), y), turn: -.pi / 2, to: decor)
+        }
+        addProp(Props.model("Prop_Wagon", size: 1.9) ?? SCNNode(), at: MapPoint(-12.6, 5.0), turn: 0.3, to: decor)
+        for (p, t) in [(MapPoint(12.5, 9.6), Float(0.4)), (MapPoint(12.9, 9.1), Float(-0.3)), (MapPoint(-12.7, 9.8), Float(0.1))] {
+            addProp(Props.model("Prop_Crate", size: 0.5) ?? SCNNode(), at: p, turn: t, to: decor)
         }
         for k in 0..<10 {
             let y = Double(k) * 1.4 - 0.5
@@ -65,7 +70,19 @@ extension World3D {
         }
         // Beyond the road: a hedge and fields.
         for k in 0..<16 {
-            addProp(Props.bush(berries: false, variant: k), at: MapPoint(-11 + Double(k) * 1.45, -0.9), to: decor)
+            let bush = Props.flora(k % 3 == 0 ? "BushFlowers" : "Bush", size: 1.0)
+            bush.scale = v3(Float(rng.r(0.85, 1.15)), Float(rng.r(0.8, 1.1)), Float(rng.r(0.85, 1.15)))
+            addProp(bush, at: MapPoint(-11 + Double(k) * 1.45, -0.9), turn: Float(rng.r(0, 6)), to: decor)
+        }
+        // Grass and flowers along the edges of the square.
+        for k in 0..<(LaunchOptions.isUITesting ? 20 : 90) {
+            let side = k % 2 == 0 ? 1.0 : -1.0
+            let p = MapPoint(side * rng.r(10.9, 13.0), rng.r(-0.2, 12.8))
+            let pick = ["GrassShort", "WispyShort", "Flowers3", "Clover1", "GrassTall", "Flowers4"][k % 6]
+            let n = Props.flora(pick, size: pick.hasPrefix("Flowers") ? 0.5 : 0.4)
+            let s = Float(rng.r(0.8, 1.25))
+            n.scale = v3(s, s, s)
+            addProp(n, at: p, turn: Float(rng.r(0, 6)), to: decor)
         }
         // Pads for the gun shop, the office and the truck.
         for (p, symbol, tint) in [(Map.armory, "scope", UInt32(0x3A6A9A)), (Map.office, "person.badge.plus", 0x3E8A4E), (Map.truckBay, "truck.box.fill", 0xC8862E)] {
@@ -158,7 +175,7 @@ extension World3D {
             }
         }
         // Trees along both sides, beyond where animals walk.
-        let sideTrees = zone == .forest ? 34 : zone == .savanna ? 12 : 24
+        let sideTrees = Int(Double(zone == .forest ? 34 : zone == .savanna ? 12 : 24) * (LaunchOptions.isUITesting ? 0.4 : 1))
         for k in 0..<sideTrees {
             let p = spot(10.6, 15)
             let t = tree(k)
@@ -175,22 +192,65 @@ extension World3D {
             obstacles.append((p, zone == .savanna ? 0.25 : 0.32))
             fadeTrees.append((t, p))
         }
-        // Ground cover.
-        let small = zone == .snow ? 30 : 70
-        for k in 0..<small {
+        // Ground cover: dense grass, flowers, ferns, bushes, mushrooms and rocks from the nature kit, in patches
+        // of a few metres so SceneKit can skip the ones off screen. No shadows: they would double the cost.
+        let cover = LaunchOptions.isUITesting ? 0.15 : 1.0
+        var patches: [Int: SCNNode] = [:]
+        func patch(_ p: MapPoint) -> SCNNode {
+            let key = Int(((p.x + 16) / 8).rounded(.down)) * 10 + Int(((p.y - zone.south) / 7).rounded(.down))
+            if let n = patches[key] { return n }
+            let n = SCNNode()
+            patches[key] = n
+            return n
+        }
+        let palette: [(name: String, size: Float, weight: Double)]
+        switch zone {
+        case .meadow: palette = [("GrassShort", 0.38, 5), ("WispyShort", 0.42, 3), ("Flowers3", 0.5, 2), ("Flowers4", 0.55, 2), ("Clover1", 0.26, 2),
+                                 ("Flower3", 0.32, 1), ("Flower4", 0.32, 1), ("Bush", 0.9, 0.5), ("BushFlowers", 0.9, 0.6), ("Pebble1", 0.16, 0.6)]
+        case .forest: palette = [("GrassTall", 0.48, 3), ("Fern", 0.95, 2.5), ("WispyTall", 0.55, 1.5), ("Mushroom", 0.22, 1.5), ("Laetiporus", 0.32, 0.6),
+                                 ("Clover2", 0.26, 2), ("Plant1", 0.42, 1.5), ("Bush", 0.95, 1), ("Rock1", 0.9, 0.5), ("Pebble3", 0.16, 0.8)]
+        case .river: palette = [("GrassTall", 0.5, 4), ("WispyTall", 0.58, 3), ("Flowers4", 0.55, 2), ("Clover1", 0.26, 1.5), ("Plant7", 0.42, 1.5),
+                                ("Pebble1", 0.16, 1.5), ("Pebble2", 0.16, 1.2), ("BushFlowers", 0.9, 0.6)]
+        case .savanna: palette = [("WispyTall", 0.6, 4), ("WispyShort", 0.45, 3), ("Pebble2", 0.18, 1.5), ("Rock2", 1.0, 0.4), ("Plant7", 0.42, 0.6)]
+        case .mountain: palette = [("WispyShort", 0.42, 3), ("GrassShort", 0.38, 2), ("Rock1", 1.2, 0.9), ("Rock2", 1.0, 0.9), ("Rock3", 1.3, 0.7),
+                                   ("Pebble3", 0.18, 1.5), ("Pebble2", 0.18, 1.5), ("Fern", 0.8, 0.6), ("Flower4", 0.3, 0.6)]
+        case .snow: palette = [("Rock3", 1.1, 1), ("Rock1", 0.9, 0.8), ("Pebble3", 0.18, 1)]
+        }
+        let totalWeight = palette.reduce(0) { $0 + $1.weight }
+        let count = Int(Double(zone == .snow ? 60 : zone == .savanna ? 260 : 420) * cover)
+        for k in 0..<count {
+            let p = MapPoint(r.r(-12.5, 12.5), r.r(zone.south + 0.25, zone.north - 0.2))
+            if zone == .river && abs(p.y - Map.riverY(x: p.x)) < 1.25 { continue }
+            if abs(p.x + 0.25 * sin(p.y * 0.4)) < 0.7 { continue } // keep the path clear
+            var pick = r.unit() * totalWeight
+            var item = palette[0]
+            for entry in palette { pick -= entry.weight; if pick <= 0 { item = entry; break } }
+            let n = Props.flora(item.name, size: item.size)
+            let s = Float(r.r(0.75, 1.3))
+            n.scale = v3(s, s * Float(r.r(0.85, 1.15)), s)
+            n.position = pos3(p, lift: item.name.hasPrefix("Rock") ? -0.12 * s : 0)
+            n.eulerAngles.y = Float(r.r(0, 6.3))
+            patch(p).addChildNode(n)
+            _ = k
+        }
+        // The old hand-made extras that the kit does not have.
+        for k in 0..<Int(Double(zone == .snow ? 24 : 10) * max(cover, 0.4)) {
             let p = MapPoint(r.r(-12, 12), r.r(zone.south + 0.3, zone.north - 0.2))
             if zone == .river && abs(p.y - Map.riverY(x: p.x)) < 1.3 { continue }
             let n: SCNNode
             switch zone {
-            case .meadow: n = r.chance(0.5) ? Props.flowers(k) : r.chance(0.7) ? Props.tuft(k, forest: false) : Props.bush(berries: r.chance(0.3), variant: k)
-            case .forest: n = r.chance(0.4) ? Props.fern(k) : r.chance(0.5) ? Props.tuft(k, forest: true) : r.chance(0.6) ? Props.mushrooms() : Props.fallenLog()
-            case .river: n = r.chance(0.5) ? Props.tuft(k, forest: false) : r.chance(0.5) ? Props.flowers(k) : Props.pebbles(k)
-            case .savanna: n = r.chance(0.6) ? Props.dryBush(k) : r.chance(0.5) ? Props.termiteMound() : Props.rock(small: true, variant: k, mossy: false)
-            case .mountain: n = r.chance(0.5) ? Props.rock(small: r.chance(0.6), variant: k, mossy: r.chance(0.4)) : Props.tuft(k, forest: true)
-            case .snow: n = r.chance(0.6) ? Props.snowRock(k) : Props.snowPine(k)
+            case .forest: n = Props.fallenLog()
+            case .savanna: n = r.chance(0.6) ? Props.dryBush(k) : Props.termiteMound()
+            case .snow: n = r.chance(0.5) ? Props.snowRock(k) : Props.snowPine(k)
+            default: continue
             }
             if zone == .snow, abs(p.x) < 10.5, n.name?.hasPrefix("snowPine") == true { continue }
             addProp(n, at: p, turn: Float(r.r(0, 6)), to: flat)
+        }
+        for (_, n) in patches {
+            let f = n.flattenedClone()
+            f.castsShadow = false
+            root.addChildNode(f)
         }
         if zone == .meadow {
             for k in 0..<4 { addProp(Props.haystack(), at: spot(5, 9.5), turn: Float(k), to: flat) }
