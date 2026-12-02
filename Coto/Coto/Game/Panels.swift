@@ -581,7 +581,7 @@ struct SettingsPanel: View {
             }
             .card()
             VStack(alignment: .leading, spacing: 10) {
-                SectionHeader(title: "Gráficos", subtitle: "Alta: 120 Hz, sombras finas y brillo. Ahorro: 60 Hz y menos batería.")
+                SectionHeader(title: "Gráficos", subtitle: "Equilibrada: 120 Hz fluidos. Alta: sombras finas, brillo y oclusión (más exigente). Ahorro: 60 Hz y menos batería.")
                 Picker("Gráficos", selection: $game.quality) {
                     ForEach(Quality.allCases) { Text($0.title).tag($0) }
                 }

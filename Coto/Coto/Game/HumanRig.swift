@@ -187,6 +187,40 @@ final class HumanRig: Creature {
         node.castsShadow = true
     }
 
+    // MARK: Reuse
+
+    /// Customers who left, ready to come back as new ones (building a person costs a frame; reusing one costs nothing).
+    private static var customerPool: [HumanRig] = []
+
+    static func customer(look: HeroLook, seed: UInt64) -> HumanRig {
+        if let rig = customerPool.popLast() { return rig }
+        return HumanRig(look: look, role: .customer, seed: seed)
+    }
+
+    static func prewarmCustomers() {
+        guard customerPool.isEmpty else { return }
+        for seed in 0..<8 as Range<UInt64> {
+            var r = SplitMix(seed: seed &* 7 &+ 3)
+            customerPool.append(HumanRig(look: HeroLook.random(&r), role: .customer, seed: seed))
+        }
+    }
+
+    static var pooledNodes: [SCNNode] { customerPool.map(\.node) }
+
+    /// Back to the pool: out of the scene, calm, nothing in hand.
+    func recycle() {
+        node.removeFromParentNode()
+        node.opacity = 1
+        node.removeAllActions()
+        oneShot = nil
+        aiming = false
+        carrying = false
+        fishing = false
+        mood = .calm
+        guard role == .customer, Self.customerPool.count < 30 else { return }
+        Self.customerPool.append(self)
+    }
+
     private static func addHat(look: HeroLook, role: Role, to head: SCNNode, top: Float) {
         let hat: Int
         switch role {

@@ -45,11 +45,12 @@ extension World3D {
         if RigModel.named("Fantasy_Stall_Cart_Empty") != nil {
             // A small market by the road, the armoury's rack and the office's table.
             let stripes: [UInt32] = [0xC0392B, 0x2E86C1, 0xE6A23C, 0x27AE60]
-            for (k, p) in [MapPoint(-7.6, 2.1), MapPoint(7.6, 2.1)].enumerated() {
-                addProp(Props.kit("Stall_Cart_Empty", tints: ["MI_Banner": stripes[k]]), at: p, turn: k == 0 ? 0.25 : -0.25 + .pi)
-                obstacles.append((p, 0.55))
+            // Between the businesses' columns, so the customers' way from the road to the queues stays clear.
+            for (k, p) in [MapPoint(-4.8, 3.4), MapPoint(4.8, 3.4)].enumerated() {
+                addProp(Props.kit("Stall_Cart_Empty", tints: ["MI_Banner": stripes[k]]), at: p, turn: k == 0 ? 0.15 : -0.15 + .pi)
+                obstacles.append((p, 0.6))
             }
-            for (k, p) in [MapPoint(-7.1, 2.25), MapPoint(8.1, 2.0)].enumerated() {
+            for (k, p) in [MapPoint(-5.75, 3.2), MapPoint(5.75, 3.2)].enumerated() {
                 addProp(Props.kit(k == 0 ? "FarmCrate_Carrot" : "FarmCrate_Apple", tints: Props.apples), at: p, turn: Float(k), to: decor)
             }
             addProp(Props.kit("WeaponStand"), at: MapPoint(-9.4, 12.3), turn: .pi / 2, to: decor)
@@ -569,13 +570,15 @@ extension World3D {
             } else if s.mode == .queued {
                 s.rig.heading = approachAngle(s.rig.heading, 0, 0.2)
             }
-            s.rig.far = s.pos.distance(to: heroPos) > 11
+            s.rig.far = s.pos.distance(to: heroPos) > 7.5
             s.rig.update(dt: dt, speed: speed)
             s.rig.node.position = pos3(s.pos)
         }
         leavingShoppers.removeAll { s in
             guard s.mode == .leaving && s.path.isEmpty else { return false }
-            s.rig.node.removeFromParentNode()
+            s.bag?.removeFromParentNode()
+            s.bag = nil
+            s.rig.recycle()
             s.bubble.removeFromParent()
             return true
         }
@@ -867,7 +870,7 @@ extension World3D {
                 }
             }
             h.rig.carrying = !h.carry.isEmpty
-            h.rig.far = h.pos.distance(to: heroPos) > 11
+            h.rig.far = h.pos.distance(to: heroPos) > 7.5
             h.rig.update(dt: dt, speed: speed)
             h.rig.node.position = pos3(h.pos)
         }

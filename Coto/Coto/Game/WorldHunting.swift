@@ -64,7 +64,7 @@ extension World3D {
                 a.rig.update(dt: dt, speed: 0)
                 if a.deadFor > 1.0 { a.rig.node.opacity = CGFloat(max(0, 1 - (a.deadFor - 1.0) / 0.6)) }
                 if a.deadFor > 1.6 {
-                    a.rig.node.removeFromParentNode()
+                    a.rig.recycle(as: a.kind)
                     a.barBack.removeFromParent()
                     animals.remove(at: i)
                     if a.kind.isBoss {
@@ -80,7 +80,7 @@ extension World3D {
             let near = a.pos.distance(to: heroPos)
             // Far away animals only stand there (the camera does not see them).
             guard near < 16 || a.kind.isBoss && near < 22 else { i += 1; continue }
-            a.rig.far = near > 10
+            a.rig.far = near > 7.5
             think(a, dt, playing: playing, distance: near)
             i += 1
         }

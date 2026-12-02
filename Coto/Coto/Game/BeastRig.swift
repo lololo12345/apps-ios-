@@ -57,6 +57,28 @@ final class BeastRig: Creature {
         self.init(look: BeastLook.of(kind))
     }
 
+    /// Animals that died and faded, kept to come back as new ones of their kind (no hitch when they respawn).
+    private static var pool: [AnimalKind: [BeastRig]] = [:]
+
+    static func make(_ kind: AnimalKind) -> BeastRig {
+        if !kind.isBoss, let rig = pool[kind]?.popLast() { return rig }
+        return BeastRig(kind: kind)
+    }
+
+    func recycle(as kind: AnimalKind) {
+        node.removeFromParentNode()
+        node.removeAllActions()
+        node.opacity = 1
+        node.scale = v3(1, 1, 1)
+        dead = false
+        grazing = false
+        oneShot = nil
+        pop = 0
+        rig?.animator.play("Idle", fade: 0.01, restart: true)
+        guard !kind.isBoss, (Self.pool[kind]?.count ?? 0) < 8 else { return }
+        Self.pool[kind, default: []].append(self)
+    }
+
     static func dog() -> BeastRig {
         BeastRig(look: BeastLook(model: "Animal_ShibaInu", height: 0.4, fur: 0x976F3E))
     }

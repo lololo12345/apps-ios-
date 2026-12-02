@@ -140,7 +140,7 @@ final class GameModel {
         state = loaded
         health = loaded.maxHealth
         soundOn = LaunchOptions.isUITesting ? false : (defaults.object(forKey: "coto.sound") as? Bool ?? true)
-        quality = LaunchOptions.isUITesting ? .battery : (defaults.string(forKey: "coto.quality").flatMap(Quality.init(rawValue:)) ?? .high)
+        quality = LaunchOptions.isUITesting ? .battery : (defaults.string(forKey: "coto.quality").flatMap(Quality.init(rawValue:)) ?? .balanced)
         started = LaunchOptions.arguments.contains("-skipTitle")
         Sound.shared.enabled = soundOn
         refreshHUD()

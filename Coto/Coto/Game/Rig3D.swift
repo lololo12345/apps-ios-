@@ -152,6 +152,31 @@ final class RigModel {
         return m
     }
 
+    /// Skinning data shared by all the instances of this model.
+    lazy var skinData: (weights: SCNGeometrySource, indices: SCNGeometrySource, inverse: [NSValue]) = {
+        let h = file.header
+        let f = file.floats
+        let ibmOffset = h.inverseBind ?? 0
+        let inverse: [NSValue] = (h.skin ?? []).indices.map { k in
+            let o = ibmOffset + k * 16
+            let c0 = SIMD4<Float>(f[o], f[o + 1], f[o + 2], f[o + 3])
+            let c1 = SIMD4<Float>(f[o + 4], f[o + 5], f[o + 6], f[o + 7])
+            let c2 = SIMD4<Float>(f[o + 8], f[o + 9], f[o + 10], f[o + 11])
+            let c3 = SIMD4<Float>(f[o + 12], f[o + 13], f[o + 14], f[o + 15])
+            return NSValue(scnMatrix4: SCNMatrix4(simd_float4x4(columns: (c0, c1, c2, c3))))
+        }
+        let n = h.vertexCount ?? 0
+        let w = h.weights ?? 0
+        let weights = f[w..<(w + n * 4)].withUnsafeBufferPointer { Data(buffer: $0) }
+        let bi = h.boneIndices ?? 0
+        let indices = file.shorts[bi..<(bi + n * 4)].withUnsafeBufferPointer { Data(buffer: $0) }
+        return (SCNGeometrySource(data: weights, semantic: .boneWeights, vectorCount: n, usesFloatComponents: true,
+                                  componentsPerVector: 4, bytesPerComponent: 4, dataOffset: 0, dataStride: 16),
+                SCNGeometrySource(data: indices, semantic: .boneIndices, vectorCount: n, usesFloatComponents: false,
+                                  componentsPerVector: 4, bytesPerComponent: 2, dataOffset: 0, dataStride: 8),
+                inverse)
+    }()
+
     func index(ofMaterial name: String) -> [Int] {
         materialNames.indices.filter { materialNames[$0] == name }
     }
@@ -212,28 +237,13 @@ final class RigInstance {
         geometry.materials = materials
         mesh = SCNNode(geometry: geometry)
         mesh.castsShadow = true
-        let f = model.file.floats
-        let ibmOffset = h.inverseBind ?? 0
         let skin = h.skin ?? []
         let bones = skin.map { joints[$0] }
-        let inverse: [NSValue] = skin.indices.map { k in
-            let o = ibmOffset + k * 16
-            let c0 = SIMD4<Float>(f[o], f[o + 1], f[o + 2], f[o + 3])
-            let c1 = SIMD4<Float>(f[o + 4], f[o + 5], f[o + 6], f[o + 7])
-            let c2 = SIMD4<Float>(f[o + 8], f[o + 9], f[o + 10], f[o + 11])
-            let c3 = SIMD4<Float>(f[o + 12], f[o + 13], f[o + 14], f[o + 15])
-            return NSValue(scnMatrix4: SCNMatrix4(simd_float4x4(columns: (c0, c1, c2, c3))))
-        }
-        let n = h.vertexCount ?? 0
-        let w = h.weights ?? 0
-        let weights = f[w..<(w + n * 4)].withUnsafeBufferPointer { Data(buffer: $0) }
-        let bi = h.boneIndices ?? 0
-        let indices = model.file.shorts[bi..<(bi + n * 4)].withUnsafeBufferPointer { Data(buffer: $0) }
-        let weightSource = SCNGeometrySource(data: weights, semantic: .boneWeights, vectorCount: n, usesFloatComponents: true,
-                                             componentsPerVector: 4, bytesPerComponent: 4, dataOffset: 0, dataStride: 16)
-        let indexSource = SCNGeometrySource(data: indices, semantic: .boneIndices, vectorCount: n, usesFloatComponents: false,
-                                            componentsPerVector: 4, bytesPerComponent: 2, dataOffset: 0, dataStride: 8)
-        let skinner = SCNSkinner(baseGeometry: geometry, bones: bones, boneInverseBindTransforms: inverse, boneWeights: weightSource, boneIndices: indexSource)
+        // Weights, bone indices and inverse binds are the model's: built once and shared by every copy (no copying,
+        // no new GPU buffers when someone appears).
+        let shared = model.skinData
+        let skinner = SCNSkinner(baseGeometry: geometry, bones: bones, boneInverseBindTransforms: shared.inverse,
+                                 boneWeights: shared.weights, boneIndices: shared.indices)
         skinner.skeleton = joints.first
         mesh.skinner = skinner
         node.addChildNode(mesh)
@@ -257,7 +267,9 @@ final class RigInstance {
     func update(_ dt: Double) {
         frame += 1
         skipped += Float(dt)
+        // Near: posed at 60 Hz (smooth to the eye, half the work at 120 Hz). Far: every fourth frame.
         if (lowDetail || LaunchOptions.isUITesting) && frame % 4 != 0 { return }
+        if !lowDetail && frame % 2 != 0 && skipped < 1.0 / 100 { return }
         animator.update(skipped)
         skipped = 0
         let p = animator.pose

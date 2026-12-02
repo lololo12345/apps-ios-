@@ -36,7 +36,7 @@ final class Animal {
         home = p
         target = p
         health = kind.health
-        rig = BeastRig(kind: kind)
+        rig = BeastRig.make(kind)
         let width: CGFloat = kind.isBoss ? 0 : 34
         barBack = SKSpriteNode(color: UIColor(white: 0, alpha: 0.55), size: CGSize(width: width, height: 5))
         barFill = SKSpriteNode(color: UIColor(hex: 0x7AE06A), size: CGSize(width: max(0, width - 2), height: 3))
@@ -67,7 +67,7 @@ final class Shopper {
         self.id = id
         self.station = station
         var rng = SplitMix(seed: customer.seed)
-        rig = HumanRig(look: HeroLook.random(&rng), role: .customer, seed: customer.seed)
+        rig = HumanRig.customer(look: HeroLook.random(&rng), seed: customer.seed)
         pos = p
         vip = customer.vip
         bubble = SKLabelNode(text: "")
@@ -187,6 +187,7 @@ final class World3D: NSObject {
     let overlay = SKScene(size: CGSize(width: 400, height: 800))
     let cameraNode = SCNNode()
     weak var view: SCNView?
+    private var prepared = LaunchOptions.isUITesting
     private(set) var ready = false
 
     let root = SCNNode()
@@ -316,6 +317,8 @@ final class World3D: NSObject {
         setupCamera()
         for zone in Zone.allCases where state.zones.contains(zone) { populate(zone, initial: true) }
         updateDayCycle(0)
+        // A few customers of every kind, built now (behind the loading screen) and kept for when they are needed.
+        if !LaunchOptions.isUITesting { HumanRig.prewarmCustomers() }
         ready = true
         model.loading = false
         let ticker = FrameTicker()
@@ -481,6 +484,14 @@ final class World3D: NSObject {
         // The river flows: its ripples drift downstream.
         let flow = Float(time.truncatingRemainder(dividingBy: 1000))
         Look.water.normal.contentsTransform = SCNMatrix4Mult(SCNMatrix4MakeScale(18, 11, 1), SCNMatrix4MakeTranslation(flow * 0.35, flow * 0.08, 0))
+        if !prepared, let view {
+            // Upload every texture and compile every shader before they are first seen (no hitch when the hunter
+            // walks into a new zone or a new kind of customer arrives).
+            prepared = true
+            var objects: [Any] = [scene]
+            objects += HumanRig.pooledNodes
+            view.prepare(objects, completionHandler: nil)
+        }
         let frozen = model.panel != nil || model.showCreator
         if let view, view.rendersContinuously == frozen {
             view.rendersContinuously = !frozen
@@ -805,7 +816,8 @@ final class World3D: NSObject {
         var yaw: Float = 0
         if model.started {
             let ahead = SIMD2(Double(model.stick.dx), Double(model.stick.dy)) * 0.8
-            let cx = min(max(heroPos.x + ahead.x, -7.4), 7.4)
+            // Lean towards the middle near the edges, but never so much that the hunter leaves the screen.
+            let cx = min(max(heroPos.x + ahead.x, -9.6), 9.6)
             let cy = heroPos.y + ahead.y + 0.8
             target = SIMD3(Float(cx), height(heroPos) + 0.4, Float(-cy))
         } else {
@@ -815,7 +827,7 @@ final class World3D: NSObject {
             pitch = 0.85
             yaw = Float(sin(time * 0.08)) * 0.5
         }
-        let k = snap ? 1 : Float(1 - exp(-dt * 6))
+        let k = snap ? 1 : Float(1 - exp(-dt * 8))
         camTarget += (target - camTarget) * k
         var offset = SIMD3<Float>(sin(yaw) * distance * cos(pitch), distance * sin(pitch), cos(yaw) * distance * cos(pitch))
         if shake > 0 {
