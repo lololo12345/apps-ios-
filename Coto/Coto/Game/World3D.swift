@@ -352,6 +352,8 @@ final class World3D: NSObject {
         if !LaunchOptions.isUITesting {
             HumanRig.prewarmCustomers()
             Sound.shared.warmUp()
+            // The goods' icons are photographed once now, not when the first panel or bubble needs them.
+            for g in Good.allCases { _ = GoodIcons.texture(g) }
         }
         ready = true
         model.loading = false
@@ -690,7 +692,8 @@ final class World3D: NSObject {
             progressDirty = false
             model.progressChanged(save: false)
         }
-        model.health = Int(heroHealth.rounded())
+        let health = Int(heroHealth.rounded())
+        if model.health != health { model.health = health }  // equal writes still wake up SwiftUI
         model.refreshHUD()
         let z = Map.zone(at: heroPos)
         if model.zone != z { model.zone = z }
