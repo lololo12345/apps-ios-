@@ -234,7 +234,7 @@ struct StationCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(kind.name).font(.system(.headline, design: .rounded, weight: .bold))
                     HStack(spacing: 4) {
-                        if station.open { GoodIcon(good: kind.output, size: 18) }
+                        if station.open { GoodIcon(good: kind.output, size: 22) }
                         Text(station.open ? "\(Money.short(station.price)) cada uno · \(kind.tagline.lowercased())" : kind.tagline)
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -318,7 +318,7 @@ struct StatChip: View {
         VStack(spacing: 1) {
             HStack(spacing: 3) {
                 Text(text).font(.subheadline.weight(.heavy)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-                if let good { GoodIcon(good: good, size: 20) }
+                if let good { GoodIcon(good: good, size: 24) }
             }
             Text(label).font(.caption2.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1)
         }

@@ -35,26 +35,33 @@ enum GoodIcons {
         let (lo, hi) = item.boundingBox
         let size = max(hi.x - lo.x, hi.z - lo.z, hi.y - lo.y, 0.05)
         item.position = SCNVector3(-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -(lo.z + hi.z) / 2)
-        holder.eulerAngles = SCNVector3(0.75, 0.55, 0)
+        holder.eulerAngles = SCNVector3(0.62, 0.5, 0)
         scene.rootNode.addChildNode(holder)
         let camera = SCNNode()
         camera.camera = SCNCamera()
         camera.camera?.usesOrthographicProjection = true
-        camera.camera?.orthographicScale = Double(size) * 0.62
+        camera.camera?.orthographicScale = Double(size) * 0.5
         camera.position = SCNVector3(0, 0, 2)
         scene.rootNode.addChildNode(camera)
         let key = SCNNode()
         key.light = SCNLight()
         key.light?.type = .directional
-        key.light?.intensity = 1400
+        key.light?.intensity = 2200
         key.eulerAngles = SCNVector3(-0.7, -0.4, 0)
         scene.rootNode.addChildNode(key)
         let fill = SCNNode()
         fill.light = SCNLight()
         fill.light?.type = .ambient
-        fill.light?.intensity = 650
+        fill.light?.intensity = 1100
         scene.rootNode.addChildNode(fill)
         scene.lightingEnvironment.contents = Look.sky(night: false)
+        scene.lightingEnvironment.intensity = 1.6
+        let rim = SCNNode()
+        rim.light = SCNLight()
+        rim.light?.type = .directional
+        rim.light?.intensity = 900
+        rim.eulerAngles = SCNVector3(0.3, 2.6, 0)
+        scene.rootNode.addChildNode(rim)
         scene.background.contents = UIColor.clear
         let renderer = SCNRenderer(device: device, options: nil)
         renderer.scene = scene
