@@ -85,62 +85,86 @@ extension UIFont {
 extension Props {
     // MARK: Goods (one unit ≈ two metres, so these are life size)
 
-    static let stackStep: Float = 0.072
+    static let stackStep: Float = 0.085
 
+    /// Raw meat (marbled), fur and fat: the materials of the goods.
+    private static func meatMaterial(_ tone: UInt32 = 0xFFFFFF) -> SCNMaterial {
+        let m = SCNMaterial()
+        m.lightingModel = .physicallyBased
+        m.diffuse.contents = Look.texture("T_Meat") ?? UIColor(hex: H.meat)
+        m.multiply.contents = UIColor(hex: tone)
+        m.roughness.contents = NSNumber(value: 0.38)
+        m.shaderModifiers = [.fragment: Look.rimLight]
+        return m
+    }
+
+    private static func furMaterial(_ hex: UInt32) -> SCNMaterial {
+        let m = SCNMaterial()
+        m.lightingModel = .physicallyBased
+        m.diffuse.contents = Look.tinted("T_Fur", hex) ?? UIColor(hex: hex)
+        m.diffuse.wrapS = .repeat
+        m.diffuse.wrapT = .repeat
+        m.roughness.contents = NSNumber(value: 0.95)
+        return m
+    }
+
+    /// The goods, big and unmistakable like in the arcade games: a meat haunch with its bone, a T-bone steak,
+    /// a fur pelt, a fish, a burger, a coat with a fur collar and a plate of fried fish.
     static func good(_ g: Good) -> SCNNode {
-        let real: (String, Float)? = switch g {
-        case .meat: ("Prop_ChickenLeg", 0.24)
-        case .steak: ("Prop_Steak", 0.2)
-        case .burger: ("Prop_Cheeseburger", 0.15)
-        case .fish: ("Prop_Fish", 0.3)
-        case .fishPlate: ("Prop_Fries", 0.16)
-        default: nil
+        switch g {
+        case .fish: if let n = model("Prop_Fish", size: 0.36) { return n }
+        case .burger: if let n = model("Prop_Cheeseburger", size: 0.22) { return n }
+        default: break
         }
-        if let real, let node = model(real.0, size: real.1) { return node }
-        return proto("good-\(g.rawValue)") {
+        return proto("good2-\(g.rawValue)") {
             let n = SCNNode()
+            let fat = m(0xF4E4CC, 0.55), bone = m(0xF6EFE2, 0.45)
             switch g {
             case .meat:
-                // A haunch: marbled meat with a cap of fat and the bone sticking out.
-                n.add(sphere(0.085, 14), m(H.meat, 0.5), at: v(0, 0.035, 0), scale: v(1.2, 0.48, 0.85))
-                n.add(sphere(0.07, 12), m(H.fat, 0.6), at: v(-0.02, 0.05, 0), scale: v(1.25, 0.32, 0.78))
-                n.add(sphere(0.06, 12), m(H.meatDark, 0.5), at: v(0.03, 0.03, 0.01), scale: v(1.1, 0.5, 0.8))
-                n.add(cyl(0.013, 0.12, 8), m(H.bone, 0.5), at: v(0.12, 0.035, 0), euler: v(0, 0, .pi / 2))
-                n.add(sphere(0.022, 8), m(H.bone, 0.5), at: v(0.18, 0.035, 0))
-            case .hide:
-                n.add(box(0.2, 0.04, 0.15, 0.018), m(0x7A5236, 0.95), at: v(0, 0.025, 0))
-                n.add(box(0.21, 0.012, 0.16, 0.005), m(0xD8C2A0, 0.9), at: v(0, 0.048, 0))
-                n.add(box(0.18, 0.03, 0.13, 0.014), m(0x6A4630, 0.95), at: v(0.005, 0.065, 0.005))
-            case .fish:
-                n.add(sphere(0.05, 12), m(0x7AA6C2, 0.25, metal: 0.4), at: v(0, 0.03, 0), scale: v(2.2, 0.7, 0.55))
-                n.add(sphere(0.04, 10), m(0xE8EEF2, 0.3), at: v(0.01, 0.022, 0), scale: v(2.2, 0.45, 0.5))
-                n.add(cone(0, 0.045, 0.06, 8), m(0x5A86A2, 0.3), at: v(-0.13, 0.03, 0), euler: v(0, 0, .pi / 2), scale: v(1, 1, 0.3))
-                n.add(sphere(0.008, 6), m(0x101010, 0.1), at: v(0.085, 0.04, 0.02))
+                // "Manga" meat: a round haunch of raw red meat, a cap of fat, the bone poking out both sides.
+                n.add(sphere(0.12, 20), meatMaterial(), at: v(0, 0.04, 0), scale: v(1.25, 0.34, 0.92))
+                n.add(sphere(0.11, 18), fat, at: v(-0.02, 0.052, -0.012), scale: v(1.12, 0.22, 0.8))
+                n.add(sphere(0.1, 18), meatMaterial(0xE8D8D8), at: v(0.01, 0.06, 0.008), scale: v(1.05, 0.2, 0.72))
+                n.add(cyl(0.02, 0.4, 10), bone, at: v(0, 0.045, 0), euler: v(0, 0, .pi / 2))
+                for x in ([-0.2, 0.2] as [Float]) {
+                    n.add(sphere(0.028, 10), bone, at: v(x, 0.045, 0.016))
+                    n.add(sphere(0.028, 10), bone, at: v(x, 0.045, -0.016))
+                }
             case .steak:
-                n.add(box(0.17, 0.035, 0.12, 0.02), m(0x9A3A30, 0.45), at: v(0, 0.018, 0))
-                n.add(box(0.172, 0.02, 0.03, 0.01), m(H.fat, 0.6), at: v(0, 0.02, 0.05))
-                for k in 0..<3 { n.add(box(0.012, 0.004, 0.1), m(0x3A1A10, 0.8), at: v(-0.05 + Float(k) * 0.05, 0.037, 0), euler: v(0, 0.5, 0)) }
-            case .burger:
-                n.add(cyl(0.07, 0.025, 16), m(0xD9A05A, 0.7), at: v(0, 0.012, 0))
-                n.add(cyl(0.074, 0.028, 16), m(0x5A3020, 0.7), at: v(0, 0.038, 0))
-                n.add(box(0.13, 0.006, 0.13, 0.002), m(0xF2C23A, 0.5), at: v(0, 0.055, 0), euler: v(0, 0.6, 0))
-                n.add(cyl(0.078, 0.008, 16), m(0x6AAE3A, 0.8), at: v(0, 0.062, 0))
-                n.add(sphere(0.072, 14), m(0xD9963E, 0.6), at: v(0, 0.068, 0), scale: v(1, 0.55, 1))
-                for k in 0..<6 {
-                    let a = Float(k) * 1.05
-                    n.add(sphere(0.006, 4), m(0xF6EEDA, 0.6), at: v(cos(a) * 0.035, 0.103, sin(a) * 0.035), scale: v(1, 0.5, 1.6))
+                // A thick T-bone: red marbled meat, a rim of fat and the white T.
+                n.add(cyl(0.125, 0.045, 24), fat, at: v(0, 0.023, 0), scale: v(1.25, 1, 0.92))
+                n.add(cyl(0.115, 0.05, 24), meatMaterial(), at: v(0.006, 0.026, 0.004), scale: v(1.22, 1, 0.86))
+                n.add(box(0.025, 0.054, 0.2, 0.008), bone, at: v(-0.02, 0.027, 0))
+                n.add(box(0.1, 0.054, 0.022, 0.008), bone, at: v(-0.07, 0.027, -0.09))
+            case .hide:
+                // A pelt lying flat: brown fur, lighter belly, four legs and a tail.
+                let furA = furMaterial(0x8A5A36), furB = furMaterial(0xC8A47A)
+                n.add(sphere(0.14, 18), furA, at: v(0, 0.02, 0), scale: v(1.25, 0.16, 0.95))
+                n.add(sphere(0.1, 14), furB, at: v(0, 0.032, 0), scale: v(1.1, 0.12, 0.6))
+                for (x, z) in [(-0.13, 0.13), (0.13, 0.13), (-0.13, -0.13), (0.13, -0.13)] as [(Float, Float)] {
+                    n.add(sphere(0.045, 10), furA, at: v(x, 0.018, z), scale: v(0.8, 0.3, 1.5))
                 }
+                n.add(sphere(0.04, 10), furA, at: v(0.2, 0.02, 0), scale: v(1.8, 0.4, 0.7))
             case .coat:
-                n.add(box(0.2, 0.04, 0.17, 0.02), m(0x8A5A3A, 0.85), at: v(0, 0.02, 0))
-                n.add(box(0.2, 0.02, 0.05, 0.01), m(0xE8DCC8, 1), at: v(0, 0.048, 0.06))
-                for z in ([-0.02, 0.03] as [Float]) { n.add(sphere(0.008, 6), m(0x2A1A10, 0.3), at: v(0.02, 0.044, z)) }
+                // A folded coat: leather, a thick fur collar and two horn buttons.
+                n.add(box(0.28, 0.07, 0.22, 0.03), m(0x7A4A2C, 0.7), at: v(0, 0.035, 0))
+                n.add(box(0.24, 0.02, 0.2, 0.02), m(0x8E5A36, 0.75), at: v(0, 0.075, 0))
+                n.add(capsule(0.035, 0.3, 10), furMaterial(0xEFE4D2), at: v(0, 0.085, 0.09), euler: v(0, 0, .pi / 2))
+                for x in ([-0.05, 0.05] as [Float]) { n.add(sphere(0.014, 8), m(0x2A1A10, 0.3), at: v(x, 0.088, -0.02)) }
             case .fishPlate:
-                n.add(cyl(0.085, 0.012, 18), m(0xF6F4EE, 0.3), at: v(0, 0.006, 0))
-                for k in 0..<7 {
-                    let a = Float(k) * 0.9
-                    n.add(capsule(0.016, 0.06, 8), m(0xD9A03A, 0.7), at: v(cos(a) * 0.04, 0.025, sin(a) * 0.04), euler: v(0, a, .pi / 2))
+                // A plate of golden fried fish with a lemon wedge.
+                n.add(cyl(0.13, 0.016, 24), m(0xF8F6F0, 0.25), at: v(0, 0.008, 0))
+                n.add(cyl(0.108, 0.004, 24), m(0xE6E2D8, 0.3), at: v(0, 0.018, 0))
+                let batter = m(0xD99A38, 0.75)
+                for k in 0..<5 {
+                    let a = Float(k) * 1.25
+                    let x = cos(a) * 0.055, z = sin(a) * 0.05
+                    n.add(sphere(0.03, 10), batter, at: v(x, 0.032, z), scale: v(1.9, 0.6, 0.85))
+                    n.add(cone(0, 0.022, 0.04, 6), batter, at: v(x - cos(a) * 0.0 - 0.055, 0.032, z), euler: v(0, 0, .pi / 2), scale: v(1, 1, 0.4))
                 }
-                n.add(sphere(0.018, 8), m(0xF2E23A, 0.5), at: v(0.05, 0.03, -0.03), scale: v(1, 0.7, 1.4))
+                n.add(sphere(0.025, 10), m(0xF2E040, 0.4), at: v(0.07, 0.04, -0.06), scale: v(1.4, 0.8, 0.9))
+            default:
+                break
             }
             return n
         }

@@ -36,7 +36,7 @@ enum Good: String, CaseIterable, Codable, Sendable, Identifiable {
     var emoji: String {
         switch self {
         case .meat: "🍖"
-        case .hide: "🟫"
+        case .hide: "🐾"
         case .fish: "🐟"
         case .steak: "🥩"
         case .burger: "🍔"

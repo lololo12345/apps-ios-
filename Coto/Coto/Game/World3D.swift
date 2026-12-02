@@ -83,6 +83,19 @@ final class Shopper {
         bubble.addChild(back)
         bubble.fontColor = UIColor(hex: 0x2A2420)
     }
+
+    private var icon: SKSpriteNode?
+
+    /// Shows the 3D icon of the wanted good at the bubble's left (nil hides it).
+    func setIcon(_ good: Good?) {
+        guard let good else { icon?.isHidden = true; return }
+        let sprite = icon ?? SKSpriteNode()
+        sprite.texture = GoodIcons.texture(good)
+        sprite.size = CGSize(width: 24, height: 24)
+        sprite.position = CGPoint(x: vip ? -8 : -12, y: 0)
+        sprite.isHidden = false
+        if icon == nil { bubble.addChild(sprite); icon = sprite }
+    }
 }
 
 /// A hired hunter going about their work.

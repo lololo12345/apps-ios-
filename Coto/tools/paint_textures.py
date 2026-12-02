@@ -168,6 +168,28 @@ def snow(out):
     a = np.where(sparkle, 1.0, a)
     save(np.stack([a * 0.97, a * 0.985, a], -1), out)
 
+def meat(out):
+    """Raw meat: deep red with pink streaks and white marbling (colour texture)."""
+    n = fbm(N, 41, 4); c = fbm(N, 42, 10)
+    base = np.stack([0.58 + 0.12 * n, 0.10 + 0.05 * n, 0.10 + 0.04 * n], -1)
+    streak = np.abs(np.sin((c * 3.5 + n * 1.5) * np.pi)) ** 40
+    base = base * (1 - streak[..., None] * 0.45) + np.array([0.93, 0.80, 0.74]) * streak[..., None] * 0.45
+    fleck = (fbm(N, 43, 12) > 0.86)[..., None]
+    base = np.where(fleck, base * 0.6 + np.array([0.95, 0.88, 0.82]) * 0.4, base)
+    gy, gx = np.gradient(n)
+    base = base * np.clip(1 + (-gx - gy) * 18, 0.85, 1.15)[..., None]
+    save(base, out)
+
+def fur(out):
+    """Animal fur: neutral strokes flowing one way, tinted by the game."""
+    base = np.ones((N, N, 3), np.float32) * 0.72
+    def strokes(d, n):
+        for _ in range(9000):
+            x, y = rng.uniform(n, 2 * n, 2); L = rng.uniform(8, 18)
+            ang = np.pi / 2 + rng.normal(0, 0.25); v = rng.uniform(0.55, 1.0)
+            d.line([(x, y), (x + np.cos(ang) * L, y + np.sin(ang) * L)], fill=(int(255 * v), int(255 * v), int(255 * v), 170), width=2)
+    save(compose(base, wrap_draw(N, strokes)), out)
+
 def asphalt(out):
     n = fbm(N, 21, 20); a = 0.26 + 0.06 * n + 0.04 * rng.random((N, N))
     save(np.stack([a, a, a * 1.04], -1), out)
@@ -176,4 +198,4 @@ if __name__ == "__main__":
     o = sys.argv[1]
     os.makedirs(o, exist_ok=True)
     grass(f"{o}/T_Grass.jpg"); cobble(f"{o}/T_Cobble.jpg"); planks(f"{o}/T_Planks.jpg")
-    roof(f"{o}/T_Roof.jpg"); stone(f"{o}/T_Stone.jpg"); thatch(f"{o}/T_Thatch.jpg"); snow(f"{o}/T_Snow.jpg"); asphalt(f"{o}/T_Asphalt.jpg")
+    roof(f"{o}/T_Roof.jpg"); stone(f"{o}/T_Stone.jpg"); thatch(f"{o}/T_Thatch.jpg"); snow(f"{o}/T_Snow.jpg"); meat(f"{o}/T_Meat.jpg"); fur(f"{o}/T_Fur.jpg"); asphalt(f"{o}/T_Asphalt.jpg")

@@ -548,8 +548,12 @@ extension World3D {
                 if s.mode == .arriving && s.path.isEmpty { s.mode = .queued }
                 if s.mode == .queued { s.path = [spot] }
                 let left = c.want - c.got
-                let text = left > 0 ? "\(c.vip ? "⭐" : "")\(kind.output.emoji) \(left)" : "😊"
-                if s.bubble.text != text { s.bubble.text = text }
+                // The bubble: the 3D icon of what they want and how many (a smile once served).
+                let text = left > 0 ? "\(c.vip ? "⭐" : "")  \(left)" : "😊"
+                if s.bubble.text != text {
+                    s.bubble.text = text
+                    s.setIcon(left > 0 ? kind.output : nil)
+                }
                 s.bubble.alpha = s.mode == .queued && i <= 2 ? 1 : 0
             }
         }

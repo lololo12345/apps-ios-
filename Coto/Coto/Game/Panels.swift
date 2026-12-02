@@ -233,17 +233,20 @@ struct StationCard: View {
                 IconBadge(systemImage: kind.symbol, tint: Palette.accent, size: 44)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(kind.name).font(.system(.headline, design: .rounded, weight: .bold))
-                    Text(station.open ? "\(kind.output.emoji) \(Money.short(station.price)) cada uno · \(kind.tagline.lowercased())" : kind.tagline)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
+                    HStack(spacing: 4) {
+                        if station.open { GoodIcon(good: kind.output, size: 18) }
+                        Text(station.open ? "\(Money.short(station.price)) cada uno · \(kind.tagline.lowercased())" : kind.tagline)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                    }
                 }
                 Spacer(minLength: 0)
             }
             if station.open {
                 HStack(spacing: 8) {
-                    StatChip(text: "\(station.input) \(kind.input.emoji)", label: "en la mesa")
-                    StatChip(text: "\(station.output)/\(station.shelf) \(kind.output.emoji)", label: "listos")
+                    StatChip(text: "\(station.input)", label: "en la mesa", good: kind.input)
+                    StatChip(text: "\(station.output)/\(station.shelf)", label: "listos", good: kind.output)
                     StatChip(text: "\(station.queue.count)", label: "en cola")
                 }
                 ForEach(StationUpgrade.allCases) { what in
@@ -309,10 +312,14 @@ struct StationCard: View {
 struct StatChip: View {
     let text: String
     let label: String
+    var good: Good? = nil
 
     var body: some View {
         VStack(spacing: 1) {
-            Text(text).font(.subheadline.weight(.heavy)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+            HStack(spacing: 3) {
+                Text(text).font(.subheadline.weight(.heavy)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                if let good { GoodIcon(good: good, size: 20) }
+            }
             Text(label).font(.caption2.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1)
         }
         .frame(maxWidth: .infinity)
