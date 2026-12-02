@@ -115,6 +115,8 @@ final class GameModel {
     @ObservationIgnored var zoom = 1.0
     @ObservationIgnored let spawn: MapPoint?
     var soundOn: Bool { didSet { defaults.set(soundOn, forKey: "coto.sound"); Sound.shared.enabled = soundOn } }
+    /// Shows SceneKit's frame-rate counter over the game (to check how smooth it runs on this iPhone).
+    var showStats: Bool = UserDefaults.standard.bool(forKey: "coto.stats") { didSet { defaults.set(showStats, forKey: "coto.stats") } }
     /// What the HUD shows, refreshed by the world a few times a second (the HUD never reads `state` while playing,
     /// so the per-frame simulation does not redraw SwiftUI).
     var hud = HUDInfo()

@@ -270,6 +270,30 @@ extension Props {
                           at: v(x, 1.62, 0.36))
                 }
             }
+            // Props from the fantasy kit at the back of the stall: barrels, buckets, pots, a chest; mugs on the bar.
+            if RigModel.named("Fantasy_Barrel") != nil {
+                let extras: [(String, Float, Float, Float)]
+                switch s {
+                case .butcher: extras = [("Barrel", -1.2, -1.7, 0), ("Bucket_Wooden_1", -0.45, -1.65, 0.4)]
+                case .grill: extras = [("Pot_1", -1.15, -1.65, 0), ("Barrel", -0.5, -1.75, 1)]
+                case .tannery: extras = [("Bag", -1.15, -1.65, 0.3), ("Chest_Wood", -0.35, -1.7, 0)]
+                case .beachBar: extras = [("Barrel_Apples", -1.2, -1.7, 0), ("Bucket_Wooden_1", -0.5, -1.65, 0)]
+                }
+                for e in extras {
+                    let k = Props.kit(e.0, tints: Props.apples)
+                    k.position = v(e.1, 0.07, e.2)
+                    k.eulerAngles.y = e.3
+                    n.addChildNode(k)
+                }
+                if s == .beachBar {
+                    for k in 0..<3 {
+                        let mug = Props.kit("Mug")
+                        mug.position = v(-1.05 + Float(k) * 0.28, 0.6, -0.05)
+                        mug.scale = v(1.6, 1.6, 1.6)
+                        n.addChildNode(mug)
+                    }
+                }
+            }
             return n
         }
     }

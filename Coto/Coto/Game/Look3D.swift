@@ -170,6 +170,12 @@ enum Look {
     _output.color.rgb += float3(1.0, 0.9, 0.7) * (pow(rimTerm, 3.0) * 0.32);
     """
 
+    /// Darkens what faces down and brightens what faces the sky (soft fake occlusion for flat colours).
+    static let skyGradient = """
+    float3 skyNormal = normalize((scn_frame.inverseViewTransform * float4(_surface.normal, 0.0)).xyz);
+    _surface.diffuse.rgb *= mix(0.68, 1.08, saturate(skyNormal.y * 0.5 + 0.5));
+    """
+
     /// Windows glow at night: one material for all, its emission turned up after sunset.
     static let window: SCNMaterial = {
         let m = SCNMaterial()

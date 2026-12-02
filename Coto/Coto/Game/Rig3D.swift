@@ -148,7 +148,8 @@ final class RigModel {
         m.roughness.contents = NSNumber(value: Double(max(0.55, rough)))
         m.metalness.contents = NSNumber(value: Double(metal))
         if let emission { m.emission.contents = UIColor(hex: emission) }
-        m.shaderModifiers = [.fragment: Look.rimLight]
+        // Flat-coloured models (the animals): lighter on the back, darker underneath, like fur lit from the sky.
+        m.shaderModifiers = [.surface: Look.skyGradient, .fragment: Look.rimLight]
         return m
     }
 

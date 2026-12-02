@@ -26,6 +26,7 @@ struct WorldView: UIViewRepresentable {
     }
 
     func updateUIView(_ view: SCNView, context: Context) {
+        view.showsStatistics = world.model.showStats
         if view.scene !== world.scene {
             view.scene = world.scene
             view.pointOfView = world.cameraNode
@@ -167,6 +168,7 @@ struct HeroPreview: UIViewRepresentable {
     }
 
     func updateUIView(_ view: SCNView, context: Context) {
+        view.showsStatistics = world.model.showStats
         context.coordinator.show(look)
     }
 

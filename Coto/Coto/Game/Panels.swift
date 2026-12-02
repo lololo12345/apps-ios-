@@ -587,6 +587,9 @@ struct SettingsPanel: View {
                 }
                 .pickerStyle(.segmented)
                 .accessibilityIdentifier("quality")
+                GlassRow(title: "Mostrar FPS", systemImage: "speedometer") {
+                    Toggle("Mostrar FPS", isOn: $game.showStats).labelsHidden().accessibilityIdentifier("statsToggle")
+                }
             }
             .card()
             VStack(alignment: .leading, spacing: 10) {

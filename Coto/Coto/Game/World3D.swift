@@ -492,6 +492,7 @@ final class World3D: NSObject {
             objects += HumanRig.pooledNodes
             view.prepare(objects, completionHandler: nil)
         }
+        if let view, view.showsStatistics != model.showStats { view.showsStatistics = model.showStats }
         let frozen = model.panel != nil || model.showCreator
         if let view, view.rendersContinuously == frozen {
             view.rendersContinuously = !frozen
