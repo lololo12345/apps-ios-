@@ -4,7 +4,7 @@ Juego 3D en vertical de caza y negocios. Cazas animales, la carne se apila en tu
 
 <p>
 <img src="docs/screenshots/02-creator.jpg" width="200"> <img src="docs/screenshots/07-hunting.jpg" width="200"> <img src="docs/screenshots/18-boss.jpg" width="200"> <img src="docs/screenshots/16-river.jpg" width="200">
-<img src="docs/screenshots/19-snow.jpg" width="200"> <img src="docs/screenshots/09-business-panel.jpg" width="200"> <img src="docs/screenshots/04-town.jpg" width="200"> <img src="docs/screenshots/08-business.jpg" width="200">
+<img src="docs/screenshots/19-snow.jpg" width="200"> <img src="docs/screenshots/09-business-panel.jpg" width="200"> <img src="docs/screenshots/04-town.jpg" width="200"> <img src="docs/screenshots/08-business.jpg" width="200"> <img src="docs/screenshots/20-shop.jpg" width="200">
 </p>
 
 ## Cómo se juega
