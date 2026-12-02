@@ -56,8 +56,9 @@ extension World3D {
         // Houses beyond the edges, trees between them.
         let west = ["Tall", "Cottage", "Brick"], east = ["Cottage", "Long", "Tall"]
         for (i, y) in [2.4, 7.4, 12.2].enumerated() {
-            addProp(Props.house(west[i]), at: MapPoint(-14.2, y), turn: .pi / 2, to: decor)
-            addProp(Props.house(east[i]), at: MapPoint(14.2 + (east[i] == "Long" ? 0.9 : 0), y), turn: -.pi / 2, to: decor)
+            // Each house stays its own node (shared geometry), so SceneKit skips the ones off screen.
+            addProp(Props.house(west[i]), at: MapPoint(-14.2, y), turn: .pi / 2)
+            addProp(Props.house(east[i]), at: MapPoint(14.2 + (east[i] == "Long" ? 0.9 : 0), y), turn: -.pi / 2)
         }
         addProp(Props.model("Prop_Wagon", size: 1.9) ?? SCNNode(), at: MapPoint(-12.6, 5.0), turn: 0.3, to: decor)
         for (p, t) in [(MapPoint(12.5, 9.6), Float(0.4)), (MapPoint(12.9, 9.1), Float(-0.3)), (MapPoint(-12.7, 9.8), Float(0.1))] {
@@ -65,8 +66,8 @@ extension World3D {
         }
         for k in 0..<10 {
             let y = Double(k) * 1.4 - 0.5
-            addProp(Props.plant(Props.leafyTrees[k % 5], height: 2.6), at: MapPoint(-12.0 + rng.r(-0.3, 0.3), y), turn: Float(rng.r(0, 6)), to: decor)
-            addProp(Props.plant(Props.leafyTrees[(k + 2) % 5], height: 2.6), at: MapPoint(12.0 + rng.r(-0.3, 0.3), y + 0.7), turn: Float(rng.r(0, 6)), to: decor)
+            addProp(Props.plant(Props.leafyTrees[k % 5], height: 2.6), at: MapPoint(-12.0 + rng.r(-0.3, 0.3), y), turn: Float(rng.r(0, 6)))
+            addProp(Props.plant(Props.leafyTrees[(k + 2) % 5], height: 2.6), at: MapPoint(12.0 + rng.r(-0.3, 0.3), y + 0.7), turn: Float(rng.r(0, 6)))
         }
         // Beyond the road: a hedge and fields.
         for k in 0..<16 {
@@ -74,7 +75,8 @@ extension World3D {
             bush.scale = v3(Float(rng.r(0.85, 1.15)), Float(rng.r(0.8, 1.1)), Float(rng.r(0.85, 1.15)))
             addProp(bush, at: MapPoint(-11 + Double(k) * 1.45, -0.9), turn: Float(rng.r(0, 6)), to: decor)
         }
-        // Grass and flowers along the edges of the square.
+        // Grass and flowers along the edges of the square (one patch per side).
+        let eastEdge = SCNNode(), westEdge = SCNNode()
         for k in 0..<(LaunchOptions.isUITesting ? 20 : 90) {
             let side = k % 2 == 0 ? 1.0 : -1.0
             let p = MapPoint(side * rng.r(10.9, 13.0), rng.r(-0.2, 12.8))
@@ -82,7 +84,12 @@ extension World3D {
             let n = Props.flora(pick, size: pick.hasPrefix("Flowers") ? 0.5 : 0.4)
             let s = Float(rng.r(0.8, 1.25))
             n.scale = v3(s, s, s)
-            addProp(n, at: p, turn: Float(rng.r(0, 6)), to: decor)
+            addProp(n, at: p, turn: Float(rng.r(0, 6)), to: side > 0 ? eastEdge : westEdge)
+        }
+        for edge in [eastEdge, westEdge] {
+            let f = edge.flattenedClone()
+            f.castsShadow = false
+            root.addChildNode(f)
         }
         // Pads for the gun shop, the office and the truck.
         for (p, symbol, tint) in [(Map.armory, "scope", UInt32(0x3A6A9A)), (Map.office, "person.badge.plus", 0x3E8A4E), (Map.truckBay, "truck.box.fill", 0xC8862E)] {
@@ -179,7 +186,8 @@ extension World3D {
         for k in 0..<sideTrees {
             let p = spot(10.6, 15)
             let t = tree(k)
-            addProp(t, at: p, turn: Float(r.r(0, 6)), to: flat)
+            // Trees share their geometry and stay separate nodes: only the ones on screen are drawn.
+            addProp(t, at: p, turn: Float(r.r(0, 6)))
         }
         // A few trees inside (they block the way and fade when the hunter walks behind them).
         let inner = zone == .forest ? 12 : zone == .savanna ? 5 : zone == .snow || zone == .mountain ? 6 : 4
