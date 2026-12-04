@@ -195,6 +195,8 @@ final class RigInstance {
     private var skipped: Float = 0
     /// Far away: the skeleton is posed every few frames only.
     var lowDetail = LaunchOptions.isUITesting
+    /// Out of the camera's view: not posed at all (it catches up the moment it comes back into view).
+    var offscreen = false
     private var frame = 0
 
     init(model: RigModel, animations: RigFile? = nil, tints: [String: UInt32] = [:], metal: [String: (UInt32, CGFloat)] = [:], emission: [String: UInt32] = [:]) {
@@ -268,16 +270,23 @@ final class RigInstance {
     func update(_ dt: Double) {
         frame += 1
         skipped += Float(dt)
+        if offscreen { return }
         // Near: posed at 60 Hz (smooth to the eye, half the work at 120 Hz). Far: every fourth frame.
         if (lowDetail || LaunchOptions.isUITesting) && frame % 4 != 0 { return }
         if !lowDetail && frame % 2 != 0 && skipped < 1.0 / 100 { return }
         animator.update(skipped)
         skipped = 0
         let p = animator.pose
+        // One matrix per bone (translation · rotation · scale) instead of three separate writes: a third of the
+        // SceneKit bookkeeping for every animated character.
         for (i, b) in joints.enumerated() {
-            b.simdPosition = SIMD3(p.t[i * 3], p.t[i * 3 + 1], p.t[i * 3 + 2])
-            b.simdOrientation = simd_quatf(ix: p.r[i * 4], iy: p.r[i * 4 + 1], iz: p.r[i * 4 + 2], r: p.r[i * 4 + 3])
-            b.simdScale = SIMD3(p.s[i * 3], p.s[i * 3 + 1], p.s[i * 3 + 2])
+            let q = simd_quatf(ix: p.r[i * 4], iy: p.r[i * 4 + 1], iz: p.r[i * 4 + 2], r: p.r[i * 4 + 3])
+            var m = simd_float4x4(q)
+            m.columns.0 *= p.s[i * 3]
+            m.columns.1 *= p.s[i * 3 + 1]
+            m.columns.2 *= p.s[i * 3 + 2]
+            m.columns.3 = SIMD4(p.t[i * 3], p.t[i * 3 + 1], p.t[i * 3 + 2], 1)
+            b.simdTransform = m
         }
     }
 }

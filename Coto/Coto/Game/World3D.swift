@@ -210,8 +210,8 @@ final class World3D: NSObject {
     /// The hunter has been standing still for a moment: 60 Hz are enough (the picture hardly moves) and the iPhone
     /// stays cool. Back to 120 Hz the moment they move.
     private var restful = false
-    /// The iPhone is getting hot: fewer pixels and no costly extras until it cools down.
-    private var hot = false
+    /// How warm the iPhone is (0 normal, 1 warm, 2 hot, 3 very hot): the warmer, the lighter the drawing.
+    private var heat = 0
     private var stillFor = 0.0
     private var pacingFrames = 0
     private var pacingMisses = 0
@@ -375,42 +375,45 @@ final class World3D: NSObject {
 
     func applyQuality(to link: CADisplayLink? = nil) {
         let l = link ?? self.link
-        // A hot iPhone draws like «Ahorro de batería» until it cools down.
-        let q: Quality = hot ? .battery : model.quality
+        // The warmer the iPhone, the lighter the drawing: «Alta» drops to «Equilibrada» when it is warm, everything
+        // to «Ahorro» when it is hot, and to 30 Hz when it is very hot. It goes back by itself once it cools down.
+        let chosen = model.quality
+        let q: Quality = heat >= 2 ? .battery : heat == 1 && chosen == .high ? .balanced : chosen
         if LaunchOptions.isUITesting {
             l?.preferredFrameRateRange = CAFrameRateRange(minimum: 4, maximum: 8, preferred: 6)
         } else {
-            // 120 Hz when the iPhone keeps up; a steady 60 when it does not or when it is getting hot (a steady 60
-            // looks smoother than a 120 that keeps dropping frames).
-            let capped = q == .battery || paced60 || restful || ProcessInfo.processInfo.isLowPowerModeEnabled
-            l?.preferredFrameRateRange = capped ? CAFrameRateRange(minimum: 60, maximum: 60, preferred: 60)
-                                                : CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
-            view?.preferredFramesPerSecond = capped ? 60 : 120
+            // 120 Hz only in «Alta» (and while the hunter moves). «Equilibrada» and «Ahorro»: a steady 60, half the work
+            // of 120 for the GPU and the CPU (the biggest saving there is); 30 only when the iPhone is very hot.
+            let fps: Float = heat >= 3 ? 30
+                : q != .high || paced60 || restful || ProcessInfo.processInfo.isLowPowerModeEnabled ? 60 : 120
+            l?.preferredFrameRateRange = fps == 120 ? CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
+                                                    : CAFrameRateRange(minimum: fps, maximum: fps, preferred: fps)
+            view?.preferredFramesPerSecond = Int(fps)
         }
+        let fancy = q == .high && !LaunchOptions.isUITesting
         if let camera = cameraNode.camera {
-            camera.wantsHDR = q != .battery && !LaunchOptions.isUITesting
-            camera.bloomIntensity = q == .high && !LaunchOptions.isUITesting ? 0.45 : 0
+            // HDR (a float picture and a tone-mapping pass) only in «Alta», where the bloom needs it.
+            camera.wantsHDR = fancy
+            camera.bloomIntensity = fancy ? 0.45 : 0
             // Soft contact darkening in corners and under eaves (only in high quality).
-            let ao = q == .high && !LaunchOptions.isUITesting
-            camera.screenSpaceAmbientOcclusionIntensity = ao ? 1.1 : 0
+            camera.screenSpaceAmbientOcclusionIntensity = fancy ? 1.1 : 0
             camera.screenSpaceAmbientOcclusionRadius = 0.35
             camera.screenSpaceAmbientOcclusionBias = 0.03
             camera.screenSpaceAmbientOcclusionDepthThreshold = 0.25
             camera.screenSpaceAmbientOcclusionNormalThreshold = 0.3
         }
         if let light = sun.light {
-            let big = q == .high && !LaunchOptions.isUITesting
-            light.shadowMapSize = big ? CGSize(width: 2048, height: 2048) : CGSize(width: 1024, height: 1024)
-            light.shadowSampleCount = big ? 4 : 1
-            // Without a GPU (CI simulator) the shadow pass is the heaviest part of a frame.
-            if LaunchOptions.isUITesting { light.castsShadow = false }
+            light.shadowMapSize = fancy ? CGSize(width: 2048, height: 2048) : CGSize(width: 1024, height: 1024)
+            light.shadowSampleCount = fancy ? 4 : 1
+            // «Ahorro» and the CI simulator: no shadow pass at all (every creature keeps its soft blob underneath).
+            light.castsShadow = q != .battery && !LaunchOptions.isUITesting
         }
-        view?.antialiasingMode = q == .high && !LaunchOptions.isUITesting ? .multisampling4X : .none
+        view?.antialiasingMode = fancy ? .multisampling4X : .none
         // Pixels drawn: native (3×) in high quality, 2× in balanced (more than half the GPU work saved, the leaves and
-        // grass cost the most), 1.6× when saving battery. The interface on top stays sharp.
+        // grass cost the most), 1.5× when saving battery. The interface on top stays sharp.
         if let view, !LaunchOptions.isUITesting, let screen = view.window?.screen {
             let native = screen.nativeScale
-            let wanted: CGFloat = q == .high ? native : q == .balanced ? min(native, 2) : min(native, 1.6)
+            let wanted: CGFloat = q == .high ? native : q == .balanced ? min(native, 2) : min(native, 1.5)
             if abs(view.contentScaleFactor - wanted) > 0.01 { view.contentScaleFactor = wanted }
             resolutionSet = true
         }
@@ -604,12 +607,14 @@ final class World3D: NSObject {
     /// steady 60 Hz for 30 s, then 120 Hz is tried again.
     private func pace(_ interval: Double) {
         guard !LaunchOptions.isUITesting, interval > 0, interval < 0.5 else { return }
-        let hot = ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
-        if hot != self.hot {
-            self.hot = hot
+        let heat = ProcessInfo.processInfo.thermalState.rawValue
+        if heat != self.heat {
+            self.heat = heat
             applyQuality()
         }
-        guard model.quality != .battery else { return }
+        let hot = heat >= 1
+        // Only «Alta» runs at 120 Hz: the pacing below is for it alone.
+        guard model.quality == .high else { return }
         let moving = heroSpeed > 0.05 || model.stick != .zero || shake > 0 || !flights.isEmpty
         stillFor = moving ? 0 : stillFor + interval
         // 60 Hz on the title screen and the character creator too (nothing moves fast there).
@@ -1025,6 +1030,18 @@ final class World3D: NSObject {
         let ndc = SIMD2<Float>(clip.x / clip.w, clip.y / clip.w)
         node.position = CGPoint(x: CGFloat(ndc.x * 0.5 + 0.5) * overlay.size.width, y: CGFloat(ndc.y * 0.5 + 0.5) * overlay.size.height)
         node.isHidden = abs(ndc.x) > 1.3 || abs(ndc.y) > 1.3
+    }
+
+    /// Whether a creature standing at `p` can be seen (with a generous margin, so nobody pops in at the edge).
+    func inView(_ p: MapPoint, height: Float = 1) -> Bool {
+        let base = pos3(p)
+        for y in [base.y, base.y + height] {
+            let clip = viewProjection * SIMD4<Float>(base.x, y, base.z, 1)
+            guard clip.w > 0.01 else { continue }
+            let x = clip.x / clip.w, v = clip.y / clip.w
+            if abs(x) < 1.35 && abs(v) < 1.35 { return true }
+        }
+        return false
     }
 
     private func updateProjection() {

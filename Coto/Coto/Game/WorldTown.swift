@@ -238,7 +238,8 @@ extension World3D {
         }
         // Ground cover: dense grass, flowers, ferns, bushes, mushrooms and rocks from the nature kit, in patches
         // of a few metres so SceneKit can skip the ones off screen. No shadows: they would double the cost.
-        let cover = LaunchOptions.isUITesting ? 0.15 : 1.0
+        // «Ahorro»: a little over half the ground cover (the next launch after changing it).
+        let cover = LaunchOptions.isUITesting ? 0.15 : model.quality == .battery ? 0.55 : 1.0
         var patches: [Int: SCNNode] = [:]
         func patch(_ p: MapPoint) -> SCNNode {
             let key = Int(((p.x + 16) / 8).rounded(.down)) * 10 + Int(((p.y - zone.south) / 7).rounded(.down))
@@ -585,6 +586,7 @@ extension World3D {
                 s.rig.heading = approachAngle(s.rig.heading, 0, 0.2)
             }
             s.rig.far = s.pos.distance(to: heroPos) > 7.5
+            s.rig.offscreen = !inView(s.pos)
             s.rig.update(dt: dt, speed: speed)
             s.rig.node.position = pos3(s.pos)
         }
@@ -887,6 +889,7 @@ extension World3D {
             }
             h.rig.carrying = !h.carry.isEmpty
             h.rig.far = h.pos.distance(to: heroPos) > 7.5
+            h.rig.offscreen = !inView(h.pos)
             h.rig.update(dt: dt, speed: speed)
             h.rig.node.position = pos3(h.pos)
         }

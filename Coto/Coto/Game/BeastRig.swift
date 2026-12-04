@@ -52,6 +52,14 @@ final class BeastRig: Creature {
     var grazing = false
     var dead = false
     var far = false { didSet { rig?.lowDetail = far } }
+    /// Out of the camera's view: neither posed nor drawn (no skinning, no shadow) until it comes back.
+    var offscreen = false {
+        didSet {
+            guard offscreen != oldValue else { return }
+            rig?.offscreen = offscreen
+            node.isHidden = offscreen
+        }
+    }
 
     convenience init(kind: AnimalKind) {
         self.init(look: BeastLook.of(kind))
@@ -82,6 +90,7 @@ final class BeastRig: Creature {
     }
 
     func recycle(as kind: AnimalKind) {
+        offscreen = false
         node.removeFromParentNode()
         node.removeAllActions()
         node.opacity = 1

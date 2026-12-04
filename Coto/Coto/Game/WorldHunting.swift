@@ -90,6 +90,7 @@ extension World3D {
             // Far away animals only stand there (the camera does not see them).
             guard near < 16 || a.kind.isBoss && near < 22 else { i += 1; continue }
             a.rig.far = near > 7.5
+            a.rig.offscreen = !inView(a.pos, height: a.kind.isBoss ? 2.5 : 1.2)
             think(a, dt, playing: playing, distance: near)
             i += 1
         }

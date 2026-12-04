@@ -591,7 +591,7 @@ struct SettingsPanel: View {
             }
             .card()
             VStack(alignment: .leading, spacing: 10) {
-                SectionHeader(title: "Gráficos", subtitle: "Equilibrada: 120 Hz fluidos. Alta: sombras finas, brillo y oclusión (más exigente). Ahorro: 60 Hz y menos batería.")
+                SectionHeader(title: "Gráficos", subtitle: "Equilibrada: 60 Hz estables, el iPhone no se calienta. Alta: 120 Hz, sombras finas, brillo y oclusión (se calienta más). Ahorro: sin sombras y menos píxeles. Si el iPhone se calienta, el juego baja solo hasta que se enfría.")
                 Picker("Gráficos", selection: $game.quality) {
                     ForEach(Quality.allCases) { Text($0.title).tag($0) }
                 }

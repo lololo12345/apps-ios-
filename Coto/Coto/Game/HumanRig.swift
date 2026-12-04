@@ -77,6 +77,14 @@ final class HumanRig: Creature {
     var fishing = false
     /// Far from the camera: animate at a lower rate.
     var far = false { didSet { rig?.lowDetail = far } }
+    /// Out of the camera's view: neither posed nor drawn (no skinning, no shadow) until it comes back.
+    var offscreen = false {
+        didSet {
+            guard offscreen != oldValue else { return }
+            rig?.offscreen = offscreen
+            node.isHidden = offscreen
+        }
+    }
 
     static let customerModels = ["Man_Casual_2", "Man_Casual_Hoodie", "Man_Suit", "Man_Beach", "Man_Punk", "Woman_Casual", "Woman_Formal",
                                  "Woman_Suit", "Woman_Punk", "Woman_Casual", "Man_Casual_2", "Woman_Formal"]
@@ -209,6 +217,7 @@ final class HumanRig: Creature {
 
     /// Back to the pool: out of the scene, calm, nothing in hand.
     func recycle() {
+        offscreen = false
         node.removeFromParentNode()
         node.opacity = 1
         node.removeAllActions()
