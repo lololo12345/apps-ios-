@@ -315,6 +315,15 @@ struct ContentTests {
         }
     }
 
+    @Test func everyListIsBigAndNothingRepeatsAnywhere() {
+        let lists = [CardBank.neverSoft, CardBank.neverParty, CardBank.neverHot, CardBank.mostLikelySoft, CardBank.mostLikelyParty,
+                     CardBank.mostLikelyHot, CardBank.truthSoft, CardBank.truthParty, CardBank.truthHot, CardBank.daresHot]
+        for list in lists { #expect(list.count >= 85) }
+        #expect(CardBank.bombNormal.count >= 100 && CardBank.bombHot.count >= 55)
+        let all = lists.flatMap { $0 } + CardBank.bombNormal + CardBank.bombHot
+        #expect(Set(all).count == all.count)
+    }
+
     @Test func hotSectionHasItsOwnGamesAndDaresUseTwoPlayers() {
         #expect(GameKind.games(for: .hot).contains(.dares))
         #expect(!GameKind.games(for: .normal).contains(.dares))

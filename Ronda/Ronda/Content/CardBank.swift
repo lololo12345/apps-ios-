@@ -5,7 +5,7 @@ import Foundation
 enum CardBank {
     // MARK: - Yo nunca
 
-    static let neverSoft = [
+    static let neverSoft: [String] = neverSoftMore + [
         "Yo nunca he fingido que me sabía una canción en un concierto.",
         "Yo nunca he hablado solo por la calle y alguien me ha pillado.",
         "Yo nunca he mandado un audio de más de 3 minutos.",
@@ -38,7 +38,7 @@ enum CardBank {
         "Yo nunca he hablado mal de alguien que estaba detrás de mí.",
     ]
 
-    static let neverParty = [
+    static let neverParty: [String] = neverPartyMore + [
         "Yo nunca he vomitado en una fiesta.",
         "Yo nunca he despertado sin saber cómo llegué a casa.",
         "Yo nunca me he colado en una discoteca.",
@@ -71,7 +71,7 @@ enum CardBank {
         "Yo nunca he dicho «solo una copa» y he vuelto de día.",
     ]
 
-    static let neverHot = [
+    static let neverHot: [String] = neverHotMore + [
         "Yo nunca he enviado una foto atrevida.",
         "Yo nunca he tenido una cita a ciegas.",
         "Yo nunca me he liado con alguien el mismo día que lo conocí.",
@@ -101,7 +101,7 @@ enum CardBank {
 
     // MARK: - ¿Quién es más probable?
 
-    static let mostLikelySoft = [
+    static let mostLikelySoft: [String] = mostLikelySoftMore + [
         "¿Quién es más probable que se pierda en su propia ciudad?",
         "¿Quién es más probable que llegue tarde a su propia boda?",
         "¿Quién es más probable que se haga famoso por un vídeo viral?",
@@ -124,7 +124,7 @@ enum CardBank {
         "¿Quién es más probable que se duerma en el cine?",
     ]
 
-    static let mostLikelyParty = [
+    static let mostLikelyParty: [String] = mostLikelyPartyMore + [
         "¿Quién es más probable que acabe llorando esta noche?",
         "¿Quién es más probable que pierda algo antes de volver a casa?",
         "¿Quién es más probable que acabe cantando en el karaoke?",
@@ -147,7 +147,7 @@ enum CardBank {
         "¿Quién es más probable que se quede sin batería el primero?",
     ]
 
-    static let mostLikelyHot = [
+    static let mostLikelyHot: [String] = mostLikelyHotMore + [
         "¿Quién es más probable que tenga un rollo esta noche?",
         "¿Quién es más probable que tenga más matches en las apps de ligar?",
         "¿Quién es más probable que se líe con alguien de este grupo?",
@@ -172,7 +172,7 @@ enum CardBank {
 
     // MARK: - Verdad o trago
 
-    static let truthSoft = [
+    static let truthSoft: [String] = truthSoftMore + [
         "¿Cuál es la mentira más gorda que les has contado a tus padres?",
         "¿Qué es lo más vergonzoso que tienes en la galería del móvil?",
         "¿A quién de esta mesa llamarías a las 3 de la mañana con un problema?",
@@ -195,7 +195,7 @@ enum CardBank {
         "¿Qué es lo que más te molesta de la persona de tu izquierda?",
     ]
 
-    static let truthParty = [
+    static let truthParty: [String] = truthPartyMore + [
         "¿Cuál es la noche de fiesta de la que menos te acuerdas?",
         "¿Qué es lo peor que has hecho borracho?",
         "¿A quién has escrito de fiesta y no debías?",
@@ -218,7 +218,7 @@ enum CardBank {
         "¿Has dejado alguna vez a un amigo tirado en una fiesta?",
     ]
 
-    static let truthHot = [
+    static let truthHot: [String] = truthHotMore + [
         "¿Quién de esta mesa te parece más atractivo?",
         "¿Cuál ha sido tu cita más desastrosa?",
         "¿Cuál es tu tipo ideal, con todo detalle?",
@@ -244,7 +244,7 @@ enum CardBank {
     // MARK: - Retos hot
 
     /// Always shown with the option to refuse and drink instead.
-    static let daresHot = [
+    static let daresHot: [String] = daresHotMore + [
         "{1}, dale un beso en la mejilla a {2}.",
         "{1}, susúrrale algo bonito al oído a {2}.",
         "{1}, baila lento con {2} durante una canción.",
@@ -279,7 +279,7 @@ enum CardBank {
 
     // MARK: - La Bomba (categorías)
 
-    static let bombNormal = [
+    static let bombNormal: [String] = bombNormalMore + [
         "Marcas de cerveza", "Cócteles", "Canciones del verano", "Series de Netflix", "Futbolistas",
         "Cantantes españoles", "Películas de Disney", "Marcas de coche", "Capitales de Europa", "Frutas",
         "Cosas que hay en una nevera", "Palabras que rimen con «fiesta»", "Apps del móvil", "Animales del zoo",
@@ -294,7 +294,7 @@ enum CardBank {
         "Personajes de Los Simpson",
     ]
 
-    static let bombHot = [
+    static let bombHot: [String] = bombHotMore + [
         "Sitios para una primera cita", "Apps de ligar", "Frases para ligar", "Partes del cuerpo que más te gustan",
         "Famosos que te parecen atractivos", "Canciones para un momento romántico", "Excusas para no quedar con alguien",
         "Cosas que se hacen en una cita", "Películas románticas", "Sitios donde dar un beso", "Cosas que te ponen de alguien",
@@ -330,6 +330,11 @@ enum CardBank {
         Roulette.Segment(title: "Baile", detail: "Baile sensual de 10 segundos o bebe 3.", spinnerSips: 0, everyoneSips: 0, weight: 1),
         Roulette.Segment(title: "Crush", detail: "Di quién de la mesa sería tu cita ideal o bebe 3.", spinnerSips: 0, everyoneSips: 0, weight: 1),
         Roulette.Segment(title: "Mirada", detail: "Aguanta la mirada a quien elijas 15 s. Quien se ría, bebe 2.", spinnerSips: 0, everyoneSips: 0, weight: 1),
+        Roulette.Segment(title: "Prenda", detail: "Quítate una prenda (no vale un calcetín) o bebe 3.", spinnerSips: 0, everyoneSips: 0, weight: 1),
+        Roulette.Segment(title: "Pico", detail: "Da un pico a quien elija la mesa o bebe 4.", spinnerSips: 0, everyoneSips: 0, weight: 1),
+        Roulette.Segment(title: "Cuello", detail: "Un beso en el cuello a tu izquierda o bebe 3.", spinnerSips: 0, everyoneSips: 0, weight: 1),
+        Roulette.Segment(title: "Fantasía", detail: "Cuenta una fantasía tuya o bebe 3.", spinnerSips: 0, everyoneSips: 0, weight: 1),
+        Roulette.Segment(title: "Regazo", detail: "Siéntate en el regazo de quien quieras hasta tu próximo turno.", spinnerSips: 0, everyoneSips: 0, weight: 1),
     ]
 
     static let waterBreaks = [
