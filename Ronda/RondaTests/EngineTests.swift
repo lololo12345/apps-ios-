@@ -319,7 +319,7 @@ struct ContentTests {
         let lists = [CardBank.neverSoft, CardBank.neverParty, CardBank.neverHot, CardBank.mostLikelySoft, CardBank.mostLikelyParty,
                      CardBank.mostLikelyHot, CardBank.truthSoft, CardBank.truthParty, CardBank.truthHot, CardBank.daresHot]
         for list in lists { #expect(list.count >= 85) }
-        #expect(CardBank.neverHot.count >= 180 && CardBank.daresHot.count >= 150 && CardBank.truthHot.count >= 150)
+        #expect(CardBank.neverHot.count >= 260 && CardBank.daresHot.count >= 210 && CardBank.truthHot.count >= 210 && CardBank.mostLikelyHot.count >= 200)
         #expect(CardBank.bombNormal.count >= 100 && CardBank.bombHot.count >= 55)
         let all = lists.flatMap { $0 } + CardBank.bombNormal + CardBank.bombHot
         #expect(Set(all).count == all.count)

@@ -71,7 +71,7 @@ enum CardBank {
         "Yo nunca he dicho «solo una copa» y he vuelto de día.",
     ]
 
-    static let neverHot: [String] = neverHotMore + neverHotSpicy + [
+    static let neverHot: [String] = neverHotMore + neverHotSpicy + neverHotFire + [
         "Yo nunca he enviado una foto atrevida.",
         "Yo nunca he tenido una cita a ciegas.",
         "Yo nunca me he liado con alguien el mismo día que lo conocí.",
@@ -147,7 +147,7 @@ enum CardBank {
         "¿Quién es más probable que se quede sin batería el primero?",
     ]
 
-    static let mostLikelyHot: [String] = mostLikelyHotMore + mostLikelyHotSpicy + [
+    static let mostLikelyHot: [String] = mostLikelyHotMore + mostLikelyHotSpicy + mostLikelyHotFire + [
         "¿Quién es más probable que tenga un rollo esta noche?",
         "¿Quién es más probable que tenga más matches en las apps de ligar?",
         "¿Quién es más probable que se líe con alguien de este grupo?",
@@ -218,7 +218,7 @@ enum CardBank {
         "¿Has dejado alguna vez a un amigo tirado en una fiesta?",
     ]
 
-    static let truthHot: [String] = truthHotMore + truthHotSpicy + [
+    static let truthHot: [String] = truthHotMore + truthHotSpicy + truthHotFire + [
         "¿Quién de esta mesa te parece más atractivo?",
         "¿Cuál ha sido tu cita más desastrosa?",
         "¿Cuál es tu tipo ideal, con todo detalle?",
@@ -244,7 +244,7 @@ enum CardBank {
     // MARK: - Retos hot
 
     /// Always shown with the option to refuse and drink instead.
-    static let daresHot: [String] = daresHotMore + daresHotSpicy + [
+    static let daresHot: [String] = daresHotMore + daresHotSpicy + daresHotFire + [
         "{1}, dale un beso en la mejilla a {2}.",
         "{1}, susúrrale algo bonito al oído a {2}.",
         "{1}, baila lento con {2} durante una canción.",
@@ -294,7 +294,7 @@ enum CardBank {
         "Personajes de Los Simpson",
     ]
 
-    static let bombHot: [String] = bombHotMore + bombHotSpicy + [
+    static let bombHot: [String] = bombHotMore + bombHotSpicy + bombHotFire + [
         "Sitios para una primera cita", "Apps de ligar", "Frases para ligar", "Partes del cuerpo que más te gustan",
         "Famosos que te parecen atractivos", "Canciones para un momento romántico", "Excusas para no quedar con alguien",
         "Cosas que se hacen en una cita", "Películas románticas", "Sitios donde dar un beso", "Cosas que te ponen de alguien",
