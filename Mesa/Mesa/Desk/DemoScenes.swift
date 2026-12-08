@@ -23,8 +23,7 @@ extension Desk {
         case "work":
             let notes = place(.notes, .left)
             notesModel(for: notes).selected = self.notes.first?.id
-            _ = place(.calendar, .topRight)
-            _ = place(.calculator, .bottomRight)
+            _ = place(.calendar, .right)
         case "apps":
             _ = place(.weather, .topLeft)
             _ = place(.clock, .bottomLeft)

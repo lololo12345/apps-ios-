@@ -4,7 +4,7 @@ import UIKit
 /// Teclado: the iPhone keyboard (with its dictation mic) types on the desktop, plus a row of
 /// shortcuts. A physical keyboard paired with the iPhone works too, with ⌘ shortcuts.
 struct KeyboardTab: View {
-    @State private var active = true
+    @State private var active = !LaunchOptions.isUITesting
     @State private var lastTyped = ""
     @State private var pulse = 0
 
@@ -113,7 +113,11 @@ struct KeyboardTab: View {
         .background(AppBackground(glow: Palette.secondary).ignoresSafeArea())
         .sensoryFeedback(.impact(weight: .light, intensity: 0.6), trigger: pulse) { _, _ in desk.settings.clickHaptics }
         .onAppear { active = !LaunchOptions.isUITesting }
-        .onDisappear { active = false }
+        .onDisappear {
+            active = false
+            // The tab may stay alive in the TabView: make sure the keyboard goes away with it.
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        }
     }
 
     private func preview(_ desk: Desk) -> String {

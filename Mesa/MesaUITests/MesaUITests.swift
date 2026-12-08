@@ -70,7 +70,9 @@ final class MesaUITests: UITestCase {
 
         tap("dock.notes", app)
         waitFor("window.notes", app)
-        tap("dock.calculator", app, timeout: 4)
+        // The calculator is not in the Dock: open it from «Todas las apps».
+        tap("dock.launcher", app)
+        tap("launcher.calculator", app)
         waitFor("window.calculator", app)
         // Type with the calculator keys.
         tap("calc.key.7", app)

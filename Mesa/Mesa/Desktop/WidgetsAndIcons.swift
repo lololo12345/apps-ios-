@@ -7,7 +7,8 @@ struct WidgetsLayer: View {
         let desk = Desk.shared
         let area = desk.usableArea
         let list = desk.settings.widgets
-        VStack(alignment: .trailing, spacing: 12) {
+        // Widgets on the left, desktop icons on the right (as on macOS), so they never overlap.
+        VStack(alignment: .leading, spacing: 12) {
             ForEach(pairs(list), id: \.self) { pair in
                 HStack(spacing: 12) {
                     ForEach(pair, id: \.self) { w in
@@ -17,8 +18,8 @@ struct WidgetsLayer: View {
             }
         }
         .padding(.top, area.y + 14)
-        .padding(.trailing, (desk.settings.dockEdge == .right ? desk.size.width - area.maxX : 0) + 18)
-        .frame(width: desk.size.width, height: desk.size.height, alignment: .topTrailing)
+        .padding(.leading, area.x + 18)
+        .frame(width: desk.size.width, height: desk.size.height, alignment: .topLeading)
         .hitLayer(DeskLayer.widgets)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("widgets")

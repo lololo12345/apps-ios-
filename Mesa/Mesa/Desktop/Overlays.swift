@@ -325,7 +325,7 @@ struct ControlCenterView: View {
             HStack(spacing: 10) {
                 VStack(spacing: 8) {
                     ccTile("cc.wifi", s.online ? "wifi" : "wifi.slash", "Red", s.networkName, on: s.online) {}
-                    ccTile("cc.focus", "moon.fill", "Concentración", desk.settings.focusMode ? "Activada" : "Desactivada", on: desk.settings.focusMode) {
+                    ccTile("cc.focus", "moon.fill", "No molestar", desk.settings.focusMode ? "Activada" : "Desactivada", on: desk.settings.focusMode) {
                         withAnimation(.snappy) { desk.settings.focusMode.toggle() }
                     }
                 }
@@ -355,7 +355,7 @@ struct ControlCenterView: View {
             HStack(spacing: 8) {
                 DeskButton(id: "cc.screenshot", symbol: "camera.viewfinder", title: "Captura") { desk.closeOverlays(); desk.perform(.screenshot) }
                 DeskButton(id: "cc.lock", symbol: "lock.fill", title: "Bloquear") { desk.closeOverlays(); desk.perform(.lock) }
-                DeskButton(id: "cc.tile", symbol: "rectangle.split.2x2", title: "Organizar") { desk.closeOverlays(); desk.perform(.tileAll) }
+                DeskButton(id: "cc.tile", symbol: "rectangle.split.2x2", title: "Ordenar") { desk.closeOverlays(); desk.perform(.tileAll) }
             }
         }
         .padding(12)
@@ -377,7 +377,7 @@ struct ControlCenterView: View {
                 .frame(width: 32, height: 32)
                 .background(Circle().fill(on ? AnyShapeStyle(Color.accentColor.gradient) : AnyShapeStyle(Color.primary.opacity(0.12))))
             VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(.system(size: 12, weight: .semibold))
+                Text(title).font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
                 Text(subtitle).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 0)

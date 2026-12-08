@@ -36,8 +36,9 @@ private struct MissionTransform: ViewModifier {
         if let t = target {
             let k = t.width / max(1, f.width)
             content
+                // WindowView places itself with an offset, which the scale also shrinks: compensate.
                 .scaleEffect(k, anchor: .topLeading)
-                .offset(x: t.x - f.x, y: t.y - f.y)
+                .offset(x: t.x - f.x * k, y: t.y - f.y * k)
                 .allowsHitTesting(false)
         } else {
             content

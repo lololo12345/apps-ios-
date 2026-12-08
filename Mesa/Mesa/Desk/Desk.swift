@@ -130,7 +130,7 @@ final class Desk {
         return r
     }
 
-    /// Where desktop icons live (right-hand column area, below the widgets).
+    /// Where desktop icons live (they fill columns from the right; widgets sit on the left).
     var iconArea: DRect {
         let a = usableArea
         return DRect(x: a.x + 8, y: a.y + 8, width: a.width - 16, height: a.height - 16)

@@ -142,13 +142,14 @@ struct MinesweeperWindow: View {
                     m.difficulty = $0
                     m.restart()
                 }
-                Spacer()
+                .fixedSize()
+                Spacer(minLength: 4)
                 Label("\(m.game.flagsLeft)", systemImage: "flag.fill").foregroundStyle(.red)
                 TimelineView(.periodic(from: .now, by: 1)) { ctx in
                     Label("\(m.game.seconds(at: ctx.date))", systemImage: "timer").monospacedDigit()
                 }
-                DeskButton(id: "mines.flag", symbol: m.flagMode ? "flag.fill" : "flag", title: "Bandera", tint: .red, prominent: m.flagMode) { m.flagMode.toggle() }
-                DeskButton(id: "mines.new", symbol: face(m.game.state), title: "Nueva") { m.restart() }
+                DeskButton(id: "mines.flag", symbol: m.flagMode ? "flag.fill" : "flag", tint: .red, prominent: m.flagMode) { m.flagMode.toggle() }
+                DeskButton(id: "mines.new", symbol: face(m.game.state)) { m.restart() }
             }
             .font(.system(size: 13, weight: .semibold))
             GeometryReader { geo in
