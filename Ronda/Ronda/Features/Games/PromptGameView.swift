@@ -34,8 +34,9 @@ struct PromptGameView: View {
             VStack(spacing: 18) {
                 Spacer(minLength: 8)
                 ZStack {
+                    if card != nil { DeckStack(colors: colors) }
                     if let card {
-                        PromptCardView(text: lexicon.adapt(card.text), colors: colors, eyebrow: eyebrow(for: card))
+                        PromptCardView(text: lexicon.adapt(card.text), colors: colors, eyebrow: eyebrow(for: card), symbol: kind.symbol)
                             .id(dealt)
                             .transition(.deal(reduceMotion: reduceMotion))
                     } else if loaded {

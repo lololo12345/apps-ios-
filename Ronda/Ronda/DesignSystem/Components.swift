@@ -109,6 +109,10 @@ struct PromptCardView: View {
     let text: String
     let colors: [Color]
     var eyebrow: String?
+    /// The game's symbol, drawn big and faint in the corner of the card.
+    var symbol: String?
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 16) {
@@ -126,9 +130,70 @@ struct PromptCardView: View {
         }
         // Fixed band of heights: short and long cards keep the same footprint, so nothing jumps.
         .frame(maxWidth: .infinity, minHeight: 220, maxHeight: 340)
+        .background(alignment: .bottomTrailing) {
+            if let symbol {
+                Image(systemName: symbol)
+                    .font(.system(size: 120, weight: .black))
+                    .gradientText(colors)
+                    .opacity(0.09)
+                    .rotationEffect(.degrees(-12))
+                    .offset(x: 14, y: 16)
+                    .accessibilityHidden(true)
+            }
+        }
         .neonCard(colors, padding: 26)
+        .overlay { LivingRim(colors: colors, paused: reduceMotion || LaunchOptions.isUITesting) }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("prompt.card")
+    }
+}
+
+/// The rest of the deck peeking out under the current card. It stays put while cards are dealt on top of it.
+struct DeckStack: View {
+    let colors: [Color]
+
+    var body: some View {
+        ZStack {
+            deckCard(rotation: 4, y: 14, opacity: 0.35)
+            deckCard(rotation: -3, y: 8, opacity: 0.55)
+        }
+        .frame(maxWidth: .infinity, minHeight: 220, maxHeight: 340)
+        .padding(26)
+        .accessibilityHidden(true)
+    }
+
+    private func deckCard(rotation: Double, y: CGFloat, opacity: Double) -> some View {
+        RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
+            .fill(Neon.surfaceRaised.opacity(0.9))
+            .overlay {
+                RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
+                    .strokeBorder(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.5), lineWidth: 1)
+            }
+            .rotationEffect(.degrees(rotation))
+            .offset(y: y)
+            .scaleEffect(0.96)
+            .opacity(opacity)
+            .allowsHitTesting(false)
+    }
+}
+
+/// A band of neon light that slowly runs around the card's edge (a stroke with a turning gradient: no blur, so it
+/// costs almost nothing and runs at the display's full rate).
+private struct LivingRim: View {
+    let colors: [Color]
+    let paused: Bool
+
+    var body: some View {
+        TimelineView(.animation(paused: paused)) { context in
+            let t = context.date.timeIntervalSinceReferenceDate
+            let angle = Angle.degrees(paused ? 30 : (t * 36).truncatingRemainder(dividingBy: 360))
+            let light = colors.first ?? Neon.violet
+            RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
+                .strokeBorder(AngularGradient(colors: [.clear, .clear, light.opacity(0.95), .white.opacity(0.9), (colors.last ?? light).opacity(0.95), .clear, .clear],
+                                              center: .center, angle: angle), lineWidth: 2.5)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -308,7 +373,15 @@ struct SpanishCardView: View {
             }
         }
         .frame(width: size, height: size * 1.45)
-        .shadow(color: tint.opacity(0.5), radius: 22, y: 8)
+        // Glow as a gradient, not a shadow: the card flips in 3D and a blurred shadow would be redrawn every frame.
+        .background {
+            RoundedRectangle(cornerRadius: size * 0.2, style: .continuous)
+                .fill(RadialGradient(colors: [tint.opacity(0.5), tint.opacity(0.15), .clear], center: .center,
+                                     startRadius: size * 0.2, endRadius: size * 0.95))
+                .padding(-size * 0.25)
+                .offset(y: 8)
+                .allowsHitTesting(false)
+        }
         .accessibilityElement()
         .accessibilityLabel(card.fullName)
     }
@@ -336,7 +409,14 @@ struct NeonBadge: View {
                 }
             }
             .overlay(Circle().strokeBorder(.white.opacity(0.35), lineWidth: 1))
-            .shadow(color: (colors.first ?? .clear).opacity(0.55), radius: size * 0.25, y: size * 0.08)
+            .background {
+                Circle()
+                    .fill(RadialGradient(colors: [(colors.first ?? .clear).opacity(0.5), .clear], center: .center,
+                                         startRadius: size * 0.35, endRadius: size * 0.8))
+                    .frame(width: size * 1.6, height: size * 1.6)
+                    .offset(y: size * 0.08)
+                    .allowsHitTesting(false)
+            }
             .accessibilityHidden(true)
     }
 }

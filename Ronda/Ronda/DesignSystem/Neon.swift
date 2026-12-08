@@ -113,7 +113,22 @@ struct NeonCard: ViewModifier {
                         RoundedRectangle(cornerRadius: radius, style: .continuous)
                             .strokeBorder(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.5)
                     }
-                    .shadow(color: (colors.first ?? .clear).opacity(0.3), radius: 18, y: 8)
+            }
+            // Neon glow under the card: a radial gradient instead of a blurred shadow. Same look, but nothing is
+            // blurred while cards deal, flip or scroll, so everything stays at the display's full refresh rate.
+            .background {
+                RoundedRectangle(cornerRadius: radius + 14, style: .continuous)
+                    .fill(RadialGradient(colors: [(colors.first ?? .clear).opacity(0.30), (colors.last ?? .clear).opacity(0.10), .clear],
+                                         center: UnitPoint(x: 0.5, y: 0.62), startRadius: 0, endRadius: 240))
+                    .padding(-16)
+                    .offset(y: 8)
+                    .allowsHitTesting(false)
+            }
+            // A thin diagonal shine across the top corner, like light on glass.
+            .overlay(alignment: .topLeading) {
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .fill(LinearGradient(colors: [.white.opacity(0.10), .clear], startPoint: .topLeading, endPoint: UnitPoint(x: 0.45, y: 0.35)))
+                    .allowsHitTesting(false)
             }
     }
 }

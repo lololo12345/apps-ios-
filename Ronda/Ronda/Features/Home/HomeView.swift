@@ -225,6 +225,15 @@ struct GameTile: View {
                 .lineLimit(2)
         }
         .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
+        .background(alignment: .bottomTrailing) {
+            Image(systemName: kind.symbol)
+                .font(.system(size: 76, weight: .black))
+                .gradientText(colors)
+                .opacity(0.10)
+                .rotationEffect(.degrees(-14))
+                .offset(x: 8, y: 8)
+                .accessibilityHidden(true)
+        }
         .neonCard(colors, radius: 22, padding: 16)
         .opacity(enabled ? 1 : 0.45)
         .accessibilityElement(children: .combine)
