@@ -22,7 +22,8 @@ struct WindowsLayer: View {
     }
 
     private func missionBox(_ desk: Desk) -> DRect {
-        DRect(x: 40, y: 170, width: desk.size.width - 80, height: desk.size.height - 210)
+        // Between the spaces bar and the Dock.
+        DRect(x: 40, y: 150, width: desk.size.width - 80, height: desk.size.height - 150 - Double(desk.dockThickness) - 24)
     }
 }
 

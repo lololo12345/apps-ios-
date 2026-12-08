@@ -16,7 +16,8 @@ struct DesktopView: View {
             WindowsLayer()
             SnapPreviewLayer()
             if !hideChrome { MenuBarView().transition(.move(edge: .top).combined(with: .opacity)) }
-            if !hideChrome { DockView() }
+            // Like Launchpad, «Todas las apps» takes the whole screen: the Dock steps aside.
+            if !hideChrome && desk.overlay != .launcher { DockView().transition(.opacity) }
             OverlaysLayer()
             BannerLayer()
             ContextMenuLayer()

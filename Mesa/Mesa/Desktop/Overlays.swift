@@ -42,8 +42,8 @@ struct LauncherView: View {
         let desk = Desk.shared
         let q = Spotlight.fold(desk.searchText)
         ZStack(alignment: .top) {
-            Backdrop(opacity: 0.45)
-            VStack(spacing: 22) {
+            Backdrop(opacity: 0.66)
+            VStack(spacing: 16) {
                 DeskSearchField(id: "launcher.search", text: desk.searchText, placeholder: "Buscar apps", target: .spotlight)
                     .frame(width: 320)
                     .deskGlassCapsule()
@@ -60,7 +60,7 @@ struct LauncherView: View {
                     }
                 }
             }
-            .padding(.top, 70)
+            .padding(.top, 48)
             .padding(.horizontal, 80)
             .hitLayer(DeskLayer.overlay + 1)
         }
@@ -77,11 +77,11 @@ private struct LauncherIcon: View {
         let id = "launcher.\(app.rawValue)"
         let hovered = Hovering.isHovered(id)
         VStack(spacing: 7) {
-            AppIconView(app: app, size: 64)
+            AppIconView(app: app, size: 56)
                 .scaleEffect(hovered ? 1.1 : 1)
-            Text(app.name).font(.system(size: 12, weight: .medium)).foregroundStyle(.white).lineLimit(1)
+            Text(app.name).font(.system(size: 12, weight: .medium)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
         }
-        .frame(width: 86)
+        .frame(width: 92)
         .animation(.spring(duration: 0.3, bounce: 0.4), value: hovered)
         .contentShape(Rectangle())
         .hit(id, click: { _ in Desk.shared.activateOrOpen(app) }, hover: true)
