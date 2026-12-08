@@ -183,6 +183,7 @@ enum PointerShape {
 }
 
 /// Hover state for one element (reads only the hovered id: cheap).
+@MainActor
 struct Hovering {
     static func isHovered(_ id: String, prefix: String = "") -> Bool {
         Desk.shared.pointer.hovered == prefix + id
