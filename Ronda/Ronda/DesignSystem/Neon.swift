@@ -53,6 +53,17 @@ extension Color {
         return 0.299 * r + 0.587 * g + 0.114 * b > 0.62
     }
 
+    /// The tint as text on a light surface: bright neons get darker in light mode so they stay readable.
+    var ink: Color {
+        Color(UIColor { traits in
+            let base = UIColor(self)
+            guard traits.userInterfaceStyle == .light else { return base }
+            var h: CGFloat = 0, s: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            guard base.getHue(&h, saturation: &s, brightness: &b, alpha: &a) else { return base }
+            return UIColor(hue: h, saturation: min(1, s * 1.1), brightness: b * 0.62, alpha: a)
+        })
+    }
+
     init(hex: UInt32, opacity: Double = 1) {
         self.init(
             .sRGB,

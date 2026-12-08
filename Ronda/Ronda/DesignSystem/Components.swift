@@ -299,7 +299,7 @@ struct BigButton: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
             // Dark text on light neon (lime, cyan, amber): white on them is tiring to read.
-            .foregroundStyle(prominent ? (tint.isBright ? Neon.ink : Color.white) : tint)
+            .foregroundStyle(prominent ? (tint.isBright ? Neon.ink : Color.white) : tint.ink)
         }
         .modifier(BigButtonStyle(prominent: prominent))
         .tint(tint)
