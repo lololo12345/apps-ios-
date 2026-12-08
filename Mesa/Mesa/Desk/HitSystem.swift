@@ -1,0 +1,190 @@
+import SwiftUI
+
+/// The coordinate space of the desktop canvas: every frame the pointer can hit is measured in it.
+let deskSpace = "desk"
+
+/// Layers: windows use their z; chrome sits half a step above its window's content; overlays far above.
+enum DeskLayer {
+    static let desktop: Double = 0
+    static let icons: Double = 0.2
+    static let widgets: Double = 0.3
+    static let windowBase: Double = 10
+    static let dock: Double = 1_000_000
+    static let menuBar: Double = 1_000_001
+    static let panel: Double = 2_000_000          // control centre, notification centre
+    static let overlay: Double = 3_000_000        // launcher, mission control, shortcuts
+    static let menu: Double = 4_000_000           // drop-down and context menus
+    static let lock: Double = 5_000_000
+
+    static func window(_ z: Int) -> Double { windowBase + Double(z) * 2 }
+}
+
+enum DragPhase {
+    case began(CGPoint)
+    case changed(CGPoint, CGSize)
+    case ended(CGPoint)
+}
+
+/// What an element does when the pointer clicks, drags, scrolls or right-clicks it.
+struct HitHandlers {
+    var click: ((CGPoint) -> Void)?             // point relative to the element
+    var doubleClick: ((CGPoint) -> Void)?
+    var rightClick: (() -> [MenuEntry])?
+    var drag: ((DragPhase) -> Void)?
+    var scroll: ((CGSize) -> Void)?
+    var hoverable = false
+}
+
+struct MenuEntry: Identifiable {
+    let id = UUID()
+    var title: String
+    var symbol: String?
+    var shortcut: String?
+    var destructive = false
+    var enabled = true
+    var divider = false
+    var action: () -> Void = {}
+
+    static var divider: MenuEntry { MenuEntry(title: "", divider: true) }
+}
+
+/// Every clickable thing on the desktop, kept outside SwiftUI's observation so updating frames never
+/// re-renders anything.
+@MainActor
+final class HitRegistry {
+    struct Entry {
+        var frame: CGRect
+        var clip: CGRect?
+        var layer: Double
+        var handlers: HitHandlers
+
+        var effectiveFrame: CGRect { clip.map { frame.intersection($0) } ?? frame }
+    }
+
+    private(set) var entries: [String: Entry] = [:]
+
+    func update(_ id: String, layer: Double, clip: CGRect?, handlers: HitHandlers) {
+        if var e = entries[id] {
+            e.layer = layer
+            e.clip = clip
+            e.handlers = handlers
+            entries[id] = e
+        } else {
+            entries[id] = Entry(frame: .zero, clip: clip, layer: layer, handlers: handlers)
+        }
+    }
+
+    func setFrame(_ id: String, _ frame: CGRect) {
+        entries[id]?.frame = frame
+    }
+
+    func remove(_ id: String) { entries[id] = nil }
+
+    func frame(_ id: String) -> CGRect? { entries[id]?.effectiveFrame }
+
+    /// Topmost element under a point, optionally only those that handle something specific.
+    func top(at p: CGPoint, where filter: (HitHandlers) -> Bool = { _ in true }) -> (String, Entry)? {
+        var best: (String, Entry)?
+        for (id, e) in entries {
+            let f = e.effectiveFrame
+            guard !f.isNull, f.contains(p), filter(e.handlers) else { continue }
+            guard let b = best else { best = (id, e); continue }
+            let bf = b.1.effectiveFrame
+            if e.layer > b.1.layer || (e.layer == b.1.layer && f.width * f.height < bf.width * bf.height) { best = (id, e) }
+        }
+        return best
+    }
+}
+
+private struct HitLayerKey: EnvironmentKey {
+    static let defaultValue: Double = 0
+}
+
+private struct HitClipKey: EnvironmentKey {
+    static let defaultValue: CGRect? = nil
+}
+
+private struct HitPrefixKey: EnvironmentKey {
+    static let defaultValue: String = ""
+}
+
+extension EnvironmentValues {
+    /// Layer of the container (window z, dock, menu…) the element sits in.
+    var hitLayer: Double {
+        get { self[HitLayerKey.self] }
+        set { self[HitLayerKey.self] = newValue }
+    }
+
+    /// Visible area of the container (a window's content), so scrolled-away rows cannot be clicked.
+    var hitClip: CGRect? {
+        get { self[HitClipKey.self] }
+        set { self[HitClipKey.self] = newValue }
+    }
+
+    /// Prefix that keeps ids unique per window.
+    var hitPrefix: String {
+        get { self[HitPrefixKey.self] }
+        set { self[HitPrefixKey.self] = newValue }
+    }
+}
+
+private struct HitModifier: ViewModifier {
+    let id: String
+    let layerBoost: Double
+    let handlers: HitHandlers
+    @Environment(\.hitLayer) private var layer
+    @Environment(\.hitClip) private var clip
+    @Environment(\.hitPrefix) private var prefix
+
+    func body(content: Content) -> some View {
+        let key = prefix + id
+        let registry = Desk.shared.hits
+        registry.update(key, layer: layer + layerBoost, clip: clip, handlers: handlers)
+        return content
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(deskSpace)) } action: { registry.setFrame(key, $0) }
+            .onDisappear { registry.remove(key) }
+    }
+}
+
+extension View {
+    /// Makes this view clickable by the desktop pointer (and by touch in the preview).
+    func hit(_ id: String, boost: Double = 0, click: ((CGPoint) -> Void)? = nil, doubleClick: ((CGPoint) -> Void)? = nil,
+             rightClick: (() -> [MenuEntry])? = nil, drag: ((DragPhase) -> Void)? = nil, scroll: ((CGSize) -> Void)? = nil,
+             hover: Bool = false) -> some View {
+        modifier(HitModifier(id: id, layerBoost: boost, handlers: HitHandlers(
+            click: click, doubleClick: doubleClick, rightClick: rightClick, drag: drag, scroll: scroll, hoverable: hover)))
+    }
+
+    /// Shorthand for a plain button.
+    func onDeskClick(_ id: String, boost: Double = 0, _ action: @escaping () -> Void) -> some View {
+        hit(id, boost: boost, click: { _ in action() }, hover: true)
+    }
+
+    func hitLayer(_ layer: Double, clip: CGRect? = nil) -> some View {
+        environment(\.hitLayer, layer).environment(\.hitClip, clip)
+    }
+}
+
+/// The pointer, kept in its own object so moving it only redraws the pointer (and hover effects).
+@Observable
+@MainActor
+final class PointerState {
+    var location = CGPoint(x: 640, y: 360)
+    var pressed = false
+    var hovered: String?
+    var visible = true
+    /// What the pointer looks like right now.
+    var shape: PointerShape = .arrow
+    var lastMove = Date()
+}
+
+enum PointerShape {
+    case arrow, hand, move, resizeH, resizeV, resizeDiagonal, text
+}
+
+/// Hover state for one element (reads only the hovered id: cheap).
+struct Hovering {
+    static func isHovered(_ id: String, prefix: String = "") -> Bool {
+        Desk.shared.pointer.hovered == prefix + id
+    }
+}

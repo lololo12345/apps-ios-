@@ -1,0 +1,777 @@
+import SwiftUI
+import UIKit
+
+/// Panels and full-screen layers drawn over the desktop.
+enum DeskOverlay: Equatable {
+    case launcher, spotlight, missionControl, controlCenter, notificationCenter, shortcuts, about, wallpaperPicker
+}
+
+/// Where typed text goes.
+enum FocusTarget: Equatable {
+    case spotlight
+    case noteBody(UUID)
+    case noteSearch
+    case browserAddress(UUID)
+    case webPage(UUID)
+    case terminal(UUID)
+    case reminderNew
+    case rename(UUID)
+    case slideTitle
+    case slideBullets
+    case quickNote
+}
+
+struct ContextMenuState: Equatable {
+    let location: CGPoint
+    let entries: [MenuEntry]
+    let id = UUID()
+
+    static func == (a: ContextMenuState, b: ContextMenuState) -> Bool { a.id == b.id }
+}
+
+/// The whole desktop: windows, apps' data, settings, pointer input and keyboard routing.
+/// One instance, shared by the iPhone (controller) and the external display (desktop).
+@Observable
+@MainActor
+final class Desk {
+    static let shared = Desk()
+
+    // MARK: Saved state
+
+    var wm = WindowManager()
+    var settings = DeskSettings() { didSet { applyTrackpadSettings() } }
+    var notes: [Note] = Note.samples
+    var reminders: [Reminder] = Reminder.samples
+    var items: [DesktopItem] = []
+    var deck = SlideDeck.sample
+    var bookmarks: [Bookmark] = Bookmark.defaults
+    var history: [HistoryEntry] = []
+    var calculator = CalculatorState()
+    var bestScores: [String: Int] = [:]
+    var quickNote = ""
+    var strokes: [Stroke] = []
+
+    // MARK: Live state
+
+    /// Size of the desktop canvas in points.
+    private(set) var size = CGSize(width: 1280, height: 720)
+    var externalConnected = false
+    var externalName = ""
+    var previewOpen = false
+    var overlay: DeskOverlay?
+    var contextMenu: ContextMenuState?
+    /// Index of the open menu-bar menu (-1 = the Mesa menu).
+    var openMenu: Int?
+    var switcherIndex: Int?
+    var focus: FocusTarget?
+    var selectAllPending = false
+    var searchText = ""
+    var notifications: [DesktopNotification] = []
+    var banner: DesktopNotification?
+    var snapPreview: SnapZone?
+    var selection: Set<UUID> = []
+    var rubberBand: CGRect?
+    var locked = false
+    var screenshotFlash = false
+    var renameText = ""
+    var draggingItem: UUID?
+    var dockHidden = false
+    /// Window being dragged and the desktop it would land on in Mission Control.
+    var missionDragTarget: Int?
+    var reminderDraft = ""
+    var noteSearch = ""
+    var spaceSwitchDirection: Edge = .trailing
+
+    @ObservationIgnored let hits = HitRegistry()
+    @ObservationIgnored let pointer = PointerState()
+    @ObservationIgnored var appStates: [UUID: AnyObject] = [:]
+    @ObservationIgnored var routerStorage: InputRouter?
+    @ObservationIgnored var booted = false
+    @ObservationIgnored private(set) var trackpad = TrackpadMath()
+    @ObservationIgnored private var lastSaved: Data?
+    @ObservationIgnored private var lastActivity = Date()
+    @ObservationIgnored private var ticker: Task<Void, Never>?
+    @ObservationIgnored private let defaults: UserDefaults
+    let clock = ClockModel()
+    let services = DeskServices()
+
+    private static let saveKey = "mesa.desk.snapshot"
+
+    init(defaults: UserDefaults = LaunchOptions.defaults) {
+        self.defaults = defaults
+        if !LaunchOptions.isUITesting, let data = defaults.data(forKey: Self.saveKey), let snap = DeskSnapshot.decode(data) {
+            apply(snap)
+            lastSaved = data
+        } else {
+            quickNote = DeskSnapshot().quickNote
+        }
+        applyTrackpadSettings()
+        if items.isEmpty { items = DeskSnapshot.starterItems(in: iconArea) }
+        if !settings.restoreSession { wm.closeAll() }
+        startTicker()
+    }
+
+    // MARK: Geometry
+
+    static let menuBarHeight: CGFloat = 30
+
+    var dockThickness: CGFloat { settings.dockIconSize + 22 }
+
+    /// Space windows may use: the screen minus the menu bar and the dock.
+    var usableArea: DRect {
+        let top = Double(Self.menuBarHeight)
+        let dock = settings.dockAutoHide ? 6 : Double(dockThickness) + 10
+        var r = DRect(x: 0, y: top, width: size.width, height: size.height - top)
+        switch settings.dockEdge {
+        case .bottom: r.height -= dock
+        case .left: r.x += dock; r.width -= dock
+        case .right: r.width -= dock
+        }
+        return r
+    }
+
+    /// Where desktop icons live (right-hand column area, below the widgets).
+    var iconArea: DRect {
+        let a = usableArea
+        return DRect(x: a.x + 8, y: a.y + 8, width: a.width - 16, height: a.height - 16)
+    }
+
+    func setSize(_ new: CGSize) {
+        guard new.width > 100, new.height > 100, abs(new.width - size.width) > 0.5 || abs(new.height - size.height) > 0.5 else { return }
+        size = new
+        wm.area = usableArea
+        wm.fitAll()
+        pointer.location = CGPoint(x: min(pointer.location.x, new.width - 1), y: min(pointer.location.y, new.height - 1))
+        for i in items.indices where !DRect(x: 0, y: 0, width: new.width, height: new.height).contains(items[i].position) {
+            items[i].position = IconGrid.snap(items[i].position, in: iconArea, taken: items.map(\.position))
+        }
+    }
+
+    private func applyTrackpadSettings() {
+        trackpad.speed = settings.trackpadSpeed
+        trackpad.acceleration = settings.trackpadAcceleration
+        trackpad.naturalScroll = settings.naturalScroll
+        wm.area = usableArea
+    }
+
+    // MARK: Persistence
+
+    var snapshot: DeskSnapshot {
+        var s = DeskSnapshot()
+        s.windows = wm
+        s.settings = settings
+        s.notes = notes
+        s.reminders = reminders
+        s.items = items
+        s.deck = deck
+        s.bookmarks = bookmarks
+        s.history = Array(history.prefix(200))
+        s.calculator = calculator
+        s.bestScores = bestScores
+        s.quickNote = quickNote
+        s.strokes = strokes
+        return s
+    }
+
+    private func apply(_ s: DeskSnapshot) {
+        wm = s.windows
+        settings = s.settings
+        notes = s.notes
+        reminders = s.reminders
+        items = s.items
+        deck = s.deck
+        bookmarks = s.bookmarks
+        history = s.history
+        calculator = s.calculator
+        bestScores = s.bestScores
+        quickNote = s.quickNote
+        strokes = s.strokes
+    }
+
+    func save() {
+        guard !LaunchOptions.isUITesting, let data = DeskSnapshot.encode(snapshot), data != lastSaved else { return }
+        defaults.set(data, forKey: Self.saveKey)
+        lastSaved = data
+    }
+
+    /// Back to a clean desktop (Ajustes → Restablecer).
+    func resetEverything() {
+        apply(DeskSnapshot())
+        wm.area = usableArea
+        items = DeskSnapshot.starterItems(in: iconArea)
+        appStates = [:]
+        overlay = nil
+        notify(.settings, "Escritorio restablecido", "Todo vuelve a estar como el primer día.")
+        save()
+    }
+
+    // MARK: Ticker (timers, screen saver, autosave)
+
+    private func startTicker() {
+        ticker = Task { [weak self] in
+            var beats = 0
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(500))
+                guard let self else { return }
+                beats += 1
+                self.tick(beats: beats)
+            }
+        }
+    }
+
+    private func tick(beats: Int) {
+        clock.checkTimers { title, body in self.notify(.clock, title, body) }
+        if settings.screenSaverMinutes > 0, !locked, !LaunchOptions.isUITesting,
+           Date().timeIntervalSince(lastActivity) > Double(settings.screenSaverMinutes) * 60, externalConnected || previewOpen {
+            withAnimation(.smooth(duration: 0.8)) { locked = true }
+        }
+        if pointer.visible, Date().timeIntervalSince(pointer.lastMove) > 6, !LaunchOptions.isUITesting {
+            pointer.visible = false
+        }
+        if beats % 20 == 0 { save() }
+    }
+
+    func noteActivity() {
+        lastActivity = Date()
+        if locked { withAnimation(.smooth(duration: 0.4)) { locked = false } }
+    }
+
+    // MARK: Notifications
+
+    func notify(_ app: AppID, _ title: String, _ body: String) {
+        let n = DesktopNotification(app: app, title: title, body: body)
+        notifications.insert(n, at: 0)
+        if notifications.count > 30 { notifications.removeLast() }
+        guard !settings.focusMode else { return }
+        withAnimation(.spring(duration: 0.45, bounce: 0.2)) { banner = n }
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(4))
+            guard let self, self.banner?.id == n.id else { return }
+            withAnimation(.smooth(duration: 0.35)) { self.banner = nil }
+        }
+    }
+
+    // MARK: Windows and apps
+
+    var focusedWindow: DesktopWindow? { wm.focused }
+    var frontApp: AppID? { overlay == nil ? wm.focused?.app : nil }
+
+    @discardableResult
+    func open(_ app: AppID, document: String? = nil, title: String? = nil) -> UUID {
+        var id = UUID()
+        withAnimation(.spring(duration: 0.4, bounce: 0.18)) {
+            overlay = nil
+            id = wm.open(app, title: title, document: document)
+        }
+        focus = nil
+        return id
+    }
+
+    func activate(_ app: AppID) {
+        withAnimation(.spring(duration: 0.35, bounce: 0.15)) {
+            overlay = nil
+            wm.activate(app)
+        }
+    }
+
+    func close(_ id: UUID) {
+        withAnimation(.smooth(duration: 0.25)) {
+            wm.close(id)
+        }
+        appStates[id] = nil
+        if case .browserAddress(let w) = focus, w == id { focus = nil }
+        if case .terminal(let w) = focus, w == id { focus = nil }
+        if case .webPage(let w) = focus, w == id { focus = nil }
+    }
+
+    func minimize(_ id: UUID) {
+        withAnimation(.spring(duration: 0.45, bounce: 0.1)) { wm.minimize(id) }
+    }
+
+    func focusWindow(_ id: UUID) {
+        guard wm.focused?.id != id else { return }
+        withAnimation(.snappy(duration: 0.2)) { wm.focus(id) }
+    }
+
+    func openNote(_ id: UUID) {
+        let w = open(.notes)
+        notesModel(for: w).selected = id
+    }
+
+    func openURL(_ text: String) {
+        let w = open(.browser)
+        browserModel(for: w).load(text)
+    }
+
+    func goToSpace(_ index: Int) {
+        spaceSwitchDirection = index > wm.space ? .trailing : .leading
+        withAnimation(.spring(duration: 0.5, bounce: 0.1)) { wm.goToSpace(index) }
+    }
+
+    // MARK: Per-window app models
+
+    func model<T: AnyObject>(_ id: UUID, make: () -> T) -> T {
+        if let existing = appStates[id] as? T { return existing }
+        let new = make()
+        appStates[id] = new
+        return new
+    }
+
+    func browserModel(for id: UUID) -> BrowserModel { model(id) { BrowserModel(windowID: id) } }
+    func notesModel(for id: UUID) -> NotesWindowModel { model(id) { NotesWindowModel() } }
+    func terminalModel(for id: UUID) -> TerminalModel { model(id) { TerminalModel() } }
+
+    // MARK: Actions (menus, shortcuts, iPhone buttons, terminal)
+
+    func perform(_ action: DesktopAction) {
+        noteActivity()
+        let front = wm.focused
+        switch action {
+        case .newWindow: open(front?.app ?? .browser)
+        case .closeWindow:
+            if overlay != nil { closeOverlays() } else if let w = front { close(w.id) }
+        case .quitApp:
+            if let app = front?.app {
+                withAnimation(.smooth(duration: 0.25)) { wm.quit(app) }
+            }
+        case .minimize: if let w = front { minimize(w.id) }
+        case .toggleMaximize: if let w = front { withAnimation(.spring(duration: 0.4, bounce: 0.12)) { wm.toggleZoom(w.id) } }
+        case .fullScreen: if let w = front { withAnimation(.spring(duration: 0.45, bounce: 0.1)) { wm.toggleFullScreen(w.id) } }
+        case .snapLeft: snapFront(.left)
+        case .snapRight: snapFront(.right)
+        case .snapTop: snapFront(.top)
+        case .snapBottom: snapFront(.bottom)
+        case .tileAll: withAnimation(.spring(duration: 0.45, bounce: 0.12)) { wm.tile(.auto) }
+        case .centerWindow: if let w = front { withAnimation(.spring(duration: 0.35)) { wm.center(w.id) } }
+        case .missionControl: toggle(.missionControl)
+        case .launcher: toggle(.launcher)
+        case .spotlight:
+            toggle(.spotlight)
+            if overlay == .spotlight { searchText = ""; focus = .spotlight }
+        case .switchApp: advanceSwitcher(by: 1)
+        case .switchAppBack: advanceSwitcher(by: -1)
+        case .nextSpace: goToSpace(wm.space + 1)
+        case .previousSpace: goToSpace(wm.space - 1)
+        case .showDesktop: withAnimation(.spring(duration: 0.45, bounce: 0.1)) { wm.toggleShowDesktop() }
+        case .notificationCenter: toggle(.notificationCenter)
+        case .controlCenter: toggle(.controlCenter)
+        case .undo: undo()
+        case .copy: copy()
+        case .paste: paste()
+        case .selectAll: selectAllPending = focus != nil
+        case .back: if let w = front, w.app == .browser { browserModel(for: w.id).goBack() }
+        case .forward: if let w = front, w.app == .browser { browserModel(for: w.id).goForward() }
+        case .reload: if let w = front, w.app == .browser { browserModel(for: w.id).reload() }
+        case .newTab:
+            if let w = front, w.app == .browser { browserModel(for: w.id).newTab(); focus = .browserAddress(w.id) } else { open(.browser) }
+        case .newNote: newNote()
+        case .pinNote:
+            if let w = front, w.app == .notes, let id = notesModel(for: w.id).selected, let i = notes.firstIndex(where: { $0.id == id }) {
+                notes[i].pinned.toggle()
+            }
+        case .showShortcuts: toggle(.shortcuts)
+        case .about: toggle(.about)
+        case .lock: withAnimation(.smooth(duration: 0.6)) { locked = true }
+        case .screenshot: takeScreenshot()
+        }
+    }
+
+    private func snapFront(_ zone: SnapZone) {
+        guard let w = wm.focused else { return }
+        withAnimation(.spring(duration: 0.4, bounce: 0.12)) { wm.snap(w.id, to: zone) }
+    }
+
+    func toggle(_ o: DeskOverlay) {
+        withAnimation(.spring(duration: 0.4, bounce: 0.12)) {
+            overlay = overlay == o ? nil : o
+            openMenu = nil
+            contextMenu = nil
+        }
+        if overlay == .launcher { searchText = ""; focus = .spotlight }
+        if overlay == nil, focus == .spotlight { focus = nil }
+    }
+
+    func closeOverlays() {
+        withAnimation(.smooth(duration: 0.25)) {
+            overlay = nil
+            openMenu = nil
+            contextMenu = nil
+            switcherIndex = nil
+        }
+        if focus == .spotlight { focus = nil }
+    }
+
+    func newNote() {
+        let note = Note(body: "")
+        notes.insert(note, at: 0)
+        let w = wm.focused?.app == .notes ? wm.focused!.id : open(.notes)
+        notesModel(for: w).selected = note.id
+        focus = .noteBody(note.id)
+    }
+
+    // MARK: App switcher (⌘Tab)
+
+    func advanceSwitcher(by step: Int) {
+        let apps = wm.switcherApps
+        guard apps.count > 1 else { return }
+        let current = switcherIndex ?? 0
+        withAnimation(.snappy(duration: 0.18)) {
+            switcherIndex = ((current + step) % apps.count + apps.count) % apps.count
+        }
+        // Without a physical keyboard there is no ⌘ to release: commit after a short pause.
+        let index = switcherIndex
+        Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(900))
+            guard let self, self.switcherIndex == index, !self.commandHeld else { return }
+            self.commitSwitcher()
+        }
+    }
+
+    @ObservationIgnored var commandHeld = false
+
+    func commitSwitcher() {
+        guard let i = switcherIndex else { return }
+        let apps = wm.switcherApps
+        switcherIndex = nil
+        if apps.indices.contains(i) { activate(apps[i]) }
+    }
+
+    // MARK: Clipboard and undo
+
+    func copy() {
+        guard let text = focusedText, !text.isEmpty else {
+            if let w = wm.focused, w.app == .calculator { UIPasteboard.general.string = calculator.history.first?.result }
+            return
+        }
+        UIPasteboard.general.string = text
+        notify(.notes, "Copiado", String(text.prefix(60)))
+    }
+
+    func paste() {
+        guard let text = UIPasteboard.general.string, !text.isEmpty else { return }
+        insert(text)
+    }
+
+    private func undo() {
+        guard let w = wm.focused else { return }
+        switch w.app {
+        case .game2048: model(w.id) { Game2048Model() }.game.undo()
+        case .whiteboard: if !strokes.isEmpty { strokes.removeLast() }
+        case .calculator: calculator.press("⌫")
+        default: deleteBackward()
+        }
+    }
+
+    // MARK: Typing
+
+    /// Text of the focused field, for copy and the iPhone keyboard preview.
+    var focusedText: String? {
+        switch focus {
+        case .spotlight: searchText
+        case .noteBody(let id): notes.first { $0.id == id }?.body
+        case .noteSearch: noteSearch
+        case .browserAddress(let w): browserModel(for: w).address
+        case .terminal(let w): terminalModel(for: w).session.input
+        case .reminderNew: reminderDraft
+        case .rename: renameText
+        case .slideTitle: deck.currentSlide?.title
+        case .slideBullets: deck.currentSlide?.bullets.joined(separator: "\n")
+        case .quickNote: quickNote
+        case .webPage, nil: nil
+        }
+    }
+
+    var focusTitle: String {
+        switch focus {
+        case .spotlight: "Buscar"
+        case .noteBody: "Nota"
+        case .noteSearch: "Buscar en notas"
+        case .browserAddress: "Dirección web"
+        case .webPage: "Página web"
+        case .terminal: "Terminal"
+        case .reminderNew: "Nuevo recordatorio"
+        case .rename: "Nombre"
+        case .slideTitle: "Título de la diapositiva"
+        case .slideBullets: "Puntos de la diapositiva"
+        case .quickNote: "Nota rápida"
+        case nil: wm.focused.map { $0.app.name } ?? "Escritorio"
+        }
+    }
+
+    private func edit(_ change: (inout String) -> Void) {
+        func apply(_ s: inout String) {
+            if selectAllPending { s = ""; selectAllPending = false }
+            change(&s)
+        }
+        switch focus {
+        case .spotlight: apply(&searchText)
+        case .noteBody(let id):
+            if let i = notes.firstIndex(where: { $0.id == id }) {
+                apply(&notes[i].body)
+                notes[i].modified = Date()
+            }
+        case .noteSearch: apply(&noteSearch)
+        case .browserAddress(let w): apply(&browserModel(for: w).address)
+        case .terminal(let w): apply(&terminalModel(for: w).session.input)
+        case .reminderNew: apply(&reminderDraft)
+        case .rename: apply(&renameText)
+        case .slideTitle:
+            if deck.slides.indices.contains(deck.current) { apply(&deck.slides[deck.current].title) }
+        case .slideBullets:
+            if deck.slides.indices.contains(deck.current) {
+                var text = deck.slides[deck.current].bullets.joined(separator: "\n")
+                apply(&text)
+                deck.slides[deck.current].bullets = text.components(separatedBy: "\n")
+            }
+        case .quickNote: apply(&quickNote)
+        case .webPage, nil: break
+        }
+    }
+
+    func insert(_ text: String) {
+        noteActivity()
+        if text == "\n" { submit(); return }
+        switch focus {
+        case .webPage(let w):
+            browserModel(for: w).type(text)
+        case nil:
+            // Typing on the bare desktop opens the search with what was typed (like Spotlight).
+            if let w = wm.focused, overlay == nil {
+                if w.app == .calculator { for ch in text { pressCalculatorKey(String(ch)) }; return }
+                if appKey(text, window: w) { return }
+            }
+            if overlay == nil || overlay == .launcher {
+                if overlay == nil { withAnimation(.spring(duration: 0.4, bounce: 0.12)) { overlay = .spotlight } }
+                searchText = ""
+                focus = .spotlight
+                edit { $0 += text }
+            }
+        default:
+            edit { $0 += text }
+        }
+    }
+
+    func deleteBackward() {
+        noteActivity()
+        switch focus {
+        case .webPage(let w): browserModel(for: w).backspace()
+        case nil:
+            if let w = wm.focused, w.app == .calculator { pressCalculatorKey("⌫") }
+        default: edit { if !$0.isEmpty { $0.removeLast() } }
+        }
+    }
+
+    func submit() {
+        noteActivity()
+        switch focus {
+        case .spotlight:
+            if let first = Spotlight.results(for: searchText, notes: notes).first { runSearchResult(first) }
+        case .noteBody: edit { $0 += "\n" }
+        case .noteSearch: focus = nil
+        case .browserAddress(let w):
+            let m = browserModel(for: w)
+            m.load(m.address)
+            focus = .webPage(w)
+        case .webPage(let w): browserModel(for: w).pressEnter()
+        case .terminal(let w): runTerminal(w)
+        case .reminderNew:
+            let title = reminderDraft.trimmingCharacters(in: .whitespaces)
+            if !title.isEmpty { withAnimation(.snappy) { reminders.insert(Reminder(title: title), at: 0) } }
+            reminderDraft = ""
+        case .rename(let id):
+            let name = renameText.trimmingCharacters(in: .whitespaces)
+            if let i = items.firstIndex(where: { $0.id == id }), !name.isEmpty { items[i].name = name }
+            focus = nil
+        case .slideTitle: focus = .slideBullets
+        case .slideBullets: edit { $0 += "\n" }
+        case .quickNote: edit { $0 += "\n" }
+        case nil:
+            if let w = wm.focused, w.app == .calculator { pressCalculatorKey("=") }
+        }
+    }
+
+    func pressCalculatorKey(_ key: String) {
+        let map: [String: String] = ["*": "×", "/": "÷", "-": "−", "x": "×", "c": "C", "=": "=", "\r": "="]
+        let k = map[key] ?? key
+        let allowed = "0123456789.,+−×÷^%()!=⌫C"
+        guard allowed.contains(k) || ["AC"].contains(k) else { return }
+        withAnimation(.snappy(duration: 0.15)) { calculator.press(k == "," ? "." : k) }
+    }
+
+    /// Plain letters for games and players when nothing is focused. Returns true when used.
+    private func appKey(_ text: String, window w: DesktopWindow) -> Bool {
+        switch w.app {
+        case .video, .music:
+            if text == " " { services.togglePlayback(); return true }
+        case .slides:
+            if text == " " { withAnimation(.smooth) { deck.next() }; return true }
+        case .game2048:
+            let map: [String: Game2048.Direction] = ["w": .up, "a": .left, "s": .down, "d": .right]
+            if let d = map[text.lowercased()] { model(w.id) { Game2048Model() }.move(d); return true }
+        default: break
+        }
+        return false
+    }
+
+    /// Keys with modifiers, arrows, Tab, Esc… from a physical keyboard or the iPhone's shortcut bar.
+    func handleKey(_ combo: KeyCombo) {
+        noteActivity()
+        if combo.key == SpecialKey.escape.rawValue {
+            if contextMenu != nil || openMenu != nil || overlay != nil || switcherIndex != nil { closeOverlays() }
+            else if let w = wm.focused, w.fullScreen { withAnimation(.smooth) { wm.toggleFullScreen(w.id) } }
+            else if focus != nil { focus = nil }
+            return
+        }
+        if let i = Shortcuts.dockIndex(for: combo), settings.pinnedApps.indices.contains(i) {
+            activate(settings.pinnedApps[i])
+            return
+        }
+        if let action = Shortcuts.action(for: combo) {
+            perform(action)
+            return
+        }
+        guard combo.modifiers.isEmpty || combo.modifiers == .shift else { return }
+        let special = SpecialKey(rawValue: combo.key)
+        if case .terminal(let w) = focus {
+            let m = terminalModel(for: w)
+            switch special {
+            case .up: m.session.recall(older: true)
+            case .down: m.session.recall(older: false)
+            case .tab: m.session.complete()
+            default: break
+            }
+            return
+        }
+        if case .webPage(let w) = focus {
+            switch special {
+            case .up: browserModel(for: w).scroll(by: CGSize(width: 0, height: -80))
+            case .down: browserModel(for: w).scroll(by: CGSize(width: 0, height: 80))
+            case .tab: browserModel(for: w).tab()
+            default: break
+            }
+            return
+        }
+        if overlay == .spotlight || overlay == .launcher { return }
+        guard let w = wm.focused, focus == nil else { return }
+        switch (w.app, special) {
+        case (.game2048, .left?): model(w.id) { Game2048Model() }.move(.left)
+        case (.game2048, .right?): model(w.id) { Game2048Model() }.move(.right)
+        case (.game2048, .up?): model(w.id) { Game2048Model() }.move(.up)
+        case (.game2048, .down?): model(w.id) { Game2048Model() }.move(.down)
+        case (.slides, .right?), (.slides, .down?): withAnimation(.smooth) { deck.next() }
+        case (.slides, .left?), (.slides, .up?): withAnimation(.smooth) { deck.previous() }
+        case (.photos, .right?): model(w.id) { PhotosWindowModel() }.step(1)
+        case (.photos, .left?): model(w.id) { PhotosWindowModel() }.step(-1)
+        default: break
+        }
+    }
+
+    // MARK: Search results and terminal
+
+    func runSearchResult(_ r: SearchResult) {
+        closeOverlays()
+        switch r.kind {
+        case .app(let app): activateOrOpen(app)
+        case .note(let id): openNote(id)
+        case .calculation(let value):
+            UIPasteboard.general.string = value
+            notify(.calculator, "Resultado copiado", value)
+        case .web(let q): openURL(q)
+        case .command(let action): perform(action)
+        case .setting: open(.settings)
+        }
+        searchText = ""
+    }
+
+    func activateOrOpen(_ app: AppID) {
+        if wm.windows.contains(where: { $0.app == app }) { activate(app) } else { open(app) }
+    }
+
+    private func runTerminal(_ w: UUID) {
+        let m = terminalModel(for: w)
+        let effect = m.session.submit(seed: UInt64(Date().timeIntervalSince1970))
+        switch effect {
+        case .none, .clear: break
+        case .open(let app): open(app)
+        case .openURL(let u): openURL(u)
+        case .action(let a): perform(a)
+        case .wallpaper(let n): withAnimation(.smooth(duration: 0.8)) { settings.wallpaper = n }
+        case .exit: close(w)
+        }
+    }
+
+    // MARK: Desktop icons
+
+    func openItem(_ item: DesktopItem) {
+        switch item.kind {
+        case .folder: open(.files, document: "folder:\(item.id.uuidString)", title: item.name)
+        case .app(let app): activateOrOpen(app)
+        case .note(let id):
+            if notes.contains(where: { $0.id == id }) { openNote(id) } else { newNote() }
+        case .file(let name): open(.files, document: "file:\(name)", title: name)
+        case .url(let u): openURL(u)
+        }
+    }
+
+    func trash(_ ids: Set<UUID>) {
+        withAnimation(.spring(duration: 0.35)) {
+            for i in items.indices where ids.contains(items[i].id) { items[i].trashed = true }
+            selection = []
+        }
+    }
+
+    func restore(_ id: UUID) {
+        guard let i = items.firstIndex(where: { $0.id == id }) else { return }
+        items[i].trashed = false
+        items[i].position = IconGrid.snap(items[i].position, in: iconArea, taken: items.filter { !$0.trashed }.map(\.position))
+    }
+
+    func emptyTrash() {
+        withAnimation(.smooth) { items.removeAll { $0.trashed } }
+        notify(.trash, "Papelera vaciada", "Se han borrado los elementos para siempre.")
+    }
+
+    func newFolder(at p: CGPoint) {
+        let spot = IconGrid.snap(DPoint(x: p.x, y: p.y), in: iconArea, taken: items.filter { !$0.trashed }.map(\.position))
+        var name = "Carpeta nueva"
+        var n = 2
+        while items.contains(where: { $0.name == name && !$0.trashed }) { name = "Carpeta nueva \(n)"; n += 1 }
+        let item = DesktopItem(name: name, kind: .folder, position: spot)
+        withAnimation(.spring(duration: 0.35, bounce: 0.25)) { items.append(item) }
+        startRename(item.id)
+    }
+
+    func startRename(_ id: UUID) {
+        renameText = items.first { $0.id == id }?.name ?? ""
+        selectAllPending = true
+        focus = .rename(id)
+    }
+
+    func arrangeIcons() {
+        let visible = items.indices.filter { !items[$0].trashed && items[$0].parent == nil }
+        let spots = IconGrid.arranged(count: visible.count, in: iconArea)
+        withAnimation(.spring(duration: 0.5, bounce: 0.15)) {
+            for (i, spot) in zip(visible.sorted { items[$0].name < items[$1].name }, spots) { items[i].position = spot }
+        }
+    }
+
+    // MARK: Screenshot
+
+    @ObservationIgnored var captureDesktop: (() -> UIImage?)?
+
+    private func takeScreenshot() {
+        withAnimation(.easeOut(duration: 0.08)) { screenshotFlash = true }
+        Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(160))
+            guard let self else { return }
+            withAnimation(.easeIn(duration: 0.4)) { self.screenshotFlash = false }
+            if let image = self.captureDesktop?() {
+                self.services.saveToPhotos(image) { ok in
+                    self.notify(.photos, ok ? "Captura guardada" : "Captura no guardada", ok ? "La tienes en Fotos." : "Mesa necesita permiso para guardar en Fotos.")
+                }
+            } else {
+                self.notify(.photos, "Captura", "Conecta una pantalla para capturar el escritorio.")
+            }
+        }
+    }
+}

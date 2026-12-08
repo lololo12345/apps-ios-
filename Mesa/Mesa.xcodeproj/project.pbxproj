@@ -1,0 +1,517 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXContainerItemProxy section */
+		7527B8CA32D71B2710D78FD9 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AF41F11C310B328B30964052 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 74DA74ECAB17B12DD80D48A1;
+			remoteInfo = Mesa;
+		};
+		77C4DFE7DC9C4C9B63F2F683 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AF41F11C310B328B30964052 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 74DA74ECAB17B12DD80D48A1;
+			remoteInfo = Mesa;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		E426D29AFB5E99C297966E3D /* Mesa.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Mesa.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		69E2B0D4D272CD39855E0507 /* MesaTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MesaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		10E180EFFE9E4BE70B05FC75 /* MesaUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MesaUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		EA117AD99FFC1984AF394A72 /* Mesa */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Mesa;
+			sourceTree = "<group>";
+		};
+		ADB127067939A4D358E3F196 /* MesaTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = MesaTests;
+			sourceTree = "<group>";
+		};
+		451A2F99EB084AD6DB9AE4EC /* MesaUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = MesaUITests;
+			sourceTree = "<group>";
+		};
+		F6339A55135B3D521E6658AC /* MesaKit */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = MesaKit;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		8AE80D6799AC49AB3A6AEF47 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		15C7F21DF1EF8FFE77B27652 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2E5317149BED73610F650D9E = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		C04639C34A5B14E4E6ECAF00 = {
+			isa = PBXGroup;
+			children = (
+				EA117AD99FFC1984AF394A72 /* Mesa */,
+				ADB127067939A4D358E3F196 /* MesaTests */,
+				451A2F99EB084AD6DB9AE4EC /* MesaUITests */,
+				F6339A55135B3D521E6658AC /* MesaKit */,
+				FD9FF6D2B39BA81C82751C77 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		FD9FF6D2B39BA81C82751C77 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				E426D29AFB5E99C297966E3D /* Mesa.app */,
+				69E2B0D4D272CD39855E0507 /* MesaTests.xctest */,
+				10E180EFFE9E4BE70B05FC75 /* MesaUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		74DA74ECAB17B12DD80D48A1 /* Mesa */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E7A9E20168A51803909F0AF2;
+			buildPhases = (
+				89F5E2F2B72200D959E4BBDE /* Sources */,
+				8AE80D6799AC49AB3A6AEF47 /* Frameworks */,
+				B0B5E6218BFD0CD97F6A30B8 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				EA117AD99FFC1984AF394A72 /* Mesa */,
+				F6339A55135B3D521E6658AC /* MesaKit */,
+			);
+			name = Mesa;
+			packageProductDependencies = (
+			);
+			productName = Mesa;
+			productReference = E426D29AFB5E99C297966E3D /* Mesa.app */;
+			productType = "com.apple.product-type.application";
+		};
+		190F3B60DAE3021B7F35C57C /* MesaTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 37986274C24DA1EEBCDFA223;
+			buildPhases = (
+				70C4F5530EA902758EB556CD /* Sources */,
+				15C7F21DF1EF8FFE77B27652 /* Frameworks */,
+				86476FB3E6074AF1BF8AE53C /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7BD0C990FEEAEB54DFAB0D82 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				ADB127067939A4D358E3F196 /* MesaTests */,
+			);
+			name = MesaTests;
+			packageProductDependencies = (
+			);
+			productName = MesaTests;
+			productReference = 69E2B0D4D272CD39855E0507 /* MesaTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		2E496529B49F7D1DD2E75802 /* MesaUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = DD681F3CAF47132E11B55D4F;
+			buildPhases = (
+				8F6351D63BA20E5AE3589A35 /* Sources */,
+				2E5317149BED73610F650D9E /* Frameworks */,
+				0E2DBB3971FB43937A28229E /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				2397BC2157E3D771FD3B8F0A /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				451A2F99EB084AD6DB9AE4EC /* MesaUITests */,
+			);
+			name = MesaUITests;
+			packageProductDependencies = (
+			);
+			productName = MesaUITests;
+			productReference = 10E180EFFE9E4BE70B05FC75 /* MesaUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		AF41F11C310B328B30964052 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					74DA74ECAB17B12DD80D48A1 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					190F3B60DAE3021B7F35C57C = {
+						CreatedOnToolsVersion = 26.0;
+						TestTargetID = 74DA74ECAB17B12DD80D48A1;
+					};
+					2E496529B49F7D1DD2E75802 = {
+						CreatedOnToolsVersion = 26.0;
+						TestTargetID = 74DA74ECAB17B12DD80D48A1;
+					};
+				};
+			};
+			buildConfigurationList = EC96349EE09A66C3672C1CE6;
+			developmentRegion = es;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				es,
+				Base,
+			);
+			mainGroup = C04639C34A5B14E4E6ECAF00;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = FD9FF6D2B39BA81C82751C77 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				74DA74ECAB17B12DD80D48A1 /* Mesa */,
+				190F3B60DAE3021B7F35C57C /* MesaTests */,
+				2E496529B49F7D1DD2E75802 /* MesaUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		B0B5E6218BFD0CD97F6A30B8 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		86476FB3E6074AF1BF8AE53C = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0E2DBB3971FB43937A28229E = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		89F5E2F2B72200D959E4BBDE = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		70C4F5530EA902758EB556CD = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8F6351D63BA20E5AE3589A35 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		7BD0C990FEEAEB54DFAB0D82 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 74DA74ECAB17B12DD80D48A1 /* Mesa */;
+			targetProxy = 7527B8CA32D71B2710D78FD9 /* PBXContainerItemProxy */;
+		};
+		2397BC2157E3D771FD3B8F0A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 74DA74ECAB17B12DD80D48A1 /* Mesa */;
+			targetProxy = 77C4DFE7DC9C4C9B63F2F683 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		2B90266123C9A398787A4B81 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		B4F8F39E00C284069AAE7C9A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 6.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		D987BAFF43D96BACE3E4E6C6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Mesa-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Mesa";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Mesa muestra tus fotos en grande en la pantalla conectada.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Mesa guarda en Fotos las capturas del escritorio.";
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Mesa muestra tus eventos en el Calendario y en el widget del escritorio.";
+				INFOPLIST_KEY_NSAppleMusicUsageDescription = "Mesa muestra y controla la música que estás escuchando.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "app.mesa.desktop";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		77DE721A4CD040D51F2EC02E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Mesa-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Mesa";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Mesa muestra tus fotos en grande en la pantalla conectada.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Mesa guarda en Fotos las capturas del escritorio.";
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Mesa muestra tus eventos en el Calendario y en el widget del escritorio.";
+				INFOPLIST_KEY_NSAppleMusicUsageDescription = "Mesa muestra y controla la música que estás escuchando.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "app.mesa.desktop";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		A878063AC98474AD9DB6A498 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "app.mesa.desktop.tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Mesa.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Mesa";
+			};
+			name = Debug;
+		};
+		513C25E27E77B8A9F68F2EA3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "app.mesa.desktop.tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Mesa.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Mesa";
+			};
+			name = Release;
+		};
+		2B3BC97B3AE91EEE0DF7DD03 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "app.mesa.desktop.uitests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Mesa;
+			};
+			name = Debug;
+		};
+		0AD1B5FF8EC4D245FBC9EE82 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "app.mesa.desktop.uitests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Mesa;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		EC96349EE09A66C3672C1CE6 /* Build configuration list for PBXProject */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2B90266123C9A398787A4B81 /* Debug */,
+				B4F8F39E00C284069AAE7C9A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E7A9E20168A51803909F0AF2 /* Build configuration list for Mesa */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D987BAFF43D96BACE3E4E6C6 /* Debug */,
+				77DE721A4CD040D51F2EC02E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		37986274C24DA1EEBCDFA223 /* Build configuration list for MesaTests */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A878063AC98474AD9DB6A498 /* Debug */,
+				513C25E27E77B8A9F68F2EA3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		DD681F3CAF47132E11B55D4F /* Build configuration list for MesaUITests */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2B3BC97B3AE91EEE0DF7DD03 /* Debug */,
+				0AD1B5FF8EC4D245FBC9EE82 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = AF41F11C310B328B30964052 /* Project object */;
+}

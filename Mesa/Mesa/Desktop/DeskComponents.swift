@@ -1,0 +1,427 @@
+import SwiftUI
+
+// MARK: - Colours
+
+extension Color {
+    init(hex32: UInt32, opacity: Double = 1) {
+        self.init(.sRGB, red: Double((hex32 >> 16) & 0xFF) / 255, green: Double((hex32 >> 8) & 0xFF) / 255,
+                  blue: Double(hex32 & 0xFF) / 255, opacity: opacity)
+    }
+}
+
+extension AppID {
+    var gradient: LinearGradient {
+        LinearGradient(colors: [Color(hex32: colors.0), Color(hex32: colors.1)], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+
+    var tint: Color { Color(hex32: colors.1) }
+}
+
+/// Text colours that follow the desktop theme (the desktop has its own light/dark setting).
+enum DeskInk {
+    static let primary = Color.primary
+    static let secondary = Color.secondary
+}
+
+// MARK: - Glass
+
+extension View {
+    /// Liquid Glass surface with an optional colour tint and a hairline border.
+    func deskGlass(_ radius: CGFloat = 14, tint: Color? = nil, border: Double = 0.18) -> some View {
+        self
+            .glassEffect(tint.map { Glass.regular.tint($0.opacity(0.28)) } ?? Glass.regular, in: .rect(cornerRadius: radius))
+            .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(.white.opacity(border), lineWidth: 0.7))
+    }
+
+    /// Capsule-shaped glass.
+    func deskGlassCapsule(tint: Color? = nil) -> some View {
+        self
+            .glassEffect(tint.map { Glass.regular.tint($0.opacity(0.3)) } ?? Glass.regular, in: .capsule)
+            .overlay(Capsule().strokeBorder(.white.opacity(0.16), lineWidth: 0.7))
+    }
+}
+
+// MARK: - App icon
+
+struct AppIconView: View {
+    let app: AppID
+    var size: CGFloat = 54
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
+                .fill(app.gradient)
+            // Glass sheen on top: a soft highlight that reads as Liquid Glass without a blur.
+            RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
+                .fill(LinearGradient(colors: [.white.opacity(0.42), .white.opacity(0.05), .clear], startPoint: .top, endPoint: .center))
+            RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
+                .strokeBorder(LinearGradient(colors: [.white.opacity(0.65), .white.opacity(0.1)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
+            Image(systemName: app.symbol)
+                .font(.system(size: size * 0.46, weight: .semibold))
+                .foregroundStyle(.white)
+                .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
+            if app == .calendar {
+                VStack(spacing: 0) {
+                    Text(Date.now.formatted(.dateTime.weekday(.abbreviated).locale(Locale(identifier: "es_ES"))).uppercased())
+                        .font(.system(size: size * 0.15, weight: .heavy))
+                        .foregroundStyle(.white.opacity(0.9))
+                    Text(Date.now.formatted(.dateTime.day()))
+                        .font(.system(size: size * 0.4, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white)
+                }
+                .frame(width: size, height: size)
+                .background(RoundedRectangle(cornerRadius: size * 0.26, style: .continuous).fill(app.gradient))
+            }
+        }
+        .frame(width: size, height: size)
+        .shadow(color: app.tint.opacity(0.35), radius: size * 0.12, y: size * 0.06)
+    }
+}
+
+// MARK: - Buttons
+
+/// Small glass button used in window toolbars and panels.
+struct DeskButton: View {
+    let id: String
+    var symbol: String?
+    var title: String?
+    var tint: Color?
+    var prominent = false
+    var enabled = true
+    let action: () -> Void
+
+    @Environment(\.hitPrefix) private var prefix
+
+    var body: some View {
+        let hovered = Hovering.isHovered(id, prefix: prefix)
+        HStack(spacing: 6) {
+            if let symbol { Image(systemName: symbol).font(.system(size: 13, weight: .semibold)) }
+            if let title { Text(title).font(.system(size: 13, weight: .semibold)).lineLimit(1) }
+        }
+        .foregroundStyle(prominent ? Color.white : (tint ?? .primary))
+        .padding(.horizontal, title == nil ? 8 : 12)
+        .frame(minWidth: 30, minHeight: 28)
+        .background {
+            Capsule().fill(prominent ? AnyShapeStyle((tint ?? .accentColor).gradient) : AnyShapeStyle(Color.primary.opacity(hovered ? 0.14 : 0.07)))
+        }
+        .overlay(Capsule().strokeBorder(.white.opacity(prominent ? 0.3 : 0.1), lineWidth: 0.6))
+        .scaleEffect(hovered && enabled ? 1.04 : 1)
+        .opacity(enabled ? 1 : 0.4)
+        .animation(.snappy(duration: 0.15), value: hovered)
+        .contentShape(Capsule())
+        .hit(id, click: enabled ? { _ in action() } : nil, hover: enabled)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(id)
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// Plain clickable row (lists, menus, sidebars).
+struct DeskRow<Content: View>: View {
+    let id: String
+    var selected = false
+    var tint: Color = .accentColor
+    var radius: CGFloat = 8
+    let action: () -> Void
+    var doubleAction: (() -> Void)?
+    var menu: (() -> [MenuEntry])?
+    @ViewBuilder let content: () -> Content
+
+    @Environment(\.hitPrefix) private var prefix
+
+    var body: some View {
+        let hovered = Hovering.isHovered(id, prefix: prefix)
+        content()
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: radius).fill(selected ? tint.opacity(0.32) : Color.primary.opacity(hovered ? 0.08 : 0)))
+            .contentShape(Rectangle())
+            .hit(id, click: { _ in action() }, doubleClick: doubleAction.map { d in { _ in d() } }, rightClick: menu, hover: true)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier(id)
+            .accessibilityAddTraits(.isButton)
+    }
+}
+
+// MARK: - Text field
+
+/// A text field typed into from the iPhone (or a physical keyboard). Shows a blinking caret when focused.
+struct DeskField: View {
+    let id: String
+    let text: String
+    var placeholder = ""
+    let target: FocusTarget
+    var font: Font = .system(size: 14)
+    var multiline = false
+    var symbol: String?
+
+    @Environment(\.hitPrefix) private var prefix
+
+    var body: some View {
+        let desk = Desk.shared
+        let focused = desk.focus == target
+        HStack(alignment: multiline ? .top : .center, spacing: 6) {
+            if let symbol { Image(systemName: symbol).foregroundStyle(.secondary).font(.system(size: 13)) }
+            Group {
+                if text.isEmpty && !focused {
+                    Text(placeholder).foregroundStyle(.secondary)
+                } else {
+                    Text(text).foregroundStyle(.primary)
+                }
+            }
+            .font(font)
+            .lineLimit(multiline ? nil : 1)
+            .truncationMode(.head)
+            .background(alignment: .leading) {
+                if focused && desk.selectAllPending && !text.isEmpty {
+                    RoundedRectangle(cornerRadius: 3).fill(Color.accentColor.opacity(0.35))
+                }
+            }
+            if focused { Caret(height: multiline ? 18 : 16) }
+            if !multiline { Spacer(minLength: 0) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .hit(id + ".text", click: { _ in desk.focus = target }, hover: true)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(id)
+        .accessibilityValue(text)
+    }
+}
+
+/// Blinking text caret.
+struct Caret: View {
+    var height: CGFloat = 16
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.53)) { ctx in
+            let on = Int(ctx.date.timeIntervalSinceReferenceDate / 0.53) % 2 == 0
+            RoundedRectangle(cornerRadius: 1)
+                .fill(Color.accentColor)
+                .frame(width: 2, height: height)
+                .opacity(on || LaunchOptions.isUITesting ? 1 : 0)
+        }
+    }
+}
+
+/// Glass search/address capsule containing a DeskField.
+struct DeskSearchField: View {
+    let id: String
+    let text: String
+    var placeholder = "Buscar"
+    let target: FocusTarget
+    var symbol = "magnifyingglass"
+
+    var body: some View {
+        DeskField(id: id, text: text, placeholder: placeholder, target: target, symbol: symbol)
+            .padding(.horizontal, 12)
+            .frame(height: 32)
+            .background(Capsule().fill(Color.primary.opacity(Desk.shared.focus == target ? 0.12 : 0.07)))
+            .overlay(Capsule().strokeBorder(Desk.shared.focus == target ? Color.accentColor.opacity(0.7) : .white.opacity(0.1), lineWidth: 1))
+    }
+}
+
+// MARK: - Scrolling
+
+/// A ScrollView the pointer can scroll (two fingers on the trackpad, or dragging in the preview).
+struct DeskScroll<Content: View>: View {
+    let id: String
+    var axis: Axis.Set = .vertical
+    @ViewBuilder let content: () -> Content
+
+    @State private var position = ScrollPosition(edge: .top)
+    @State private var geometry = ScrollState()
+
+    struct ScrollState: Equatable {
+        var offset: CGPoint = .zero
+        var content: CGSize = .zero
+        var container: CGSize = .zero
+    }
+
+    var body: some View {
+        ScrollView(axis, showsIndicators: true) {
+            content()
+        }
+        .scrollPosition($position)
+        .scrollDisabled(true)
+        .onScrollGeometryChange(for: ScrollState.self) { g in
+            ScrollState(offset: g.contentOffset, content: g.contentSize, container: g.containerSize)
+        } action: { _, new in
+            geometry = new
+        }
+        .hit(id + ".scroll", scroll: { delta in
+            let g = geometry
+            if axis.contains(.vertical) {
+                let maxY = max(0, g.content.height - g.container.height)
+                position.scrollTo(y: min(max(0, g.offset.y + delta.height), maxY))
+            } else {
+                let maxX = max(0, g.content.width - g.container.width)
+                position.scrollTo(x: min(max(0, g.offset.x + delta.width), maxX))
+            }
+        })
+    }
+}
+
+// MARK: - Slider and toggle
+
+struct DeskSlider: View {
+    let id: String
+    let value: Double            // 0…1
+    var symbolLow: String?
+    var symbolHigh: String?
+    var tint: Color = .accentColor
+    let onChange: (Double) -> Void
+
+    @Environment(\.hitPrefix) private var prefix
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if let symbolLow { Image(systemName: symbolLow).font(.system(size: 12)).foregroundStyle(.secondary) }
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.primary.opacity(0.12))
+                    Capsule().fill(tint.gradient).frame(width: max(14, geo.size.width * value))
+                    Circle().fill(.white).frame(width: 16, height: 16).shadow(color: .black.opacity(0.25), radius: 2, y: 1)
+                        .offset(x: max(0, geo.size.width * value - 16))
+                }
+                .frame(height: 16)
+                .frame(maxHeight: .infinity)
+            }
+            .frame(height: 22)
+            .contentShape(Rectangle())
+            .hit(id, click: { local in
+                guard let f = Desk.shared.hits.frame(prefix + id) else { return }
+                onChange(min(1, max(0, local.x / max(1, f.width))))
+            }, drag: { phase in
+                guard let f = Desk.shared.hits.frame(prefix + id) else { return }
+                let p: CGPoint
+                switch phase {
+                case .began(let q), .ended(let q): p = q
+                case .changed(let q, _): p = q
+                }
+                onChange(min(1, max(0, (p.x - f.minX) / max(1, f.width))))
+            }, hover: true)
+            if let symbolHigh { Image(systemName: symbolHigh).font(.system(size: 12)).foregroundStyle(.secondary) }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityIdentifier(id)
+        .accessibilityValue("\(Int(value * 100))")
+    }
+}
+
+struct DeskToggle: View {
+    let id: String
+    let title: String
+    var symbol: String?
+    let isOn: Bool
+    let onChange: (Bool) -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            if let symbol {
+                Image(systemName: symbol).font(.system(size: 13, weight: .semibold)).frame(width: 20)
+                    .foregroundStyle(isOn ? Color.accentColor : .secondary)
+            }
+            Text(title).font(.system(size: 13))
+            Spacer()
+            Capsule()
+                .fill(isOn ? AnyShapeStyle(Color.green.gradient) : AnyShapeStyle(Color.primary.opacity(0.18)))
+                .frame(width: 40, height: 24)
+                .overlay(alignment: isOn ? .trailing : .leading) {
+                    Circle().fill(.white).padding(2).shadow(color: .black.opacity(0.2), radius: 1.5, y: 1)
+                }
+                .animation(.snappy(duration: 0.2), value: isOn)
+        }
+        .contentShape(Rectangle())
+        .hit(id, click: { _ in onChange(!isOn) }, hover: true)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(id)
+        .accessibilityValue(isOn ? "1" : "0")
+    }
+}
+
+/// Segmented control in glass.
+struct DeskSegmented<T: Hashable>: View {
+    let id: String
+    let options: [(T, String)]
+    let selection: T
+    let onChange: (T) -> Void
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(Array(options.enumerated()), id: \.offset) { i, option in
+                let on = option.0 == selection
+                Text(option.1)
+                    .font(.system(size: 12, weight: on ? .semibold : .regular))
+                    .padding(.horizontal, 10)
+                    .frame(height: 24)
+                    .frame(maxWidth: .infinity)
+                    .background {
+                        if on { Capsule().fill(Color.primary.opacity(0.16)) }
+                    }
+                    .contentShape(Rectangle())
+                    .hit("\(id).\(i)", click: { _ in onChange(option.0) }, hover: true)
+                    .accessibilityIdentifier("\(id).\(i)")
+            }
+        }
+        .padding(2)
+        .background(Capsule().fill(Color.primary.opacity(0.07)))
+        .animation(.snappy(duration: 0.2), value: selection)
+    }
+}
+
+/// Empty state inside a window.
+struct DeskEmpty: View {
+    let symbol: String
+    let title: String
+    var message: String = ""
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Image(systemName: symbol)
+                .font(.system(size: 40, weight: .light))
+                .foregroundStyle(.secondary)
+                .symbolEffect(.pulse, options: .repeating.speed(0.4))
+            Text(title).font(.system(size: 16, weight: .semibold))
+            if !message.isEmpty {
+                Text(message).font(.system(size: 13)).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 320)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+// MARK: - Formatting
+
+enum DeskDate {
+    static let locale = Locale(identifier: "es_ES")
+
+    static func menuBar(_ d: Date, seconds: Bool) -> String {
+        let f = DateFormatter()
+        f.locale = locale
+        f.dateFormat = seconds ? "EEE d MMM  HH:mm:ss" : "EEE d MMM  HH:mm"
+        return f.string(from: d).sentenceCased
+    }
+
+    static func long(_ d: Date) -> String {
+        let f = DateFormatter()
+        f.locale = locale
+        f.dateFormat = "EEEE, d 'de' MMMM"
+        return f.string(from: d).sentenceCased
+    }
+
+    static func time(_ d: Date) -> String {
+        let f = DateFormatter()
+        f.locale = locale
+        f.dateFormat = "HH:mm"
+        return f.string(from: d)
+    }
+
+    static func relative(_ d: Date) -> String {
+        let f = RelativeDateTimeFormatter()
+        f.locale = locale
+        f.unitsStyle = .short
+        return f.localizedString(for: d, relativeTo: .now)
+    }
+}

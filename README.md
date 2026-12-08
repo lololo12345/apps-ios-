@@ -15,6 +15,7 @@ compila y prueba todas las apps en paralelo en cada push.
 | **Mochila** | Listas para hacer la maleta sin olvidar nada: según el tipo de viaje, los días y tus planes. | [`Mochila/`](Mochila/README.md) |
 | **Bastión** | Aventura y construcción en horizontal: recoge, vende, mejora tu base, construye puentes y libra el valle de la Niebla. | [`Bastion/`](Bastion/README.md) |
 | **Coto Dorado** | Caza, llena la mochila de carne y monta tu imperio de carnicerías, asadores y tiendas en 3D. | [`Coto/`](Coto/README.md) |
+| **Mesa** | Modo escritorio con Liquid Glass: conecta el iPhone a un monitor y trabaja con ventanas, dock y el móvil como trackpad. | [`Mesa/`](Mesa/README.md) |
 
 ## Abrir una app
 1. Abre `<App>/<App>.xcodeproj` con Xcode 26 o posterior.

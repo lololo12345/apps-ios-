@@ -1,0 +1,411 @@
+import Foundation
+import Testing
+@testable import Mesa
+
+@Suite("Ventanas")
+struct WindowTests {
+    private func manager() -> WindowManager {
+        var w = WindowManager()
+        w.area = DRect(x: 0, y: 30, width: 1280, height: 620)
+        return w
+    }
+
+    @Test func openingCascadesAndFocuses() {
+        var w = manager()
+        let a = w.open(.notes)
+        let b = w.open(.notes)
+        #expect(w.window(a)!.frame.origin != w.window(b)!.frame.origin)
+        #expect(w.focused?.id == b)
+        w.focus(a)
+        #expect(w.focused?.id == a)
+        #expect(w.visible.count == 2)
+    }
+
+    @Test func singleWindowAppsReuseTheirWindow() {
+        var w = manager()
+        let a = w.open(.settings)
+        let b = w.open(.settings)
+        #expect(a == b)
+        #expect(w.windows.count == 1)
+    }
+
+    @Test func snappingAndMaximising() {
+        var w = manager()
+        let id = w.open(.browser)
+        let original = w.window(id)!.frame
+        w.snap(id, to: .left)
+        let left = w.window(id)!.frame
+        #expect(left.minX < 10 && abs(left.width - 632) < 1)
+        w.toggleZoom(id)
+        #expect(w.window(id)!.zoomed)
+        #expect(w.window(id)!.frame.width == 1280)
+        w.toggleZoom(id)
+        #expect(!w.window(id)!.zoomed)
+        #expect(w.window(id)!.frame == original)
+    }
+
+    @Test func snapZonesFromThePointer() {
+        let screen = DSize(width: 1280, height: 720)
+        #expect(SnapZone.zone(for: DPoint(x: 2, y: 360), screen: screen) == .left)
+        #expect(SnapZone.zone(for: DPoint(x: 1278, y: 360), screen: screen) == .right)
+        #expect(SnapZone.zone(for: DPoint(x: 640, y: 10), screen: screen) == .maximize)
+        #expect(SnapZone.zone(for: DPoint(x: 2, y: 40), screen: screen) == .topLeft)
+        #expect(SnapZone.zone(for: DPoint(x: 640, y: 360), screen: screen) == nil)
+    }
+
+    @Test func resizeKeepsMinimumSize() {
+        var w = manager()
+        let id = w.open(.calculator)
+        w.resize(id, edge: .bottomRight, by: DPoint(x: -900, y: -900))
+        let f = w.window(id)!.frame
+        #expect(f.width == AppID.calculator.minimumSize.width)
+        #expect(f.height == AppID.calculator.minimumSize.height)
+    }
+
+    @Test func minimiseRestoreAndShowDesktop() {
+        var w = manager()
+        let a = w.open(.notes)
+        w.minimize(a)
+        #expect(w.visible.isEmpty)
+        #expect(w.minimized.count == 1)
+        w.activate(.notes)
+        #expect(w.visible.count == 1)
+        w.toggleShowDesktop()
+        #expect(w.visible.isEmpty)
+        w.toggleShowDesktop()
+        #expect(w.visible.count == 1)
+    }
+
+    @Test func spacesKeepWindowsApart() {
+        var w = manager()
+        let a = w.open(.notes)
+        w.nextSpace()
+        #expect(w.space == 1)
+        #expect(w.visible.isEmpty)
+        let b = w.open(.browser)
+        w.moveWindow(b, toSpace: 0)
+        w.goToSpace(0)
+        #expect(Set(w.visible.map(\.id)) == [a, b])
+        w.removeSpace(2)
+        #expect(w.spaceCount == 2)
+    }
+
+    @Test func switcherOrderIsMostRecentFirst() {
+        var w = manager()
+        w.open(.notes)
+        w.open(.browser)
+        w.open(.terminal)
+        #expect(w.switcherApps == [.terminal, .browser, .notes])
+        #expect(w.switchTarget(steps: 1) == .browser)
+        w.quit(.browser)
+        #expect(w.switcherApps == [.terminal, .notes])
+    }
+
+    @Test func tilingFillsTheArea() {
+        for layout in TileLayout.allCases {
+            for count in 1...6 {
+                let area = DRect(x: 0, y: 0, width: 1200, height: 600)
+                let frames = layout.frames(count: count, in: area, gap: 0)
+                #expect(frames.count == count)
+                let total = frames.reduce(0) { $0 + $1.area }
+                #expect(total <= area.area + 1)
+                #expect(frames.allSatisfy { area.insetBy(-0.5).contains($0.origin) })
+            }
+        }
+    }
+
+    @Test func overviewFitsEveryWindow() {
+        var w = manager()
+        for app in [AppID.notes, .browser, .terminal, .photos, .files] { w.open(app) }
+        let box = DRect(x: 0, y: 0, width: 1280, height: 720)
+        let frames = w.overviewFrames(in: box)
+        #expect(frames.count == 5)
+        #expect(frames.allSatisfy { box.contains($0.1.origin) && $0.1.maxX <= box.maxX && $0.1.maxY <= box.maxY })
+    }
+
+    @Test func hitTestingPicksTopmostSmallest() {
+        let targets = [
+            HitTarget(id: "window", frame: DRect(x: 0, y: 0, width: 500, height: 400), layer: 1),
+            HitTarget(id: "button", frame: DRect(x: 10, y: 10, width: 40, height: 20), layer: 1),
+            HitTarget(id: "front", frame: DRect(x: 300, y: 300, width: 300, height: 300), layer: 2),
+        ]
+        #expect(HitResolver.top(at: DPoint(x: 20, y: 20), in: targets)?.id == "button")
+        #expect(HitResolver.top(at: DPoint(x: 350, y: 350), in: targets)?.id == "front")
+        #expect(HitResolver.top(at: DPoint(x: 100, y: 100), in: targets)?.id == "window")
+        #expect(HitResolver.top(at: DPoint(x: 900, y: 900), in: targets) == nil)
+    }
+
+    @Test func sessionSurvivesEncoding() throws {
+        var snapshot = DeskSnapshot()
+        snapshot.windows.area = DRect(x: 0, y: 30, width: 1280, height: 620)
+        snapshot.windows.open(.notes)
+        snapshot.settings.wallpaper = 3
+        let data = try #require(DeskSnapshot.encode(snapshot))
+        let back = try #require(DeskSnapshot.decode(data))
+        #expect(back.windows.windows.count == 1)
+        #expect(back.settings.wallpaper == 3)
+    }
+}
+
+@Suite("Entrada")
+struct InputTests {
+    @Test func gestures() {
+        #expect(GestureKind.classify(fingers: 1, movement: .zero, duration: 0.1) == .click)
+        #expect(GestureKind.classify(fingers: 1, movement: .zero, duration: 0.1, tapCount: 2) == .doubleClick)
+        #expect(GestureKind.classify(fingers: 2, movement: .zero, duration: 0.1) == .rightClick)
+        #expect(GestureKind.classify(fingers: 3, movement: DPoint(x: 0, y: -120), duration: 0.3) == .swipeUp)
+        #expect(GestureKind.classify(fingers: 3, movement: DPoint(x: 150, y: 10), duration: 0.3) == .swipeRight)
+        #expect(GestureKind.classify(fingers: 1, movement: DPoint(x: 80, y: 0), duration: 0.5) == .none)
+    }
+
+    @Test func pointerAccelerates() {
+        let pad = TrackpadMath()
+        let slow = pad.pointerDelta(DPoint(x: 2, y: 0), dt: 1.0 / 60)
+        let fast = pad.pointerDelta(DPoint(x: 40, y: 0), dt: 1.0 / 60)
+        #expect(fast.x / 40 > slow.x / 2)
+        #expect(TrackpadMath.clamp(DPoint(x: -5, y: 9999), to: DSize(width: 100, height: 100)) == DPoint(x: 0, y: 99))
+    }
+
+    @Test func shortcutsAreUniqueAndFound() {
+        let combos = Shortcuts.all.map(\.combo)
+        #expect(Set(combos).count == combos.count)
+        #expect(Shortcuts.action(for: KeyCombo(.command, .tab)) == .switchApp)
+        #expect(Shortcuts.action(for: KeyCombo(.command, "W")) == .closeWindow)
+        #expect(Shortcuts.dockIndex(for: KeyCombo(.command, "3")) == 2)
+        #expect(KeyCombo([.control, .option], .left).label == "⌃⌥←")
+    }
+}
+
+@Suite("Calculadora")
+struct CalculatorTests {
+    @Test func evaluates() throws {
+        let e = ExpressionEvaluator()
+        #expect(try e.evaluate("2+3×4") == 14)
+        #expect(try e.evaluate("(1+2)*3") == 9)
+        #expect(try e.evaluate("2^10") == 1024)
+        #expect(try e.evaluate("5!") == 120)
+        #expect(try e.evaluate("sin(30)") == 0.5)
+        #expect(try e.evaluate("√16") == 4)
+        #expect(try e.evaluate("3(4+1)") == 15)
+        #expect(try e.evaluate("50%") == 0.5)
+        #expect(try e.evaluate("-3+5") == 2)
+        #expect(throws: ExpressionEvaluator.Failure.divisionByZero) { try e.evaluate("1/0") }
+        #expect(throws: ExpressionEvaluator.Failure.self) { try e.evaluate("2++") }
+    }
+
+    @Test func formatsInSpanish() {
+        #expect(CalcFormat.string(1234567) == "1.234.567")
+        #expect(CalcFormat.string(0.1 + 0.2) == "0,3")
+        #expect(CalcFormat.string(-0.5) == "-0,5")
+        #expect(CalcFormat.string(2.5) == "2,5")
+    }
+
+    @Test func keypadFlow() {
+        var c = CalculatorState()
+        for key in ["1", "2", "+", "3", "="] { c.press(key) }
+        #expect(c.history.first?.result == "15")
+        c.press("×")
+        c.press("2")
+        #expect(c.preview == "30")
+        c.press("AC")
+        #expect(c.input.isEmpty)
+    }
+}
+
+@Suite("Terminal")
+struct TerminalTests {
+    @Test func navigatesAndReads() {
+        var t = TerminalSession()
+        t.input = "cd Documentos"
+        _ = t.submit()
+        #expect(t.cwd == "/home/mesa/Documentos")
+        t.input = "cat ideas.txt"
+        _ = t.submit()
+        #expect(t.lines.contains("- Escritorio en la tele"))
+        t.input = "echo hola > nota.txt"
+        _ = t.submit()
+        #expect(t.fs.read("/home/mesa/Documentos/nota.txt") == "hola")
+    }
+
+    @Test func effects() {
+        var t = TerminalSession()
+        t.input = "open notas"
+        #expect(t.submit() == .open(.notes))
+        t.input = "clear"
+        #expect(t.submit() == .clear)
+        #expect(t.lines.isEmpty)
+        t.input = "nada"
+        _ = t.submit()
+        #expect(t.lines.last?.contains("no encontrado") == true)
+        t.input = "cle"
+        t.complete()
+        #expect(t.input == "clear")
+        t.recall(older: true)
+        #expect(t.input == "nada")
+    }
+
+    @Test func paths() {
+        #expect(VirtualFS.resolve("../etc", from: "/home/mesa") == "/home/etc")
+        #expect(VirtualFS.resolve("~/Proyectos", from: "/") == "/home/mesa/Proyectos")
+        #expect(VirtualFS.resolve("/", from: "/home") == "/")
+    }
+}
+
+@Suite("Juegos")
+struct GameTests {
+    @Test func minesweeperFirstClickIsSafe() {
+        for seed in 1...30 {
+            var m = Minesweeper(difficulty: .medium, seed: UInt64(seed))
+            m.reveal(5, 5)
+            #expect(m.state == .playing || m.state == .won)
+            #expect(m.cells.filter(\.mine).count == m.mineCount)
+            #expect(!m.cell(5, 5).mine)
+        }
+    }
+
+    @Test func minesweeperFlagsAndWin() {
+        var m = Minesweeper(difficulty: .easy, seed: 4)
+        m.reveal(0, 0)
+        for r in 0..<m.rows {
+            for c in 0..<m.columns where !m.cell(r, c).mine { m.reveal(r, c) }
+        }
+        #expect(m.state == .won)
+        #expect(m.flagsLeft == 0)
+    }
+
+    @Test func game2048Slides() {
+        #expect(Game2048.slide([2, 2, 2, 2]).0 == [4, 4, 0, 0])
+        #expect(Game2048.slide([4, 0, 4, 8]).0 == [8, 8, 0, 0])
+        #expect(Game2048.slide([2, 4, 8, 16]).0 == [2, 4, 8, 16])
+        var g = Game2048(seed: 9)
+        #expect(g.tiles.filter { $0 > 0 }.count == 2)
+        var moved = false
+        for d in [Game2048.Direction.left, .right, .up, .down] where g.move(d) { moved = true; break }
+        #expect(moved)
+        #expect(g.canUndo)
+    }
+
+    @Test func solitaireDealsAndRules() {
+        let s = Solitaire(seed: 2)
+        #expect(s.tableau.map(\.count) == [1, 2, 3, 4, 5, 6, 7])
+        #expect(s.stock.count == 24)
+        #expect(s.tableau.allSatisfy { $0.last?.faceUp == true })
+        let redSeven = PlayingCard(suit: .hearts, rank: 7, faceUp: true)
+        let blackEight = PlayingCard(suit: .spades, rank: 8, faceUp: true)
+        #expect(Solitaire.canStack(redSeven, onTableau: blackEight))
+        #expect(!Solitaire.canStack(blackEight, onTableau: redSeven))
+        #expect(Solitaire.canStack(PlayingCard(suit: .clubs, rank: 13), onTableau: nil))
+        #expect(Solitaire.canStack(PlayingCard(suit: .clubs, rank: 1), onFoundation: []))
+    }
+
+    @Test func solitaireStockCycles() {
+        var s = Solitaire(seed: 3)
+        for _ in 0..<24 { s.draw() }
+        #expect(s.stock.isEmpty && s.waste.count == 24)
+        s.draw()
+        #expect(s.stock.count == 24 && s.waste.isEmpty)
+    }
+}
+
+@Suite("Contenido")
+struct ContentTests {
+    @Test func notesSortPinnedFirst() {
+        let sorted = NoteOrder.sorted(Note.samples)
+        #expect(sorted.first?.pinned == true)
+        #expect(NoteOrder.sorted(Note.samples, query: "café").count == 1)
+        #expect(NoteOrder.folders(Note.samples).first == "Notas")
+    }
+
+    @Test func browserInput() {
+        #expect(BrowserInput.url(for: "apple.com")?.absoluteString == "https://apple.com")
+        #expect(BrowserInput.url(for: "https://x.org/a")?.absoluteString == "https://x.org/a")
+        #expect(BrowserInput.url(for: "hola mundo")?.host() == "duckduckgo.com")
+        #expect(BrowserInput.displayHost(URL(string: "https://www.apple.com/es/")) == "apple.com")
+    }
+
+    @Test func spotlight() {
+        let calc = Spotlight.results(for: "12*12", notes: [])
+        #expect(calc.first?.title == "= 144")
+        let apps = Spotlight.results(for: "calcu", notes: [])
+        #expect(apps.first?.title == "Calculadora")
+        let notes = Spotlight.results(for: "adaptador", notes: Note.samples + [Note(body: "Comprar adaptador")])
+        #expect(notes.contains { if case .note = $0.kind { true } else { false } })
+    }
+
+    @Test func calendarGrid() {
+        var c = MonthGrid.calendar
+        c.timeZone = TimeZone(identifier: "Europe/Madrid")!
+        let date = c.date(from: DateComponents(year: 2026, month: 6, day: 15))!
+        let cells = MonthGrid.days(for: date, calendar: c)
+        #expect(cells.count == 42)
+        #expect(cells.compactMap { $0 }.count == 30)
+        // 1 June 2026 is a Monday: no padding.
+        #expect(cells.first! != nil)
+    }
+
+    @Test func weatherCodes() {
+        #expect(WeatherReport.describe(0).text == "Despejado")
+        #expect(WeatherReport.describe(95).symbol == "cloud.bolt.rain.fill")
+        #expect(WeatherReport.demo.days.count == 7)
+    }
+
+    @Test func weatherDecodes() throws {
+        let json = """
+        {"current":{"temperature_2m":20.5,"apparent_temperature":19,"weather_code":3,"wind_speed_10m":8,"relative_humidity_2m":50},
+         "daily":{"time":["2026-06-10"],"weather_code":[3],"temperature_2m_max":[24],"temperature_2m_min":[12]},
+         "hourly":{"time":["2026-06-10T10:00"],"temperature_2m":[19],"weather_code":[2]}}
+        """
+        let r = try WeatherReport.decode(Data(json.utf8), city: "Madrid")
+        #expect(r.temperature == 20.5)
+        #expect(r.days.first?.high == 24)
+        #expect(r.hours.count == 1)
+    }
+
+    @Test func timers() {
+        let t0 = Date(timeIntervalSince1970: 0)
+        var s = Stopwatch()
+        s.start(at: t0)
+        s.lap(at: t0.addingTimeInterval(10))
+        s.stop(at: t0.addingTimeInterval(15))
+        #expect(s.elapsed(at: t0.addingTimeInterval(100)) == 15)
+        #expect(s.laps == [10])
+        #expect(Stopwatch.format(75.5) == "01:15,50")
+        var c = Countdown(duration: 60)
+        c.start(at: t0)
+        #expect(c.remaining(at: t0.addingTimeInterval(20)) == 40)
+        c.pause(at: t0.addingTimeInterval(20))
+        #expect(c.remaining(at: t0.addingTimeInterval(500)) == 40)
+        var p = Pomodoro()
+        for _ in 0..<3 { p.advance(); p.advance() }
+        #expect(p.advance() == .longBreak)
+    }
+
+    @Test func iconGrid() {
+        let area = DRect(x: 0, y: 30, width: 1280, height: 600)
+        let spots = IconGrid.arranged(count: 4, in: area)
+        #expect(Set(spots.map { "\($0.x),\($0.y)" }).count == 4)
+        let snapped = IconGrid.snap(DPoint(x: 10, y: 40), in: area, taken: [])
+        #expect(snapped.x == IconGrid.cell.width / 2)
+        let taken = IconGrid.snap(DPoint(x: 10, y: 40), in: area, taken: [snapped])
+        #expect(taken != snapped)
+    }
+
+    @Test func everyAppHasDistinctNameAndSymbol() {
+        #expect(Set(AppID.allCases.map(\.name)).count == AppID.allCases.count)
+        #expect(Set(AppID.allCases.map(\.symbol)).count == AppID.allCases.count)
+        #expect(Set(Wallpaper.presets.map(\.name)).count == Wallpaper.presets.count)
+        #expect(Set(WorldCity.catalog.map(\.name)).count == WorldCity.catalog.count)
+    }
+
+    @Test func deckNavigation() {
+        var d = SlideDeck.sample
+        d.previous()
+        #expect(d.current == 0)
+        for _ in 0..<10 { d.next() }
+        #expect(d.current == d.slides.count - 1)
+        d.addSlide()
+        #expect(d.slides.count == SlideDeck.sample.slides.count + 1)
+        d.removeCurrent()
+        #expect(d.slides.count == SlideDeck.sample.slides.count)
+    }
+}
