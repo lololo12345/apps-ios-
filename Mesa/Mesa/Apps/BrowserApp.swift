@@ -210,7 +210,7 @@ final class BrowserModel: NSObject {
     }
 }
 
-extension BrowserModel: @preconcurrency WKNavigationDelegate {
+extension BrowserModel: WKNavigationDelegate {
     func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse) async -> WKNavigationResponsePolicy {
         navigationResponse.canShowMIMEType ? .allow : .download
     }
@@ -220,7 +220,7 @@ extension BrowserModel: @preconcurrency WKNavigationDelegate {
     }
 }
 
-extension BrowserModel: @preconcurrency WKDownloadDelegate {
+extension BrowserModel: WKDownloadDelegate {
     func download(_ download: WKDownload, decideDestinationUsing response: URLResponse, suggestedFilename: String) async -> URL? {
         let url = Desk.shared.services.filesFolder.appendingPathComponent(suggestedFilename)
         try? FileManager.default.removeItem(at: url)

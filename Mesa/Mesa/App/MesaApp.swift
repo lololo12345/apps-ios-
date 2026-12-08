@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 @main
 struct MesaApp: App {
@@ -125,7 +126,7 @@ struct RootView: View {
         }
         .fileImporter(isPresented: Binding(get: { desk.services.pickerRequested }, set: { desk.services.pickerRequested = $0 }),
                       allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
-            if case .success(let urls) = result { desk.services.importFiles(urls) }
+            if case .success(let urls) = result { _ = desk.services.importFiles(urls) }
         }
         .onAppear {
             Desk.shared.boot()

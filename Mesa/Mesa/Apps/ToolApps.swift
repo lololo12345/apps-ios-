@@ -264,9 +264,9 @@ struct MonitorWindow: View {
                 samples.fps.append(FrameCounter.shared.fps)
                 samples.memory.append(Double(DeskServices.availableMemory()) / 1_000_000)
                 samples.battery.append(Double(s.batteryLevel))
-                for keyPath in [\MonitorSamples.fps, \MonitorSamples.memory, \MonitorSamples.battery] where samples[keyPath: keyPath].count > 60 {
-                    samples[keyPath: keyPath].removeFirst()
-                }
+                if samples.fps.count > 60 { samples.fps.removeFirst() }
+                if samples.memory.count > 60 { samples.memory.removeFirst() }
+                if samples.battery.count > 60 { samples.battery.removeFirst() }
                 try? await Task.sleep(for: .seconds(1))
             }
         }
