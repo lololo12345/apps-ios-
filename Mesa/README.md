@@ -1,18 +1,51 @@
 # Mesa
 
-Modo escritorio con Liquid Glass: conecta el iPhone a un monitor y trabaja con ventanas, dock y el móvil como trackpad.
+Modo escritorio con Liquid Glass: conecta el iPhone a un monitor (cable USB-C/HDMI o AirPlay) y trabaja con
+ventanas, Dock, barra de menús y el propio iPhone como trackpad y teclado. Sin monitor, el escritorio se puede
+probar en el iPhone en horizontal.
 
-| Inicio | Ajustes | Modo oscuro |
-|---|---|---|
-| ![](docs/screenshots/01-home.jpg) | ![](docs/screenshots/02-settings.jpg) | ![](docs/screenshots/04-home-dark.jpg) |
+<!-- capturas -->
 
 ## Qué incluye
-- (Funciones, en una línea cada una.)
-- **Apariencia**: automática, clara u oscura (Ajustes → Apariencia).
+
+**Escritorio (en el monitor)**
+- Fondos dinámicos que cambian con la hora, o 8 fondos fijos; tema oscuro o claro.
+- Barra de menús con los menús de cada app, batería, red, centro de control, búsqueda y reloj.
+- Dock con «Todas las apps», ampliación al pasar el puntero, puntos de apps abiertas, ventanas minimizadas,
+  papelera, ocultación automática y posición abajo, a la izquierda o a la derecha.
+- Iconos y carpetas en el escritorio: seleccionar (también con recuadro), arrastrar, renombrar, papelera.
+- Widgets: reloj, calendario, tiempo, batería, música, nota rápida, recordatorios y reloj mundial.
+- Lanzador de apps, buscador (apps, notas, cálculos, webs), centro de notificaciones y avisos.
+- Varios escritorios y Mission Control, salvapantallas y bloqueo, y al volver se reabren las ventanas.
+
+**Ventanas**
+- Mover, cambiar de tamaño, minimizar, maximizar y pantalla completa.
+- Encajar en mitades, cuartos y tercios (arrastrando al borde o desde el menú), organizar todas las ventanas,
+  ⌘Tab y menús contextuales.
+
+**El iPhone como mando**
+- Trackpad: un dedo mueve el puntero, tocar hace clic, mantener y mover arrastra, dos dedos desplazan
+  (tocar con dos dedos es clic derecho) y deslizar con tres dedos abre Mission Control o cambia de escritorio.
+  Con vibración.
+- Teclado del iPhone (con su dictado) y fila de atajos; con un teclado físico funcionan los atajos ⌘.
+- Mando: música y vídeo, presentaciones con notas y la siguiente diapositiva, y una pizarra para dibujar con el
+  dedo en la pantalla grande.
+
+**19 apps**: Navegador (pestañas, marcadores, historial, descargas), Notas, Archivos, Fotos, Vídeo, Música,
+Calculadora (básica y científica), Calendario, Recordatorios, Reloj (mundial, cronómetro, temporizador, Pomodoro),
+Tiempo, Terminal, Pizarra, Presentaciones, Monitor del sistema, Buscaminas, 2048, Solitario y Ajustes.
+
+## Límites
+- iOS no deja abrir otras apps de iPhone dentro de las ventanas: las apps son las de Mesa.
+- No se usa un ratón Bluetooth; el puntero se mueve con el trackpad del iPhone.
+- Probado en el simulador (CI) con la vista previa del escritorio. El simulador no tiene monitor externo, así
+  que la escena del monitor no se ha probado en un iPhone real.
 
 ## Proyecto
-- `Mesa/`: la app (SwiftUI, Liquid Glass).
-- `MesaKit/`: lógica compartida con el widget.
-- Tests: lógica con Swift Testing y recorridos por la interfaz con capturas.
+- `Mesa/Desk`: estado del escritorio, puntero, entrada y servicios (batería, red, fotos, calendario, música).
+- `Mesa/Desktop`: lo que se ve en el monitor (ventanas, Dock, barra, superposiciones, widgets).
+- `Mesa/Apps`: las apps del escritorio. `Mesa/Phone`: las pestañas del iPhone.
+- `MesaKit/`: lógica sin interfaz (ventanas y encaje, atajos, calculadora, terminal, juegos, calendario) con
+  tests de Swift Testing; los tests de interfaz sacan las capturas.
 
 Todo se guarda solo en el iPhone.
