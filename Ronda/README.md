@@ -52,7 +52,7 @@ y **siempre se puede pasar** bebiendo.
   Verdad o trago (90 / 110 / 225), 220 retos Hot, más de 200 categorías para La Bomba y 15 casillas en la Ruleta Hot.
   El apartado Hot es muy atrevido (solo adultos que estén de acuerdo); nunca gráfico y siempre se puede pasar bebiendo.
 - **Mis cartas:** añade tus propias cartas a Yo nunca, ¿Quién es más probable?, Verdad o trago y Retos.
-- **Responsable:** confirmación de edad, todo en sorbos (nunca chupitos) y un
+- **Responsable:** confirmación de edad, todo se cuenta en sorbos y hay un
   **modo sin alcohol** en el que los sorbos se convierten en puntos. Si eres menor, la app solo funciona
   en modo sin alcohol y el apartado Hot queda bloqueado.
 
