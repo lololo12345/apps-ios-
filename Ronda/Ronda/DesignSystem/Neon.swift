@@ -46,6 +46,13 @@ private extension UIColor {
 }
 
 extension Color {
+    /// Light colours (lime, cyan, amber…) need dark text on top to be comfortable to read.
+    var isBright: Bool {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        guard UIColor(self).getRed(&r, green: &g, blue: &b, alpha: &a) else { return false }
+        return 0.299 * r + 0.587 * g + 0.114 * b > 0.62
+    }
+
     init(hex: UInt32, opacity: Double = 1) {
         self.init(
             .sRGB,
@@ -75,10 +82,10 @@ struct NightBackground: View {
             let longest = max(size.width, size.height)
             ZStack {
                 LinearGradient(colors: [Neon.canvas, Neon.canvasDeep], startPoint: .top, endPoint: .bottom)
-                glow(colors.first ?? Neon.violet, dark ? 0.42 : 0.30, UnitPoint(x: 0.1, y: 0.05), longest * 0.62)
-                glow(colors.last ?? Neon.cyan, dark ? 0.32 : 0.24, UnitPoint(x: 0.95, y: 0.95), longest * 0.58)
+                glow(colors.first ?? Neon.violet, dark ? 0.36 : 0.28, UnitPoint(x: 0.1, y: 0.05), longest * 0.62)
+                glow(colors.last ?? Neon.cyan, dark ? 0.27 : 0.22, UnitPoint(x: 0.95, y: 0.95), longest * 0.58)
                 // Third, fainter light in between: more colour for the glass to refract.
-                glow(Neon.magenta, dark ? 0.14 : 0.10, UnitPoint(x: 0.95, y: 0.35), longest * 0.45)
+                glow(Neon.magenta, dark ? 0.11 : 0.09, UnitPoint(x: 0.95, y: 0.35), longest * 0.45)
             }
         }
         .ignoresSafeArea()
@@ -111,7 +118,7 @@ struct NeonCard: ViewModifier {
                     }
                     .overlay {
                         RoundedRectangle(cornerRadius: radius, style: .continuous)
-                            .strokeBorder(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.5)
+                            .strokeBorder(LinearGradient(colors: colors.map { $0.opacity(0.7) }, startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2)
                     }
             }
             // Neon glow under the card: a radial gradient instead of a blurred shadow. Same look, but nothing is

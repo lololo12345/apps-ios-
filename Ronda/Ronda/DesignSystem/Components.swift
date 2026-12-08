@@ -124,9 +124,10 @@ struct PromptCardView: View {
             }
             Text(text)
                 .font(.system(.title, design: .rounded, weight: .bold))
+                .lineSpacing(3)
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.5)
-                .foregroundStyle(.primary)
+                .foregroundStyle(.primary.opacity(0.95))
         }
         // Fixed band of heights: short and long cards keep the same footprint, so nothing jumps.
         .frame(maxWidth: .infinity, minHeight: 220, maxHeight: 340)
@@ -189,8 +190,8 @@ private struct LivingRim: View {
             let angle = Angle.degrees(paused ? 30 : (t * 36).truncatingRemainder(dividingBy: 360))
             let light = colors.first ?? Neon.violet
             RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
-                .strokeBorder(AngularGradient(colors: [.clear, .clear, light.opacity(0.95), .white.opacity(0.9), (colors.last ?? light).opacity(0.95), .clear, .clear],
-                                              center: .center, angle: angle), lineWidth: 2.5)
+                .strokeBorder(AngularGradient(colors: [.clear, .clear, light.opacity(0.7), .white.opacity(0.55), (colors.last ?? light).opacity(0.7), .clear, .clear],
+                                              center: .center, angle: angle), lineWidth: 2)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -297,6 +298,8 @@ struct BigButton: View {
             .font(.headline)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
+            // Dark text on light neon (lime, cyan, amber): white on them is tiring to read.
+            .foregroundStyle(prominent ? (tint.isBright ? Neon.ink : Color.white) : tint)
         }
         .modifier(BigButtonStyle(prominent: prominent))
         .tint(tint)
