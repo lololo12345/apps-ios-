@@ -128,7 +128,6 @@ struct BombGameView: View {
                 BigButton(title: holder.isEmpty ? "Elige a quien perdió" : session.lexicon.drink(penalty).capitalizedFirst, symbol: "arrow.right", tint: Neon.orange, identifier: "bomb.next") {
                     session.give(penalty, to: holder)
                     holder = []
-                    session.registerRound()
                     withAnimation(.smooth) {
                         phase = .ready
                         heat = 0

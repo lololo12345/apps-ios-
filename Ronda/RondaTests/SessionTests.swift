@@ -17,7 +17,6 @@ struct SessionTests {
         #expect(session.ageStatus == nil)
         #expect(session.players.isEmpty)
         #expect(!session.setupDone)
-        #expect(session.waterEvery == 10)
     }
 
     @Test func appearanceStartsDarkAndIsRemembered() {
@@ -63,7 +62,6 @@ struct SessionTests {
         first.addPlayer(named: "Leo")
         first.setupDone = true
         first.give(3, to: first.players[0])
-        first.waterEvery = 5
         first.nextTurn()
         first.undoSip(for: first.players[0])
 
@@ -73,20 +71,5 @@ struct SessionTests {
         #expect(second.setupDone)
         #expect(second.ledger.count(for: second.players[0].id) == 2)
         #expect(second.currentPlayer?.name == "Leo")
-        #expect(second.waterEvery == 5)
-    }
-
-    @Test func waterBreaksOnlyWhenDrinking() {
-        let session = PartySession(defaults: makeDefaults(), uiTesting: false)
-        session.ageStatus = .adult
-        session.waterEvery = 5
-        for _ in 0..<5 { session.registerRound() }
-        #expect(session.pendingWaterBreak != nil)
-
-        let sober = PartySession(defaults: makeDefaults(), uiTesting: false)
-        sober.ageStatus = .minor
-        sober.waterEvery = 5
-        for _ in 0..<10 { sober.registerRound() }
-        #expect(sober.pendingWaterBreak == nil)
     }
 }

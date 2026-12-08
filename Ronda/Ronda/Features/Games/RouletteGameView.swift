@@ -107,7 +107,6 @@ struct RouletteGameView: View {
             result = (segment, spinner)
             spinning = false
             session.nextTurn()
-            session.registerRound()
         }
     }
 

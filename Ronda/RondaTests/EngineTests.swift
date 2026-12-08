@@ -107,13 +107,6 @@ struct LedgerTests {
         let decoded = try JSONDecoder().decode(SipLedger.self, from: JSONEncoder().encode(ledger))
         #expect(decoded == ledger)
     }
-
-    @Test func waterBreakEveryN() {
-        var schedule = WaterBreakSchedule(every: 3)
-        #expect([schedule.registerCard(), schedule.registerCard(), schedule.registerCard(), schedule.registerCard()] == [false, false, true, false])
-        var off = WaterBreakSchedule(every: 0)
-        #expect(!(0..<20).contains { _ in off.registerCard() })
-    }
 }
 
 @Suite("Card text")

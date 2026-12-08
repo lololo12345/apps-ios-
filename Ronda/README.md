@@ -52,7 +52,7 @@ y **siempre se puede pasar** bebiendo.
   Verdad o trago (90 / 110 / 225), 220 retos Hot, más de 200 categorías para La Bomba y 15 casillas en la Ruleta Hot.
   El apartado Hot es muy atrevido (solo adultos que estén de acuerdo); nunca gráfico y siempre se puede pasar bebiendo.
 - **Mis cartas:** añade tus propias cartas a Yo nunca, ¿Quién es más probable?, Verdad o trago y Retos.
-- **Responsable:** confirmación de edad, rondas de agua (cada 5, 10 o 15 cartas), siempre en sorbos y un
+- **Responsable:** confirmación de edad, todo en sorbos (nunca chupitos) y un
   **modo sin alcohol** en el que los sorbos se convierten en puntos. Si eres menor, la app solo funciona
   en modo sin alcohol y el apartado Hot queda bloqueado.
 
@@ -67,7 +67,7 @@ rompería el ambiente.
 ## Tests
 | Suite | Qué cubre |
 |---|---|
-| `RondaTests` | Barajas sin repetición, nombres y orden en la mesa, marcador con empates, rondas de agua, textos con jugadores, modo sin alcohol, Mayor o menor, El Círculo (el cuarto Rey), mecha de la bomba, duelos, ruleta (cae donde debe y respeta los pesos), contenido suficiente y sin duplicados, cartas propias y persistencia de la sesión. |
+| `RondaTests` | Barajas sin repetición, nombres y orden en la mesa, marcador con empates, textos con jugadores, modo sin alcohol, Mayor o menor, El Círculo (el cuarto Rey), mecha de la bomba, duelos, ruleta (cae donde debe y respeta los pesos), contenido suficiente y sin duplicados, cartas propias y persistencia de la sesión. |
 | `RondaUITests` | Primer arranque (edad), los 8 juegos del apartado Normal con el marcador, el apartado Hot con el consentimiento, los ajustes con el modo sin alcohol y la lista de jugadores. |
 
 ## Ejecutar

@@ -170,7 +170,6 @@ struct PromptGameView: View {
         selection = []
         pointingPhase = .question
         if advanceTurn { session.nextTurn() }
-        session.registerRound()
         withAnimation(.spring(duration: 0.45, bounce: 0.18)) { draw() }
     }
 

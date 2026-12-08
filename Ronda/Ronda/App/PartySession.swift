@@ -17,7 +17,7 @@ enum LaunchOptions {
     }
 }
 
-/// State of the night: players, the sip tally, settings and the water-break schedule.
+/// State of the night: players, the sip tally and settings.
 /// Players, tally and settings persist so a game survives the app being closed between rounds.
 @MainActor
 @Observable
@@ -27,7 +27,6 @@ final class PartySession {
         static let ledger = "ledger"
         static let age = "ageStatus"
         static let sober = "soberMode"
-        static let water = "waterEvery"
         static let intensity = "intensity"
         static let setup = "setupDone"
         static let turn = "turn"
@@ -40,7 +39,6 @@ final class PartySession {
     private(set) var ledger: SipLedger { didSet { persist(ledger, key: Key.ledger) } }
     var ageStatus: AgeStatus? { didSet { defaults.set(ageStatus?.rawValue, forKey: Key.age) } }
     var soberPreference: Bool { didSet { defaults.set(soberPreference, forKey: Key.sober) } }
-    var waterEvery: Int { didSet { defaults.set(waterEvery, forKey: Key.water); water = WaterBreakSchedule(every: waterEvery) } }
     var intensity: Intensity { didSet { defaults.set(intensity.rawValue, forKey: Key.intensity) } }
     /// Automático / Claro / Oscuro (Ajustes → Apariencia). Dark by default.
     var appearance: Appearance { didSet { defaults.set(appearance.rawValue, forKey: Key.appearance) } }
@@ -50,21 +48,16 @@ final class PartySession {
     var mode: PartyMode = .normal
     /// Group consent for the Hot section; asked again every time the app is launched.
     var hotUnlocked = false
-    var pendingWaterBreak: String?
     private(set) var turn: TurnOrder
 
-    @ObservationIgnored private var water: WaterBreakSchedule
-    @ObservationIgnored private var waterMessages = ShuffledDeck(CardBank.waterBreaks)
 
     init(defaults: UserDefaults = .standard, uiTesting: Bool = LaunchOptions.isUITesting) {
         self.defaults = defaults
         // Resolve everything into locals first: stored properties cannot be read before all are set.
         let initialPlayers: [Player]
-        let initialWater: Int
         if uiTesting {
             let fresh = ProcessInfo.processInfo.arguments.contains("-freshInstall")
             initialPlayers = fresh ? [] : ["Ana", "Leo", "Sara", "Dani"].map { Player(name: $0) }
-            initialWater = 0
             ledger = SipLedger()
             ageStatus = fresh ? nil : .adult
             soberPreference = false
@@ -73,7 +66,6 @@ final class PartySession {
             appearance = LaunchOptions.value(after: "-appearance").flatMap(Appearance.init(rawValue:)) ?? .standard
         } else {
             initialPlayers = Self.decode([Player].self, from: defaults, key: Key.players) ?? []
-            initialWater = defaults.object(forKey: Key.water) as? Int ?? 10
             ledger = Self.decode(SipLedger.self, from: defaults, key: Key.ledger) ?? SipLedger()
             ageStatus = defaults.string(forKey: Key.age).flatMap(AgeStatus.init(rawValue:))
             soberPreference = defaults.bool(forKey: Key.sober)
@@ -82,9 +74,7 @@ final class PartySession {
             appearance = defaults.string(forKey: Key.appearance).flatMap(Appearance.init(rawValue:)) ?? .standard
         }
         players = initialPlayers
-        waterEvery = initialWater
         turn = TurnOrder(count: initialPlayers.count, start: uiTesting ? 0 : defaults.integer(forKey: Key.turn))
-        water = WaterBreakSchedule(every: initialWater)
     }
 
     // MARK: Derived
@@ -150,13 +140,6 @@ final class PartySession {
 
     func resetLedger() {
         ledger.reset()
-    }
-
-    /// Call once per card/round. Schedules a water break when due (never in alcohol-free mode).
-    func registerRound() {
-        guard !soberMode, water.registerCard() else { return }
-        pendingWaterBreak = waterMessages.draw()
-        Haptics.warning()
     }
 
     // MARK: Persistence

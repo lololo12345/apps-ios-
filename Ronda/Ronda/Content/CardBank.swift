@@ -336,10 +336,4 @@ enum CardBank {
         Roulette.Segment(title: "Fantasía", detail: "Cuenta una fantasía tuya o bebe 3.", spinnerSips: 0, everyoneSips: 0, weight: 1),
         Roulette.Segment(title: "Regazo", detail: "Siéntate en el regazo de quien quieras hasta tu próximo turno.", spinnerSips: 0, everyoneSips: 0, weight: 1),
     ]
-
-    static let waterBreaks = [
-        "Ronda de agua 💧 Todos, un buen trago de agua antes de seguir.",
-        "Pausa hidratante 💧 Agua para toda la mesa. La noche es larga.",
-        "Momento agua 💧 Quien termine su vaso primero elige el siguiente juego.",
-    ]
 }

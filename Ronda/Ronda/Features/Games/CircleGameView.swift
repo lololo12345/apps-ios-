@@ -128,6 +128,5 @@ struct CircleGameView: View {
             drawn = (result.card, rule, drawer, result.isFinalKing)
         }
         session.nextTurn()
-        session.registerRound()
     }
 }

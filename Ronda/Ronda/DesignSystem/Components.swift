@@ -69,15 +69,6 @@ struct GameScaffold<Content: View, Controls: View>: View {
             RulesSheet(game: game, colors: colors)
                 .presentationDetents([.medium])
         }
-        .overlay {
-            if let message = session.pendingWaterBreak {
-                WaterBreakOverlay(message: message) {
-                    withAnimation(.smooth) { session.pendingWaterBreak = nil }
-                }
-                .transition(.opacity.combined(with: .scale(scale: 0.95)))
-            }
-        }
-        .animation(.smooth(duration: 0.3), value: session.pendingWaterBreak)
     }
 }
 
@@ -316,29 +307,6 @@ private struct BigButtonStyle: ViewModifier {
         } else {
             content.buttonStyle(.glass)
         }
-    }
-}
-
-struct WaterBreakOverlay: View {
-    let message: String
-    let onDone: () -> Void
-
-    var body: some View {
-        ZStack {
-            Color.black.opacity(0.6).ignoresSafeArea()
-            VStack(spacing: 18) {
-                Image(systemName: "drop.fill")
-                    .font(.system(size: 54))
-                    .foregroundStyle(Neon.cyan)
-                Text(message)
-                    .font(.title3.weight(.bold))
-                    .multilineTextAlignment(.center)
-                BigButton(title: "¡Hecho!", symbol: "checkmark", tint: Neon.cyan, identifier: "water.done", action: onDone)
-            }
-            .neonCard([Neon.cyan, Neon.violet])
-            .padding(32)
-        }
-        .accessibilityIdentifier("water.break")
     }
 }
 

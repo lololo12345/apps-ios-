@@ -103,7 +103,6 @@ struct DuelsGameView: View {
             session.give(1, to: [top.id, bottom.id])
             lastResult = "Empate: \(top.name) y \(bottom.name) \(session.lexicon.soberMode ? "suman 1" : "beben 1")."
         }
-        session.registerRound()
     }
 }
 

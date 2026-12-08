@@ -25,21 +25,12 @@ struct SettingsView: View {
                     }
                     .disabled(session.ageStatus == .minor)
                     .accessibilityIdentifier("settings.sober")
-                    Picker(selection: $session.waterEvery) {
-                        Text("Nunca").tag(0)
-                        Text("Cada 5 cartas").tag(5)
-                        Text("Cada 10 cartas").tag(10)
-                        Text("Cada 15 cartas").tag(15)
-                    } label: {
-                        Label("Rondas de agua", systemImage: "drop.fill")
-                    }
-                    .disabled(session.soberMode)
                 } header: {
                     Text("Juego")
                 } footer: {
                     Text(session.ageStatus == .minor
                          ? "Como eres menor, Ronda funciona siempre en modo sin alcohol: los sorbos son puntos."
-                         : "En modo sin alcohol los sorbos se convierten en puntos y prendas. Las rondas de agua aparecen cada pocas cartas para que la noche dure.")
+                         : "En modo sin alcohol los sorbos se convierten en puntos y prendas.")
                 }
 
                 Section("Contenido") {

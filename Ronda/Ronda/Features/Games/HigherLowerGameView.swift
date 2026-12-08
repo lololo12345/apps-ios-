@@ -94,13 +94,11 @@ struct HigherLowerGameView: View {
             session.give(drinks, to: player)
             message = ("Fallo: \(result.card.fullName). \(name) \(session.lexicon.drink(drinks)).", false)
             session.nextTurn()
-            session.registerRound()
         case .tie(let drinks):
             Haptics.warning()
             session.give(drinks, to: player)
             message = ("¡Empate! \(result.card.fullName). \(name) \(session.lexicon.drink(drinks)).", false)
             session.nextTurn()
-            session.registerRound()
         }
     }
 

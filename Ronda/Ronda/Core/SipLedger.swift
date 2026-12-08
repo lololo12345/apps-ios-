@@ -59,24 +59,3 @@ struct SipLedger: Codable, Equatable, Sendable {
         return result
     }
 }
-
-/// Every N cards the game inserts a water break. 0 disables it.
-struct WaterBreakSchedule: Sendable {
-    let every: Int
-    private(set) var cardsSinceBreak = 0
-
-    init(every: Int) {
-        self.every = every
-    }
-
-    /// Call once per card shown. Returns true when a water break should be shown now.
-    mutating func registerCard() -> Bool {
-        guard every > 0 else { return false }
-        cardsSinceBreak += 1
-        if cardsSinceBreak >= every {
-            cardsSinceBreak = 0
-            return true
-        }
-        return false
-    }
-}
