@@ -667,7 +667,7 @@ final class Desk {
         case .contactSearch: "Buscar contactos"
         case .radioSearch: "Buscar emisoras"
         case .computerName: "Nombre del ordenador"
-        case nil: wm.focused.map { $0.app.name } ?? "Escritorio"
+        case nil: windows.focusedApp?.name ?? "Escritorio"
         }
     }
 
