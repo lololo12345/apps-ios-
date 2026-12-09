@@ -134,17 +134,22 @@ struct SheetWindow: View {
             .padding(.vertical, 8)
 
             GeometryReader { geo in
-                let cellWidth = max(78, (geo.size.width - Self.headerWidth) / CGFloat(Sheet.columns))
-                VStack(spacing: 0) {
+                let cellWidth = max(68, (geo.size.width - Self.headerWidth) / CGFloat(Sheet.columns))
+                // Anchored to the left: in a narrow window the first columns and the row numbers stay
+                // visible and the last columns are the ones that run off (as in any spreadsheet).
+                VStack(alignment: .leading, spacing: 0) {
                     columnHeader(m, cellWidth: cellWidth)
                     DeskScroll(id: "sheet.grid") {
-                        LazyVStack(spacing: 0) {
+                        LazyVStack(alignment: .leading, spacing: 0) {
                             ForEach(0..<Sheet.rows, id: \.self) { r in
                                 row(r, m, cellWidth: cellWidth, editing: editing)
                             }
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
+                .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+                .clipped()
             }
             .background(scheme == .dark ? Color(hex32: 0x1C1C1E) : .white)
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))

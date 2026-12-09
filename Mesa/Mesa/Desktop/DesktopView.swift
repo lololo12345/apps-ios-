@@ -308,7 +308,7 @@ struct NightShiftLayer: View {
             TimelineView(.periodic(from: .now, by: 60)) { ctx in
                 let on = s.nightShiftActive(hour: Calendar.current.component(.hour, from: ctx.date))
                 Color(hex32: 0xFF8A2A)
-                    .opacity(on ? 0.12 + 0.28 * s.nightShiftWarmth : 0)
+                    .opacity(on ? 0.16 + 0.36 * s.nightShiftWarmth : 0)
                     .blendMode(.multiply)
                     .animation(.smooth(duration: 1.5), value: on)
             }
