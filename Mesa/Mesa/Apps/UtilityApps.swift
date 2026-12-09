@@ -175,7 +175,8 @@ private struct StopwatchPane: View {
     var body: some View {
         let clock = Desk.shared.clock
         VStack(spacing: 14) {
-            TimelineView(.animation(paused: !clock.stopwatch.isRunning)) { ctx in
+            // 30 updates a second are plenty for hundredths (no one reads them faster).
+            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !clock.stopwatch.isRunning)) { ctx in
                 Text(Stopwatch.format(clock.stopwatch.elapsed(at: ctx.date)))
                     .font(.system(size: 64, weight: .thin, design: .rounded))
                     .monospacedDigit()
@@ -247,7 +248,7 @@ private struct PomodoroPane: View {
         let tint: Color = p.phase == .focus ? .red : .green
         VStack(spacing: 14) {
             Text(p.phase.title).font(.system(size: 18, weight: .semibold)).foregroundStyle(tint)
-            TimelineView(.periodic(from: .now, by: 0.5)) { ctx in
+            TimelineView(.animation(minimumInterval: 0.5, paused: !p.timer.isRunning)) { ctx in
                 ZStack {
                     Circle().stroke(tint.opacity(0.15), lineWidth: 14)
                     Circle().trim(from: 0, to: p.timer.progress(at: ctx.date))

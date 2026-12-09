@@ -325,10 +325,10 @@ struct DockView: View {
         // As on macOS: the file browser first, then «Todas las apps», then the rest.
         var list: [Slot] = desk.settings.pinnedApps.map { .app($0) }
         list.insert(.launcher, at: desk.settings.pinnedApps.first == .files ? 1 : 0)
-        var extra = desk.wm.runningApps.filter { !desk.settings.pinnedApps.contains($0) && $0 != .trash }
-        if desk.settings.dockShowRecents { extra += desk.wm.dockRecents(pinned: desk.settings.pinnedApps) }
+        var extra = desk.windows.running.filter { !desk.settings.pinnedApps.contains($0) && $0 != .trash }
+        if desk.settings.dockShowRecents { extra += desk.windows.recents(pinned: desk.settings.pinnedApps) }
         if !extra.isEmpty { list.append(.separator); list += extra.map { .app($0) } }
-        let minimized = desk.wm.minimized.suffix(4)
+        let minimized = desk.windows.minimized.suffix(4)
         list.append(.separator)
         list += minimized.map { .minimized($0.id) }
         list.append(.trash)
@@ -371,9 +371,9 @@ struct DockView: View {
                 .frame(width: desk.settings.dockEdge == .bottom ? 1 : size * 0.8, height: desk.settings.dockEdge == .bottom ? size * 0.8 : 1)
                 .frame(width: desk.settings.dockEdge == .bottom ? 1 : nil, height: desk.settings.dockEdge == .bottom ? nil : 1)
         case .app(let app):
-            DockIcon(app: app, size: size, running: desk.wm.windows.contains { $0.app == app })
+            DockIcon(app: app, size: size, running: desk.windows.isRunning(app))
         case .minimized(let id):
-            if let w = desk.wm.window(id) {
+            if let w = desk.windows.minimized.first(where: { $0.id == id }) {
                 DockMinimized(window: w, size: size)
             }
         case .trash:

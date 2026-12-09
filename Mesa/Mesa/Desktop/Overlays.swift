@@ -811,7 +811,7 @@ struct QuickLookPanel: View {
                         PDFViewer(url: url).clipShape(RoundedRectangle(cornerRadius: 10)).padding(12).allowsHitTesting(false)
                     case .text:
                         DeskScroll(id: "quicklook.text") {
-                            Text((try? String(contentsOf: url, encoding: .utf8)) ?? "")
+                            FileText(url: url)
                                 .font(.system(size: 13, design: .monospaced))
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(16)

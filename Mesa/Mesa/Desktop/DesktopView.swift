@@ -63,7 +63,7 @@ private struct ChromeLayer: View {
     var body: some View {
         let desk = Desk.shared
         // A focused full-screen window hides the menu bar and the dock.
-        let hide = desk.wm.focused?.fullScreen == true && desk.overlay == nil
+        let hide = desk.windows.focusedFullScreen && desk.overlay == nil
         ZStack(alignment: .topLeading) {
             if !hide {
                 MenuBarView()
@@ -209,8 +209,10 @@ struct DesktopBackgroundHit: View {
                     guard let s = bandStart else { return }
                     let rect = CGRect(x: min(s.x, p.x), y: min(s.y, p.y), width: abs(p.x - s.x), height: abs(p.y - s.y))
                     desk.rubberBand = rect
-                    desk.selection = IconGrid.selection(desk.items.filter { !$0.trashed && $0.parent == nil },
-                                                        in: DRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height))
+                    // Only touch the selection when it really changes: every icon watches it.
+                    let picked = IconGrid.selection(desk.items.filter { !$0.trashed && $0.parent == nil },
+                                                    in: DRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height))
+                    if picked != desk.selection { desk.selection = picked }
                 case .ended:
                     bandStart = nil
                     withAnimation(.smooth(duration: 0.2)) { desk.rubberBand = nil }

@@ -11,6 +11,7 @@ struct WindowsLayer: View {
         ZStack(alignment: .topLeading) {
             ForEach(desk.wm.visible) { window in
                 WindowView(window: window, focused: desk.wm.focused?.id == window.id && desk.overlay == nil)
+                    .equatable()
                     .modifier(MissionTransform(window: window, target: mission ? overview[window.id] : nil))
                     .transition(.asymmetric(
                         insertion: .scale(scale: 0.88).combined(with: .opacity).combined(with: .offset(y: 24)),
@@ -50,9 +51,14 @@ private struct MissionTransform: ViewModifier {
     }
 }
 
-struct WindowView: View {
+struct WindowView: View, Equatable {
     let window: DesktopWindow
     let focused: Bool
+
+    /// Dragging one window leaves the others untouched: SwiftUI skips them when nothing of theirs changed.
+    nonisolated static func == (a: WindowView, b: WindowView) -> Bool {
+        a.window == b.window && a.focused == b.focused
+    }
 
     /// Height of the unified title/toolbar row (macOS 26 windows).
     static let titleHeight: CGFloat = 46

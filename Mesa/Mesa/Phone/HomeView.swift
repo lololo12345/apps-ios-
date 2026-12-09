@@ -83,8 +83,8 @@ struct HomeView: View {
 
     private func stats(_ desk: Desk) -> some View {
         HStack(spacing: 10) {
-            StatTile(value: "\(desk.wm.windows.count)", label: desk.wm.windows.count == 1 ? "ventana" : "ventanas", systemImage: "macwindow")
-            StatTile(value: "\(desk.wm.space + 1)/\(desk.wm.spaceCount)", label: "escritorio", systemImage: "rectangle.split.3x1")
+            StatTile(value: "\(desk.windows.windowCount)", label: desk.windows.windowCount == 1 ? "ventana" : "ventanas", systemImage: "macwindow")
+            StatTile(value: "\(desk.windows.space + 1)/\(desk.windows.spaceCount)", label: "escritorio", systemImage: "rectangle.split.3x1")
             StatTile(value: desk.services.batteryText, label: "batería", systemImage: desk.services.batterySymbol)
         }
     }
@@ -134,7 +134,7 @@ struct HomeView: View {
                         VStack(spacing: 5) {
                             AppIconView(app: app, size: 50)
                                 .overlay(alignment: .bottom) {
-                                    if desk.wm.runningApps.contains(app) {
+                                    if desk.windows.isRunning(app) {
                                         Circle().fill(.primary).frame(width: 5, height: 5).offset(y: 8)
                                     }
                                 }

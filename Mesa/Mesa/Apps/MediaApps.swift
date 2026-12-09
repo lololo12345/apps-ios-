@@ -225,7 +225,7 @@ struct FilePreview: View {
                     PDFViewer(url: url).clipShape(RoundedRectangle(cornerRadius: 8)).allowsHitTesting(false)
                 case .text:
                     DeskScroll(id: "preview.text") {
-                        Text((try? String(contentsOf: url, encoding: .utf8)) ?? "No se puede leer el texto.")
+                        FileText(url: url, fallback: "No se puede leer el texto.")
                             .font(.system(size: 12, design: .monospaced))
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .textSelection(.disabled)

@@ -66,3 +66,31 @@ struct FileImage: View {
         }
     }
 }
+
+/// The text of a local file, read off the main thread once (not on every redraw) and cut at 200 KB so a
+/// huge log can't freeze the desktop.
+struct FileText: View {
+    let url: URL
+    var fallback = ""
+
+    @State private var text: String?
+
+    var body: some View {
+        Text(text ?? "")
+            .task(id: url) {
+                let read = await Task.detached(priority: .userInitiated) { FileText.read(url) }.value
+                text = read ?? fallback
+            }
+    }
+
+    nonisolated private static func read(_ url: URL) -> String? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        let limit = 200_000
+        guard let data = try? handle.read(upToCount: limit + 1) else { return nil }
+        let cut = data.count > limit
+        // Lenient decoding: a cut in the middle of a character or a stray byte doesn't hide the whole file.
+        let text = String(decoding: data.prefix(limit), as: UTF8.self)
+        return cut ? text + "\n…" : text
+    }
+}

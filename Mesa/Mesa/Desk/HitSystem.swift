@@ -211,7 +211,7 @@ final class PointerState {
     var visible = true
     /// What the pointer looks like right now.
     var shape: PointerShape = .arrow
-    var lastMove = Date()
+    @ObservationIgnored var lastMove = Date()
 }
 
 enum PointerShape: Sendable, Equatable {

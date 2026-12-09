@@ -1,6 +1,4 @@
-import ImageIO
 import SwiftUI
-import UIKit
 
 enum SettingsPane: String, CaseIterable, Identifiable {
     case about, appearance, wallpaper, icons, menuBar, dock, windows, hotCorners, desktop, trackpad, display, notifications
@@ -903,36 +901,14 @@ struct SettingsSlotIcon: View {
     }
 }
 
-/// A small, downsampled thumbnail of a picture in Archivos (decoded once, off the main thread).
+/// A small thumbnail of a picture in Archivos (from the shared, off-main-thread thumbnail cache).
 private struct FileThumb: View {
     let url: URL
-    @State private var image: UIImage?
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 9, style: .continuous)
-            .fill(Color.primary.opacity(0.06))
-            .overlay {
-                if let image {
-                    Image(uiImage: image).resizable().scaledToFill().transition(.opacity)
-                } else {
-                    Image(systemName: "photo").foregroundStyle(.secondary)
-                }
-            }
+        FileImage(url: url, maxPixel: 120, fill: true)
             .frame(width: 52, height: 52)
             .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.5))
-            .task(id: url) {
-                let loaded = await Task.detached(priority: .utility) { FileThumb.load(url) }.value
-                withAnimation(.smooth) { image = loaded }
-            }
-    }
-
-    nonisolated private static func load(_ url: URL) -> UIImage? {
-        let options = [kCGImageSourceShouldCache: false] as CFDictionary
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, options) else { return nil }
-        let thumb = [kCGImageSourceCreateThumbnailFromImageAlways: true,
-                     kCGImageSourceCreateThumbnailWithTransform: true,
-                     kCGImageSourceThumbnailMaxPixelSize: 120] as CFDictionary
-        return CGImageSourceCreateThumbnailAtIndex(source, 0, thumb).map { UIImage(cgImage: $0) }
     }
 }

@@ -18,6 +18,8 @@ final class RecorderModel: NSObject, AVAudioPlayerDelegate {
     @ObservationIgnored private var recorder: AVAudioRecorder?
     @ObservationIgnored private var player: AVAudioPlayer?
     @ObservationIgnored private var timer: Timer?
+    /// Playback progress has its own timer: playing a recording while recording must not stop the meter.
+    @ObservationIgnored private var playTimer: Timer?
 
     static func isRecording(_ url: URL) -> Bool {
         url.pathExtension.lowercased() == "m4a" && url.lastPathComponent.hasPrefix("Grabación")
@@ -99,15 +101,19 @@ final class RecorderModel: NSObject, AVAudioPlayerDelegate {
     func play(_ url: URL) {
         if playing == url { stopPlayback(); return }
         stopPlayback()
-        try? AVAudioSession.sharedInstance().setCategory(.playback)
-        try? AVAudioSession.sharedInstance().setActive(true)
+        // While recording, the session already plays and records: switching it to playback would cut the recording.
+        if !recording {
+            try? AVAudioSession.sharedInstance().setCategory(.playback)
+            try? AVAudioSession.sharedInstance().setActive(true)
+        }
         guard let p = try? AVAudioPlayer(contentsOf: url) else { return }
         p.delegate = self
         p.play()
         player = p
         playing = url
         progress = 0
-        timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 20, repeats: true) { [weak self] _ in
+        playTimer?.invalidate()
+        playTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 20, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self, let p = self.player, p.duration > 0 else { return }
                 self.progress = p.currentTime / p.duration
@@ -118,10 +124,8 @@ final class RecorderModel: NSObject, AVAudioPlayerDelegate {
     func stopPlayback() {
         player?.stop()
         player = nil
-        if !recording {
-            timer?.invalidate()
-            timer = nil
-        }
+        playTimer?.invalidate()
+        playTimer = nil
         withAnimation(.smooth) {
             playing = nil
             progress = 0

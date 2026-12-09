@@ -107,7 +107,7 @@ private struct SlidesRemote: View {
     var body: some View {
         let desk = Desk.shared
         let deck = desk.deck
-        let presenting = desk.wm.windows.contains { $0.app == .slides && $0.fullScreen }
+        let presenting = desk.windows.slidesPresenting
         ScrollView {
             VStack(spacing: 14) {
                 if let slide = deck.currentSlide {

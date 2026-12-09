@@ -531,3 +531,42 @@ struct ResizeEdge: Hashable, Sendable {
         ("tl", topLeft), ("tr", topRight), ("bl", bottomLeft), ("br", bottomRight),
     ]
 }
+
+/// What the Dock, the menu bar and the iPhone show about windows. It changes when a window opens,
+/// closes, minimises, goes full screen or comes to the front — never while one is dragged or resized —
+/// so those views stay still during a drag instead of being worked out again on every frame.
+struct WindowSummary: Equatable, Sendable {
+    var running: [AppID] = []
+    var history: [AppID] = []
+    var minimized: [DesktopWindow] = []
+    var focusedApp: AppID?
+    var focusedID: UUID?
+    var focusedFullScreen = false
+    var windowCount = 0
+    var space = 0
+    var spaceCount = 3
+    var slidesPresenting = false
+
+    init() {}
+
+    init(_ wm: WindowManager) {
+        running = wm.runningApps
+        history = wm.history
+        minimized = wm.minimized
+        let front = wm.focused
+        focusedApp = front?.app
+        focusedID = front?.id
+        focusedFullScreen = front?.fullScreen ?? false
+        windowCount = wm.windows.count
+        space = wm.space
+        spaceCount = wm.spaceCount
+        slidesPresenting = wm.windows.contains { $0.app == .slides && $0.fullScreen }
+    }
+
+    func isRunning(_ app: AppID) -> Bool { running.contains(app) }
+
+    /// Recently used apps that are neither running nor pinned (same rule as `WindowManager.dockRecents`).
+    func recents(pinned: [AppID], limit: Int = 3) -> [AppID] {
+        Array(history.filter { !running.contains($0) && !pinned.contains($0) && $0 != .trash }.prefix(limit))
+    }
+}

@@ -456,6 +456,24 @@ struct ContentTests {
         #expect(Set(PointerColor.allCases.map(\.title)).count == PointerColor.allCases.count)
     }
 
+    @Test func windowSummaryIgnoresDrags() {
+        var wm = WindowManager()
+        let a = wm.open(.notes)
+        _ = wm.open(.calculator)
+        let before = WindowSummary(wm)
+        #expect(before.focusedApp == .calculator)
+        #expect(before.running == [.notes, .calculator])
+        wm.move(a, by: DPoint(x: 40, y: 25))
+        wm.resize(a, edge: .bottomRight, by: DPoint(x: 30, y: 30))
+        let afterDrag = WindowSummary(wm)
+        #expect(afterDrag == before)
+        wm.minimize(a)
+        let afterMinimize = WindowSummary(wm)
+        #expect(afterMinimize != before)
+        #expect(afterMinimize.minimized.map(\.id) == [a])
+        #expect(afterMinimize.recents(pinned: []).isEmpty)
+    }
+
     @Test func windowPlacementAndDockRecents() throws {
         var wm = WindowManager()
         wm.area = DRect(x: 0, y: 30, width: 1280, height: 600)

@@ -45,7 +45,14 @@ final class Desk {
 
     // MARK: Saved state
 
-    var wm = WindowManager()
+    var wm = WindowManager() {
+        didSet {
+            let next = WindowSummary(wm)
+            if next != windows { windows = next }
+        }
+    }
+    /// Read this (not `wm`) from views that don't move with the windows: it stays the same during a drag.
+    private(set) var windows = WindowSummary()
     var settings = DeskSettings() { didSet { applyTrackpadSettings() } }
     var notes: [Note] = Note.samples
     var reminders: [Reminder] = Reminder.samples
@@ -138,6 +145,7 @@ final class Desk {
         applyTrackpadSettings()
         if items.isEmpty { items = DeskSnapshot.starterItems(in: iconArea) }
         if !settings.restoreSession { wm.closeAll() }
+        windows = WindowSummary(wm)
         startTicker()
     }
 
@@ -304,7 +312,7 @@ final class Desk {
     // MARK: Windows and apps
 
     var focusedWindow: DesktopWindow? { wm.focused }
-    var frontApp: AppID? { overlay == nil ? wm.focused?.app : nil }
+    var frontApp: AppID? { overlay == nil ? windows.focusedApp : nil }
 
     @discardableResult
     func open(_ app: AppID, document: String? = nil, title: String? = nil) -> UUID {
