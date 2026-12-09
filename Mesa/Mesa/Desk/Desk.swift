@@ -91,7 +91,11 @@ final class Desk {
     var switcherIndex: Int?
     var focus: FocusTarget?
     var selectAllPending = false
-    var searchText = ""
+    var searchText = "" {
+        didSet { if searchText != oldValue, spotlightIndex != 0 { spotlightIndex = 0 } }
+    }
+    /// Result picked with ↑/↓ in Spotlight (↩ opens it).
+    var spotlightIndex = 0
     var notifications: [DesktopNotification] = []
     var banner: DesktopNotification?
     var snapPreview: SnapZone?
@@ -399,6 +403,12 @@ final class Desk {
         }
         if !wm.windows.contains(where: { $0.app == .video }), services.videoPlayer != nil {
             services.stopVideo()
+        }
+        // No microphone left on (or a note playing) with nothing on screen: the recording is saved to Archivos.
+        if !wm.windows.contains(where: { $0.app == .recorder }) {
+            let recorder = RecorderModel.shared
+            if recorder.recording { recorder.stop() }
+            if recorder.playing != nil { recorder.stopPlayback() }
         }
     }
 
@@ -865,7 +875,8 @@ final class Desk {
         noteActivity()
         switch focus {
         case .spotlight:
-            if let first = Spotlight.results(for: searchText, notes: notes).first { runSearchResult(first) }
+            let results = Array(Spotlight.results(for: searchText, notes: notes).prefix(8))
+            if !results.isEmpty { runSearchResult(results[min(spotlightIndex, results.count - 1)]) }
         case .noteBody: edit { $0 += "\n" }
         case .noteSearch: focus = nil
         case .browserAddress(let w):
@@ -978,6 +989,14 @@ final class Desk {
             case .down: browserModel(for: w).scroll(by: CGSize(width: 0, height: 80))
             case .tab: browserModel(for: w).tab()
             default: break
+            }
+            return
+        }
+        if overlay == .spotlight, special == .up || special == .down {
+            let count = min(8, Spotlight.results(for: searchText, notes: notes).count)
+            guard count > 0 else { return }
+            withAnimation(.snappy(duration: 0.15)) {
+                spotlightIndex = (spotlightIndex + (special == .down ? 1 : -1) + count) % count
             }
             return
         }

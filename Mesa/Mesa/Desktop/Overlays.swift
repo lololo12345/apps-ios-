@@ -88,7 +88,10 @@ struct LauncherView: View {
                             }
                         }
                     }
-                    ForEach(0..<Int((Double(web.count) / Double(columns)).rounded(.up)), id: \.self) { row in
+                    // Ids apart from the app rows above (same container): with both lists showing, repeated
+                    // ids would make SwiftUI drop rows.
+                    ForEach((0..<Int((Double(web.count) / Double(columns)).rounded(.up))).map { 1000 + $0 }, id: \.self) { key in
+                        let row = key - 1000
                         GridRow {
                             ForEach(web[(row * columns)..<min(web.count, row * columns + columns)]) { w in
                                 LauncherWebIcon(app: w)
@@ -223,7 +226,7 @@ struct SpotlightView: View {
                 if !results.isEmpty {
                     VStack(spacing: 2) {
                         ForEach(Array(results.prefix(8).enumerated()), id: \.element.id) { i, r in
-                            DeskRow(id: "spotlight.result.\(i)", selected: i == 0, radius: 10, prominent: true, action: { desk.runSearchResult(r) }) {
+                            DeskRow(id: "spotlight.result.\(i)", selected: i == min(desk.spotlightIndex, results.count - 1), radius: 10, prominent: true, action: { desk.runSearchResult(r) }) {
                                 HStack(spacing: 12) {
                                     resultIcon(r)
                                     VStack(alignment: .leading, spacing: 1) {
@@ -231,7 +234,7 @@ struct SpotlightView: View {
                                         Text(r.subtitle).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
                                     }
                                     Spacer()
-                                    if i == 0 { Text("↩").font(.system(size: 12, weight: .bold)).foregroundStyle(.secondary) }
+                                    if i == min(desk.spotlightIndex, results.count - 1) { Text("↩").font(.system(size: 12, weight: .bold)).foregroundStyle(.secondary) }
                                 }
                             }
                         }

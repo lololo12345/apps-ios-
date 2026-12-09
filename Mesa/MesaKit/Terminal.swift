@@ -146,7 +146,8 @@ struct TerminalSession: Codable, Sendable {
             return ([], .none)
         }
         let parts = line.split(separator: " ").map(String.init)
-        let command = parts[0].lowercased()
+        guard let first = parts.first else { return ([], .none) }
+        let command = first.lowercased()
         let args = Array(parts.dropFirst())
         let argText = args.joined(separator: " ")
         switch command {
