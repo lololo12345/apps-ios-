@@ -14,7 +14,8 @@ probar en el iPhone en horizontal.
 | **Mission Control** | **Centro de control** | **Presentaciones** |
 | ![](docs/screenshots/08-mission-control.jpg) | ![](docs/screenshots/09-centro-de-control.jpg) | ![](docs/screenshots/12-presentaciones.jpg) |
 | **Archivos y Fotos** | **Tema claro** | |
-| ![](docs/screenshots/13-archivos-fotos.jpg) | ![](docs/screenshots/17-escritorio-claro.jpg) | |
+| ![](docs/screenshots/13-archivos-fotos.jpg) | ![](docs/screenshots/17-escritorio-claro.jpg) | ![](docs/screenshots/15f-cristal-invisible.jpg) |
+| ![](docs/screenshots/15e-ajustes-iconos.jpg) | | |
 
 **En el iPhone**
 
