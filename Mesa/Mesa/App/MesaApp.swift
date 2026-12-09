@@ -10,7 +10,7 @@ struct MesaApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
+            SceneSwitch()
                 .environment(model)
                 // Automático / Claro / Oscuro, chosen in Ajustes → Apariencia (nil follows the iPhone).
                 .preferredColorScheme(model.appearance.colorScheme)
@@ -45,42 +45,99 @@ final class ExternalSceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
         MainActor.assumeIsolated {
             let window = UIWindow(windowScene: windowScene)
-            let size = windowScene.screen.bounds.size
-            let host = UIHostingController(rootView: ExternalRoot(initial: size))
+            let host = UIHostingController(rootView: ExternalRoot(initial: windowScene.screen.bounds.size))
             host.view.backgroundColor = .black
             window.rootViewController = host
             window.isHidden = false
             self.window = window
-
-            let desk = Desk.shared
-            withAnimation(.smooth) {
-                desk.externalConnected = true
-                desk.externalName = Self.name(for: windowScene.screen)
-                desk.previewOpen = false
-            }
-            desk.captureDesktop = { [weak window] in
-                guard let window else { return nil }
-                let renderer = UIGraphicsImageRenderer(bounds: window.bounds)
-                return renderer.image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: false) }
-            }
-            desk.notify(.settings, "Pantalla conectada", "Usa el iPhone como trackpad y teclado.")
+            ExternalDisplay.attached(window)
         }
     }
 
     func sceneDidDisconnect(_ scene: UIScene) {
         MainActor.assumeIsolated {
-            let desk = Desk.shared
-            withAnimation(.smooth) { desk.externalConnected = false }
-            desk.captureDesktop = nil
-            desk.save()
+            ExternalDisplay.detached()
             window = nil
         }
+    }
+}
+
+/// What happens on the iPhone when the monitor gets (or loses) the desktop, whichever way the scene arrived.
+@MainActor
+enum ExternalDisplay {
+    static func attached(_ window: UIWindow) {
+        let desk = Desk.shared
+        withAnimation(.smooth) {
+            desk.externalConnected = true
+            desk.externalName = name(for: window.windowScene?.screen ?? window.screen)
+            desk.previewOpen = false
+        }
+        desk.captureDesktop = { [weak window] in
+            guard let window else { return nil }
+            let renderer = UIGraphicsImageRenderer(bounds: window.bounds)
+            return renderer.image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: false) }
+        }
+        desk.notify(.settings, "Pantalla conectada", "Usa el iPhone como trackpad y teclado.")
+    }
+
+    static func detached() {
+        let desk = Desk.shared
+        withAnimation(.smooth) { desk.externalConnected = false }
+        desk.captureDesktop = nil
+        desk.save()
+    }
+
+    static func isExternal(_ scene: UIWindowScene?) -> Bool {
+        guard let scene else { return false }
+        return scene.session.role == .windowExternalDisplayNonInteractive
     }
 
     private static func name(for screen: UIScreen) -> String {
         let s = screen.nativeBounds.size
         let w = Int(max(s.width, s.height)), h = Int(min(s.width, s.height))
         return "Pantalla \(w)×\(h)"
+    }
+}
+
+/// The WindowGroup's content: normally the iPhone app, but if iOS ever hands the monitor to SwiftUI's own
+/// window instead of our scene delegate, that window shows the desktop rather than a copy of the iPhone.
+struct SceneSwitch: View {
+    @State private var external = false
+    @State private var size = CGSize(width: 1920, height: 1080)
+
+    var body: some View {
+        Group {
+            if external { ExternalRoot(initial: size) } else { RootView() }
+        }
+        .background { SceneProbe { window in
+            guard ExternalDisplay.isExternal(window.windowScene), !external else { return }
+            size = window.bounds.size
+            external = true
+            ExternalDisplay.attached(window)
+        }.frame(width: 0, height: 0) }
+        .onDisappear { if external { ExternalDisplay.detached() } }
+    }
+}
+
+/// Reports the UIWindow this view ends up in.
+private struct SceneProbe: UIViewRepresentable {
+    let found: (UIWindow) -> Void
+
+    func makeUIView(context: Context) -> ProbeView {
+        let view = ProbeView()
+        view.found = found
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ view: ProbeView, context: Context) { view.found = found }
+
+    final class ProbeView: UIView {
+        var found: ((UIWindow) -> Void)?
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if let window { found?(window) }
+        }
     }
 }
 
