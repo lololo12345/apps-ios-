@@ -136,6 +136,8 @@ struct SpotlightView: View {
                 }
                 .padding(.horizontal, 20)
                 .frame(height: 54)
+                // Spotlight floats over windows full of text: a frosted veil keeps whatever is behind from showing through.
+                .background(Capsule().fill(.background.opacity(0.55)))
                 .deskGlassCapsule()
                 .softShadow(corner: 27, radius: 24, y: 12, opacity: 0.3)
                 if !results.isEmpty {
@@ -155,6 +157,7 @@ struct SpotlightView: View {
                         }
                     }
                     .padding(8)
+                    .background(RoundedRectangle(cornerRadius: 20).fill(.background.opacity(0.55)))
                     .deskGlass(20)
                     .softShadow(corner: 20, radius: 24, y: 12, opacity: 0.3)
                     .transition(.opacity.combined(with: .offset(y: -6)))
