@@ -41,10 +41,29 @@ private struct Backdrop: View {
 // MARK: - Launcher
 
 struct LauncherView: View {
+    @State private var page = 0
+
+    private func pageChip(_ index: Int, _ title: String, _ symbol: String) -> some View {
+        let on = page == index
+        return Label(title, systemImage: symbol)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(.white.opacity(on ? 1 : 0.75))
+            .padding(.horizontal, 14)
+            .frame(height: 30)
+            .background(Capsule().fill(.white.opacity(on ? 0.22 : 0)))
+            .contentShape(Capsule())
+            .hit("launcher.page.\(index)", click: { _ in withAnimation(.smooth(duration: 0.3)) { page = index } }, hover: true)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("launcher.page.\(index)")
+            .accessibilityAddTraits(.isButton)
+    }
+
     var body: some View {
         let desk = Desk.shared
         let q = Spotlight.fold(desk.searchText)
-        let apps = AppID.allCases.filter { q.isEmpty || Spotlight.fold($0.name).contains(q) }
+        let searching = !q.isEmpty
+        let apps = page == 0 || searching ? AppID.allCases.filter { q.isEmpty || Spotlight.fold($0.name).contains(q) } : []
+        let web = page == 1 || searching ? WebApp.matching(q) : []
         let columns = 7
         ZStack(alignment: .top) {
             Backdrop(opacity: 0.55)
@@ -53,6 +72,14 @@ struct LauncherView: View {
                 DeskSearchField(id: "launcher.search", text: desk.searchText, placeholder: "Buscar", target: .spotlight)
                     .frame(width: 260)
                     .liquidGlass(18)
+                if !searching {
+                    HStack(spacing: 6) {
+                        pageChip(0, "Apps", "square.grid.3x3.fill")
+                        pageChip(1, "Internet", "globe")
+                    }
+                    .padding(4)
+                    .liquidGlass(18)
+                }
                 Grid(horizontalSpacing: 0, verticalSpacing: 14) {
                     ForEach(0..<Int((Double(apps.count) / Double(columns)).rounded(.up)), id: \.self) { row in
                         GridRow {
@@ -61,18 +88,37 @@ struct LauncherView: View {
                             }
                         }
                     }
+                    ForEach(0..<Int((Double(web.count) / Double(columns)).rounded(.up)), id: \.self) { row in
+                        GridRow {
+                            ForEach(web[(row * columns)..<min(web.count, row * columns + columns)]) { w in
+                                LauncherWebIcon(app: w)
+                            }
+                        }
+                    }
                 }
                 .frame(maxWidth: min(desk.size.width - 160, 940))
                 .padding(.vertical, 26)
                 .padding(.horizontal, 10)
                 .liquidGlass(34)
-                if apps.isEmpty {
+                .id(searching ? -1 : page)
+                .transition(.opacity.combined(with: .scale(scale: 0.97)))
+                if apps.isEmpty && web.isEmpty {
                     Text("Sin resultados").font(.system(size: 15, weight: .medium)).foregroundStyle(.white.opacity(0.7))
+                }
+                if page == 1 && !searching {
+                    Text("Se abren en ventanas como en un ordenador y no cierran tu sesión. Clic derecho: abrir la app en el iPhone o ponerla en el escritorio.")
+                        .font(.system(size: 12)).foregroundStyle(.white.opacity(0.7))
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: 560)
                 }
                 Spacer(minLength: 0)
                 HStack(spacing: 8) {
-                    Circle().fill(.white).frame(width: 7, height: 7)
-                    Circle().fill(.white.opacity(0.35)).frame(width: 7, height: 7)
+                    ForEach(0..<2, id: \.self) { i in
+                        Circle().fill(.white.opacity(page == i ? 1 : 0.35)).frame(width: 7, height: 7)
+                            .padding(4)
+                            .contentShape(Rectangle())
+                            .hit("launcher.dot.\(i)", click: { _ in withAnimation(.smooth(duration: 0.3)) { page = i } })
+                    }
                 }
                 .padding(.bottom, 30)
             }
@@ -114,6 +160,39 @@ private struct LauncherIcon: View {
         .animation(.spring(duration: 0.3, bounce: 0.4), value: hovered)
         .contentShape(Rectangle())
         .hit(id, click: { _ in Desk.shared.activateOrOpen(app) }, hover: true)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(id)
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// A web app in «Todas las apps»: click opens it in a window; right click offers the iPhone app.
+private struct LauncherWebIcon: View {
+    let app: WebApp
+
+    var body: some View {
+        let id = "launcher.web.\(app.id)"
+        let hovered = Hovering.isHovered(id)
+        let desk = Desk.shared
+        VStack(spacing: 7) {
+            WebAppIcon(app: app, size: 74)
+                .scaleEffect(hovered ? (desk.pointer.pressed ? 0.94 : 1.08) : 1)
+            Text(app.name).font(.system(size: 13)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
+        }
+        .frame(width: 118)
+        .padding(.vertical, 6)
+        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.white.opacity(hovered ? 0.12 : 0)))
+        .animation(.spring(duration: 0.3, bounce: 0.4), value: hovered)
+        .contentShape(Rectangle())
+        .hit(id, click: { _ in desk.openWebApp(app.id) }, rightClick: {
+            var menu = [MenuEntry(title: "Abrir en una ventana", symbol: "macwindow") { desk.openWebApp(app.id) }]
+            if app.scheme != nil {
+                menu.append(MenuEntry(title: "Abrir la app en el iPhone", symbol: "iphone") { desk.closeOverlays(); desk.openOnPhone(app.id) })
+            }
+            menu.append(.divider)
+            menu.append(MenuEntry(title: "Poner en el escritorio", symbol: "menubar.dock.rectangle") { desk.closeOverlays(); desk.pinWebAppToDesktop(app.id) })
+            return menu
+        }, hover: true)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(id)
         .accessibilityAddTraits(.isButton)
@@ -176,6 +255,8 @@ struct SpotlightView: View {
     private func resultIcon(_ r: SearchResult) -> some View {
         if case .app(let app) = r.kind {
             AppIconView(app: app, size: 30)
+        } else if case .webApp(let id) = r.kind, let w = WebApp.named(id) {
+            WebAppIcon(app: w, size: 30)
         } else {
             Image(systemName: r.symbol)
                 .font(.system(size: 15, weight: .semibold))

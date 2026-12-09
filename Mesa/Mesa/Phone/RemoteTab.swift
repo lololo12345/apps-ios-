@@ -187,10 +187,10 @@ private struct SlidesRemote: View {
         let desk = Desk.shared
         if let w = desk.wm.windows.first(where: { $0.app == .slides }) {
             desk.focusWindow(w.id)
-            withAnimation(.spring(duration: 0.45)) { desk.wm.toggleFullScreen(w.id) }
+            desk.reframe { desk.wm.toggleFullScreen(w.id) }
         } else {
             let id = desk.open(.slides)
-            withAnimation(.spring(duration: 0.45)) { desk.wm.toggleFullScreen(id) }
+            desk.reframe { desk.wm.toggleFullScreen(id) }
         }
     }
 }

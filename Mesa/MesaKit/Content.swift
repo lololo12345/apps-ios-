@@ -338,7 +338,7 @@ struct DesktopNotification: Codable, Hashable, Identifiable, Sendable {
 
 struct SearchResult: Hashable, Identifiable, Sendable {
     enum Kind: Hashable, Sendable {
-        case app(AppID), note(UUID), calculation(String), web(String), command(DesktopAction), setting(String)
+        case app(AppID), note(UUID), calculation(String), web(String), command(DesktopAction), setting(String), webApp(String)
     }
 
     let id: String
@@ -375,6 +375,9 @@ enum Spotlight {
         let apps = AppID.allCases.filter { fold($0.name).contains(fq) || $0.rawValue.contains(fq) }
             .sorted { fold($0.name).hasPrefix(fq) && !fold($1.name).hasPrefix(fq) }
         out += apps.map(appResult)
+        for w in WebApp.matching(fq) {
+            out.append(SearchResult(id: "webapp.\(w.id)", title: w.name, subtitle: "App web · \(w.host)", symbol: w.symbol, kind: .webApp(w.id)))
+        }
         for (title, symbol, action) in commands where fold(title).contains(fq) {
             out.append(SearchResult(id: "cmd.\(action.rawValue)", title: title, subtitle: "Acción", symbol: symbol, kind: .command(action)))
         }

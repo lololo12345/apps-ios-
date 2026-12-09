@@ -134,6 +134,9 @@ final class MesaUITests: UITestCase {
         let app = desktop("launcher")
         waitFor("launcher.notes", app)
         snapshot("07-lanzador", app, settle: 1)
+        tap("launcher.page.1", app)
+        waitFor("launcher.web.whatsapp", app)
+        snapshot("07b-lanzador-internet", app, settle: 1)
     }
 
     @MainActor

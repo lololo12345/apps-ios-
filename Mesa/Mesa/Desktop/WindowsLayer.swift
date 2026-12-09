@@ -10,7 +10,7 @@ struct WindowsLayer: View {
         let overview = mission ? Dictionary(uniqueKeysWithValues: desk.wm.overviewFrames(in: missionBox(desk)).map { ($0.0, $0.1) }) : [:]
         ZStack(alignment: .topLeading) {
             ForEach(desk.wm.visible) { window in
-                WindowView(window: window, focused: desk.wm.focused?.id == window.id && desk.overlay == nil)
+                WindowView(window: window, focused: desk.wm.focused?.id == window.id && desk.overlay == nil, morph: desk.morphs[window.id])
                     .equatable()
                     .modifier(MissionTransform(window: window, target: mission ? overview[window.id] : nil))
                     .transition(.asymmetric(
@@ -28,6 +28,20 @@ struct WindowsLayer: View {
     private func missionBox(_ desk: Desk) -> DRect {
         // Between the spaces bar and the Dock.
         DRect(x: 40, y: 150, width: desk.size.width - 80, height: desk.size.height - 150 - Double(desk.dockThickness) - 24)
+    }
+}
+
+/// Zoom, snap and full screen: the window is laid out once at its new size and only its *transform* animates
+/// from the old frame (GPU work only). Animating the frame itself would lay the app out again on every frame.
+private struct MorphTransform: ViewModifier {
+    let from: CGRect?
+    let to: CGRect
+
+    func body(content: Content) -> some View {
+        let o = from ?? to
+        content
+            .scaleEffect(x: o.width / max(1, to.width), y: o.height / max(1, to.height), anchor: .topLeading)
+            .offset(x: o.minX - to.minX, y: o.minY - to.minY)
     }
 }
 
@@ -54,10 +68,12 @@ private struct MissionTransform: ViewModifier {
 struct WindowView: View, Equatable {
     let window: DesktopWindow
     let focused: Bool
+    /// Where the window was drawn before a zoom/snap/full-screen change (see `Desk.reframe`).
+    var morph: CGRect? = nil
 
     /// Dragging one window leaves the others untouched: SwiftUI skips them when nothing of theirs changed.
     nonisolated static func == (a: WindowView, b: WindowView) -> Bool {
-        a.window == b.window && a.focused == b.focused
+        a.window == b.window && a.focused == b.focused && a.morph == b.morph
     }
 
     /// Height of the unified title/toolbar row (macOS 26 windows).
@@ -106,6 +122,7 @@ struct WindowView: View, Equatable {
             }
         }
         .overlay { if !window.fullScreen { ResizeHandles(window: window).hitLayer(layer + 1.5) } }
+        .modifier(MorphTransform(from: morph, to: f))
         .coordinateSpace(.named(space))
         .environment(\.hitSpace, space)
         .environment(\.hitPrefix, window.id.uuidString + ".")
@@ -195,9 +212,9 @@ struct TitleBar: View, Equatable {
         .contentShape(Rectangle())
         .hit("titlebar", doubleClick: { _ in
             switch desk.settings.titleDoubleClick {
-            case .zoom: withAnimation(.spring(duration: 0.4, bounce: 0.12)) { desk.wm.toggleZoom(window.id) }
+            case .zoom: desk.reframe { desk.wm.toggleZoom(window.id) }
             case .minimize: desk.minimize(window.id)
-            case .fill: withAnimation(.spring(duration: 0.4, bounce: 0.12)) { desk.wm.snap(window.id, to: .maximize) }
+            case .fill: desk.reframe { desk.wm.snap(window.id, to: .maximize) }
             case .nothing: break
             }
         }, rightClick: { windowMenu(window) }, drag: { phase in
@@ -213,10 +230,8 @@ struct TitleBar: View, Equatable {
                 }
             case .ended:
                 if let zone = desk.snapPreview {
-                    withAnimation(.spring(duration: 0.4, bounce: 0.15)) {
-                        desk.wm.snap(window.id, to: zone)
-                        desk.snapPreview = nil
-                    }
+                    withAnimation(.spring(duration: 0.3)) { desk.snapPreview = nil }
+                    desk.reframe { desk.wm.snap(window.id, to: zone) }
                 }
             }
         })
@@ -232,17 +247,17 @@ func windowMenu(_ window: DesktopWindow) -> [MenuEntry] {
     var list: [MenuEntry] = [
         MenuEntry(title: "Minimizar", symbol: "minus", shortcut: "⌘M") { desk.minimize(window.id) },
         MenuEntry(title: window.zoomed ? "Restaurar tamaño" : "Ampliar", symbol: "arrow.up.left.and.arrow.down.right") {
-            withAnimation(.spring(duration: 0.4, bounce: 0.12)) { desk.wm.toggleZoom(window.id) }
+            desk.reframe { desk.wm.toggleZoom(window.id) }
         },
         MenuEntry(title: "Pantalla completa", symbol: "rectangle.inset.filled", shortcut: "⌃⌘F") {
-            withAnimation(.spring(duration: 0.45)) { desk.wm.toggleFullScreen(window.id) }
+            desk.reframe { desk.wm.toggleFullScreen(window.id) }
         },
         MenuEntry(title: "Centrar", symbol: "dot.squareshape") { withAnimation(.spring(duration: 0.35)) { desk.wm.center(window.id) } },
         .divider,
     ]
     for zone in [SnapZone.left, .right, .topLeft, .topRight, .bottomLeft, .bottomRight, .leftThird, .centerThird, .rightThird] {
         list.append(MenuEntry(title: zone.title, symbol: zone.symbol) {
-            withAnimation(.spring(duration: 0.4, bounce: 0.12)) { desk.wm.snap(window.id, to: zone) }
+            desk.reframe { desk.wm.snap(window.id, to: zone) }
         })
     }
     list.append(.divider)
@@ -288,7 +303,7 @@ struct TrafficLights: View {
             light("light.close", 0xFF5F57, "xmark", show: group) { desk.close(window.id) }
             light("light.min", 0xFEBC2E, "minus", show: group) { desk.minimize(window.id) }
             light("light.zoom", 0x28C840, window.zoomed ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right", show: group) {
-                withAnimation(.spring(duration: 0.4, bounce: 0.12)) { desk.wm.toggleZoom(window.id) }
+                desk.reframe { desk.wm.toggleZoom(window.id) }
             }
         }
     }

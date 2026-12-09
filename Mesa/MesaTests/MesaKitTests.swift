@@ -456,6 +456,39 @@ struct ContentTests {
         #expect(Set(PointerColor.allCases.map(\.title)).count == PointerColor.allCases.count)
     }
 
+    @Test func iconPicturesAreRecognisedByMessyNames() {
+        let cases: [(String, String?)] = [
+            ("Safari.png", "browser"), ("macOS Safari icon 1024.png", "browser"), ("WhatsApp-Tahoe@2x.png", "whatsapp"),
+            ("System Settings (Big Sur).png", "settings"), ("SystemSettings.png", "settings"), ("Twitter.png", "x"), ("x.png", "x"),
+            ("trash (full) (lq).png", "trash-full"), ("Notas_512x512.png", "notes"), ("Google Maps.png", "googlemaps"),
+            ("Maps.png", "maps"), ("Google Docs v2.png", "docs"), ("Voice Memos.png", "recorder"), ("Microsoft Excel.png", "sheet"),
+            ("Instagram_logo_2024.png", "instagram"), ("spotify.png", "spotify"), ("Activity Monitor.png", "monitor"),
+            ("icon.png", nil), ("vacaciones 2024.png", nil), ("512x512.png", nil),
+        ]
+        for (file, slot) in cases {
+            #expect(IconSlots.slot(forFileName: file) == slot, "\(file)")
+        }
+        #expect(IconSlots.all.contains { $0.id == "whatsapp" })
+        #expect(Set(IconSlots.all.map(\.id)).count == IconSlots.all.count)
+    }
+
+    @Test func webAppsCatalogIsClean() {
+        let all = WebApp.catalog
+        #expect(all.count >= 20)
+        #expect(Set(all.map(\.id)).count == all.count)
+        #expect(Set(all.map { Spotlight.fold($0.name) }).count == all.count)
+        for w in all {
+            #expect(w.url.hasPrefix("https://"), "\(w.id)")
+            #expect(URL(string: w.url)?.host != nil, "\(w.id)")
+            if let scheme = w.scheme { #expect(scheme.hasSuffix("://") && URL(string: scheme) != nil, "\(w.id)") }
+            #expect(!w.detail.isEmpty && !w.symbol.isEmpty)
+        }
+        #expect(WebApp.named("whatsapp")?.name == "WhatsApp")
+        #expect(WebApp.matching(Spotlight.fold("Insta")).map(\.id) == ["instagram"])
+        let found = Spotlight.results(for: "whats", notes: [])
+        #expect(found.contains { $0.kind == .webApp("whatsapp") })
+    }
+
     @Test func comfortOptionsSurviveAndClamp() throws {
         var s = DeskSettings()
         #expect(s.powerSaving == .auto && s.showFileExtensions && s.wallpaperRotation == .never)

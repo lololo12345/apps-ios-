@@ -433,9 +433,79 @@ final class Desk {
         notesModel(for: w).selected = id
     }
 
+    // MARK: Smooth zoom / snap / full screen
+
+    /// Old frames of windows that just changed size, drawn as a transform that springs back to identity.
+    var morphs: [UUID: CGRect] = [:]
+
+    private func drawnFrame(_ w: DesktopWindow) -> CGRect {
+        w.fullScreen ? CGRect(origin: .zero, size: size) : CGRect(x: w.frame.x, y: w.frame.y, width: w.frame.width, height: w.frame.height)
+    }
+
+    /// Applies a frame change (zoom, snap, full screen, tiling) so it animates as smoothly as on a Mac: the new
+    /// layout happens once, then each changed window glides from its old place with a spring.
+    func reframe(_ change: () -> Void) {
+        let before = Dictionary(uniqueKeysWithValues: wm.visible.map { ($0.id, drawnFrame($0)) })
+        var t = Transaction()
+        t.disablesAnimations = true
+        withTransaction(t) { change() }
+        guard !calmMotion else { return }
+        var moved: [UUID: CGRect] = [:]
+        for w in wm.visible {
+            if let old = before[w.id], old != drawnFrame(w) { moved[w.id] = old }
+        }
+        guard !moved.isEmpty else { return }
+        withTransaction(t) { morphs = moved }
+        // Next run-loop turn, once the «from» state is on screen.
+        DispatchQueue.main.async {
+            withAnimation(.spring(duration: 0.42, bounce: 0.14)) { Desk.shared.morphs = [:] }
+        }
+    }
+
     func openURL(_ text: String) {
         let w = open(.browser)
         browserModel(for: w).load(text)
+    }
+
+    /// A web app (WhatsApp Web, Instagram…) in its own browser window on the desktop. If one is already open,
+    /// it is brought to the front instead of loading the site a second time.
+    func openWebApp(_ id: String) {
+        guard let app = WebApp.named(id) else { return }
+        closeOverlays()
+        if let existing = wm.windows.first(where: { $0.app == .browser && $0.document == "webapp:\(id)" }) {
+            focusWindow(existing.id)
+            return
+        }
+        let w = open(.browser, document: "webapp:\(id)", title: app.name)
+        browserModel(for: w).load(app.url)
+    }
+
+    /// The real iPhone app. iOS then shows it on the monitor by mirroring the iPhone; coming back to Mesa
+    /// brings the desktop back.
+    func openOnPhone(_ id: String) {
+        guard let app = WebApp.named(id) else { return }
+        guard let scheme = app.scheme, let url = URL(string: scheme) else {
+            notify(.browser, app.name, "No tiene app para abrir: se abre la versión web.")
+            openWebApp(id)
+            return
+        }
+        UIApplication.shared.open(url) { ok in
+            Task { @MainActor in
+                if !ok {
+                    Desk.shared.notify(.browser, "\(app.name) no está instalada", "Se abre la versión web en una ventana.")
+                    Desk.shared.openWebApp(id)
+                }
+            }
+        }
+    }
+
+    /// Puts a web app on the desktop as a shortcut icon.
+    func pinWebAppToDesktop(_ id: String) {
+        guard let app = WebApp.named(id) else { return }
+        let spot = IconGrid.snap(DPoint(x: size.width - 60, y: 80), in: iconArea, taken: items.filter { !$0.trashed }.map(\.position))
+        withAnimation(.spring(duration: 0.35)) {
+            items.append(DesktopItem(name: app.name, kind: .url(app.url), position: spot))
+        }
     }
 
     func goToSpace(_ index: Int) {
@@ -476,13 +546,13 @@ final class Desk {
                 withAnimation(.smooth(duration: 0.25)) { wm.quit(app) }
             }
         case .minimize: if let w = front { minimize(w.id) }
-        case .toggleMaximize: if let w = front { withAnimation(.spring(duration: 0.4, bounce: 0.12)) { wm.toggleZoom(w.id) } }
-        case .fullScreen: if let w = front { withAnimation(.spring(duration: 0.45, bounce: 0.1)) { wm.toggleFullScreen(w.id) } }
+        case .toggleMaximize: if let w = front { reframe { wm.toggleZoom(w.id) } }
+        case .fullScreen: if let w = front { reframe { wm.toggleFullScreen(w.id) } }
         case .snapLeft: snapFront(.left)
         case .snapRight: snapFront(.right)
         case .snapTop: snapFront(.top)
         case .snapBottom: snapFront(.bottom)
-        case .tileAll: withAnimation(.spring(duration: 0.45, bounce: 0.12)) { wm.tile(.auto) }
+        case .tileAll: reframe { wm.tile(.auto) }
         case .centerWindow: if let w = front { withAnimation(.spring(duration: 0.35)) { wm.center(w.id) } }
         case .missionControl: toggle(.missionControl)
         case .launcher: toggle(.launcher)
@@ -541,7 +611,7 @@ final class Desk {
 
     private func snapFront(_ zone: SnapZone) {
         guard let w = wm.focused else { return }
-        withAnimation(.spring(duration: 0.4, bounce: 0.12)) { wm.snap(w.id, to: zone) }
+        reframe { wm.snap(w.id, to: zone) }
     }
 
     enum Sound {
@@ -864,7 +934,7 @@ final class Desk {
         noteActivity()
         if combo.key == SpecialKey.escape.rawValue {
             if contextMenu != nil || openMenu != nil || overlay != nil || switcherIndex != nil { closeOverlays() }
-            else if let w = wm.focused, w.fullScreen { withAnimation(.smooth) { wm.toggleFullScreen(w.id) } }
+            else if let w = wm.focused, w.fullScreen { reframe { wm.toggleFullScreen(w.id) } }
             else if focus != nil { focus = nil }
             return
         }
@@ -946,6 +1016,7 @@ final class Desk {
         case .web(let q): openURL(q)
         case .command(let action): perform(action)
         case .setting: open(.settings)
+        case .webApp(let id): openWebApp(id)
         }
         searchText = ""
     }

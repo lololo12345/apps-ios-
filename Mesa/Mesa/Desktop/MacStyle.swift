@@ -90,3 +90,46 @@ struct SidebarLabelStyle: LabelStyle {
         }
     }
 }
+
+/// Icon of a web app: the service's colour as a squircle with a white symbol (no brand artwork),
+/// shaped and shadowed like the built-in app icons.
+struct WebAppIcon: View {
+    let app: WebApp
+    var size: CGFloat = 60
+
+    var body: some View {
+        if let own = CustomIcons.image(app.id) {
+            // A picture imported in Ajustes → Iconos.
+            CustomIconImage(image: own, size: size)
+        } else {
+            drawn
+        }
+    }
+
+    private var drawn: some View {
+        let base = Color(hex32: app.color)
+        return RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)
+            .fill(LinearGradient(colors: [base.mix(with: .white, by: 0.18), base, base.mix(with: .black, by: 0.18)], startPoint: .top, endPoint: .bottom))
+            .overlay {
+                Image(systemName: app.symbol)
+                    .font(.system(size: size * 0.46, weight: .semibold))
+                    .foregroundStyle(.white)
+            }
+            .overlay(RoundedRectangle(cornerRadius: size * 0.225, style: .continuous).strokeBorder(.white.opacity(0.22), lineWidth: 0.7))
+            // A small globe badge says «this is the web version».
+            .overlay(alignment: .bottomTrailing) {
+                Image(systemName: "globe")
+                    .font(.system(size: size * 0.17, weight: .bold))
+                    .foregroundStyle(.white)
+                    .padding(size * 0.045)
+                    .background(Circle().fill(Color.black.opacity(0.35)))
+                    .offset(x: size * 0.04, y: size * 0.04)
+            }
+            .frame(width: size, height: size)
+            .softShadow(corner: size * 0.225, radius: size * 0.035, y: size * 0.025, opacity: 0.28)
+    }
+}
+
+extension WebApp {
+    static func forURL(_ url: String) -> WebApp? { catalog.first { $0.url == url } }
+}

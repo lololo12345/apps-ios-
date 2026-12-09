@@ -976,6 +976,8 @@ struct SettingsSlotIcon: View {
     var body: some View {
         if let app = AppID(rawValue: slot) {
             AppIconView(app: app, size: size)
+        } else if let web = WebApp.named(slot) {
+            WebAppIcon(app: web, size: size)
         } else if slot == "trash-full" {
             AppIconView(app: .trash, size: size, variant: "trash-full")
         } else if let custom = CustomIcons.image(slot) {

@@ -207,12 +207,12 @@ struct IconSettingsCard: View {
         let icons = CustomIcons.shared
         VStack(alignment: .leading, spacing: 12) {
             SectionHeader(title: "Iconos",
-                          subtitle: "Pon tus propias imágenes. Toca una app para cambiar su icono, o elige varias imágenes a la vez: se asignan por el nombre del archivo (safari.png, notas.png…).")
+                          subtitle: "Elige todas tus imágenes de golpe y Mesa sabe cuál es de cada app por el nombre del archivo, aunque traiga más cosas («macOS Safari icon 1024», «WhatsApp@2x», «System Settings»…). También vale para las apps web. O toca una app para cambiar solo esa.")
             Button {
                 target = nil
                 importing = true
             } label: {
-                Label("Elegir varias imágenes", systemImage: "square.and.arrow.down.on.square")
+                Label("Elegir todas las imágenes de golpe", systemImage: "square.and.arrow.down.on.square")
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 4)
             }
@@ -314,6 +314,8 @@ private struct SlotIcon: View {
     var body: some View {
         if let app = AppID(rawValue: slot) {
             AppIconView(app: app, size: 54)
+        } else if let web = WebApp.named(slot) {
+            WebAppIcon(app: web, size: 54)
         } else if slot == "trash-full" {
             AppIconView(app: .trash, size: 54, variant: "trash-full")
         } else if let custom = CustomIcons.image(slot) {

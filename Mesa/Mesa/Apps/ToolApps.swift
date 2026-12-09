@@ -165,7 +165,7 @@ struct SlidesWindow: View {
                     Spacer()
                     DeskButton(id: "slides.delete", symbol: "trash", enabled: deck.slides.count > 1) { withAnimation(.snappy) { desk.deck.removeCurrent() } }
                     DeskButton(id: "slides.present", symbol: "play.fill", title: "Presentar", tint: AppID.slides.tint, prominent: true) {
-                        withAnimation(.spring(duration: 0.45)) { desk.wm.toggleFullScreen(window.id) }
+                        desk.reframe { desk.wm.toggleFullScreen(window.id) }
                     }
                 }
                 if let slide = deck.currentSlide {
