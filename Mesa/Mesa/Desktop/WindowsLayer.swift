@@ -6,7 +6,8 @@ struct WindowsLayer: View {
     var body: some View {
         let desk = Desk.shared
         let mission = desk.overlay == .missionControl
-        let overview = Dictionary(uniqueKeysWithValues: desk.wm.overviewFrames(in: missionBox(desk)).map { ($0.0, $0.1) })
+        // Only worked out while Mission Control is open (not on every frame of a window drag).
+        let overview = mission ? Dictionary(uniqueKeysWithValues: desk.wm.overviewFrames(in: missionBox(desk)).map { ($0.0, $0.1) }) : [:]
         ZStack(alignment: .topLeading) {
             ForEach(desk.wm.visible) { window in
                 WindowView(window: window, focused: desk.wm.focused?.id == window.id && desk.overlay == nil)
@@ -82,18 +83,17 @@ struct WindowView: View {
         .frame(width: f.width, height: f.height)
         .background(WindowBackground(focused: focused))
         .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-        .overlay(
-            // Dark outline outside, light hairline inside: the two-line edge of a macOS window.
-            ZStack {
+        .overlay { WindowEdge(radius: radius, focused: focused).allowsHitTesting(false) }
+        // The shadow is cast by a plain shape behind the window, not by its content: SwiftUI can draw it
+        // from the path without re-rendering web pages, videos or maps every frame while the window moves.
+        .background {
+            if desk.settings.windowShadows && !window.fullScreen {
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .strokeBorder(.black.opacity(0.55), lineWidth: 0.5)
-                RoundedRectangle(cornerRadius: max(0, radius - 0.5), style: .continuous)
-                    .strokeBorder(.white.opacity(focused ? 0.16 : 0.08), lineWidth: 0.5)
-                    .padding(0.5)
+                    .fill(Color.black)
+                    .shadow(color: .black.opacity(focused ? 0.55 : 0.28), radius: focused ? 34 : 16, y: focused ? 20 : 8)
+                    .shadow(color: .black.opacity(focused ? 0.25 : 0.12), radius: 3, y: 1)
             }
-            .allowsHitTesting(false)
-        )
-        .shadow(color: .black.opacity(desk.settings.windowShadows ? (focused ? 0.5 : 0.25) : 0), radius: focused ? 34 : 16, y: focused ? 20 : 8)
+        }
         .overlay { if !window.fullScreen { ResizeHandles(window: window).hitLayer(layer + 1.5) } }
         .environment(\.hitPrefix, window.id.uuidString + ".")
         .offset(x: f.minX, y: f.minY)
@@ -106,6 +106,29 @@ struct WindowView: View {
             return CGRect(origin: .zero, size: Desk.shared.size)
         }
         return CGRect(x: window.frame.x, y: window.frame.y, width: window.frame.width, height: window.frame.height)
+    }
+}
+
+/// The edge of a macOS 26 window: a dark hairline outside and, inside, a light rim that catches the light
+/// at the top and fades towards the bottom (the glass look of the window frame).
+struct WindowEdge: View {
+    let radius: CGFloat
+    let focused: Bool
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.deskLook) private var look
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        let dark = scheme == .dark
+        ZStack {
+            shape.strokeBorder(Color.black.opacity(look.contrast ? 0.9 : (dark ? 0.6 : 0.22)), lineWidth: look.contrast ? 1.2 : 0.5)
+            RoundedRectangle(cornerRadius: max(0, radius - 0.5), style: .continuous)
+                .strokeBorder(LinearGradient(colors: [.white.opacity(dark ? (focused ? 0.30 : 0.14) : 0.9),
+                                                      .white.opacity(dark ? 0.06 : 0.35),
+                                                      .white.opacity(dark ? (focused ? 0.12 : 0.05) : 0.5)],
+                                             startPoint: .top, endPoint: .bottom), lineWidth: 0.8)
+                .padding(0.5)
+        }
     }
 }
 
@@ -251,15 +274,24 @@ struct TrafficLights: View {
     }
 
     private func light(_ id: String, _ hex: UInt32, _ symbol: String, show: Bool, action: @escaping () -> Void) -> some View {
-        Circle()
-            .fill(focused || show ? Color(hex32: hex) : Color.primary.opacity(0.2))
-            .overlay(Circle().strokeBorder(.black.opacity(focused || show ? 0.12 : 0.05), lineWidth: 0.5))
+        let lit = focused || show
+        let pressed = Hovering.isHovered(id, prefix: prefix) && Desk.shared.pointer.pressed
+        return Circle()
+            .fill(lit ? AnyShapeStyle(LinearGradient(colors: [Color(hex32: hex).opacity(0.85), Color(hex32: hex)], startPoint: .top, endPoint: .bottom))
+                      : AnyShapeStyle(Color.primary.opacity(0.2)))
+            .overlay(Circle().strokeBorder(.black.opacity(lit ? 0.14 : 0.05), lineWidth: 0.5))
+            .overlay(alignment: .top) {
+                // A tiny specular highlight on top, like a drop of glass.
+                if lit { Ellipse().fill(.white.opacity(0.35)).frame(width: 6, height: 3).offset(y: 1.5) }
+            }
+            .brightness(pressed ? -0.15 : 0)
             .overlay {
                 if show {
                     Image(systemName: symbol).font(.system(size: 6.5, weight: .heavy)).foregroundStyle(.black.opacity(0.55))
                 }
             }
             .frame(width: 12, height: 12)
+            .animation(.snappy(duration: 0.15), value: show)
             .padding(.horizontal, 2)
             .padding(.vertical, 4)
             .contentShape(Rectangle())

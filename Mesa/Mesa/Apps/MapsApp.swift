@@ -131,7 +131,7 @@ struct MapsWindow: View {
             .padding(.top, toolbarInset - 6)
             .frame(width: 250)
             .frame(maxHeight: .infinity, alignment: .top)
-            .liquidGlass(18)
+            .liquidGlass(18, clear: false)
             .padding(8)
 
             // Zoom and style controls, bottom right.

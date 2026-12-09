@@ -34,8 +34,14 @@ extension View {
 
     /// Clear Liquid Glass like the macOS 26 Dock: see-through, a light frost and a specular rim
     /// that catches light on the top-left and bottom-right edges.
-    func liquidGlass(_ radius: CGFloat) -> some View {
-        modifier(LiquidGlass(radius: radius))
+    /// `clear: false` uses the frostier glass, for panels full of text (menus, Control Centre).
+    func liquidGlass(_ radius: CGFloat, clear: Bool = true) -> some View {
+        modifier(LiquidGlass(radius: radius, clear: clear))
+    }
+
+    /// A tile inside a glass panel: a light frost with a specular rim (no nested glass, so it stays cheap).
+    func glassTile(_ radius: CGFloat = 16, highlighted: Bool = false) -> some View {
+        modifier(GlassTile(radius: radius, highlighted: highlighted))
     }
 
     /// Capsule-shaped glass.
@@ -82,8 +88,27 @@ private struct DeskGlass<S: InsettableShape>: ViewModifier {
     }
 }
 
+private struct GlassTile: ViewModifier {
+    let radius: CGFloat
+    let highlighted: Bool
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.deskLook) private var look
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        let dark = scheme == .dark
+        content
+            .background(shape.fill(dark ? Color.white.opacity(highlighted ? 0.16 : 0.09) : Color.white.opacity(highlighted ? 0.75 : 0.5)))
+            .overlay(shape.strokeBorder(look.contrast ? AnyShapeStyle(Color.primary.opacity(0.5))
+                                        : AnyShapeStyle(LinearGradient(colors: [.white.opacity(dark ? 0.28 : 0.95), .white.opacity(dark ? 0.04 : 0.3), .white.opacity(dark ? 0.12 : 0.7)],
+                                                                       startPoint: .topLeading, endPoint: .bottomTrailing)), lineWidth: look.contrast ? 1 : 0.7))
+            .animation(.snappy(duration: 0.15), value: highlighted)
+    }
+}
+
 private struct LiquidGlass: ViewModifier {
     let radius: CGFloat
+    var clear = true
     @Environment(\.deskLook) private var look
     @Environment(\.colorScheme) private var scheme
 
@@ -96,8 +121,8 @@ private struct LiquidGlass: ViewModifier {
                 .shadow(color: .black.opacity(0.25), radius: 18, y: 8)
         } else {
             content
-                .background(shape.fill(.white.opacity(0.10)))
-                .glassEffect(.clear, in: shape)
+                .background(shape.fill(.white.opacity(clear ? 0.10 : 0.04)))
+                .glassEffect(clear ? .clear : .regular, in: shape)
                 .overlay(shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.75), .white.opacity(0.12), .white.opacity(0.05), .white.opacity(0.45)],
                                                            startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.1))
                 .overlay(shape.inset(by: 1.5).strokeBorder(.white.opacity(0.08), lineWidth: 0.6))

@@ -355,6 +355,10 @@ struct SettingsWindow: View {
                     desk.settings.dockIconSize = $0.rounded()
                 }
                 DeskToggle(id: "settings.magnify", title: "Ampliar al pasar el puntero", symbol: "plus.magnifyingglass", isOn: desk.settings.dockMagnify) { desk.settings.dockMagnify = $0 }
+                if desk.settings.dockMagnify {
+                    sliderRow("settings.magnifyAmount", "Ampliación", value: desk.settings.dockMagnifyAmount, range: 0.2...1.2,
+                              text: "\(Int((1 + desk.settings.dockMagnifyAmount) * 100)) %") { desk.settings.dockMagnifyAmount = $0 }
+                }
                 DeskToggle(id: "settings.autohide", title: "Ocultar el Dock automáticamente", symbol: "eye.slash", isOn: desk.settings.dockAutoHide) { v in
                     withAnimation(.smooth) { desk.settings.dockAutoHide = v }
                 }

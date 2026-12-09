@@ -74,6 +74,7 @@ struct DeskSettings: Codable, Equatable, Sendable {
     var dockShowRecents = true
     var dockBounce = true
     var dockIndicators = true
+    var dockMagnifyAmount: Double = 0.6
     // Puntero
     var pointerColor = PointerColor.black
     var shakeToFind = true
@@ -146,7 +147,7 @@ extension DeskSettings {
         case accent, reduceTransparency, increaseContrast, windowCornerRadius
         case clock24h, showWeekday, showDate, showBatteryPercent, menuBarAutoHide
         case snapToEdges, titleDoubleClick, windowPlacement, minimizeEffect
-        case dockShowRecents, dockBounce, dockIndicators, pointerColor, shakeToFind
+        case dockShowRecents, dockBounce, dockIndicators, dockMagnifyAmount, pointerColor, shakeToFind
         case nightShift, nightShiftWarmth, nightShiftScheduled, nightShiftFrom, nightShiftTo
         case showBanners, bannerSeconds, notificationPreviews, interfaceSounds, computerName, screenshotsToDesktop
     }
@@ -177,6 +178,7 @@ extension DeskSettings {
         read(.snapToEdges, &snapToEdges); read(.titleDoubleClick, &titleDoubleClick); read(.windowPlacement, &windowPlacement)
         read(.minimizeEffect, &minimizeEffect)
         read(.dockShowRecents, &dockShowRecents); read(.dockBounce, &dockBounce); read(.dockIndicators, &dockIndicators)
+        read(.dockMagnifyAmount, &dockMagnifyAmount)
         read(.pointerColor, &pointerColor); read(.shakeToFind, &shakeToFind)
         read(.nightShift, &nightShift); read(.nightShiftWarmth, &nightShiftWarmth); read(.nightShiftScheduled, &nightShiftScheduled)
         read(.nightShiftFrom, &nightShiftFrom); read(.nightShiftTo, &nightShiftTo)

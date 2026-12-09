@@ -56,8 +56,23 @@ final class InputRouter {
             updateHover()
         }
         updateDockReveal()
+        updateDockFocus()
         updateMenuBarReveal()
         updateHotCorner()
+    }
+
+    private func updateDockFocus() {
+        let p = pointer.location
+        let base = desk.settings.dockIconSize
+        let vertical = desk.settings.dockEdge != .bottom
+        let across: Double = switch desk.settings.dockEdge {
+        case .bottom: desk.size.height - p.y
+        case .left: p.x
+        case .right: desk.size.width - p.x
+        }
+        let near = desk.overlay != .launcher && across < base * (1 + desk.settings.dockMagnifyAmount) + 30
+        let value: Double? = near ? (vertical ? p.y : p.x) : nil
+        if value != desk.dockFocus { desk.dockFocus = value }
     }
 
     /// Makes the pointer big for a moment so it is easy to spot.

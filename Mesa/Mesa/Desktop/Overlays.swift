@@ -93,7 +93,8 @@ private struct LauncherIcon: View {
         let hovered = Hovering.isHovered(id)
         VStack(spacing: 7) {
             AppIconView(app: app, size: 74)
-                .scaleEffect(hovered ? 1.08 : 1)
+                .scaleEffect(hovered ? (Desk.shared.pointer.pressed ? 0.94 : 1.08) : 1)
+                .brightness(hovered && Desk.shared.pointer.pressed ? -0.12 : 0)
             Text(app.name).font(.system(size: 13)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
                 .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
         }
@@ -359,6 +360,15 @@ struct ControlCenterView: View {
                     }
                 }
             }
+            HStack(spacing: 10) {
+                ccTile("cc.night", "sun.horizon.fill", "Luz nocturna", desk.settings.nightShift ? "Activada" : "Desactivada", on: desk.settings.nightShift) {
+                    withAnimation(.smooth(duration: 0.8)) { desk.settings.nightShift.toggle() }
+                }
+                ccTile("cc.sounds", desk.settings.interfaceSounds ? "speaker.wave.2.fill" : "speaker.slash.fill", "Sonidos",
+                       desk.settings.interfaceSounds ? "Activados" : "Silencio", on: desk.settings.interfaceSounds) {
+                    withAnimation(.snappy) { desk.settings.interfaceSounds.toggle() }
+                }
+            }
             VStack(alignment: .leading, spacing: 8) {
                 Text("Atenuar pantalla").font(.system(size: 12, weight: .semibold))
                 DeskSlider(id: "cc.dim", value: desk.settings.dimming, symbolLow: "sun.max", symbolHigh: "sun.min") { desk.settings.dimming = $0 }
@@ -368,7 +378,7 @@ struct ControlCenterView: View {
                 }
             }
             .padding(12)
-            .background(RoundedRectangle(cornerRadius: 16).fill(Color.primary.opacity(0.06)))
+            .glassTile()
             NowPlayingTile()
             HStack(spacing: 8) {
                 DeskButton(id: "cc.screenshot", symbol: "camera.viewfinder", title: "Captura") { desk.closeOverlays(); desk.perform(.screenshot) }
@@ -378,8 +388,7 @@ struct ControlCenterView: View {
         }
         .padding(12)
         .frame(width: 340)
-        .deskGlass(24)
-        .shadow(color: .black.opacity(0.3), radius: 24, y: 12)
+        .liquidGlass(26, clear: false)
         .hitLayer(DeskLayer.panel)
         .frame(width: desk.size.width - 10, alignment: .trailing)
         .padding(.top, Desk.menuBarHeight + 6)
@@ -394,6 +403,8 @@ struct ControlCenterView: View {
                 .foregroundStyle(on ? .white : .primary)
                 .frame(width: 32, height: 32)
                 .background(Circle().fill(on ? AnyShapeStyle(Color.accentColor.gradient) : AnyShapeStyle(Color.primary.opacity(0.12))))
+                .shadow(color: on ? Color.accentColor.opacity(0.5) : .clear, radius: 6)
+                .symbolEffect(.bounce, value: on)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
                 Text(subtitle).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
@@ -401,7 +412,7 @@ struct ControlCenterView: View {
             Spacer(minLength: 0)
         }
         .padding(9)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Color.primary.opacity(Hovering.isHovered(id) ? 0.1 : 0.06)))
+        .glassTile(highlighted: Hovering.isHovered(id))
         .contentShape(Rectangle())
         .hit(id, click: { _ in action() }, hover: true)
         .accessibilityElement(children: .combine)
@@ -436,7 +447,7 @@ struct NowPlayingTile: View {
             DeskButton(id: "np.next", symbol: "forward.fill") { s.nextTrack() }
         }
         .padding(10)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Color.primary.opacity(0.06)))
+        .glassTile()
     }
 }
 
@@ -461,7 +472,7 @@ struct NotificationCenterView: View {
             }
             if desk.notifications.isEmpty {
                 Text("Sin notificaciones").font(.system(size: 13)).foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.vertical, 18)
-                    .background(RoundedRectangle(cornerRadius: 16).fill(Color.primary.opacity(0.05)))
+                    .glassTile()
             } else {
                 VStack(spacing: 8) {
                     ForEach(desk.notifications.prefix(6)) { n in NotificationCard(notification: n) }
@@ -478,8 +489,7 @@ struct NotificationCenterView: View {
         .padding(16)
         .frame(width: 360)
         .frame(maxHeight: .infinity, alignment: .top)
-        .deskGlass(24)
-        .shadow(color: .black.opacity(0.3), radius: 24, y: 12)
+        .liquidGlass(26, clear: false)
         .padding(.top, Desk.menuBarHeight + 6)
         .padding(.bottom, 10)
         .padding(.trailing, 10)
@@ -771,7 +781,7 @@ struct QuickLookPanel: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .frame(width: width, height: height)
-            .liquidGlass(26)
+            .liquidGlass(26, clear: false)
             .environment(\.colorScheme, .dark)
             .hitLayer(DeskLayer.overlay + 2)
         }

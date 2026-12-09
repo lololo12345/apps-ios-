@@ -59,10 +59,13 @@ struct MenuBarView: View {
     private func menuTitle<L: View>(index: Int, @ViewBuilder label: () -> L) -> some View {
         let desk = Desk.shared
         let open = desk.openMenu == index
+        let hovered = Hovering.isHovered("menubar.menu.\(index)")
         return label()
             .padding(.horizontal, 10)
             .frame(height: 22)
-            .background(Capsule().fill(Color.white.opacity(open ? 0.22 : 0)))
+            .background(Capsule().fill(Color.white.opacity(open ? 0.24 : hovered && desk.openMenu != nil ? 0.12 : 0)))
+            .overlay(Capsule().strokeBorder(.white.opacity(open ? 0.3 : 0), lineWidth: 0.5))
+            .animation(.snappy(duration: 0.12), value: open)
             .contentShape(Rectangle())
             .hit("menubar.menu.\(index)", click: { _ in
                 withAnimation(.snappy(duration: 0.15)) {
@@ -138,6 +141,7 @@ struct MenuPanel: View {
     let entries: [MenuEntry]
     let idPrefix: String
     let dismiss: () -> Void
+    @Namespace private var highlight
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
@@ -145,20 +149,20 @@ struct MenuPanel: View {
                 if entry.divider {
                     Rectangle().fill(Color.primary.opacity(0.12)).frame(height: 0.5).padding(.vertical, 4).padding(.horizontal, 6)
                 } else {
-                    MenuPanelRow(entry: entry, id: "\(idPrefix).\(i)", dismiss: dismiss)
+                    MenuPanelRow(entry: entry, id: "\(idPrefix).\(i)", highlight: highlight, dismiss: dismiss)
                 }
             }
         }
         .padding(5)
         .frame(width: 250)
-        .deskGlass(12)
-        .shadow(color: .black.opacity(0.35), radius: 18, y: 10)
+        .liquidGlass(14, clear: false)
     }
 }
 
 private struct MenuPanelRow: View {
     let entry: MenuEntry
     let id: String
+    let highlight: Namespace.ID
     let dismiss: () -> Void
 
     var body: some View {
@@ -174,11 +178,19 @@ private struct MenuPanelRow: View {
                 Text(s).font(.system(size: 12, design: .rounded)).foregroundStyle(hovered ? .white.opacity(0.85) : .secondary)
             }
         }
-        .foregroundStyle(hovered ? Color.white : entry.destructive ? Color.red : Color.primary)
+        .foregroundStyle(hovered && entry.enabled ? Color.white : entry.destructive ? Color.red : Color.primary)
         .opacity(entry.enabled ? 1 : 0.4)
         .padding(.horizontal, 8)
         .frame(height: 26)
-        .background(RoundedRectangle(cornerRadius: 6).fill(hovered ? Color.accentColor : .clear))
+        .background {
+            // One highlight that glides from row to row under the pointer.
+            if hovered && entry.enabled {
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(Color.accentColor.gradient)
+                    .matchedGeometryEffect(id: "highlight", in: highlight)
+            }
+        }
+        .animation(.snappy(duration: 0.16), value: hovered)
         .contentShape(Rectangle())
         .hit(id, click: { _ in
             guard entry.enabled else { return }
@@ -327,16 +339,14 @@ struct DockView: View {
     /// Icons grow near the pointer (macOS magnification), computed from where they would sit at rest.
     private func magnification(slots: [Slot], base: Double, vertical: Bool) -> [Double] {
         let desk = Desk.shared
-        guard desk.settings.dockMagnify, !desk.dockHidden || !desk.settings.dockAutoHide else { return slots.map { _ in 1 } }
-        let p = desk.pointer.location
+        // Only `dockFocus` is read (set while the pointer is near the Dock), so moving the pointer anywhere
+        // else on the screen never redraws the Dock.
+        guard desk.settings.dockMagnify, !desk.dockHidden || !desk.settings.dockAutoHide,
+              let along = desk.dockFocus else { return slots.map { _ in 1 } }
         let widths = slots.map { $0 == .separator ? 1.0 : base }
         let total = widths.reduce(0, +) + Double(slots.count - 1) * 2
         let axisCenter = vertical ? desk.size.height / 2 : desk.size.width / 2
-        let along = vertical ? p.y : p.x
-        let across: Double = vertical
-            ? (desk.settings.dockEdge == .left ? p.x : desk.size.width - p.x)
-            : desk.size.height - p.y
-        guard across < base + 40 else { return slots.map { _ in 1 } }
+        let amount = desk.settings.dockMagnifyAmount
         var cursor = axisCenter - total / 2
         return widths.map { w in
             let center = cursor + w / 2
@@ -346,7 +356,7 @@ struct DockView: View {
             let reach = base * 2.6
             guard d < reach else { return 1 }
             let t = cos(d / reach * .pi / 2)
-            return 1 + 0.6 * t * t
+            return 1 + amount * t * t
         }
     }
 
@@ -391,18 +401,24 @@ private struct DockIcon: View {
                 }
             }
             .symbolEffect(.bounce, value: bounce)
+            .brightness(hovered && desk.pointer.pressed ? -0.18 : 0)
             .overlay(alignment: .bottom) {
-                Circle().fill(Color.primary.opacity(running && desk.settings.dockIndicators ? 0.8 : 0)).frame(width: 4, height: 4).offset(y: 6)
+                Circle()
+                    .fill(Color.primary.opacity(running && desk.settings.dockIndicators ? 0.85 : 0))
+                    .frame(width: 4, height: 4)
+                    .shadow(color: .white.opacity(running ? 0.6 : 0), radius: 3)
+                    .offset(y: 6)
+                    .animation(.smooth(duration: 0.3), value: running)
             }
             .overlay(alignment: .top) {
                 if hovered {
                     Text(app.name)
                         .font(.system(size: 13))
-                        .padding(.horizontal, 10).padding(.vertical, 4)
-                        .deskGlass(8)
+                        .padding(.horizontal, 12).padding(.vertical, 5)
+                        .deskGlassCapsule()
                         .fixedSize()
-                        .offset(y: -38)
-                        .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .bottom)))
+                        .offset(y: -40)
+                        .transition(.opacity.combined(with: .scale(scale: 0.85, anchor: .bottom)).combined(with: .offset(y: 4)))
                 }
             }
             .animation(.snappy(duration: 0.15), value: hovered)
@@ -482,11 +498,11 @@ private struct LauncherDockIcon: View {
             if hovered {
                 Text("Todas las apps")
                     .font(.system(size: 13))
-                    .padding(.horizontal, 10).padding(.vertical, 4)
-                    .deskGlass(8)
+                    .padding(.horizontal, 12).padding(.vertical, 5)
+                    .deskGlassCapsule()
                     .fixedSize()
-                    .offset(y: -38)
-                    .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .bottom)))
+                    .offset(y: -40)
+                    .transition(.opacity.combined(with: .scale(scale: 0.85, anchor: .bottom)).combined(with: .offset(y: 4)))
             }
         }
         .animation(.snappy(duration: 0.15), value: hovered)

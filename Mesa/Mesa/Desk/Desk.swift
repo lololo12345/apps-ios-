@@ -87,6 +87,8 @@ final class Desk {
     var dockHidden = false
     /// The menu bar slides away when «Ocultar la barra de menús» is on and the pointer is not near it.
     var menuBarHidden = false
+    /// Where the pointer is along the Dock while it is near it (nil = far away): drives the magnification.
+    var dockFocus: Double?
     /// The pointer grows for a moment after a shake (to find it on a big screen).
     var pointerBoost = false
     /// Window being dragged and the desktop it would land on in Mission Control.
