@@ -65,7 +65,10 @@ struct WindowView: View {
         let sidebar = window.app.sidebarWidth != nil && !window.fullScreen
         let top = sidebar ? 0 : Self.titleHeight
         let radius = window.fullScreen ? 0 : CGFloat(desk.settings.windowCornerRadius)
-        let content = CGRect(x: f.minX, y: f.minY + top, width: f.width, height: f.height - top)
+        // Clips are in the window's own coordinates (they stay the same while the window moves).
+        let content = CGRect(x: 0, y: top, width: f.width, height: f.height - top)
+        let space = "win." + window.id.uuidString
+        let _ = desk.hits.setOrigin(space, CGPoint(x: f.minX, y: f.minY))
         ZStack(alignment: .top) {
             // Apps with a sidebar run it from the very top (the traffic lights sit on it);
             // the rest start below the title row.
@@ -77,7 +80,7 @@ struct WindowView: View {
                 .hitLayer(layer, clip: content)
             TitleBar(window: window, focused: focused)
                 .frame(height: Self.titleHeight)
-                .hitLayer(layer + 1, clip: CGRect(x: f.minX, y: f.minY, width: f.width, height: Self.titleHeight))
+                .hitLayer(layer + 1, clip: CGRect(x: 0, y: 0, width: f.width, height: Self.titleHeight))
         }
         .environment(\.hitPrefix, window.id.uuidString + ".")
         .frame(width: f.width, height: f.height)
@@ -95,6 +98,8 @@ struct WindowView: View {
             }
         }
         .overlay { if !window.fullScreen { ResizeHandles(window: window).hitLayer(layer + 1.5) } }
+        .coordinateSpace(.named(space))
+        .environment(\.hitSpace, space)
         .environment(\.hitPrefix, window.id.uuidString + ".")
         .offset(x: f.minX, y: f.minY)
         .accessibilityElement(children: .contain)

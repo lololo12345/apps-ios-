@@ -21,13 +21,7 @@ struct DesktopView: View {
             .opacity(desk.overlay == .launcher ? 0 : 1)
             .scaleEffect(desk.overlay == .launcher ? 0.97 : 1)
             .animation(.smooth(duration: 0.3), value: desk.overlay == .launcher)
-            if !hideChrome {
-                MenuBarView()
-                    .offset(y: desk.menuBarHidden ? -Desk.menuBarHeight - 4 : 0)
-                    .transition(.move(edge: .top).combined(with: .opacity))
-            }
-            // Like Launchpad, «Todas las apps» takes the whole screen: the Dock steps aside.
-            if !hideChrome && desk.overlay != .launcher { DockView().transition(.opacity) }
+            ChromeLayer()
             OverlaysLayer()
             BannerLayer()
             ContextMenuLayer()
@@ -61,9 +55,24 @@ struct DesktopView: View {
         .accessibilityIdentifier("desktop")
     }
 
-    /// A focused full-screen window hides the menu bar and the dock.
-    private var hideChrome: Bool {
-        Desk.shared.wm.focused?.fullScreen == true && Desk.shared.overlay == nil
+}
+
+/// Menu bar and Dock. Kept in their own view so that moving windows (which changes the window list)
+/// only re-checks this small view, not the whole desktop.
+private struct ChromeLayer: View {
+    var body: some View {
+        let desk = Desk.shared
+        // A focused full-screen window hides the menu bar and the dock.
+        let hide = desk.wm.focused?.fullScreen == true && desk.overlay == nil
+        ZStack(alignment: .topLeading) {
+            if !hide {
+                MenuBarView()
+                    .offset(y: desk.menuBarHidden ? -Desk.menuBarHeight - 4 : 0)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+            // Like Launchpad, «Todas las apps» takes the whole screen: the Dock steps aside.
+            if !hide && desk.overlay != .launcher { DockView().transition(.opacity) }
+        }
     }
 }
 

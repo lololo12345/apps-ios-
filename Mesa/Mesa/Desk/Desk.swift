@@ -118,6 +118,7 @@ final class Desk {
     @ObservationIgnored var booted = false
     @ObservationIgnored private(set) var trackpad = TrackpadMath()
     @ObservationIgnored private var lastSaved: Data?
+    @ObservationIgnored private var saving = false
     @ObservationIgnored private var lastActivity = Date()
     @ObservationIgnored private var ticker: Task<Void, Never>?
     @ObservationIgnored private let defaults: UserDefaults
@@ -217,6 +218,24 @@ final class Desk {
         strokes = s.strokes
     }
 
+    /// The periodic save: the snapshot is taken here (cheap) and turned into data off the main thread,
+    /// so the desktop never stutters while saving. Skipped while something is being dragged.
+    private func saveInBackground() {
+        guard !LaunchOptions.isUITesting, !pointer.pressed, !saving else { return }
+        saving = true
+        let snap = snapshot
+        Task.detached(priority: .utility) {
+            let data = DeskSnapshot.encode(snap)
+            await MainActor.run {
+                let desk = Desk.shared
+                desk.saving = false
+                guard let data, data != desk.lastSaved else { return }
+                desk.defaults.set(data, forKey: Self.saveKey)
+                desk.lastSaved = data
+            }
+        }
+    }
+
     func save() {
         guard !LaunchOptions.isUITesting, let data = DeskSnapshot.encode(snapshot), data != lastSaved else { return }
         defaults.set(data, forKey: Self.saveKey)
@@ -257,7 +276,7 @@ final class Desk {
         if pointer.visible, Date().timeIntervalSince(pointer.lastMove) > 6, !LaunchOptions.isUITesting {
             pointer.visible = false
         }
-        if beats % 20 == 0 { save() }
+        if beats % 20 == 0 { saveInBackground() }
     }
 
     func noteActivity() {

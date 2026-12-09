@@ -50,6 +50,10 @@ struct MenuEntry: Identifiable {
 
 /// Every clickable thing on the desktop, kept outside SwiftUI's observation so updating frames never
 /// re-renders anything.
+///
+/// Elements inside a window are measured in the window's own coordinates and the window's position is
+/// kept apart (`setOrigin`): dragging a window moves one point instead of re-measuring every button,
+/// row and cell inside it on every frame.
 @MainActor
 final class HitRegistry {
     struct Entry {
@@ -57,20 +61,24 @@ final class HitRegistry {
         var clip: CGRect?
         var layer: Double
         var handlers: HitHandlers
+        /// Window the frame is relative to (nil = desktop coordinates).
+        var container: String?
 
         var effectiveFrame: CGRect { clip.map { frame.intersection($0) } ?? frame }
     }
 
     private(set) var entries: [String: Entry] = [:]
+    private var origins: [String: CGPoint] = [:]
 
-    func update(_ id: String, layer: Double, clip: CGRect?, handlers: HitHandlers) {
+    func update(_ id: String, layer: Double, clip: CGRect?, container: String?, handlers: HitHandlers) {
         if var e = entries[id] {
             e.layer = layer
             e.clip = clip
+            e.container = container
             e.handlers = handlers
             entries[id] = e
         } else {
-            entries[id] = Entry(frame: .zero, clip: clip, layer: layer, handlers: handlers)
+            entries[id] = Entry(frame: .zero, clip: clip, layer: layer, handlers: handlers, container: container)
         }
     }
 
@@ -78,14 +86,30 @@ final class HitRegistry {
         entries[id]?.frame = frame
     }
 
+    /// Where a window's top-left corner is on the desktop.
+    func setOrigin(_ container: String, _ p: CGPoint) {
+        origins[container] = p
+    }
+
     func remove(_ id: String) { entries[id] = nil }
 
-    func frame(_ id: String) -> CGRect? { entries[id]?.effectiveFrame }
+    /// The entry with its frame and clip in desktop coordinates.
+    private func absolute(_ e: Entry) -> Entry {
+        guard let c = e.container, let o = origins[c] else { return e }
+        var a = e
+        a.frame = e.frame.offsetBy(dx: o.x, dy: o.y)
+        a.clip = e.clip?.offsetBy(dx: o.x, dy: o.y)
+        a.container = nil
+        return a
+    }
+
+    func frame(_ id: String) -> CGRect? { entries[id].map { absolute($0).effectiveFrame } }
 
     /// Topmost element under a point, optionally only those that handle something specific.
     func top(at p: CGPoint, where filter: (HitHandlers) -> Bool = { _ in true }) -> (String, Entry)? {
         var best: (String, Entry)?
-        for (id, e) in entries {
+        for (id, raw) in entries {
+            let e = absolute(raw)
             let f = e.effectiveFrame
             guard !f.isNull, f.contains(p), filter(e.handlers) else { continue }
             guard let b = best else { best = (id, e); continue }
@@ -108,6 +132,10 @@ private struct HitPrefixKey: EnvironmentKey {
     static let defaultValue: String = ""
 }
 
+private struct HitSpaceKey: EnvironmentKey {
+    static let defaultValue: String? = nil
+}
+
 extension EnvironmentValues {
     /// Layer of the container (window z, dock, menu…) the element sits in.
     var hitLayer: Double {
@@ -119,6 +147,12 @@ extension EnvironmentValues {
     var hitClip: CGRect? {
         get { self[HitClipKey.self] }
         set { self[HitClipKey.self] = newValue }
+    }
+
+    /// Window whose coordinate space the elements are measured in (nil = the desktop).
+    var hitSpace: String? {
+        get { self[HitSpaceKey.self] }
+        set { self[HitSpaceKey.self] = newValue }
     }
 
     /// Prefix that keeps ids unique per window.
@@ -135,13 +169,14 @@ private struct HitModifier: ViewModifier {
     @Environment(\.hitLayer) private var layer
     @Environment(\.hitClip) private var clip
     @Environment(\.hitPrefix) private var prefix
+    @Environment(\.hitSpace) private var space
 
     func body(content: Content) -> some View {
         let key = prefix + id
         let registry = Desk.shared.hits
-        registry.update(key, layer: layer + layerBoost, clip: clip, handlers: handlers)
+        registry.update(key, layer: layer + layerBoost, clip: clip, container: space, handlers: handlers)
         return content
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(deskSpace)) } action: { registry.setFrame(key, $0) }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(space ?? deskSpace)) } action: { registry.setFrame(key, $0) }
             .onDisappear { registry.remove(key) }
     }
 }

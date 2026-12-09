@@ -195,16 +195,27 @@ struct SheetWindow: View {
                           numeric: value.isNumber, error: value.isError,
                           header: r == 0 && !m.sheet[a].isEmpty,
                           selected: a == m.selected, editing: isEditing, width: cellWidth)
-                    .hit("sheet.cell.\(a.name)", click: { _ in
-                        if editing { m.commit(thenMove: 0, 0) }
-                        m.select(a)
-                    }, doubleClick: { _ in
-                        m.select(a)
-                        m.beginEditing()
-                    })
                     .accessibilityIdentifier("sheet.cell.\(a.name)")
             }
         }
+        // One clickable area per row (the column comes from where you click): ten times fewer things
+        // for the pointer to track while scrolling.
+        .contentShape(Rectangle())
+        .hit("sheet.row.\(r)", click: { p in
+            guard let a = cell(at: p, row: r, cellWidth: cellWidth) else { return }
+            if editing { m.commit(thenMove: 0, 0) }
+            m.select(a)
+        }, doubleClick: { p in
+            guard let a = cell(at: p, row: r, cellWidth: cellWidth) else { return }
+            m.select(a)
+            m.beginEditing()
+        })
+    }
+
+    private func cell(at p: CGPoint, row r: Int, cellWidth: CGFloat) -> Sheet.Address? {
+        let c = Int(((p.x - Self.headerWidth) / cellWidth).rounded(.down))
+        guard c >= 0, c < Sheet.columns else { return nil }
+        return Sheet.Address(column: c, row: r)
     }
 
     /// Sum and average of the selected column, like the status bar of a spreadsheet.
