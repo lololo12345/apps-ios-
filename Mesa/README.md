@@ -13,8 +13,9 @@ probar en el iPhone en horizontal.
 | ![](docs/screenshots/04b-buscaminas.jpg) | ![](docs/screenshots/06-herramientas.jpg) | ![](docs/screenshots/07-lanzador.jpg) |
 | **Mission Control** | **Centro de control** | **Presentaciones** |
 | ![](docs/screenshots/08-mission-control.jpg) | ![](docs/screenshots/09-centro-de-control.jpg) | ![](docs/screenshots/12-presentaciones.jpg) |
-| **Archivos y Fotos** | **Tema claro** | |
+| **Archivos y Fotos** | **Tema claro** | **Ajustes → Cristal** |
 | ![](docs/screenshots/13-archivos-fotos.jpg) | ![](docs/screenshots/17-escritorio-claro.jpg) | ![](docs/screenshots/15f-cristal-invisible.jpg) |
+| **Ajustes → Iconos** | | |
 | ![](docs/screenshots/15e-ajustes-iconos.jpg) | | |
 
 **En el iPhone**
