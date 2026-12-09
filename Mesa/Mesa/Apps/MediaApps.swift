@@ -21,12 +21,11 @@ struct FilesWindow: View {
         let m = desk.model(window.id) { FilesWindowModel() }
         let folderID = window.document.flatMap { $0.hasPrefix("folder:") ? UUID(uuidString: String($0.dropFirst(7))) : nil }
         HStack(spacing: 0) {
-            DeskSidebar(width: 170) {
-                SidebarHeader(title: "Ubicaciones")
-                DeskRow(id: "files.side.mesa", selected: folderID == nil, tint: AppID.files.tint, action: { desk.wm.setDocument(window.id, nil); desk.wm.rename(window.id, to: "Archivos") }) {
-                    Label("Mesa", systemImage: "internaldrive").font(.system(size: 13))
+            DeskSidebar(width: 180) {
+                SidebarHeader(title: "Favoritos")
+                DeskRow(id: "files.side.mesa", selected: folderID == nil, tint: AppID.files.tint, action: { desk.wm.setDocument(window.id, nil); desk.wm.rename(window.id, to: "Documentos") }) {
+                    Label("Documentos", systemImage: "doc").font(.system(size: 13))
                 }
-                SidebarHeader(title: "Escritorio")
                 ForEach(desk.items.filter { $0.kind == .folder && !$0.trashed }) { f in
                     DeskRow(id: "files.side.\(f.id.uuidString)", selected: folderID == f.id, tint: AppID.files.tint, action: {
                         desk.wm.setDocument(window.id, "folder:\(f.id.uuidString)")
@@ -35,14 +34,23 @@ struct FilesWindow: View {
                         Label(f.name, systemImage: "folder").font(.system(size: 13)).lineLimit(1)
                     }
                 }
-                SidebarHeader(title: "Otros")
+                SidebarHeader(title: "Ubicaciones")
+                DeskRow(id: "files.side.iphone", action: {
+                    desk.services.pickerRequested = true
+                    desk.notify(.files, "Elige archivos en el iPhone", "Se abrirá el selector en la pantalla del móvil.")
+                }) {
+                    Label("iPhone", systemImage: "iphone").font(.system(size: 13))
+                }
                 DeskRow(id: "files.side.trash", action: { desk.activateOrOpen(.trash) }) {
                     Label("Papelera", systemImage: "trash").font(.system(size: 13))
                 }
             }
             VStack(spacing: 0) {
                 HStack(spacing: 6) {
-                    Text(folderID.flatMap { id in desk.items.first { $0.id == id }?.name } ?? "Mesa").font(.system(size: 15, weight: .bold))
+                    DeskButton(id: "files.back", symbol: "chevron.left", enabled: folderID != nil) {
+                        desk.wm.setDocument(window.id, nil)
+                        desk.wm.rename(window.id, to: "Documentos")
+                    }
                     Spacer()
                     DeskSegmented(id: "files.view", options: [(true, "Iconos"), (false, "Lista")], selection: m.grid) { m.grid = $0 }.frame(width: 140)
                     if folderID == nil {
@@ -60,9 +68,11 @@ struct FilesWindow: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .belowToolbar()
             if let preview = m.preview {
                 FilePreview(url: preview) { m.preview = nil }
                     .frame(width: 320)
+                    .belowToolbar()
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }

@@ -21,13 +21,13 @@ struct DeskSettings: Codable, Equatable, Sendable {
     }
 
     /// -1 = dynamic (changes with the time of day), otherwise an index into `Wallpaper.presets`.
-    var wallpaper = -1
+    var wallpaper = 0
     var theme = Theme.dark
     var dockEdge = DockEdge.bottom
     var dockAutoHide = false
     var dockMagnify = true
-    var dockIconSize: Double = 54
-    var pinnedApps: [AppID] = [.browser, .notes, .files, .photos, .music, .calendar, .terminal, .settings]
+    var dockIconSize: Double = 50
+    var pinnedApps: [AppID] = [.files, .browser, .notes, .photos, .music, .calendar, .reminders, .terminal, .settings]
     var pointerSize: Double = 1.0
     var trackpadSpeed: Double = 1.2
     var trackpadAcceleration: Double = 0.6

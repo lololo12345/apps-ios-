@@ -113,7 +113,7 @@ final class Desk {
 
     // MARK: Geometry
 
-    static let menuBarHeight: CGFloat = 30
+    static let menuBarHeight: CGFloat = 28
 
     var dockThickness: CGFloat { settings.dockIconSize + 22 }
 

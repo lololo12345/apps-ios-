@@ -41,27 +41,36 @@ struct LauncherView: View {
     var body: some View {
         let desk = Desk.shared
         let q = Spotlight.fold(desk.searchText)
+        let apps = AppID.allCases.filter { q.isEmpty || Spotlight.fold($0.name).contains(q) }
+        let columns = 7
         ZStack(alignment: .top) {
-            Backdrop(opacity: 0.66)
-            VStack(spacing: 16) {
-                DeskSearchField(id: "launcher.search", text: desk.searchText, placeholder: "Buscar apps", target: .spotlight)
-                    .frame(width: 320)
+            Backdrop(opacity: 0.55)
+            // A darker, desaturated copy of the wallpaper (no full-screen blur: keeps 120 Hz).
+            VStack(spacing: 34) {
+                DeskSearchField(id: "launcher.search", text: desk.searchText, placeholder: "Buscar", target: .spotlight)
+                    .frame(width: 240)
                     .deskGlassCapsule()
-                ForEach(AppCategory.allCases, id: \.self) { category in
-                    let apps = AppID.allCases.filter { $0.category == category && (q.isEmpty || Spotlight.fold($0.name).contains(q)) }
-                    if !apps.isEmpty {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text(category.title).font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.7))
-                            HStack(spacing: 26) {
-                                ForEach(apps) { app in LauncherIcon(app: app) }
+                Grid(horizontalSpacing: 0, verticalSpacing: 26) {
+                    ForEach(0..<Int((Double(apps.count) / Double(columns)).rounded(.up)), id: \.self) { row in
+                        GridRow {
+                            ForEach(apps[(row * columns)..<min(apps.count, row * columns + columns)]) { app in
+                                LauncherIcon(app: app)
                             }
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
+                .frame(maxWidth: min(desk.size.width - 120, 980))
+                if apps.isEmpty {
+                    Text("Sin resultados").font(.system(size: 15, weight: .medium)).foregroundStyle(.white.opacity(0.7))
+                }
+                Spacer(minLength: 0)
+                HStack(spacing: 8) {
+                    Circle().fill(.white).frame(width: 7, height: 7)
+                    Circle().fill(.white.opacity(0.35)).frame(width: 7, height: 7)
+                }
+                .padding(.bottom, 30)
             }
-            .padding(.top, 48)
-            .padding(.horizontal, 80)
+            .padding(.top, 54)
             .hitLayer(DeskLayer.overlay + 1)
         }
         .environment(\.colorScheme, .dark)
@@ -77,11 +86,12 @@ private struct LauncherIcon: View {
         let id = "launcher.\(app.rawValue)"
         let hovered = Hovering.isHovered(id)
         VStack(spacing: 7) {
-            AppIconView(app: app, size: 56)
-                .scaleEffect(hovered ? 1.1 : 1)
-            Text(app.name).font(.system(size: 12, weight: .medium)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
+            AppIconView(app: app, size: 80)
+                .scaleEffect(hovered ? 1.06 : 1)
+            Text(app.name).font(.system(size: 13)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
+                .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
         }
-        .frame(width: 92)
+        .frame(width: 120)
         .animation(.spring(duration: 0.3, bounce: 0.4), value: hovered)
         .contentShape(Rectangle())
         .hit(id, click: { _ in Desk.shared.activateOrOpen(app) }, hover: true)

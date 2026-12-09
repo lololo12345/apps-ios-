@@ -30,28 +30,76 @@ struct AppContentView: View {
     }
 }
 
-/// Sidebar column used by several apps (glass, like macOS 26).
+extension AppID {
+    /// Apps whose window has a macOS 26 floating sidebar (full height, traffic lights on top of it).
+    var sidebarWidth: CGFloat? {
+        switch self {
+        case .notes: 190
+        case .files: 180
+        case .settings: 220
+        default: nil
+        }
+    }
+}
+
+private struct ToolbarInsetKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 0
+}
+
+extension EnvironmentValues {
+    /// Height of the title row the content must leave free (only apps with a full-height sidebar get it).
+    var toolbarInset: CGFloat {
+        get { self[ToolbarInsetKey.self] }
+        set { self[ToolbarInsetKey.self] = newValue }
+    }
+}
+
+/// Floating glass sidebar inset from the window edges (macOS 26).
 struct DeskSidebar<Content: View>: View {
     var width: CGFloat = 190
     @ViewBuilder let content: () -> Content
 
+    @Environment(\.toolbarInset) private var inset
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 1) {
             content()
             Spacer(minLength: 0)
         }
-        .padding(8)
+        .padding(.horizontal, 8)
+        .padding(.top, inset + 2)
+        .padding(.bottom, 8)
         .frame(width: width)
         .frame(maxHeight: .infinity)
-        .background(Color.primary.opacity(0.04))
-        .overlay(alignment: .trailing) { Rectangle().fill(Color.primary.opacity(0.08)).frame(width: 0.5) }
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(scheme == .dark ? Color(hex32: 0x313134) : Color(hex32: 0xE4E4E8))
+                .shadow(color: .black.opacity(scheme == .dark ? 0.35 : 0.08), radius: 6, y: 2)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(.white.opacity(scheme == .dark ? 0.08 : 0.6), lineWidth: 0.5)
+        )
+        .padding(8)
+        .padding(.trailing, -8)
     }
+}
+
+/// Content next to a full-height sidebar: leaves the title row free.
+struct BelowToolbar: ViewModifier {
+    @Environment(\.toolbarInset) private var inset
+    func body(content: Content) -> some View { content.padding(.top, inset) }
+}
+
+extension View {
+    func belowToolbar() -> some View { modifier(BelowToolbar()) }
 }
 
 struct SidebarHeader: View {
     let title: String
 
     var body: some View {
-        Text(title).font(.system(size: 11, weight: .bold)).foregroundStyle(.secondary).padding(.horizontal, 10).padding(.top, 10).padding(.bottom, 2)
+        Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary).padding(.horizontal, 10).padding(.top, 10).padding(.bottom, 3)
     }
 }

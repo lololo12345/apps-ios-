@@ -51,32 +51,46 @@ struct WindowView: View {
     let window: DesktopWindow
     let focused: Bool
 
-    static let titleHeight: CGFloat = 40
-    static let radius: CGFloat = 16
+    /// Height of the unified title/toolbar row (macOS 26 windows).
+    static let titleHeight: CGFloat = 46
+    static let radius: CGFloat = 22
 
     var body: some View {
         let desk = Desk.shared
         let f = frame
         let layer = DeskLayer.window(window.z)
-        let content = CGRect(x: f.minX, y: f.minY + Self.titleHeight, width: f.width, height: f.height - Self.titleHeight)
-        VStack(spacing: 0) {
+        let sidebar = window.app.sidebarWidth != nil && !window.fullScreen
+        let top = sidebar ? 0 : Self.titleHeight
+        let radius = window.fullScreen ? 0 : Self.radius
+        let content = CGRect(x: f.minX, y: f.minY + top, width: f.width, height: f.height - top)
+        ZStack(alignment: .top) {
+            // Apps with a sidebar run it from the very top (the traffic lights sit on it);
+            // the rest start below the title row.
+            AppContentView(window: window)
+                .environment(\.toolbarInset, sidebar ? Self.titleHeight : 0)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(.top, top)
+                .hitLayer(layer, clip: content)
             TitleBar(window: window, focused: focused)
                 .frame(height: Self.titleHeight)
-                .hitLayer(layer + 1, clip: f)
-            AppContentView(window: window)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .hitLayer(layer, clip: content)
+                .hitLayer(layer + 1, clip: CGRect(x: f.minX, y: f.minY, width: f.width, height: Self.titleHeight))
         }
         .environment(\.hitPrefix, window.id.uuidString + ".")
         .frame(width: f.width, height: f.height)
-        .background(WindowBackground(app: window.app, focused: focused))
-        .clipShape(RoundedRectangle(cornerRadius: window.fullScreen ? 0 : Self.radius, style: .continuous))
+        .background(WindowBackground(focused: focused))
+        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: window.fullScreen ? 0 : Self.radius, style: .continuous)
-                .strokeBorder(LinearGradient(colors: [.white.opacity(focused ? 0.38 : 0.16), .white.opacity(focused ? 0.1 : 0.05)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
-                .allowsHitTesting(false)
+            // Dark outline outside, light hairline inside: the two-line edge of a macOS window.
+            ZStack {
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .strokeBorder(.black.opacity(0.55), lineWidth: 0.5)
+                RoundedRectangle(cornerRadius: max(0, radius - 0.5), style: .continuous)
+                    .strokeBorder(.white.opacity(focused ? 0.16 : 0.08), lineWidth: 0.5)
+                    .padding(0.5)
+            }
+            .allowsHitTesting(false)
         )
-        .shadow(color: .black.opacity(desk.settings.windowShadows ? (focused ? 0.5 : 0.28) : 0), radius: focused ? 28 : 14, y: focused ? 16 : 8)
+        .shadow(color: .black.opacity(desk.settings.windowShadows ? (focused ? 0.5 : 0.25) : 0), radius: focused ? 34 : 16, y: focused ? 20 : 8)
         .overlay { if !window.fullScreen { ResizeHandles(window: window).hitLayer(layer + 1.5) } }
         .environment(\.hitPrefix, window.id.uuidString + ".")
         .offset(x: f.minX, y: f.minY)
@@ -92,18 +106,13 @@ struct WindowView: View {
     }
 }
 
-/// Opaque-ish window body (glass only on bars, so many windows stay cheap to draw).
+/// Neutral window body, like macOS: dark grey or light grey, no colour tint.
 struct WindowBackground: View {
-    let app: AppID
     let focused: Bool
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        ZStack {
-            (scheme == .dark ? Color(hex32: 0x14161D) : Color(hex32: 0xF7F8FB))
-                .opacity(focused ? 0.96 : 0.9)
-            LinearGradient(colors: [app.tint.opacity(scheme == .dark ? 0.16 : 0.08), .clear], startPoint: .top, endPoint: .center)
-        }
+        (scheme == .dark ? Color(hex32: focused ? 0x242426 : 0x1E1E20) : Color(hex32: focused ? 0xF6F6F7 : 0xEFEFF1))
     }
 }
 
@@ -115,24 +124,28 @@ struct TitleBar: View {
 
     var body: some View {
         let desk = Desk.shared
-        HStack(spacing: 8) {
+        let sidebar = window.app.sidebarWidth.map { $0 + 8 }
+        ZStack(alignment: .leading) {
+            if let sidebar {
+                // macOS 26: with a sidebar the title sits on the left of the content area, large and bold.
+                Text(window.title)
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(focused ? .primary : .secondary)
+                    .lineLimit(1)
+                    .padding(.leading, sidebar + 18)
+                    .padding(.trailing, 20)
+            } else {
+                Text(window.title)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(focused ? .primary : .secondary)
+                    .lineLimit(1)
+                    .padding(.horizontal, 90)
+                    .frame(maxWidth: .infinity)
+            }
             TrafficLights(window: window, focused: focused)
-            Spacer(minLength: 8)
-            Image(systemName: window.app.symbol)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(window.app.tint)
-            Text(window.title)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(focused ? .primary : .secondary)
-                .lineLimit(1)
-            Spacer(minLength: 8)
-            // Balance the traffic lights so the title stays centred.
-            Color.clear.frame(width: 62, height: 1)
+                .padding(.leading, 17)
         }
-        .padding(.horizontal, 14)
-        .frame(maxHeight: .infinity)
-        .background(.clear)
-        .glassEffect(.regular.tint(window.app.tint.opacity(focused ? 0.18 : 0.06)), in: .rect)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         .hit("titlebar", doubleClick: { _ in
             withAnimation(.spring(duration: 0.4, bounce: 0.12)) { desk.wm.toggleZoom(window.id) }
@@ -219,7 +232,7 @@ struct TrafficLights: View {
     var body: some View {
         let desk = Desk.shared
         let group = Hovering.isHovered("light.close", prefix: prefix) || Hovering.isHovered("light.min", prefix: prefix) || Hovering.isHovered("light.zoom", prefix: prefix)
-        HStack(spacing: 8) {
+        HStack(spacing: 4) {
             light("light.close", 0xFF5F57, "xmark", show: group) { desk.close(window.id) }
             light("light.min", 0xFEBC2E, "minus", show: group) { desk.minimize(window.id) }
             light("light.zoom", 0x28C840, window.zoomed ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right", show: group) {
@@ -230,16 +243,17 @@ struct TrafficLights: View {
 
     private func light(_ id: String, _ hex: UInt32, _ symbol: String, show: Bool, action: @escaping () -> Void) -> some View {
         Circle()
-            .fill(focused || show ? Color(hex32: hex) : Color.primary.opacity(0.22))
-            .overlay(Circle().strokeBorder(.black.opacity(0.18), lineWidth: 0.5))
+            .fill(focused || show ? Color(hex32: hex) : Color.primary.opacity(0.2))
+            .overlay(Circle().strokeBorder(.black.opacity(focused || show ? 0.12 : 0.05), lineWidth: 0.5))
             .overlay {
                 if show {
-                    Image(systemName: symbol).font(.system(size: 7, weight: .black)).foregroundStyle(.black.opacity(0.6))
+                    Image(systemName: symbol).font(.system(size: 6.5, weight: .heavy)).foregroundStyle(.black.opacity(0.55))
                 }
             }
-            .frame(width: 13, height: 13)
-            .padding(3)
-            .contentShape(Circle())
+            .frame(width: 12, height: 12)
+            .padding(.horizontal, 2)
+            .padding(.vertical, 4)
+            .contentShape(Rectangle())
             .hit(id, click: { _ in action() }, hover: true)
             .accessibilityElement()
             .accessibilityIdentifier("\(id).\(window.app.rawValue)")

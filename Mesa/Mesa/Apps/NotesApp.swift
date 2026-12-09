@@ -16,7 +16,7 @@ struct NotesWindow: View {
         let list = NoteOrder.sorted(desk.notes, query: desk.noteSearch, folder: m.folder)
         let current = desk.notes.first { $0.id == (m.selected ?? list.first?.id) }
         HStack(spacing: 0) {
-            DeskSidebar(width: 160) {
+            DeskSidebar(width: 190) {
                 SidebarHeader(title: "Carpetas")
                 DeskRow(id: "notes.folder.all", selected: m.folder == nil, tint: AppID.notes.tint, action: { m.folder = nil }) {
                     Label("Todas", systemImage: "tray.full").font(.system(size: 13))
@@ -71,6 +71,7 @@ struct NotesWindow: View {
             }
             .frame(width: 230)
             .overlay(alignment: .trailing) { Rectangle().fill(Color.primary.opacity(0.08)).frame(width: 0.5) }
+            .belowToolbar()
             Group {
                 if let note = current {
                     VStack(alignment: .leading, spacing: 10) {
@@ -99,6 +100,7 @@ struct NotesWindow: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .belowToolbar()
         }
         .onAppear { if m.selected == nil { m.selected = list.first?.id } }
     }

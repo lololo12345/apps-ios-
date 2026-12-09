@@ -6,26 +6,28 @@ struct MenuBarView: View {
     var body: some View {
         let desk = Desk.shared
         let app = desk.frontApp
-        HStack(spacing: 2) {
+        let dark = desk.settings.theme == .dark
+        HStack(spacing: 0) {
             menuTitle(index: -1) {
-                Image(systemName: "square.on.square.squareshape.controlhandles")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(LinearGradient(colors: Palette.brand, startPoint: .top, endPoint: .bottom))
+                // The system menu (no brand logo: Mesa's own mark, drawn like a menu-bar glyph).
+                Image(systemName: "circle.grid.2x2.fill")
+                    .font(.system(size: 14, weight: .semibold))
             }
-            Text(app?.name ?? "Mesa")
-                .font(.system(size: 13, weight: .bold))
-                .padding(.horizontal, 8)
-                .contentTransition(.opacity)
+            menuTitle(index: -2) {
+                Text(app?.name ?? "Mesa").font(.system(size: 13, weight: .bold))
+            }
             ForEach(Array(menus.enumerated()), id: \.offset) { i, menu in
                 menuTitle(index: i) { Text(menu.title).font(.system(size: 13)) }
             }
             Spacer()
             StatusItems()
         }
-        .padding(.horizontal, 10)
+        .foregroundStyle(dark ? Color.white : Color.black.opacity(0.85))
+        .shadow(color: .black.opacity(dark ? 0.35 : 0), radius: 2, y: 0.5)
+        .padding(.horizontal, 8)
         .frame(width: desk.size.width, height: Desk.menuBarHeight)
-        .glassEffect(.regular.tint(.black.opacity(desk.settings.theme == .dark ? 0.12 : 0)), in: .rect)
-        .overlay(alignment: .bottom) { Rectangle().fill(.white.opacity(0.08)).frame(height: 0.5) }
+        // macOS 26: the menu bar is transparent; a faint shade keeps it readable on bright wallpapers.
+        .background(LinearGradient(colors: [.black.opacity(dark ? 0.22 : 0.0), .clear], startPoint: .top, endPoint: .bottom))
         .hit("menubar", click: { _ in desk.openMenu = nil })
         .hitLayer(DeskLayer.menuBar)
         .overlay(alignment: .topLeading) { MenuDropDown(menus: menus) }
@@ -58,9 +60,9 @@ struct MenuBarView: View {
         let desk = Desk.shared
         let open = desk.openMenu == index
         return label()
-            .padding(.horizontal, 9)
+            .padding(.horizontal, 10)
             .frame(height: 22)
-            .background(RoundedRectangle(cornerRadius: 6).fill(Color.primary.opacity(open ? 0.16 : 0)))
+            .background(Capsule().fill(Color.white.opacity(open ? 0.22 : 0)))
             .contentShape(Rectangle())
             .hit("menubar.menu.\(index)", click: { _ in
                 withAnimation(.snappy(duration: 0.15)) {
@@ -81,7 +83,7 @@ struct MenuDropDown: View {
     var body: some View {
         let desk = Desk.shared
         if let i = desk.openMenu, let anchor = desk.hits.frame("menubar.menu.\(i)") {
-            let entries = i == -1 ? mesaMenu : menus.indices.contains(i) ? menus[i].items.map { item in
+            let entries = i == -1 ? mesaMenu : i == -2 ? appMenu : menus.indices.contains(i) ? menus[i].items.map { item in
                 MenuEntry(title: item.title, shortcut: item.shortcut) { desk.perform(item.action) }
             } : []
             MenuPanel(entries: entries, idPrefix: "menu.\(i)") { desk.openMenu = nil }
@@ -89,6 +91,29 @@ struct MenuDropDown: View {
                 .hitLayer(DeskLayer.menu)
                 .transition(.scale(scale: 0.95, anchor: .top).combined(with: .opacity))
         }
+    }
+
+    /// The bold app-name menu: about, hide, quit.
+    private var appMenu: [MenuEntry] {
+        let desk = Desk.shared
+        guard let app = desk.frontApp else {
+            return [
+                MenuEntry(title: "Acerca de Mesa", symbol: "info.circle") { desk.toggle(.about) },
+                .divider,
+                MenuEntry(title: "Ajustes…", symbol: "gearshape", shortcut: "⌘,") { desk.open(.settings) },
+            ]
+        }
+        return [
+            MenuEntry(title: "Acerca de \(app.name)", symbol: "info.circle") { desk.toggle(.about) },
+            .divider,
+            MenuEntry(title: "Ajustes…", symbol: "gearshape", shortcut: "⌘,") { desk.open(.settings) },
+            .divider,
+            MenuEntry(title: "Ocultar \(app.name)", symbol: "eye.slash", shortcut: "⌘H") {
+                for w in desk.wm.windows(of: app) where !w.minimized { desk.minimize(w.id) }
+            },
+            .divider,
+            MenuEntry(title: "Salir de \(app.name)", symbol: "xmark.rectangle", shortcut: "⌘Q") { withAnimation(.smooth) { desk.wm.quit(app) } },
+        ]
     }
 
     private var mesaMenu: [MenuEntry] {
@@ -171,24 +196,23 @@ struct StatusItems: View {
     var body: some View {
         let desk = Desk.shared
         let s = desk.services
-        HStack(spacing: 4) {
+        HStack(spacing: 2) {
             if desk.settings.focusMode {
                 item("status.focus", "moon.fill") { desk.toggle(.controlCenter) }
             }
+            Image(systemName: s.batterySymbol).font(.system(size: 16))
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(s.batteryLevel < 0.2 && !s.charging ? Color.red : Color.primary)
+                .frame(width: 34, height: 22)
+                .accessibilityElement()
+                .accessibilityLabel("Batería \(s.batteryText)")
+                .accessibilityIdentifier("status.battery")
             item("status.wifi", s.online ? "wifi" : "wifi.slash") { desk.toggle(.controlCenter) }
-            HStack(spacing: 4) {
-                Text(s.batteryText).font(.system(size: 12, weight: .medium)).monospacedDigit()
-                Image(systemName: s.batterySymbol).font(.system(size: 15))
-                    .foregroundStyle(s.batteryLevel < 0.2 && !s.charging ? Color.red : .primary)
-            }
-            .padding(.horizontal, 6)
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("status.battery")
-            item("status.control", "switch.2") { desk.toggle(.controlCenter) }
             item("status.search", "magnifyingglass") { desk.perform(.spotlight) }
+            item("status.control", "switch.2") { desk.toggle(.controlCenter) }
             TimelineView(.periodic(from: .now, by: 1)) { ctx in
                 Text(DeskDate.menuBar(ctx.date, seconds: desk.settings.showSeconds))
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.system(size: 13))
                     .monospacedDigit()
             }
             .padding(.horizontal, 8)
@@ -202,9 +226,9 @@ struct StatusItems: View {
     private func item(_ id: String, _ symbol: String, action: @escaping () -> Void) -> some View {
         let hovered = Hovering.isHovered(id)
         return Image(systemName: symbol)
-            .font(.system(size: 14, weight: .medium))
+            .font(.system(size: 14, weight: .regular))
             .frame(width: 30, height: 22)
-            .background(RoundedRectangle(cornerRadius: 6).fill(Color.primary.opacity(hovered ? 0.14 : 0)))
+            .background(Capsule().fill(Color.white.opacity(hovered ? 0.2 : 0)))
             .contentShape(Rectangle())
             .hit(id, click: { _ in action() }, hover: true)
             .accessibilityElement()
@@ -237,13 +261,15 @@ struct DockView: View {
         }
         let content = Group {
             if vertical {
-                VStack(spacing: 8) { stack }
+                VStack(spacing: 2) { stack }
             } else {
-                HStack(alignment: .bottom, spacing: 8) { stack }
+                HStack(alignment: .bottom, spacing: 2) { stack }
             }
         }
-        .padding(10)
-        .deskGlass(24, tint: .white.opacity(0.05), border: 0.25)
+        .padding(.horizontal, 6)
+        .padding(.top, 5)
+        .padding(.bottom, 7)
+        .deskGlass(22, tint: .white.opacity(0.04), border: 0.22)
         .hit("dock", click: { _ in })
         .hitLayer(DeskLayer.dock)
         .animation(.spring(duration: 0.25, bounce: 0.1), value: scales)
@@ -275,7 +301,9 @@ struct DockView: View {
 
     private var slots: [Slot] {
         let desk = Desk.shared
-        var list: [Slot] = [.launcher] + desk.settings.pinnedApps.map { .app($0) }
+        // As on macOS: the file browser first, then «Todas las apps», then the rest.
+        var list: [Slot] = desk.settings.pinnedApps.map { .app($0) }
+        list.insert(.launcher, at: desk.settings.pinnedApps.first == .files ? 1 : 0)
         let extra = desk.wm.runningApps.filter { !desk.settings.pinnedApps.contains($0) && $0 != .trash }
         if !extra.isEmpty { list.append(.separator); list += extra.map { .app($0) } }
         let minimized = desk.wm.minimized.suffix(4)
@@ -294,7 +322,7 @@ struct DockView: View {
         guard desk.settings.dockMagnify, !desk.dockHidden || !desk.settings.dockAutoHide else { return slots.map { _ in 1 } }
         let p = desk.pointer.location
         let widths = slots.map { $0 == .separator ? 1.0 : base }
-        let total = widths.reduce(0, +) + Double(slots.count - 1) * 8
+        let total = widths.reduce(0, +) + Double(slots.count - 1) * 2
         let axisCenter = vertical ? desk.size.height / 2 : desk.size.width / 2
         let along = vertical ? p.y : p.x
         let across: Double = vertical
@@ -304,7 +332,7 @@ struct DockView: View {
         var cursor = axisCenter - total / 2
         return widths.map { w in
             let center = cursor + w / 2
-            cursor += w + 8
+            cursor += w + 2
             guard w > 1 else { return 1 }
             let d = abs(along - center)
             let reach = base * 2.6
@@ -355,14 +383,14 @@ private struct DockIcon: View {
             }
             .symbolEffect(.bounce, value: bounce)
             .overlay(alignment: .bottom) {
-                Circle().fill(Color.primary.opacity(running ? 0.75 : 0)).frame(width: 5, height: 5).offset(y: 9)
+                Circle().fill(Color.primary.opacity(running ? 0.8 : 0)).frame(width: 4, height: 4).offset(y: 6)
             }
             .overlay(alignment: .top) {
                 if hovered {
                     Text(app.name)
-                        .font(.system(size: 12, weight: .semibold))
-                        .padding(.horizontal, 10).padding(.vertical, 5)
-                        .deskGlassCapsule()
+                        .font(.system(size: 13))
+                        .padding(.horizontal, 10).padding(.vertical, 4)
+                        .deskGlass(8)
                         .fixedSize()
                         .offset(y: -38)
                         .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .bottom)))
@@ -433,29 +461,33 @@ private struct LauncherDockIcon: View {
     var body: some View {
         let desk = Desk.shared
         let hovered = Hovering.isHovered("dock.launcher")
+        let s = size * 0.84
         ZStack {
-            RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
-                .fill(LinearGradient(colors: [Color(hex32: 0x334155), Color(hex32: 0x0F172A)], startPoint: .top, endPoint: .bottom))
-            RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
-                .fill(LinearGradient(colors: [.white.opacity(0.35), .clear], startPoint: .top, endPoint: .center))
-            Grid(horizontalSpacing: size * 0.07, verticalSpacing: size * 0.07) {
+            RoundedRectangle(cornerRadius: s * 0.225, style: .continuous)
+                .fill(LinearGradient(colors: [Color(hex32: 0xE9EAEE), Color(hex32: 0xC9CBD2)], startPoint: .top, endPoint: .bottom))
+            RoundedRectangle(cornerRadius: s * 0.225, style: .continuous)
+                .strokeBorder(.white.opacity(0.7), lineWidth: 0.8)
+            Grid(horizontalSpacing: s * 0.07, verticalSpacing: s * 0.07) {
                 ForEach(0..<3, id: \.self) { r in
                     GridRow {
                         ForEach(0..<3, id: \.self) { c in
                             let app = AppID.allCases[(r * 3 + c) % AppID.allCases.count]
-                            RoundedRectangle(cornerRadius: size * 0.05).fill(app.gradient).frame(width: size * 0.18, height: size * 0.18)
+                            RoundedRectangle(cornerRadius: s * 0.05, style: .continuous).fill(app.gradient).frame(width: s * 0.19, height: s * 0.19)
                         }
                     }
                 }
             }
+            .frame(width: s, height: s)
         }
+        .frame(width: s, height: s)
+        .shadow(color: .black.opacity(0.28), radius: s * 0.035, y: s * 0.025)
         .frame(width: size, height: size)
         .overlay(alignment: .top) {
             if hovered {
                 Text("Todas las apps")
-                    .font(.system(size: 12, weight: .semibold))
-                    .padding(.horizontal, 10).padding(.vertical, 5)
-                    .deskGlassCapsule()
+                    .font(.system(size: 13))
+                    .padding(.horizontal, 10).padding(.vertical, 4)
+                    .deskGlass(8)
                     .fixedSize()
                     .offset(y: -38)
                     .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .bottom)))

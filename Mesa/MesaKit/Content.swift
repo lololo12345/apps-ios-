@@ -8,8 +8,13 @@ struct Wallpaper: Hashable, Sendable {
     /// Base colour plus glow colours (hex).
     let base: UInt32
     let glows: [UInt32]
+    /// Layered flowing bands (the default look) instead of soft glows.
+    var waves = false
 
     static let presets: [Wallpaper] = [
+        Wallpaper(name: "Mesa", base: 0x061433, glows: [0x1D4ED8, 0x38BDF8, 0xF59E0B], waves: true),
+        Wallpaper(name: "Costa", base: 0x04221F, glows: [0x0F766E, 0x5EEAD4, 0xFDE68A], waves: true),
+        Wallpaper(name: "Ocaso", base: 0x1E0B2B, glows: [0x7C3AED, 0xF472B6, 0xFB923C], waves: true),
         Wallpaper(name: "Aurora", base: 0x070B1F, glows: [0x3B82F6, 0x8B5CF6, 0x14B8A6]),
         Wallpaper(name: "Atardecer", base: 0x1A0B1E, glows: [0xF97316, 0xEC4899, 0xFACC15]),
         Wallpaper(name: "Océano", base: 0x041322, glows: [0x0EA5E9, 0x22D3EE, 0x6366F1]),

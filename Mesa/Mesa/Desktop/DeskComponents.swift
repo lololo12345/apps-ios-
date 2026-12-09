@@ -43,38 +43,44 @@ extension View {
 
 // MARK: - App icon
 
+/// macOS-style icon: a continuous squircle inset in its square (the system icon grid leaves a margin),
+/// glassy top light, a fine rim and a soft drop shadow.
 struct AppIconView: View {
     let app: AppID
     var size: CGFloat = 54
 
     var body: some View {
+        let s = size * 0.84
+        let shape = RoundedRectangle(cornerRadius: s * 0.225, style: .continuous)
         ZStack {
-            RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
-                .fill(app.gradient)
-            // Glass sheen on top: a soft highlight that reads as Liquid Glass without a blur.
-            RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
-                .fill(LinearGradient(colors: [.white.opacity(0.42), .white.opacity(0.05), .clear], startPoint: .top, endPoint: .center))
-            RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
-                .strokeBorder(LinearGradient(colors: [.white.opacity(0.65), .white.opacity(0.1)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
-            Image(systemName: app.symbol)
-                .font(.system(size: size * 0.46, weight: .semibold))
-                .foregroundStyle(.white)
-                .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
             if app == .calendar {
+                shape.fill(.white)
                 VStack(spacing: 0) {
                     Text(Date.now.formatted(.dateTime.weekday(.abbreviated).locale(Locale(identifier: "es_ES"))).uppercased())
-                        .font(.system(size: size * 0.15, weight: .heavy))
-                        .foregroundStyle(.white.opacity(0.9))
+                        .font(.system(size: s * 0.16, weight: .bold))
+                        .foregroundStyle(Color(hex32: 0xFF3B30))
+                        .padding(.top, s * 0.1)
                     Text(Date.now.formatted(.dateTime.day()))
-                        .font(.system(size: size * 0.4, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white)
+                        .font(.system(size: s * 0.5, weight: .regular))
+                        .foregroundStyle(Color(hex32: 0x1C1C1E))
+                        .offset(y: -s * 0.04)
+                    Spacer(minLength: 0)
                 }
-                .frame(width: size, height: size)
-                .background(RoundedRectangle(cornerRadius: size * 0.26, style: .continuous).fill(app.gradient))
+                .frame(width: s, height: s)
+            } else {
+                shape.fill(app.gradient)
+                shape.fill(LinearGradient(colors: [.white.opacity(0.32), .white.opacity(0.04), .clear], startPoint: .top, endPoint: .center))
+                Image(systemName: app.symbol)
+                    .font(.system(size: s * 0.5, weight: .medium))
+                    .foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.18), radius: s * 0.02, y: s * 0.015)
             }
+            shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.55), .white.opacity(0.08), .black.opacity(0.12)], startPoint: .top, endPoint: .bottom), lineWidth: max(0.6, s * 0.012))
         }
+        .frame(width: s, height: s)
+        .compositingGroup()
+        .shadow(color: .black.opacity(0.28), radius: s * 0.035, y: s * 0.025)
         .frame(width: size, height: size)
-        .shadow(color: app.tint.opacity(0.35), radius: size * 0.12, y: size * 0.06)
     }
 }
 
@@ -95,8 +101,8 @@ struct DeskButton: View {
     var body: some View {
         let hovered = Hovering.isHovered(id, prefix: prefix)
         HStack(spacing: 6) {
-            if let symbol { Image(systemName: symbol).font(.system(size: 13, weight: .semibold)) }
-            if let title { Text(title).font(.system(size: 13, weight: .semibold)).lineLimit(1) }
+            if let symbol { Image(systemName: symbol).font(.system(size: 13, weight: .medium)) }
+            if let title { Text(title).font(.system(size: 13, weight: .medium)).lineLimit(1) }
         }
         .foregroundStyle(prominent ? Color.white : (tint ?? .primary))
         .padding(.horizontal, title == nil ? 8 : 12)
@@ -133,9 +139,10 @@ struct DeskRow<Content: View>: View {
         let hovered = Hovering.isHovered(id, prefix: prefix)
         content()
             .padding(.horizontal, 10)
-            .padding(.vertical, 7)
+            .padding(.vertical, 6)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: radius).fill(selected ? tint.opacity(0.32) : Color.primary.opacity(hovered ? 0.08 : 0)))
+            // macOS selection: a quiet grey pill (sidebars and lists), lighter grey on hover.
+            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Color.primary.opacity(selected ? 0.13 : hovered ? 0.06 : 0)))
             .contentShape(Rectangle())
             .hit(id, click: { _ in action() }, doubleClick: doubleAction.map { d in { _ in d() } }, rightClick: menu, hover: true)
             .accessibilityElement(children: .combine)
@@ -400,8 +407,9 @@ enum DeskDate {
     static func menuBar(_ d: Date, seconds: Bool) -> String {
         let f = DateFormatter()
         f.locale = locale
-        f.dateFormat = seconds ? "EEE d MMM  HH:mm:ss" : "EEE d MMM  HH:mm"
-        return f.string(from: d).sentenceCased
+        f.dateFormat = seconds ? "EEE d MMM  H:mm:ss" : "EEE d MMM  H:mm"
+        // macOS in Spanish writes it in lower case: «mié 9 dic  0:06».
+        return f.string(from: d).replacingOccurrences(of: ".", with: "")
     }
 
     static func long(_ d: Date) -> String {

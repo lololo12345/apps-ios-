@@ -74,13 +74,17 @@ struct WallpaperCanvas: View {
     var body: some View {
         GeometryReader { geo in
             let side = max(geo.size.width, geo.size.height)
-            ZStack {
-                (light ? Color(hex32: 0xEEF3FF) : Color(hex32: wallpaper.base))
-                glow(0, at: UnitPoint(x: 0.15, y: 0.2), radius: side * 0.62, opacity: light ? 0.45 : 0.75)
-                glow(1, at: UnitPoint(x: 0.85, y: 0.3), radius: side * 0.55, opacity: light ? 0.4 : 0.6)
-                glow(2, at: UnitPoint(x: 0.55, y: 0.95), radius: side * 0.6, opacity: light ? 0.38 : 0.55)
-                // Soft vignette keeps windows readable at the edges.
-                RadialGradient(colors: [.clear, .black.opacity(light ? 0.04 : 0.35)], center: .center, startRadius: side * 0.3, endRadius: side * 0.85)
+            if wallpaper.waves {
+                WavesWallpaper(wallpaper: wallpaper, light: light)
+            } else {
+                ZStack {
+                    (light ? Color(hex32: 0xEEF3FF) : Color(hex32: wallpaper.base))
+                    glow(0, at: UnitPoint(x: 0.15, y: 0.2), radius: side * 0.62, opacity: light ? 0.45 : 0.75)
+                    glow(1, at: UnitPoint(x: 0.85, y: 0.3), radius: side * 0.55, opacity: light ? 0.4 : 0.6)
+                    glow(2, at: UnitPoint(x: 0.55, y: 0.95), radius: side * 0.6, opacity: light ? 0.38 : 0.55)
+                    // Soft vignette keeps windows readable at the edges.
+                    RadialGradient(colors: [.clear, .black.opacity(light ? 0.04 : 0.35)], center: .center, startRadius: side * 0.3, endRadius: side * 0.85)
+                }
             }
         }
     }
@@ -88,6 +92,60 @@ struct WallpaperCanvas: View {
     private func glow(_ i: Int, at center: UnitPoint, radius: CGFloat, opacity: Double) -> some View {
         let color = Color(hex32: wallpaper.glows[i % wallpaper.glows.count])
         return RadialGradient(colors: [color.opacity(opacity), color.opacity(opacity * 0.35), .clear], center: center, startRadius: 0, endRadius: radius)
+    }
+}
+
+/// Flowing layered bands with a bright rim on each crest (drawn once; nothing moves).
+struct WavesWallpaper: View {
+    let wallpaper: Wallpaper
+    var light = false
+
+    private struct Band {
+        let y: Double, amp: Double, freq: Double, phase: Double, tilt: Double, color: Int, opacity: Double
+    }
+
+    private static let bands: [Band] = [
+        Band(y: 0.26, amp: 0.07, freq: 2.2, phase: 0.4, tilt: 0.16, color: 0, opacity: 0.55),
+        Band(y: 0.40, amp: 0.09, freq: 2.6, phase: 1.6, tilt: 0.12, color: 1, opacity: 0.50),
+        Band(y: 0.54, amp: 0.08, freq: 2.0, phase: 2.8, tilt: 0.10, color: 0, opacity: 0.70),
+        Band(y: 0.66, amp: 0.10, freq: 2.9, phase: 0.9, tilt: 0.08, color: 2, opacity: 0.62),
+        Band(y: 0.80, amp: 0.06, freq: 2.3, phase: 2.1, tilt: 0.05, color: 1, opacity: 0.75),
+    ]
+
+    var body: some View {
+        let colors = wallpaper.glows.map { Color(hex32: $0) }
+        let base = Color(hex32: wallpaper.base)
+        Canvas { ctx, size in
+            let w = size.width, h = size.height
+            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(
+                Gradient(colors: light ? [Color(hex32: 0xF4F7FF), Color(hex32: 0xDCE6FA)] : [base, Color(hex32: 0x02040B)]),
+                startPoint: .zero, endPoint: CGPoint(x: 0, y: h)))
+            for band in Self.bands {
+                var edge = Path()
+                let steps = 64
+                for i in 0...steps {
+                    let t = Double(i) / Double(steps)
+                    let y = h * (band.y + band.amp * sin(band.phase + t * band.freq * .pi) - band.tilt * t)
+                    if i == 0 { edge.move(to: CGPoint(x: 0, y: y)) } else { edge.addLine(to: CGPoint(x: w * t, y: y)) }
+                }
+                var fill = edge
+                fill.addLine(to: CGPoint(x: w, y: h))
+                fill.addLine(to: CGPoint(x: 0, y: h))
+                fill.closeSubpath()
+                let a = colors[band.color % colors.count], b = colors[(band.color + 1) % colors.count]
+                let top = h * (band.y - band.amp - band.tilt)
+                ctx.fill(fill, with: .linearGradient(
+                    Gradient(colors: [a.opacity(band.opacity * (light ? 0.75 : 1)), b.opacity(band.opacity * 0.45), base.opacity(light ? 0 : 0.6)]),
+                    startPoint: CGPoint(x: 0, y: top), endPoint: CGPoint(x: w * 0.4, y: h)))
+                ctx.stroke(edge, with: .linearGradient(
+                    Gradient(colors: [.white.opacity(0), .white.opacity(light ? 0.7 : 0.35), .white.opacity(0)]),
+                    startPoint: .zero, endPoint: CGPoint(x: w, y: 0)), lineWidth: 1.2)
+            }
+            // A soft light from the top so the menu bar sits on a calmer area.
+            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .radialGradient(
+                Gradient(colors: [colors[1].opacity(light ? 0.25 : 0.22), .clear]),
+                center: CGPoint(x: w * 0.7, y: h * 0.1), startRadius: 0, endRadius: max(w, h) * 0.6))
+        }
     }
 }
 
@@ -179,34 +237,56 @@ struct PointerView: View {
         Group {
             switch pointer.shape {
             case .arrow:
-                Image(systemName: "cursorarrow")
-                    .font(.system(size: 22 * scale, weight: .regular))
-                    .offset(x: 6 * scale, y: 10 * scale)
+                MacArrow()
+                    .frame(width: 17 * scale, height: 25 * scale)
+                    .offset(x: 8.5 * scale, y: 12.5 * scale)
             case .hand:
-                Image(systemName: "hand.point.up.left.fill")
-                    .font(.system(size: 21 * scale))
-                    .offset(x: 4 * scale, y: 9 * scale)
+                outlined(Image(systemName: "hand.point.up.left.fill").font(.system(size: 20 * scale)))
+                    .offset(x: 3 * scale, y: 9 * scale)
             case .move:
-                Image(systemName: "arrow.up.and.down.and.arrow.left.and.right").font(.system(size: 18 * scale, weight: .bold))
+                outlined(Image(systemName: "arrow.up.and.down.and.arrow.left.and.right").font(.system(size: 18 * scale, weight: .bold)))
             case .resizeH:
-                Image(systemName: "arrow.left.and.right").font(.system(size: 18 * scale, weight: .bold))
+                outlined(Image(systemName: "arrow.left.and.right").font(.system(size: 18 * scale, weight: .bold)))
             case .resizeV:
-                Image(systemName: "arrow.up.and.down").font(.system(size: 18 * scale, weight: .bold))
+                outlined(Image(systemName: "arrow.up.and.down").font(.system(size: 18 * scale, weight: .bold)))
             case .resizeDiagonal:
-                Image(systemName: "arrow.up.left.and.arrow.down.right").font(.system(size: 16 * scale, weight: .bold))
+                outlined(Image(systemName: "arrow.up.left.and.arrow.down.right").font(.system(size: 16 * scale, weight: .bold)))
             case .text:
-                Image(systemName: "character.cursor.ibeam").font(.system(size: 20 * scale, weight: .medium))
+                outlined(Image(systemName: "character.cursor.ibeam").font(.system(size: 20 * scale, weight: .regular)))
             }
         }
-        .foregroundStyle(.white)
-        .shadow(color: .black.opacity(0.9), radius: 0.6)
-        .shadow(color: .black.opacity(0.45), radius: 3, y: 2)
-        .scaleEffect(pointer.pressed ? 0.88 : 1)
+        .shadow(color: .black.opacity(0.35), radius: 2.5, y: 1.5)
+        .scaleEffect(pointer.pressed ? 0.9 : 1)
         .position(pointer.location)
         .opacity(pointer.visible ? 1 : 0)
         .animation(.easeOut(duration: 0.25), value: pointer.visible)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    /// Black glyph with a white rim, like the system pointers.
+    private func outlined(_ image: some View) -> some View {
+        image
+            .foregroundStyle(.black)
+            .shadow(color: .white, radius: 0.4)
+            .shadow(color: .white, radius: 0.4)
+            .shadow(color: .white, radius: 0.6)
+    }
+}
+
+/// The classic black arrow with a white outline.
+struct MacArrow: View {
+    var body: some View {
+        Canvas { ctx, size in
+            let sx = size.width / 17, sy = size.height / 25
+            var p = Path()
+            let pts: [(Double, Double)] = [(1, 1), (1, 20.5), (5.6, 16.3), (8.6, 23.2), (11.6, 21.9), (8.7, 15.2), (14.8, 15.2)]
+            p.move(to: CGPoint(x: pts[0].0 * sx, y: pts[0].1 * sy))
+            for q in pts.dropFirst() { p.addLine(to: CGPoint(x: q.0 * sx, y: q.1 * sy)) }
+            p.closeSubpath()
+            ctx.stroke(p, with: .color(.white), style: StrokeStyle(lineWidth: 2.2 * sx, lineJoin: .round))
+            ctx.fill(p, with: .color(.black))
+        }
     }
 }
 

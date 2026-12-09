@@ -53,31 +53,39 @@ struct SettingsWindow: View {
         let desk = Desk.shared
         let m = desk.model(window.id) { SettingsWindowModel() }
         HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 3) {
+            DeskSidebar(width: 220) {
+                // A user card on top, like System Settings.
+                HStack(spacing: 10) {
+                    Image(systemName: "person.crop.circle.fill")
+                        .font(.system(size: 34))
+                        .foregroundStyle(.white, Color(hex32: 0x8E8E93))
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Mesa").font(.system(size: 13, weight: .semibold))
+                        Text("Este iPhone").font(.system(size: 11)).foregroundStyle(.secondary)
+                    }
+                }
+                .padding(.horizontal, 8)
+                .padding(.bottom, 8)
                 ForEach(SettingsPane.allCases) { pane in
                     DeskRow(id: "settings.pane.\(pane.rawValue)", selected: m.pane == pane, tint: Color(hex32: pane.tint), action: {
                         withAnimation(.snappy) { m.pane = pane }
+                        desk.wm.rename(window.id, to: pane.title)
                     }) {
-                        HStack(spacing: 9) {
+                        HStack(spacing: 8) {
                             Image(systemName: pane.symbol)
                                 .font(.system(size: 11, weight: .semibold))
                                 .foregroundStyle(.white)
-                                .frame(width: 22, height: 22)
-                                .background(RoundedRectangle(cornerRadius: 6).fill(Color(hex32: pane.tint).gradient))
-                            Text(pane.title).font(.system(size: 13))
+                                .frame(width: 20, height: 20)
+                                .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(Color(hex32: pane.tint).gradient))
+                            Text(pane.title).font(.system(size: 13)).lineLimit(1)
                             Spacer(minLength: 0)
                         }
                     }
                 }
-                Spacer()
             }
-            .padding(10)
-            .frame(width: 210)
-            .background(Color.primary.opacity(0.04))
 
             DeskScroll(id: "settings.scroll.\(m.pane.rawValue)") {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text(m.pane.title).font(.system(size: 22, weight: .bold))
                     switch m.pane {
                     case .wallpaper: wallpaperPane
                     case .dock: dockPane
@@ -92,7 +100,9 @@ struct SettingsWindow: View {
                 .id(m.pane)
                 .transition(.opacity)
             }
+            .belowToolbar()
         }
+        .onAppear { if window.title != m.pane.title { desk.wm.rename(window.id, to: m.pane.title) } }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("settings")
     }
