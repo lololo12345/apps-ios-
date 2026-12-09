@@ -80,6 +80,13 @@ struct WindowView: View, Equatable {
     static let titleHeight: CGFloat = 46
     static let radius: CGFloat = 22
 
+    @Environment(\.deskLook) private var look
+
+    /// Apps whose sidebar is a `DeskSidebar`, which can be real glass over the desktop.
+    private var glassSidebar: Bool {
+        look.windowGlass && !window.fullScreen && [.notes, .files, .settings, .contacts].contains(window.app)
+    }
+
     var body: some View {
         let desk = Desk.shared
         let f = frame
@@ -108,7 +115,7 @@ struct WindowView: View, Equatable {
         .environment(\.hitPrefix, window.id.uuidString + ".")
         .transformEnvironment(\.deskLook) { $0.flat = true }
         .frame(width: f.width, height: f.height)
-        .background(WindowBackground(focused: focused))
+        .background(WindowBackground(focused: focused, sidebar: glassSidebar ? window.app.sidebarWidth : nil))
         .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
         .overlay { WindowEdge(radius: radius, focused: focused).allowsHitTesting(false) }
         // The shadow is a bitmap blurred once (ShadowImages) and stretched to the window: moving or resizing
@@ -118,6 +125,21 @@ struct WindowView: View, Equatable {
                 ZStack {
                     SoftShadow(corner: radius, radius: focused ? 34 : 16, y: focused ? 20 : 8, opacity: focused ? 0.55 : 0.28)
                     SoftShadow(corner: radius, radius: 3, y: 1, opacity: focused ? 0.25 : 0.12)
+                }
+                // Under a glass sidebar the shadow is cut away: the glass shows the desktop, not the shadow.
+                .mask {
+                    if glassSidebar, let w = window.app.sidebarWidth {
+                        Rectangle().padding(-120)
+                            .overlay(alignment: .topLeading) {
+                                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                    .frame(width: w, height: max(0, f.height - 16))
+                                    .offset(x: 8, y: 8)
+                                    .blendMode(.destinationOut)
+                            }
+                            .compositingGroup()
+                    } else {
+                        Rectangle().padding(-120)
+                    }
                 }
             }
         }
@@ -165,10 +187,24 @@ struct WindowEdge: View {
 /// Neutral window body, like macOS: dark grey or light grey, no colour tint.
 struct WindowBackground: View {
     let focused: Bool
+    /// Width of a glass sidebar: its place is left open so the glass shows what is behind the window.
+    var sidebar: CGFloat? = nil
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        (scheme == .dark ? Color(hex32: focused ? 0x242426 : 0x1E1E20) : Color(hex32: focused ? 0xF6F6F7 : 0xEFEFF1))
+        let color = scheme == .dark ? Color(hex32: focused ? 0x242426 : 0x1E1E20) : Color(hex32: focused ? 0xF6F6F7 : 0xEFEFF1)
+        if let sidebar {
+            GeometryReader { geo in
+                Path { p in
+                    p.addRect(CGRect(origin: .zero, size: geo.size))
+                    p.addRoundedRect(in: CGRect(x: 8, y: 8, width: sidebar, height: max(0, geo.size.height - 16)),
+                                     cornerSize: CGSize(width: 16, height: 16), style: .continuous)
+                }
+                .fill(color, style: FillStyle(eoFill: true))
+            }
+        } else {
+            color
+        }
     }
 }
 

@@ -91,10 +91,18 @@ struct DeskSidebar<Content: View>: View {
         .frame(width: width)
         .frame(maxHeight: .infinity)
         .background {
-            // macOS 26 sidebar: a floating pane with a light glass rim over the window body. Drawn with plain
-            // fills (no live glass): behind it there is only the window's own flat body, so real glass would
-            // cost GPU time on every frame a window moves without looking any different.
+            // macOS 26 sidebar: a floating pane with a light glass rim. With «Cristal en las ventanas» it is
+            // real Liquid Glass over a hole in the window body, so the desktop shows through it, refracted;
+            // otherwise it is painted (no backdrop sampling at all).
             let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+            if look.windowGlass && !look.solid {
+                let theme = scheme == .dark ? Color(hex32: 0x1C1C20) : Color(hex32: 0xF4F4F7)
+                Color.clear
+                    .glassEffect(.regular.tint(theme.opacity(look.glass.cleanGlass ? 0.2 : 0.42)), in: shape)
+                    .overlay(GlassSheen(shape: shape, strength: 0.9))
+                    .overlay(shape.strokeBorder(LinearGradient(colors: [.white.opacity(scheme == .dark ? 0.4 : 0.9), .white.opacity(0.06), .white.opacity(scheme == .dark ? 0.2 : 0.6)],
+                                                               startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.9))
+            } else {
             ZStack {
                 shape.fill(scheme == .dark ? Color(hex32: 0x313134) : Color(hex32: 0xE4E4E8))
                 if !look.solid {
@@ -106,6 +114,7 @@ struct DeskSidebar<Content: View>: View {
                 }
             }
             .background(SoftShadow(corner: 16, radius: 6, y: 2, opacity: scheme == .dark ? 0.35 : 0.08))
+            }
         }
         .padding(8)
         .padding(.trailing, -8)

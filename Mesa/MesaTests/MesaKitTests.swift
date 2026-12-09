@@ -491,7 +491,9 @@ struct ContentTests {
 
     @Test func comfortOptionsSurviveAndClamp() throws {
         var s = DeskSettings()
-        #expect(s.powerSaving == .auto && s.showFileExtensions && s.wallpaperRotation == .never)
+        #expect(s.powerSaving == .auto && s.showFileExtensions && s.wallpaperRotation == .never && s.windowGlass)
+        s.windowGlass = false
+        #expect(try !JSONDecoder().decode(DeskSettings.self, from: JSONEncoder().encode(s)).windowGlass)
         s.powerSaving = .on; s.showFileExtensions = false; s.scrollSpeed = 2; s.doubleClickSpeed = 0.3; s.wallpaperRotation = .daily
         let back = try JSONDecoder().decode(DeskSettings.self, from: JSONEncoder().encode(s))
         #expect(back.powerSaving == .on && !back.showFileExtensions && back.scrollSpeed == 2 && back.doubleClickSpeed == 0.3 && back.wallpaperRotation == .daily)

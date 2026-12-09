@@ -344,6 +344,12 @@ struct SettingsWindow: View {
                 DeskToggle(id: "settings.glassBlur", title: "Desenfoque del fondo", symbol: "drop.halffull", isOn: desk.settings.glassBlur) { v in
                     withAnimation(.smooth) { desk.settings.glassBlur = v }
                 }
+                DeskToggle(id: "settings.windowGlass", title: "Cristal en las ventanas", symbol: "macwindow", isOn: desk.settings.windowGlass) { v in
+                    withAnimation(.smooth) { desk.settings.windowGlass = v }
+                }
+                Text("Las barras laterales (Notas, Archivos, Ajustes, Contactos) dejan ver el escritorio a través del cristal, como en macOS. Gasta algo más de batería al mover ventanas.")
+                    .font(.system(size: 11)).foregroundStyle(.tertiary)
+                    .fixedSize(horizontal: false, vertical: true)
                 if !desk.settings.glassLevel.hasGlass {
                     Text(desk.settings.glassLevel == .invisible ? "Con «Invisible» no hay nada que desenfocar." : "Con «Opaco» no hay nada que desenfocar.")
                         .font(.system(size: 11)).foregroundStyle(.tertiary)

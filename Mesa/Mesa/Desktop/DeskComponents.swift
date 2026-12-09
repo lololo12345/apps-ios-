@@ -58,8 +58,13 @@ struct DeskLook: Equatable {
     /// Inside a window: buttons and fields sit on the window's own flat body, so live glass (which re-samples
     /// what is behind it on every frame the window moves) would look the same as a painted one. Painted it is.
     var flat = false
+    /// Window sidebars in real Liquid Glass, showing the desktop behind the window (Ajustes → Cristal).
+    var windowGlass = false
 
     var solid: Bool { glass == .solid }
+
+    /// The «liquid» sheen of glass: a light catching the top edge. Painted, so it costs nothing per frame.
+    var sheen: Bool { !solid && glass != .invisible }
 
     /// Share of the theme colour painted over the glass. Without blur the veil is all there is, so the
     /// see-through levels get a little more of it (except Invisible, which stays literally transparent).
@@ -100,6 +105,26 @@ extension View {
     }
 }
 
+/// Light on the top of a glass pane and a thin bright line just inside its upper rim, like the edge of a lens.
+struct GlassSheen<S: InsettableShape>: View {
+    let shape: S
+    var strength: Double = 1
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let k = strength * (scheme == .dark ? 1 : 0.7)
+        ZStack {
+            shape.fill(LinearGradient(stops: [.init(color: .white.opacity(0.16 * k), location: 0),
+                                              .init(color: .white.opacity(0.04 * k), location: 0.32),
+                                              .init(color: .clear, location: 0.55)],
+                                      startPoint: .top, endPoint: .bottom))
+            shape.inset(by: 1.2).strokeBorder(LinearGradient(colors: [.white.opacity(0.35 * k), .clear, .clear, .white.opacity(0.12 * k)],
+                                                             startPoint: .top, endPoint: .bottom), lineWidth: 0.8)
+        }
+        .allowsHitTesting(false)
+    }
+}
+
 private struct DeskLookKey: EnvironmentKey {
     static let defaultValue = DeskLook()
 }
@@ -127,7 +152,11 @@ private struct DeskGlass<S: InsettableShape>: ViewModifier {
         } else {
             content
                 .glassSurface(shape, look: look, scheme: scheme, tint: tint, preferClear: false)
-                .overlay(shape.strokeBorder(look.contrast ? Color.primary.opacity(0.55) : .white.opacity(border), lineWidth: look.contrast ? 1.2 : 0.7))
+                .overlay { if look.sheen && !look.flat { GlassSheen(shape: shape, strength: 0.8) } }
+                .overlay(shape.strokeBorder(look.contrast ? AnyShapeStyle(Color.primary.opacity(0.55))
+                                            : AnyShapeStyle(LinearGradient(colors: [.white.opacity(min(1, border * 3)), .white.opacity(border * 0.4), .white.opacity(border * 1.6)],
+                                                                           startPoint: .topLeading, endPoint: .bottomTrailing)),
+                                            lineWidth: look.contrast ? 1.2 : 0.8))
         }
     }
 }
@@ -166,6 +195,7 @@ private struct LiquidGlass: ViewModifier {
         } else {
             content
                 .glassSurface(shape, look: look, scheme: scheme, tint: nil, preferClear: clear)
+                .overlay { if look.sheen { GlassSheen(shape: shape, strength: 1) } }
                 .overlay(shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.75), .white.opacity(0.12), .white.opacity(0.05), .white.opacity(0.45)],
                                                            startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.1))
                 .overlay(shape.inset(by: 1.5).strokeBorder(.white.opacity(0.08), lineWidth: 0.6))

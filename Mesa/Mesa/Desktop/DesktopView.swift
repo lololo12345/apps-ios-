@@ -43,7 +43,8 @@ struct DesktopView: View {
         .environment(\.colorScheme, desk.settings.theme == .dark ? .dark : .light)
         .tint(Color(hex32: desk.settings.accent.hex))
         .accentColor(Color(hex32: desk.settings.accent.hex))
-        .environment(\.deskLook, DeskLook(glass: desk.settings.glassLevel, blur: desk.settings.glassBlur && !desk.savesPower, contrast: desk.settings.increaseContrast))
+        .environment(\.deskLook, DeskLook(glass: desk.settings.glassLevel, blur: desk.settings.glassBlur && !desk.savesPower, contrast: desk.settings.increaseContrast,
+                                            windowGlass: desk.settings.windowGlass && desk.settings.glassBlur && !desk.savesPower && desk.settings.glassLevel.hasGlass))
         // «Reducir movimiento» and «Ahorro de energía»: every animation becomes a short fade-like ease, which also
         // means far fewer frames to draw.
         .transaction { [calm = desk.calmMotion] t in

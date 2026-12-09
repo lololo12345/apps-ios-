@@ -105,6 +105,8 @@ struct DeskSettings: Codable, Equatable, Sendable {
     var scrollSpeed: Double = 1.0
     var doubleClickSpeed: Double = 0.4
     var wallpaperRotation = WallpaperRotation.never
+    /// Real Liquid Glass in window sidebars (they show the desktop behind the window, like macOS 26).
+    var windowGlass = true
 
     static let `default` = DeskSettings()
 
@@ -162,7 +164,7 @@ extension DeskSettings {
         case dockShowRecents, dockBounce, dockIndicators, dockMagnifyAmount, pointerColor, shakeToFind, showClicks
         case nightShift, nightShiftWarmth, nightShiftScheduled, nightShiftFrom, nightShiftTo
         case showBanners, bannerSeconds, notificationPreviews, interfaceSounds, computerName, screenshotsToDesktop
-        case powerSaving, showFileExtensions, scrollSpeed, doubleClickSpeed, wallpaperRotation
+        case powerSaving, showFileExtensions, scrollSpeed, doubleClickSpeed, wallpaperRotation, windowGlass
     }
 
     /// Every field is optional when reading: settings saved by an older version keep their values and
@@ -201,7 +203,7 @@ extension DeskSettings {
         read(.showBanners, &showBanners); read(.bannerSeconds, &bannerSeconds); read(.notificationPreviews, &notificationPreviews)
         read(.interfaceSounds, &interfaceSounds); read(.computerName, &computerName); read(.screenshotsToDesktop, &screenshotsToDesktop)
         read(.powerSaving, &powerSaving); read(.showFileExtensions, &showFileExtensions); read(.scrollSpeed, &scrollSpeed)
-        read(.doubleClickSpeed, &doubleClickSpeed); read(.wallpaperRotation, &wallpaperRotation)
+        read(.doubleClickSpeed, &doubleClickSpeed); read(.wallpaperRotation, &wallpaperRotation); read(.windowGlass, &windowGlass)
         scrollSpeed = min(3, max(0.25, scrollSpeed))
         doubleClickSpeed = min(0.8, max(0.2, doubleClickSpeed))
     }
