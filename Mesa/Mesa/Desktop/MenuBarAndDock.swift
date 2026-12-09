@@ -92,7 +92,7 @@ struct MenuDropDown: View {
             MenuPanel(entries: entries, idPrefix: "menu.\(i)") { desk.openMenu = nil }
                 .offset(x: anchor.minX, y: Desk.menuBarHeight + 4)
                 .hitLayer(DeskLayer.menu)
-                .transition(.scale(scale: 0.95, anchor: .top).combined(with: .opacity))
+                .transition(.scale(scale: 0.9, anchor: .top).combined(with: .opacity).combined(with: .offset(y: -6)))
         }
     }
 
@@ -233,6 +233,8 @@ struct StatusItems: View {
                 Text(DeskDate.menuBar(ctx.date, settings: desk.settings))
                     .font(.system(size: 13))
                     .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .animation(.snappy, value: DeskDate.menuBar(ctx.date, settings: desk.settings))
             }
             .padding(.horizontal, 8)
             .frame(height: 22)

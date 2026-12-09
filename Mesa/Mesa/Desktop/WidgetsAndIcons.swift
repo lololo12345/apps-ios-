@@ -66,10 +66,14 @@ struct WidgetCard: View {
 
     var body: some View {
         let desk = Desk.shared
+        let hovered = Hovering.isHovered("widget.\(widget.rawValue)")
         content
             .padding(14)
             .frame(width: wide ? 344 : 166, height: 166, alignment: .topLeading)
             .deskGlass(26, tint: widget.app.tint.opacity(0.6))
+            .scaleEffect(hovered ? 1.025 : 1)
+            .shadow(color: widget.app.tint.opacity(hovered ? 0.35 : 0), radius: 14, y: 6)
+            .animation(.spring(duration: 0.3, bounce: 0.3), value: hovered)
             .contentShape(Rectangle())
             .hit("widget.\(widget.rawValue)", click: { _ in
                 if widget != .note { desk.closeOverlays(); desk.activateOrOpen(widget.app) }

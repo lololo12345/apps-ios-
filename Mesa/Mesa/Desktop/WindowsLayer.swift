@@ -13,7 +13,7 @@ struct WindowsLayer: View {
                 WindowView(window: window, focused: desk.wm.focused?.id == window.id && desk.overlay == nil)
                     .modifier(MissionTransform(window: window, target: mission ? overview[window.id] : nil))
                     .transition(.asymmetric(
-                        insertion: .scale(scale: 0.86).combined(with: .opacity),
+                        insertion: .scale(scale: 0.88).combined(with: .opacity).combined(with: .offset(y: 24)),
                         removal: desk.settings.minimizeEffect == .genie
                             ? .scale(scale: 0.2, anchor: .bottom).combined(with: .opacity).combined(with: .offset(y: 60))
                             : .scale(scale: 0.6).combined(with: .opacity)))

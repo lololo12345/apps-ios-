@@ -555,6 +555,7 @@ struct BannerLayer: View {
         let desk = Desk.shared
         if let n = desk.banner {
             NotificationCard(notification: n)
+                .overlay(alignment: .bottom) { BannerCountdown(seconds: desk.settings.bannerSeconds) }
                 .frame(width: 340)
                 .shadow(color: .black.opacity(0.3), radius: 18, y: 10)
                 .padding(.top, Desk.menuBarHeight + 10)
@@ -565,6 +566,25 @@ struct BannerLayer: View {
                 .id(n.id)
                 .accessibilityIdentifier("banner")
         }
+    }
+}
+
+/// A hairline at the bottom of a banner that shrinks until the banner goes away.
+private struct BannerCountdown: View {
+    let seconds: Double
+    @State private var left = 1.0
+
+    var body: some View {
+        GeometryReader { geo in
+            Capsule()
+                .fill(Color.accentColor.opacity(0.7))
+                .frame(width: max(0, (geo.size.width - 32) * left), height: 2)
+                .frame(maxWidth: .infinity)
+        }
+        .frame(height: 2)
+        .padding(.bottom, 4)
+        .allowsHitTesting(false)
+        .onAppear { withAnimation(.linear(duration: seconds)) { left = 0 } }
     }
 }
 
