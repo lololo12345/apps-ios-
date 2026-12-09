@@ -375,9 +375,10 @@ private struct DockIcon: View {
         let id = app == .trash ? "dock.trash" : "dock.\(app.rawValue)"
         let hovered = Hovering.isHovered(id)
         let trashFull = app == .trash && desk.items.contains(where: \.trashed)
-        AppIconView(app: app, size: size)
+        let fullPicture = trashFull && CustomIcons.image("trash-full") != nil
+        AppIconView(app: app, size: size, variant: fullPicture ? "trash-full" : nil)
             .overlay {
-                if trashFull {
+                if trashFull && !fullPicture {
                     Image(systemName: "doc.fill").font(.system(size: size * 0.22)).foregroundStyle(.white.opacity(0.9)).offset(y: -size * 0.3)
                 }
             }
@@ -461,26 +462,13 @@ private struct LauncherDockIcon: View {
     var body: some View {
         let desk = Desk.shared
         let hovered = Hovering.isHovered("dock.launcher")
-        let s = size * 0.84
-        ZStack {
-            RoundedRectangle(cornerRadius: s * 0.225, style: .continuous)
-                .fill(LinearGradient(colors: [Color(hex32: 0xE9EAEE), Color(hex32: 0xC9CBD2)], startPoint: .top, endPoint: .bottom))
-            RoundedRectangle(cornerRadius: s * 0.225, style: .continuous)
-                .strokeBorder(LinearGradient(colors: [.white, .white.opacity(0.2), .white.opacity(0.0), .white.opacity(0.7)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: max(0.8, s * 0.022))
-            Grid(horizontalSpacing: s * 0.07, verticalSpacing: s * 0.07) {
-                ForEach(0..<3, id: \.self) { r in
-                    GridRow {
-                        ForEach(0..<3, id: \.self) { c in
-                            let app = AppID.allCases[(r * 3 + c) % AppID.allCases.count]
-                            RoundedRectangle(cornerRadius: s * 0.05, style: .continuous).fill(app.gradient).frame(width: s * 0.19, height: s * 0.19)
-                        }
-                    }
-                }
+        Group {
+            if let custom = CustomIcons.image("launcher") {
+                CustomIconImage(image: custom, size: size)
+            } else {
+                drawn(size * 0.84)
             }
-            .frame(width: s, height: s)
         }
-        .frame(width: s, height: s)
-        .shadow(color: .black.opacity(0.28), radius: s * 0.035, y: s * 0.025)
         .frame(width: size, height: size)
         .overlay(alignment: .top) {
             if hovered {
@@ -500,5 +488,27 @@ private struct LauncherDockIcon: View {
         .accessibilityIdentifier("dock.launcher")
         .accessibilityLabel("Todas las apps")
         .accessibilityAddTraits(.isButton)
+    }
+
+    private func drawn(_ s: Double) -> some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: s * 0.225, style: .continuous)
+                .fill(LinearGradient(colors: [Color(hex32: 0xE9EAEE), Color(hex32: 0xC9CBD2)], startPoint: .top, endPoint: .bottom))
+            RoundedRectangle(cornerRadius: s * 0.225, style: .continuous)
+                .strokeBorder(LinearGradient(colors: [.white, .white.opacity(0.2), .white.opacity(0.0), .white.opacity(0.7)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: max(0.8, s * 0.022))
+            Grid(horizontalSpacing: s * 0.07, verticalSpacing: s * 0.07) {
+                ForEach(0..<3, id: \.self) { r in
+                    GridRow {
+                        ForEach(0..<3, id: \.self) { c in
+                            let app = AppID.allCases[(r * 3 + c) % AppID.allCases.count]
+                            RoundedRectangle(cornerRadius: s * 0.05, style: .continuous).fill(app.gradient).frame(width: s * 0.19, height: s * 0.19)
+                        }
+                    }
+                }
+            }
+            .frame(width: s, height: s)
+        }
+        .frame(width: s, height: s)
+        .shadow(color: .black.opacity(0.28), radius: s * 0.035, y: s * 0.025)
     }
 }

@@ -1,3 +1,4 @@
+import UIKit
 import SwiftUI
 
 // MARK: - Colours
@@ -61,8 +62,18 @@ extension View {
 struct AppIconView: View {
     let app: AppID
     var size: CGFloat = 54
+    /// Picks another picture of the same app (e.g. "trash-full").
+    var variant: String?
 
     var body: some View {
+        if let custom = CustomIcons.image(variant ?? app.rawValue) {
+            CustomIconImage(image: custom, size: size)
+        } else {
+            builtIn
+        }
+    }
+
+    private var builtIn: some View {
         let s = size * 0.84
         let shape = RoundedRectangle(cornerRadius: s * 0.225, style: .continuous)
         ZStack {
@@ -100,6 +111,52 @@ struct AppIconView: View {
         .compositingGroup()
         .shadow(color: .black.opacity(0.28), radius: s * 0.035, y: s * 0.025)
         .frame(width: size, height: size)
+    }
+}
+
+// MARK: - Custom icons
+
+/// Optional icon pictures shipped inside the app bundle as `MacIcons/<name>.png` (name = the app's raw
+/// value, plus "launcher" and "trash-full"). The repository ships none: they are added to a personal
+/// build only. Without them every icon is drawn by `AppIconView` itself.
+@MainActor
+enum CustomIcons {
+    private static var cache: [String: UIImage] = [:]
+    private static var missing: Set<String> = []
+
+    static func image(_ name: String) -> UIImage? {
+        if let hit = cache[name] { return hit }
+        if missing.contains(name) { return nil }
+        guard let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "MacIcons"),
+              let full = UIImage(contentsOfFile: url.path) else {
+            missing.insert(name)
+            return nil
+        }
+        // Downsample once: the dock magnifies up to ~110 pt, so 256 px is plenty and keeps memory low.
+        let side: CGFloat = 256
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let small = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { _ in
+            full.draw(in: CGRect(x: 0, y: 0, width: side, height: side))
+        }
+        cache[name] = small
+        return small
+    }
+}
+
+/// A bundled icon picture, sized and shadowed like the drawn ones.
+struct CustomIconImage: View {
+    let image: UIImage
+    let size: CGFloat
+
+    var body: some View {
+        Image(uiImage: image)
+            .resizable()
+            .interpolation(.high)
+            .scaledToFit()
+            .frame(width: size * 0.86, height: size * 0.86)
+            .shadow(color: .black.opacity(0.28), radius: size * 0.03, y: size * 0.022)
+            .frame(width: size, height: size)
     }
 }
 
