@@ -85,6 +85,7 @@ struct WindowView: View, Equatable {
                 .padding(.top, top)
                 .hitLayer(layer, clip: content)
             TitleBar(window: window, focused: focused)
+                .equatable()
                 .frame(height: Self.titleHeight)
                 .hitLayer(layer + 1, clip: CGRect(x: 0, y: 0, width: f.width, height: Self.titleHeight))
         }
@@ -155,9 +156,16 @@ struct WindowBackground: View {
 
 // MARK: - Title bar
 
-struct TitleBar: View {
+struct TitleBar: View, Equatable {
     let window: DesktopWindow
     let focused: Bool
+
+    /// The title row only shows the app, the title and the focus state: moving the window (which changes
+    /// its frame) no longer rebuilds it on every frame of the drag.
+    nonisolated static func == (a: Self, b: Self) -> Bool {
+        a.window.id == b.window.id && a.window.app == b.window.app && a.window.title == b.window.title
+            && a.window.zoomed == b.window.zoomed && a.window.fullScreen == b.window.fullScreen && a.focused == b.focused
+    }
 
     var body: some View {
         let desk = Desk.shared
