@@ -177,7 +177,7 @@ private struct Avatar: View {
 
     var body: some View {
         Group {
-            if let data = card.image, let image = UIImage(data: data) {
+            if let image = AvatarImages.image(card) {
                 Image(uiImage: image).resizable().scaledToFill()
             } else {
                 let hue = Double(card.name.unicodeScalars.reduce(0) { $0 + Int($1.value) } % 360) / 360
@@ -256,5 +256,24 @@ private struct ContactDetail: View {
             UIApplication.shared.open(url)
             Desk.shared.notify(.contacts, "\(title) en el iPhone", card.name)
         }
+    }
+}
+
+/// Contact photos decoded once (not on every redraw of the list).
+@MainActor
+private enum AvatarImages {
+    static let cache: NSCache<NSString, UIImage> = {
+        let c = NSCache<NSString, UIImage>()
+        c.countLimit = 400
+        return c
+    }()
+
+    static func image(_ card: ContactCard) -> UIImage? {
+        guard let data = card.image else { return nil }
+        let key = "\(card.id)#\(data.count)" as NSString
+        if let hit = cache.object(forKey: key) { return hit }
+        guard let image = UIImage(data: data) else { return nil }
+        cache.setObject(image, forKey: key)
+        return image
     }
 }

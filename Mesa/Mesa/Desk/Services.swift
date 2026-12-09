@@ -301,6 +301,14 @@ final class DeskServices {
         player.play()
     }
 
+    /// Closing the last video window stops the film (no sound or decoding left running unseen).
+    func stopVideo() {
+        videoPlayer?.pause()
+        videoPlayer?.replaceCurrentItem(with: nil)
+        videoPlayer = nil
+        videoURL = nil
+    }
+
     func seekVideo(by seconds: Double) {
         guard let p = videoPlayer else { return }
         let t = CMTimeGetSeconds(p.currentTime()) + seconds

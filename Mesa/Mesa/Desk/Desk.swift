@@ -48,6 +48,7 @@ final class Desk {
     var wm = WindowManager() {
         didSet {
             let next = WindowSummary(wm)
+            if next.windowCount < windows.windowCount { releaseClosedWindows() }
             if next != windows { windows = next }
         }
     }
@@ -330,6 +331,23 @@ final class Desk {
         withAnimation(.spring(duration: 0.35, bounce: 0.15)) {
             overlay = nil
             wm.activate(app)
+        }
+    }
+
+    /// Windows can also go away through «Salir», «Cerrar todas» or a reset: whatever closed them, their
+    /// documents are saved, their state (web pages, players, maps…) is freed and the radio stops.
+    private func releaseClosedWindows() {
+        let open = Set(wm.windows.map(\.id))
+        for id in appStates.keys where !open.contains(id) {
+            if let doc = appStates[id] as? TextDocModel, doc.dirty { doc.save() }
+            if let sheet = appStates[id] as? SheetModel, sheet.dirty { sheet.save() }
+            appStates[id] = nil
+        }
+        if !wm.windows.contains(where: { $0.app == .radio }), RadioPlayer.shared.current != nil {
+            RadioPlayer.shared.close()
+        }
+        if !wm.windows.contains(where: { $0.app == .video }), services.videoPlayer != nil {
+            services.stopVideo()
         }
     }
 

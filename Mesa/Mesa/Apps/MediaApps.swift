@@ -454,11 +454,13 @@ struct AssetImage: View {
 
     private static func images(for asset: PHAsset, size: CGSize, options: PHImageRequestOptions) -> AsyncStream<UIImage> {
         AsyncStream { continuation in
-            PHImageManager.default().requestImage(for: asset, targetSize: size, contentMode: .aspectFill, options: options) { img, info in
+            let request = PHImageManager.default().requestImage(for: asset, targetSize: size, contentMode: .aspectFill, options: options) { img, info in
                 if let img { continuation.yield(img) }
                 let degraded = (info?[PHImageResultIsDegradedKey] as? Bool) ?? false
                 if !degraded { continuation.finish() }
             }
+            // A photo scrolled away (or a closed window) stops loading instead of finishing in the background.
+            continuation.onTermination = { _ in PHImageManager.default().cancelImageRequest(request) }
         }
     }
 }

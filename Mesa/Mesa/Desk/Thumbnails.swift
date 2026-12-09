@@ -8,7 +8,11 @@ final class Thumbnails: @unchecked Sendable {
     static let shared = Thumbnails()
     private let cache = NSCache<NSString, UIImage>()
 
-    init() { cache.countLimit = 300 }
+    init() {
+        cache.countLimit = 300
+        // Decoded pictures are big (a 1800 px preview is ~13 MB): cap the memory, not just the count.
+        cache.totalCostLimit = 96 * 1024 * 1024
+    }
 
     func cached(_ url: URL, maxPixel: Int) -> UIImage? {
         cache.object(forKey: key(url, maxPixel))
@@ -18,7 +22,7 @@ final class Thumbnails: @unchecked Sendable {
         let k = key(url, maxPixel)
         if let hit = cache.object(forKey: k) { return hit }
         let made = await Task.detached(priority: .userInitiated) { Self.decode(url, maxPixel: maxPixel) }.value
-        if let made { cache.setObject(made, forKey: k) }
+        if let made, let cg = made.cgImage { cache.setObject(made, forKey: k, cost: cg.bytesPerRow * cg.height) }
         return made
     }
 
