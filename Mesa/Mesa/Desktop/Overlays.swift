@@ -668,7 +668,7 @@ struct AboutView: View {
                 Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 6) {
                     GridRow { Text("Pantalla").foregroundStyle(.secondary); Text("\(Int(desk.size.width)) × \(Int(desk.size.height)) puntos") }
                     GridRow { Text("Conexión").foregroundStyle(.secondary); Text(desk.externalConnected ? desk.externalName : "Vista previa en el iPhone") }
-                    GridRow { Text("Ventanas").foregroundStyle(.secondary); Text("\(desk.wm.windows.count) abiertas en \(desk.wm.spaceCount) escritorios") }
+                    GridRow { Text("Ventanas").foregroundStyle(.secondary); Text("\(desk.windows.windowCount) abiertas en \(desk.windows.spaceCount) escritorios") }
                     GridRow { Text("Batería").foregroundStyle(.secondary); Text(desk.services.batteryText) }
                 }
                 .font(.system(size: 13))

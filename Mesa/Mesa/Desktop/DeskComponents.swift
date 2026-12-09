@@ -55,6 +55,9 @@ struct DeskLook: Equatable {
     var glass = GlassLevel.standard
     var blur = true
     var contrast = false
+    /// Inside a window: buttons and fields sit on the window's own flat body, so live glass (which re-samples
+    /// what is behind it on every frame the window moves) would look the same as a painted one. Painted it is.
+    var flat = false
 
     var solid: Bool { glass == .solid }
 
@@ -81,7 +84,12 @@ extension View {
         let theme = scheme == .dark ? Color(hex32: 0x1C1C20) : Color(hex32: 0xF4F4F7)
         let level = look.glass
         let veiled = self.background(shape.fill(theme.opacity(look.veil)))
-        if level.hasGlass && look.blur {
+        if level.hasGlass && look.flat {
+            // Painted glass: a light frost (and the tint) under the rim the caller draws. No backdrop sampling.
+            veiled
+                .background(shape.fill(scheme == .dark ? Color.white.opacity(0.09) : Color.white.opacity(0.62)))
+                .background { if let tint { shape.fill(tint.opacity(0.22)) } }
+        } else if level.hasGlass && look.blur {
             let base: Glass = level.cleanGlass || (preferClear && level == .standard) ? .clear : .regular
             veiled.glassEffect(tint.map { base.tint($0.opacity(level.cleanGlass ? 0.18 : 0.28)) } ?? base, in: shape)
         } else if let tint, level != .invisible {

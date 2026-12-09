@@ -252,7 +252,7 @@ struct MonitorWindow: View {
                 Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 6) {
                     GridRow { Text("Pantalla externa").foregroundStyle(.secondary); Text(desk.externalConnected ? desk.externalName : "No conectada") }
                     GridRow { Text("Resolución del escritorio").foregroundStyle(.secondary); Text("\(Int(desk.size.width)) × \(Int(desk.size.height)) pt") }
-                    GridRow { Text("Ventanas abiertas").foregroundStyle(.secondary); Text("\(desk.wm.windows.count)") }
+                    GridRow { Text("Ventanas abiertas").foregroundStyle(.secondary); Text("\(desk.windows.windowCount)") }
                     GridRow { Text("Memoria física").foregroundStyle(.secondary); Text(ByteFormat.string(Int64(ProcessInfo.processInfo.physicalMemory))) }
                     GridRow { Text("Núcleos").foregroundStyle(.secondary); Text("\(ProcessInfo.processInfo.activeProcessorCount)") }
                     GridRow { Text("Encendido desde hace").foregroundStyle(.secondary); Text(uptime) }

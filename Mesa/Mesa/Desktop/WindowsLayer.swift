@@ -90,6 +90,7 @@ struct WindowView: View, Equatable {
                 .hitLayer(layer + 1, clip: CGRect(x: 0, y: 0, width: f.width, height: Self.titleHeight))
         }
         .environment(\.hitPrefix, window.id.uuidString + ".")
+        .transformEnvironment(\.deskLook) { $0.flat = true }
         .frame(width: f.width, height: f.height)
         .background(WindowBackground(focused: focused))
         .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
