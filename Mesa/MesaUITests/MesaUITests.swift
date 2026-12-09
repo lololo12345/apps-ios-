@@ -199,6 +199,11 @@ final class MesaUITests: UITestCase {
         tap("settings.pane.menuBar", app)
         waitFor("settings.clock24", app)
         snapshot("15d-ajustes-barra", app)
+        tap("settings.pane.icons", app)
+        waitFor("settings.icon.settings", app)
+        tap("settings.icon.calculator", app)
+        waitFor("settings.icon.phone", app)
+        snapshot("15e-ajustes-iconos", app)
     }
 
     @MainActor

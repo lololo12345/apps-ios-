@@ -36,7 +36,7 @@ struct FilesWindow: View {
                 }
                 SidebarHeader(title: "Ubicaciones")
                 DeskRow(id: "files.side.iphone", action: {
-                    desk.services.pickerRequested = true
+                    desk.services.requestPicker(.files)
                     desk.notify(.files, "Elige archivos en el iPhone", "Se abrirá el selector en la pantalla del móvil.")
                 }) {
                     Label("iPhone", systemImage: "iphone").font(.system(size: 13))
@@ -55,7 +55,7 @@ struct FilesWindow: View {
                     DeskSegmented(id: "files.view", options: [(true, "Iconos"), (false, "Lista")], selection: m.grid) { m.grid = $0 }.frame(width: 140)
                     if folderID == nil {
                         DeskButton(id: "files.import", symbol: "iphone.and.arrow.forward", title: "Abrir desde el iPhone", tint: AppID.files.tint, prominent: true) {
-                            desk.services.pickerRequested = true
+                            desk.services.requestPicker(.files)
                             desk.notify(.files, "Elige archivos en el iPhone", "Se abrirá el selector en la pantalla del móvil.")
                         }
                     }

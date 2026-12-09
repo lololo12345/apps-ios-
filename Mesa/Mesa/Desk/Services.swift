@@ -74,6 +74,25 @@ final class DeskServices {
     // Files
     var files: [URL] = []
     var pickerRequested = false
+    /// What the iPhone's file picker is for: files for Archivos, or a picture for one icon (or several).
+    var pickerPurpose: PickerPurpose = .files
+
+    enum PickerPurpose: Equatable {
+        case files
+        case icon(String)
+        case icons
+    }
+
+    /// Opens the file picker on the iPhone for `purpose`.
+    func requestPicker(_ purpose: PickerPurpose) {
+        pickerPurpose = purpose
+        pickerRequested = true
+    }
+
+    /// The pictures already in Archivos, to use one as an icon without leaving the desktop.
+    var imageFiles: [URL] {
+        files.filter { ["png", "jpg", "jpeg", "heic", "webp", "gif"].contains($0.pathExtension.lowercased()) }
+    }
 
     @ObservationIgnored private let pathMonitor = NWPathMonitor()
     @ObservationIgnored let eventStore = EKEventStore()

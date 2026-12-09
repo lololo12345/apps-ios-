@@ -1,7 +1,9 @@
+import ImageIO
 import SwiftUI
+import UIKit
 
 enum SettingsPane: String, CaseIterable, Identifiable {
-    case about, appearance, wallpaper, menuBar, dock, windows, hotCorners, desktop, trackpad, display, notifications
+    case about, appearance, wallpaper, icons, menuBar, dock, windows, hotCorners, desktop, trackpad, display, notifications
 
     var id: String { rawValue }
 
@@ -10,6 +12,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .about: "General"
         case .appearance: "Apariencia"
         case .wallpaper: "Fondo de pantalla"
+        case .icons: "Iconos"
         case .menuBar: "Barra de menús"
         case .dock: "Dock"
         case .windows: "Ventanas"
@@ -26,6 +29,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .about: "gearshape"
         case .appearance: "circle.lefthalf.filled"
         case .wallpaper: "photo.on.rectangle"
+        case .icons: "app.badge"
         case .menuBar: "menubar.rectangle"
         case .dock: "dock.rectangle"
         case .windows: "macwindow.on.rectangle"
@@ -42,6 +46,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .about: 0x8E8E93
         case .appearance: 0x1C1C1E
         case .wallpaper: 0x0EA5E9
+        case .icons: 0xEC4899
         case .menuBar: 0x0A84FF
         case .dock: 0x8B5CF6
         case .windows: 0x5E5CE6
@@ -60,10 +65,14 @@ final class SettingsWindowModel {
     var pane = SettingsPane.about
     var confirmCloseAll = false
     var confirmReset = false
+    /// The icon being changed in Ajustes → Iconos.
+    var iconSlot = AppID.settings.rawValue
+    var confirmIconReset = false
 }
 
 struct SettingsWindow: View {
     let window: DesktopWindow
+    @Namespace private var iconNamespace
 
     var body: some View {
         let desk = Desk.shared
@@ -109,6 +118,7 @@ struct SettingsWindow: View {
                     switch m.pane {
                     case .appearance: appearancePane
                     case .wallpaper: wallpaperPane
+                    case .icons: iconsPane(m)
                     case .menuBar: menuBarPane
                     case .windows: windowsPane
                     case .hotCorners: hotCornersPane
@@ -153,6 +163,138 @@ struct SettingsWindow: View {
             }
             DeskSlider(id: id, value: (value - range.lowerBound) / (range.upperBound - range.lowerBound)) { f in
                 set(range.lowerBound + f * (range.upperBound - range.lowerBound))
+            }
+        }
+    }
+
+    // MARK: Icons
+
+    /// Ajustes → Iconos on the desktop: pick an app (Ajustes included), then a picture from Archivos or
+    /// from the iPhone; pictures named after the apps can be imported all at once.
+    private func iconsPane(_ m: SettingsWindowModel) -> some View {
+        let icons = CustomIcons.shared
+        let slot = m.iconSlot
+        let title = IconSlots.title(slot)
+        return VStack(alignment: .leading, spacing: 14) {
+            group {
+                HStack(spacing: 14) {
+                    SettingsSlotIcon(slot: slot, size: 76)
+                        .id("\(slot).\(icons.version)")
+                        .transition(.scale(scale: 0.6).combined(with: .opacity))
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(title).font(.system(size: 17, weight: .semibold))
+                        Text(icons.isCustom(slot) ? "Con una imagen tuya" : "Icono original")
+                            .font(.system(size: 12)).foregroundStyle(.secondary)
+                            .contentTransition(.opacity)
+                        HStack(spacing: 8) {
+                            DeskButton(id: "settings.icon.phone", symbol: "iphone", title: "Elegir en el iPhone", prominent: true) {
+                                desk.services.requestPicker(.icon(slot))
+                                desk.notify(.settings, "Iconos", "Elige en el iPhone la imagen para \(title).")
+                            }
+                            if icons.isCustom(slot) {
+                                DeskButton(id: "settings.icon.restore", symbol: "arrow.uturn.backward", title: "Original") {
+                                    withAnimation(.smooth) { icons.remove(slot) }
+                                }
+                                .transition(.scale.combined(with: .opacity))
+                            }
+                        }
+                        .padding(.top, 4)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .animation(.spring(duration: 0.4, bounce: 0.3), value: slot)
+                .animation(.smooth, value: icons.version)
+            }
+
+            let pictures = desk.services.imageFiles
+            group("Imágenes de Archivos") {
+                if pictures.isEmpty {
+                    Text("No hay imágenes en Archivos. Añádelas desde la app Archivos o usa «Elegir en el iPhone».")
+                        .font(.system(size: 12)).foregroundStyle(.secondary)
+                } else {
+                    Text("Haz clic en una imagen para ponerla como icono de \(title).")
+                        .font(.system(size: 12)).foregroundStyle(.secondary)
+                    FlowLayout(spacing: 8) {
+                        ForEach(Array(pictures.prefix(24).enumerated()), id: \.offset) { index, url in
+                            FileThumb(url: url)
+                                .hit("settings.icon.file.\(index)", click: { _ in
+                                    let ok = icons.set(slot, from: url)
+                                    if ok { desk.playSound(.corner) } else {
+                                        desk.notify(.settings, "Iconos", "No se ha podido leer \(url.lastPathComponent).")
+                                    }
+                                }, hover: true)
+                                .accessibilityIdentifier("settings.icon.file.\(index)")
+                        }
+                    }
+                }
+            }
+
+            group("Apps") {
+                FlowLayout(spacing: 10) {
+                    ForEach(IconSlots.all) { s in
+                        let on = s.id == slot
+                        VStack(spacing: 4) {
+                            SettingsSlotIcon(slot: s.id, size: 44)
+                                .overlay(alignment: .topTrailing) {
+                                    if icons.isCustom(s.id) {
+                                        Image(systemName: "checkmark.circle.fill")
+                                            .font(.system(size: 13))
+                                            .foregroundStyle(.white, .green)
+                                            .offset(x: 4, y: -4)
+                                    }
+                                }
+                            Text(s.title).font(.system(size: 10, weight: on ? .semibold : .regular)).lineLimit(1)
+                        }
+                        .frame(width: 72)
+                        .padding(.vertical, 6)
+                        .background {
+                            if on {
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .fill(Color.accentColor.opacity(0.18))
+                                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.accentColor.opacity(0.6), lineWidth: 1))
+                                    .matchedGeometryEffect(id: "iconSlot", in: iconNamespace)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                        .hit("settings.icon.\(s.id)", click: { _ in
+                            withAnimation(.snappy) { m.iconSlot = s.id }
+                        }, hover: true)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("settings.icon.\(s.id)")
+                        .accessibilityAddTraits(.isButton)
+                    }
+                }
+            }
+
+            group("Varias a la vez") {
+                Text("Elige en el iPhone varias imágenes: cada una va a la app de su nombre (ajustes.png, safari.png, notas.png…).")
+                    .font(.system(size: 12)).foregroundStyle(.secondary)
+                HStack(spacing: 8) {
+                    DeskButton(id: "settings.icon.many", symbol: "square.and.arrow.down.on.square", title: "Elegir varias en el iPhone") {
+                        desk.services.requestPicker(.icons)
+                        desk.notify(.settings, "Iconos", "Elige las imágenes en el iPhone.")
+                    }
+                    if icons.customCount > 0 {
+                        DeskButton(id: "settings.icon.resetAll", symbol: "arrow.counterclockwise", title: "Quitar todos mis iconos", tint: .red) {
+                            m.confirmIconReset = true
+                        }
+                    }
+                }
+                if m.confirmIconReset {
+                    HStack(spacing: 8) {
+                        Text("¿Volver a los iconos originales?").font(.system(size: 12, weight: .semibold))
+                        Spacer(minLength: 0)
+                        DeskButton(id: "settings.icon.resetCancel", title: "Cancelar") { m.confirmIconReset = false }
+                        DeskButton(id: "settings.icon.resetConfirm", title: "Quitar", tint: .red, prominent: true) {
+                            withAnimation(.smooth) {
+                                icons.removeAll()
+                                m.confirmIconReset = false
+                            }
+                        }
+                    }
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                }
+                Text("Las imágenes se guardan solo en este iPhone.").font(.system(size: 11)).foregroundStyle(.tertiary)
             }
         }
     }
@@ -735,5 +877,62 @@ struct FlowLayout: Layout {
             x += s.width + spacing
             rowH = max(rowH, s.height)
         }
+    }
+}
+
+/// The current icon of a slot in Ajustes → Iconos (own picture or the drawn one).
+struct SettingsSlotIcon: View {
+    let slot: String
+    var size: CGFloat = 44
+
+    var body: some View {
+        if let app = AppID(rawValue: slot) {
+            AppIconView(app: app, size: size)
+        } else if slot == "trash-full" {
+            AppIconView(app: .trash, size: size, variant: "trash-full")
+        } else if let custom = CustomIcons.image(slot) {
+            CustomIconImage(image: custom, size: size)
+        } else {
+            Image(systemName: "square.grid.3x3.fill")
+                .font(.system(size: size * 0.4, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: size * 0.84, height: size * 0.84)
+                .background(RoundedRectangle(cornerRadius: size * 0.19, style: .continuous).fill(Color.gray.gradient))
+                .frame(width: size, height: size)
+        }
+    }
+}
+
+/// A small, downsampled thumbnail of a picture in Archivos (decoded once, off the main thread).
+private struct FileThumb: View {
+    let url: URL
+    @State private var image: UIImage?
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 9, style: .continuous)
+            .fill(Color.primary.opacity(0.06))
+            .overlay {
+                if let image {
+                    Image(uiImage: image).resizable().scaledToFill().transition(.opacity)
+                } else {
+                    Image(systemName: "photo").foregroundStyle(.secondary)
+                }
+            }
+            .frame(width: 52, height: 52)
+            .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.5))
+            .task(id: url) {
+                let loaded = await Task.detached(priority: .utility) { FileThumb.load(url) }.value
+                withAnimation(.smooth) { image = loaded }
+            }
+    }
+
+    nonisolated private static func load(_ url: URL) -> UIImage? {
+        let options = [kCGImageSourceShouldCache: false] as CFDictionary
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, options) else { return nil }
+        let thumb = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                     kCGImageSourceCreateThumbnailWithTransform: true,
+                     kCGImageSourceThumbnailMaxPixelSize: 120] as CFDictionary
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, thumb).map { UIImage(cgImage: $0) }
     }
 }

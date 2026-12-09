@@ -364,7 +364,7 @@ private struct ViewerPicker: View {
                           message: "Trae fotos o PDF del iPhone y ábrelos aquí con doble clic.")
                     .frame(height: 200)
                 DeskButton(id: "viewer.import", symbol: "iphone", title: "Abrir desde el iPhone", prominent: true) {
-                    Desk.shared.services.pickerRequested = true
+                    Desk.shared.services.requestPicker(.files)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)

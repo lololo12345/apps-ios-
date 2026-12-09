@@ -12,6 +12,11 @@ enum IconSlots {
     static let all: [Slot] = AppID.allCases.map { Slot(id: $0.rawValue, title: $0.name) }
         + [Slot(id: "trash-full", title: "Papelera llena"), Slot(id: "launcher", title: "Todas las apps")]
 
+    /// The name shown for a slot («Ajustes», «Papelera llena»…).
+    static func title(_ id: String) -> String {
+        all.first { $0.id == id }?.title ?? id
+    }
+
     /// Names a picture may carry (lowercase, without accents or extension), for each slot.
     private static let aliases: [String: [String]] = [
         "browser": ["browser", "navegador", "safari", "chrome", "firefox", "web"],

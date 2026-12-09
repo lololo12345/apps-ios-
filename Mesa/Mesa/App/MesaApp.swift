@@ -125,8 +125,23 @@ struct RootView: View {
             PreviewScreen()
         }
         .fileImporter(isPresented: Binding(get: { desk.services.pickerRequested }, set: { desk.services.pickerRequested = $0 }),
-                      allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
-            if case .success(let urls) = result { _ = desk.services.importFiles(urls) }
+                      allowedContentTypes: desk.services.pickerPurpose == .files ? [.item] : [.image],
+                      allowsMultipleSelection: { if case .icon = desk.services.pickerPurpose { false } else { true } }()) { result in
+            let purpose = desk.services.pickerPurpose
+            desk.services.pickerPurpose = .files
+            guard case .success(let urls) = result, !urls.isEmpty else { return }
+            switch purpose {
+            case .files:
+                _ = desk.services.importFiles(urls)
+            case .icon(let slot):
+                let ok = CustomIcons.shared.set(slot, from: urls[0])
+                desk.notify(.settings, "Iconos", ok ? "Icono de \(IconSlots.title(slot)) cambiado." : "No se ha podido leer esa imagen.")
+            case .icons:
+                let (placed, unmatched) = CustomIcons.shared.importMatching(urls)
+                var text = placed.count == 1 ? "1 icono cambiado." : "\(placed.count) iconos cambiados."
+                if !unmatched.isEmpty { text += " \(unmatched.count) sin app." }
+                desk.notify(.settings, "Iconos", text)
+            }
         }
         .onAppear {
             Desk.shared.boot()
