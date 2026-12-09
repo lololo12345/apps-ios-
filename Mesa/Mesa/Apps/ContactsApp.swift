@@ -53,26 +53,43 @@ struct ContactCard: Identifiable, Hashable, Sendable {
 final class ContactsModel {
     enum Status { case unknown, loading, ready, denied }
 
-    var contacts: [ContactCard] = []
+    /// Sorted once when they arrive (with their search text folded once), not on every redraw: with a
+    /// real address book of hundreds of people, sorting and folding every name per frame was noticeable.
+    var contacts: [ContactCard] = [] {
+        didSet {
+            let es = Locale(identifier: "es_ES")
+            func fold(_ t: String) -> String { t.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: es) }
+            index = contacts
+                .map { c in (c, c.sortKey, fold(c.name) + "\n" + fold(c.company), c.phones.map { $0.value.replacingOccurrences(of: " ", with: "") }) }
+                .sorted { $0.1 < $1.1 }
+                .map { (card: $0.0, text: $0.2, phones: $0.3) }
+            lastQuery = nil
+        }
+    }
     var search = ""
     var selected: String?
     var status = Status.unknown
 
+    @ObservationIgnored private var index: [(card: ContactCard, text: String, phones: [String])] = []
+    @ObservationIgnored private var lastQuery: String?
+    @ObservationIgnored private var lastResult: [ContactCard] = []
+
     var filtered: [ContactCard] {
         let q = search.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "es_ES")).trimmingCharacters(in: .whitespaces)
-        let list = contacts.sorted { $0.sortKey < $1.sortKey }
-        guard !q.isEmpty else { return list }
-        return list.filter { c in
-            [c.name, c.company].contains { $0.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "es_ES")).contains(q) }
-                || c.phones.contains { $0.value.replacingOccurrences(of: " ", with: "").contains(q.replacingOccurrences(of: " ", with: "")) }
-        }
+        if q == lastQuery { return lastResult }
+        let digits = q.replacingOccurrences(of: " ", with: "")
+        let result = q.isEmpty ? index.map(\.card)
+            : index.filter { $0.text.contains(q) || $0.phones.contains { $0.contains(digits) } }.map(\.card)
+        lastQuery = q
+        lastResult = result
+        return result
     }
 
     func load() {
         guard status == .unknown else { return }
         if LaunchOptions.isUITesting {
             contacts = ContactCard.samples
-            selected = contacts.sorted { $0.sortKey < $1.sortKey }.first?.id
+            selected = filtered.first?.id
             status = .ready
             return
         }
@@ -91,7 +108,7 @@ final class ContactsModel {
             let cards = await Task.detached(priority: .userInitiated) { Self.fetch() }.value
             withAnimation(.smooth) {
                 contacts = cards
-                selected = cards.sorted { $0.sortKey < $1.sortKey }.first?.id
+                selected = filtered.first?.id
                 status = .ready
             }
         }

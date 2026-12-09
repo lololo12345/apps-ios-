@@ -25,10 +25,18 @@ final class RecorderModel: NSObject, AVAudioPlayerDelegate {
         url.pathExtension.lowercased() == "m4a" && url.lastPathComponent.hasPrefix("Grabación")
     }
 
+    /// Worked out again only when the file list changes: the level meter redraws the window 30 times a
+    /// second while recording, and sorting by date reads every file's attributes.
+    @ObservationIgnored private var recordingsSource: [URL]?
+    @ObservationIgnored private var recordingsCache: [URL] = []
+
     var recordings: [URL] {
-        Desk.shared.services.files.filter(Self.isRecording).sorted {
-            (DeskServices.modified($0) ?? .distantPast) > (DeskServices.modified($1) ?? .distantPast)
-        }
+        let files = Desk.shared.services.files
+        if files == recordingsSource { return recordingsCache }
+        let dated = files.filter(Self.isRecording).map { ($0, DeskServices.modified($0) ?? .distantPast) }
+        recordingsCache = dated.sorted { $0.1 > $1.1 }.map(\.0)
+        recordingsSource = files
+        return recordingsCache
     }
 
     func toggle() {

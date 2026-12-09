@@ -70,9 +70,20 @@ final class Desk {
 
     /// Size of the desktop canvas in points.
     private(set) var size = CGSize(width: 1280, height: 720)
-    var externalConnected = false
+    var externalConnected = false {
+        didSet { if externalConnected != oldValue { updateIdleTimer() } }
+    }
     var externalName = ""
-    var previewOpen = false
+    var previewOpen = false {
+        didSet { if previewOpen != oldValue { updateIdleTimer() } }
+    }
+
+    /// While the desktop is on screen the iPhone must not lock by itself: watching a video or reading on
+    /// the monitor without touching the phone would otherwise send Mesa to the background after a minute
+    /// or two, and the monitor would freeze. Back to normal as soon as the monitor and the preview close.
+    private func updateIdleTimer() {
+        UIApplication.shared.isIdleTimerDisabled = externalConnected || previewOpen
+    }
     var overlay: DeskOverlay?
     var contextMenu: ContextMenuState?
     /// Index of the open menu-bar menu (-1 = the Mesa menu).

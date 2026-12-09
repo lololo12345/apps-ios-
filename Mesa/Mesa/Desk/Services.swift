@@ -354,8 +354,16 @@ final class DeskServices {
             UserDefaults.standard.set(true, forKey: "mesa.files.seeded.v2")
         }
         let urls = (try? fm.contentsOfDirectory(at: filesFolder, includingPropertiesForKeys: [.fileSizeKey, .contentModificationDateKey])) ?? []
-        files = urls.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+        let sorted = urls.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+        // Only publish a new list when something really changed (a name, a size or a date): every window
+        // that shows files redraws when it is assigned, and documents reload the list after each autosave.
+        let signature = sorted.map { "\($0.lastPathComponent)|\(Self.size(of: $0))|\(Self.modified($0)?.timeIntervalSince1970 ?? 0)" }
+        guard signature != filesSignature else { return }
+        filesSignature = signature
+        files = sorted
     }
+
+    @ObservationIgnored private var filesSignature: [String] = []
 
     func importFiles(_ urls: [URL]) -> Int {
         var count = 0
