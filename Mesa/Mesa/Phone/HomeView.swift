@@ -5,6 +5,7 @@ struct HomeView: View {
     @Binding var tab: AppTab
     @Environment(AppModel.self) private var model
     @State private var taps = 0
+    @State private var connecting = LaunchOptions.arguments.contains("-connectSheet")
 
     var body: some View {
         let desk = Desk.shared
@@ -25,6 +26,7 @@ struct HomeView: View {
             .screenBackground(glow: desk.externalConnected ? Palette.secondary : Palette.accent)
             .navigationTitle("Mesa")
             .sensoryFeedback(.impact(weight: .light), trigger: taps) { _, _ in model.hapticsOn }
+            .sheet(isPresented: $connecting) { ConnectScreenSheet() }
         }
     }
 
@@ -66,14 +68,24 @@ struct HomeView: View {
                     }
                     .buttonStyle(.glass)
                 } else {
-                    Button {
-                        taps += 1
-                        desk.previewOpen = true
-                    } label: {
-                        Label("Abrir el escritorio aquí", systemImage: "macwindow.on.rectangle").frame(maxWidth: .infinity)
+                    VStack(spacing: 10) {
+                        Button {
+                            taps += 1
+                            connecting = true
+                        } label: {
+                            Label("Conectar pantalla por AirPlay", systemImage: "airplayvideo").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.glassProminent)
+                        .accessibilityIdentifier("home.connect")
+                        Button {
+                            taps += 1
+                            desk.previewOpen = true
+                        } label: {
+                            Label("Abrir el escritorio aquí", systemImage: "macwindow.on.rectangle").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.glass)
+                        .accessibilityIdentifier("home.preview")
                     }
-                    .buttonStyle(.glassProminent)
-                    .accessibilityIdentifier("home.preview")
                 }
             }
             .controlSize(.large)

@@ -28,6 +28,12 @@ final class MesaUITests: UITestCase {
         waitFor("home.preview", app)
         snapshot("20-inicio", app)
 
+        tap("home.connect", app)
+        waitFor("connect.status", app)
+        snapshot("20b-conectar-pantalla", app)
+        tap("connect.close", app)
+        waitFor("home.preview", app)
+
         tab("Trackpad", app)
         waitFor("trackpad.surface", app)
         snapshot("21-trackpad", app)
