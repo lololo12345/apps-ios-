@@ -211,7 +211,8 @@ private struct TimerPane: View {
     var body: some View {
         let clock = Desk.shared.clock
         VStack(spacing: 14) {
-            TimelineView(.periodic(from: .now, by: 0.25)) { ctx in
+            // Only ticks while the countdown runs.
+            TimelineView(.animation(minimumInterval: 0.25, paused: !clock.countdown.isRunning)) { ctx in
                 ZStack {
                     Circle().stroke(Color.primary.opacity(0.1), lineWidth: 10)
                     Circle().trim(from: 0, to: 1 - clock.countdown.progress(at: ctx.date))

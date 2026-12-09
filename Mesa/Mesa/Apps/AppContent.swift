@@ -89,12 +89,14 @@ struct DeskSidebar<Content: View>: View {
         .frame(width: width)
         .frame(maxHeight: .infinity)
         .background {
-            // macOS 26 sidebar: a floating pane of glass with a light rim, over the window body.
+            // macOS 26 sidebar: a floating pane with a light glass rim over the window body. Drawn with plain
+            // fills (no live glass): behind it there is only the window's own flat body, so real glass would
+            // cost GPU time on every frame a window moves without looking any different.
             let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
             ZStack {
-                shape.fill(scheme == .dark ? Color(hex32: 0x313134).opacity(look.solid ? 1 : 0.82) : Color(hex32: 0xE4E4E8).opacity(look.solid ? 1 : 0.8))
+                shape.fill(scheme == .dark ? Color(hex32: 0x313134) : Color(hex32: 0xE4E4E8))
                 if !look.solid {
-                    shape.fill(.clear).glassEffect(.regular, in: shape)
+                    shape.fill(LinearGradient(colors: [.white.opacity(scheme == .dark ? 0.06 : 0.35), .clear], startPoint: .top, endPoint: .center))
                     shape.strokeBorder(LinearGradient(colors: [.white.opacity(scheme == .dark ? 0.35 : 0.9), .white.opacity(0.05), .white.opacity(scheme == .dark ? 0.18 : 0.6)],
                                                       startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.8)
                 } else {

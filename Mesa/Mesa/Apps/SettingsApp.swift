@@ -373,7 +373,8 @@ struct SettingsWindow: View {
                 }
             }
             group("Apps en el Dock") {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 5), spacing: 12) {
+                // Not lazy: every icon exists even below the fold (27 small views).
+                FlowLayout(spacing: 10) {
                     ForEach(AppID.allCases.filter { $0 != .trash }, id: \.self) { app in
                         let pinned = desk.settings.pinnedApps.contains(app)
                         VStack(spacing: 4) {
@@ -387,6 +388,7 @@ struct SettingsWindow: View {
                                 }
                             Text(app.name).font(.system(size: 10)).lineLimit(1)
                         }
+                        .frame(width: 72)
                         .contentShape(Rectangle())
                         .hit("settings.pin.\(app.rawValue)", click: { _ in withAnimation(.snappy) { desk.settings.togglePin(app) } }, hover: true)
                         .accessibilityElement(children: .combine)

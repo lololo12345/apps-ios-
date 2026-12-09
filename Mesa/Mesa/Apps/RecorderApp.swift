@@ -160,7 +160,8 @@ struct RecorderWindow: View {
                     .frame(height: 90)
                 Group {
                     if let started = m.started {
-                        TimelineView(.animation) { ctx in
+                        // Tenths of a second: ten updates a second are enough (not 120).
+                        TimelineView(.periodic(from: started, by: 0.1)) { ctx in
                             let t = ctx.date.timeIntervalSince(started)
                             Text(String(format: "%d:%02d,%d", Int(t) / 60, Int(t) % 60, Int(t * 10) % 10))
                         }

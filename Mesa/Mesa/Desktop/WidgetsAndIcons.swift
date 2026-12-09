@@ -8,11 +8,15 @@ struct WidgetsLayer: View {
         let area = desk.usableArea
         let list = desk.settings.widgets
         // Widgets on the left, desktop icons on the right (as on macOS), so they never overlap.
-        VStack(alignment: .leading, spacing: 12) {
-            ForEach(pairs(list), id: \.self) { pair in
-                HStack(spacing: 12) {
-                    ForEach(pair, id: \.self) { w in
-                        WidgetCard(widget: w, wide: pair.count == 1 && w.prefersWide)
+        // One glass container for all of them: the system renders their glass together (cheaper);
+        // spacing 0 so neighbouring cards never melt into each other.
+        GlassEffectContainer(spacing: 0) {
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(pairs(list), id: \.self) { pair in
+                    HStack(spacing: 12) {
+                        ForEach(pair, id: \.self) { w in
+                            WidgetCard(widget: w, wide: pair.count == 1 && w.prefersWide)
+                        }
                     }
                 }
             }

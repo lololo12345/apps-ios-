@@ -530,22 +530,27 @@ struct MusicWindow: View {
 }
 
 /// Bars that dance while music plays (decorative: iOS does not share the real audio levels).
+/// Drawn in one Canvas (24 bars, one gradient) instead of 24 separate views: much cheaper at 120 Hz.
 struct Visualizer: View {
     let playing: Bool
 
     var body: some View {
         TimelineView(.animation(paused: !playing)) { ctx in
             let t = ctx.date.timeIntervalSinceReferenceDate
-            HStack(alignment: .bottom, spacing: 3) {
-                ForEach(0..<24, id: \.self) { i in
+            Canvas { g, size in
+                let count = 24, gap: CGFloat = 3
+                let w = (size.width - gap * CGFloat(count - 1)) / CGFloat(count)
+                var bars = Path()
+                for i in 0..<count {
                     let v = playing ? 0.25 + 0.75 * abs(sin(t * (1.3 + Double(i % 5) * 0.37) + Double(i))) : 0.12
-                    Capsule()
-                        .fill(LinearGradient(colors: [AppID.music.tint, .purple], startPoint: .bottom, endPoint: .top))
-                        .frame(width: 5)
-                        .frame(height: 46 * v)
+                    let h = size.height * v
+                    bars.addRoundedRect(in: CGRect(x: CGFloat(i) * (w + gap), y: size.height - h, width: w, height: h),
+                                        cornerSize: CGSize(width: w / 2, height: w / 2))
                 }
+                g.fill(bars, with: .linearGradient(Gradient(colors: [AppID.music.tint, .purple]),
+                                                   startPoint: CGPoint(x: 0, y: size.height), endPoint: .zero))
             }
-            .frame(height: 46, alignment: .bottom)
+            .frame(width: 24 * 5 + 23 * 3, height: 46)
         }
     }
 }
