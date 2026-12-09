@@ -240,7 +240,8 @@ private struct MissionTile: View {
             switch phase {
             case .began: break
             case .changed(let p, _):
-                desk.missionDragTarget = spaceUnder(p)
+                let target = spaceUnder(p)
+                if target != desk.missionDragTarget { desk.missionDragTarget = target }
             case .ended(let p):
                 if let s = spaceUnder(p), s != window.space {
                     withAnimation(.spring(duration: 0.4)) { desk.wm.moveWindow(window.id, toSpace: s) }

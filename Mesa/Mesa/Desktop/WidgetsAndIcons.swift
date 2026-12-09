@@ -253,6 +253,7 @@ struct DesktopIconsLayer: View {
         ZStack(alignment: .topLeading) {
             ForEach(desk.items.filter { !$0.trashed && $0.parent == nil }) { item in
                 DesktopIcon(item: item)
+                    .equatable()
                     .position(x: item.position.x, y: item.position.y)
                     .transition(.scale(scale: 0.5).combined(with: .opacity))
             }
@@ -262,8 +263,11 @@ struct DesktopIconsLayer: View {
     }
 }
 
-struct DesktopIcon: View {
+struct DesktopIcon: View, Equatable {
     let item: DesktopItem
+
+    /// Dragging some icons moves only those: the rest are skipped.
+    nonisolated static func == (a: DesktopIcon, b: DesktopIcon) -> Bool { a.item == b.item }
 
     var body: some View {
         let desk = Desk.shared

@@ -54,6 +54,7 @@ struct WhiteboardWindow: View {
     @State private var color = 1
     @State private var width: Double = 4
     @State private var current: [DPoint] = []
+    @Environment(\.hitPrefix) private var prefix
 
     var body: some View {
         let desk = Desk.shared
@@ -80,10 +81,13 @@ struct WhiteboardWindow: View {
             GeometryReader { geo in
                 ZStack {
                     Color(hex32: 0x0F172A)
+                    // Finished strokes and the one being drawn are separate layers: while drawing, only the
+                    // short live stroke is redrawn, not the whole board.
                     Canvas { ctx, size in
-                        for s in desk.strokes + (current.isEmpty ? [] : [Stroke(points: current, color: color, width: width)]) {
-                            draw(s, in: &ctx, size: size)
-                        }
+                        for s in desk.strokes { Self.draw(s, in: &ctx, size: size) }
+                    }
+                    Canvas { ctx, size in
+                        if !current.isEmpty { Self.draw(Stroke(points: current, color: color, width: width), in: &ctx, size: size) }
                     }
                     if desk.strokes.isEmpty && current.isEmpty {
                         Text("Dibuja aquí con el puntero, o en la pestaña Mando → Pizarra del iPhone con el dedo")
@@ -92,7 +96,8 @@ struct WhiteboardWindow: View {
                 }
                 .contentShape(Rectangle())
                 .hit("wb.canvas", drag: { phase in
-                    guard let f = desk.hits.frame((desk.hits.entries.keys.first { $0.hasSuffix("wb.canvas") }) ?? "") else { return }
+                    // This window's own canvas (with two boards open, each draws on its own).
+                    guard let f = desk.hits.frame(prefix + "wb.canvas") else { return }
                     func norm(_ p: CGPoint) -> DPoint { DPoint(x: (p.x - f.minX) / max(1, f.width), y: (p.y - f.minY) / max(1, f.height)) }
                     switch phase {
                     case .began(let p): current = [norm(p)]
@@ -107,7 +112,7 @@ struct WhiteboardWindow: View {
         }
     }
 
-    private func draw(_ s: Stroke, in ctx: inout GraphicsContext, size: CGSize) {
+    private static func draw(_ s: Stroke, in ctx: inout GraphicsContext, size: CGSize) {
         guard let first = s.points.first else { return }
         var path = Path()
         path.move(to: CGPoint(x: first.x * size.width, y: first.y * size.height))

@@ -472,7 +472,18 @@ struct DeskScroll<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     @State private var position = ScrollPosition(edge: .top)
-    @State private var geometry = ScrollState()
+    /// Kept in a plain box (not observed): scrolling updates it on every frame, and storing it in view
+    /// state would rebuild the whole scrolled content each time.
+    @State private var geometry = GeometryBox()
+    /// Where the scroll view sits (in the window): rows scrolled out of it can't be clicked through
+    /// a header or toolbar above it.
+    @State private var frame: CGRect?
+    @Environment(\.hitClip) private var parentClip
+    @Environment(\.hitSpace) private var space
+
+    final class GeometryBox {
+        var value = ScrollState()
+    }
 
     struct ScrollState: Equatable {
         var offset: CGPoint = .zero
@@ -483,16 +494,18 @@ struct DeskScroll<Content: View>: View {
     var body: some View {
         ScrollView(axis, showsIndicators: true) {
             content()
+                .environment(\.hitClip, contentClip)
         }
         .scrollPosition($position)
         .scrollDisabled(true)
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(space ?? deskSpace)) } action: { frame = $0 }
         .onScrollGeometryChange(for: ScrollState.self) { g in
             ScrollState(offset: g.contentOffset, content: g.contentSize, container: g.containerSize)
         } action: { _, new in
-            geometry = new
+            geometry.value = new
         }
         .hit(id + ".scroll", scroll: { delta in
-            let g = geometry
+            let g = geometry.value
             if axis.contains(.vertical) {
                 let maxY = max(0, g.content.height - g.container.height)
                 position.scrollTo(y: min(max(0, g.offset.y + delta.height), maxY))
@@ -501,6 +514,11 @@ struct DeskScroll<Content: View>: View {
                 position.scrollTo(x: min(max(0, g.offset.x + delta.width), maxX))
             }
         })
+    }
+
+    private var contentClip: CGRect? {
+        guard let frame else { return parentClip }
+        return parentClip.map { $0.intersection(frame) } ?? frame
     }
 }
 
