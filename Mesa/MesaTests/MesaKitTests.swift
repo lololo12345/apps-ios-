@@ -408,4 +408,19 @@ struct ContentTests {
         d.removeCurrent()
         #expect(d.slides.count == SlideDeck.sample.slides.count)
     }
+
+    @Test func iconFilesMatchTheirApp() {
+        #expect(IconSlots.slot(forFileName: "safari.png") == "browser")
+        #expect(IconSlots.slot(forFileName: "Finder.PNG") == "files")
+        #expect(IconSlots.slot(forFileName: "system settings.png") == "settings")
+        #expect(IconSlots.slot(forFileName: "trash (empty).png") == "trash")
+        #expect(IconSlots.slot(forFileName: "trash (full) (lq).png") == "trash-full")
+        #expect(IconSlots.slot(forFileName: "Calendario.jpg") == "calendar")
+        #expect(IconSlots.slot(forFileName: "música.png") == "music")
+        #expect(IconSlots.slot(forFileName: "activity_monitor.png") == "monitor")
+        #expect(IconSlots.slot(forFileName: "mail.png") == nil)
+        // Every slot is reachable by its own id and slots are unique.
+        for slot in IconSlots.all { #expect(IconSlots.slot(forFileName: slot.id + ".png") == slot.id) }
+        #expect(Set(IconSlots.all.map(\.id)).count == IconSlots.all.count)
+    }
 }

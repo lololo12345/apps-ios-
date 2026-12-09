@@ -1,3 +1,4 @@
+import UniformTypeIdentifiers
 import SwiftUI
 
 struct SettingsView: View {
@@ -17,6 +18,8 @@ struct SettingsView: View {
                         .card()
 
                         DeskSettingsCards()
+
+                        IconSettingsCard()
 
                         VStack(alignment: .leading, spacing: 8) {
                             SectionHeader(title: "Preferencias")
@@ -186,5 +189,142 @@ struct DeskSettingsCards: View {
             }
         }
         .card()
+    }
+}
+
+/// Ajustes → Iconos: replace any app icon with a picture of your own, one by one or several at once
+/// (each file goes to the app its name matches: «safari.png» → Navegador, «notas.png» → Notas…).
+struct IconSettingsCard: View {
+    @State private var importing = false
+    /// The slot being changed; nil while importing several pictures at once.
+    @State private var target: String?
+    @State private var report: String?
+    @State private var confirmReset = false
+
+    private let columns = [GridItem(.adaptive(minimum: 72), spacing: 8)]
+
+    var body: some View {
+        let icons = CustomIcons.shared
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHeader(title: "Iconos",
+                          subtitle: "Pon tus propias imágenes. Toca una app para cambiar su icono, o elige varias imágenes a la vez: se asignan por el nombre del archivo (safari.png, notas.png…).")
+            Button {
+                target = nil
+                importing = true
+            } label: {
+                Label("Elegir varias imágenes", systemImage: "square.and.arrow.down.on.square")
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 4)
+            }
+            .buttonStyle(.glassProminent)
+            .accessibilityIdentifier("settings.icons.import")
+
+            if let report {
+                Text(report)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .transition(.opacity)
+            }
+
+            LazyVGrid(columns: columns, spacing: 12) {
+                ForEach(IconSlots.all) { slot in
+                    Button {
+                        target = slot.id
+                        importing = true
+                    } label: {
+                        VStack(spacing: 4) {
+                            SlotIcon(slot: slot.id)
+                                .overlay(alignment: .topTrailing) {
+                                    if icons.isCustom(slot.id) {
+                                        Image(systemName: "checkmark.circle.fill")
+                                            .font(.system(size: 15))
+                                            .foregroundStyle(.white, .green)
+                                            .offset(x: 4, y: -4)
+                                    }
+                                }
+                            Text(slot.title)
+                                .font(.caption2)
+                                .foregroundStyle(.primary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.plain)
+                    .contextMenu {
+                        Button("Elegir imagen", systemImage: "photo") {
+                            target = slot.id
+                            importing = true
+                        }
+                        if icons.isCustom(slot.id) {
+                            Button("Volver al original", systemImage: "arrow.uturn.backward", role: .destructive) {
+                                withAnimation(.smooth) { icons.remove(slot.id) }
+                            }
+                        }
+                    }
+                    .accessibilityIdentifier("settings.icons.\(slot.id)")
+                }
+            }
+
+            if icons.customCount > 0 {
+                Button(role: .destructive) {
+                    confirmReset = true
+                } label: {
+                    Label("Volver a los iconos originales", systemImage: "arrow.counterclockwise")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.glass)
+            }
+            Text("Mantén pulsada una app para quitar su icono. Las imágenes se guardan solo en este iPhone.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        .card()
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.image], allowsMultipleSelection: target == nil) { result in
+            guard case .success(let urls) = result, !urls.isEmpty else { return }
+            withAnimation(.smooth) {
+                if let target {
+                    report = icons.set(target, from: urls[0]) ? nil : "No se ha podido leer esa imagen."
+                } else {
+                    let (placed, unmatched) = icons.importMatching(urls)
+                    var text = placed.count == 1 ? "1 icono cambiado." : "\(placed.count) iconos cambiados."
+                    if !unmatched.isEmpty {
+                        let names = unmatched.prefix(6).joined(separator: ", ")
+                        text += " Sin app: \(names)\(unmatched.count > 6 ? "…" : "")."
+                    }
+                    report = text
+                }
+            }
+        }
+        .confirmationDialog("¿Volver a los iconos originales?", isPresented: $confirmReset, titleVisibility: .visible) {
+            Button("Quitar mis iconos", role: .destructive) {
+                withAnimation(.smooth) {
+                    icons.removeAll()
+                    report = nil
+                }
+            }
+        }
+    }
+}
+
+/// The current icon of a slot (custom picture or the drawn one).
+private struct SlotIcon: View {
+    let slot: String
+
+    var body: some View {
+        if let app = AppID(rawValue: slot) {
+            AppIconView(app: app, size: 54)
+        } else if slot == "trash-full" {
+            AppIconView(app: .trash, size: 54, variant: "trash-full")
+        } else if let custom = CustomIcons.image(slot) {
+            CustomIconImage(image: custom, size: 54)
+        } else {
+            Image(systemName: "square.grid.3x3.fill")
+                .font(.system(size: 22, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 46, height: 46)
+                .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Color.gray.gradient))
+                .frame(width: 54, height: 54)
+        }
     }
 }

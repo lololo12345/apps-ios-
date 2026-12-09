@@ -116,31 +116,112 @@ struct AppIconView: View {
 
 // MARK: - Custom icons
 
-/// Optional icon pictures shipped inside the app bundle as `MacIcons/<name>.png` (name = the app's raw
-/// value, plus "launcher" and "trash-full"). The repository ships none: they are added to a personal
-/// build only. Without them every icon is drawn by `AppIconView` itself.
-@MainActor
-enum CustomIcons {
-    private static var cache: [String: UIImage] = [:]
-    private static var missing: Set<String> = []
+/// Icon pictures chosen by the person in Ajustes → Iconos (saved in Application Support/CustomIcons),
+/// or shipped in the bundle as `MacIcons/<slot>.png`. Slots are listed in `IconSlots`. Without a
+/// picture, every icon is drawn by `AppIconView` itself.
+@Observable @MainActor
+final class CustomIcons {
+    static let shared = CustomIcons()
 
-    static func image(_ name: String) -> UIImage? {
+    /// Bumped on every change so icons on both screens redraw at once.
+    private(set) var version = 0
+    @ObservationIgnored private var cache: [String: UIImage] = [:]
+    @ObservationIgnored private var missing: Set<String> = []
+
+    static func image(_ name: String) -> UIImage? { shared.image(name) }
+
+    private var folder: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return base.appendingPathComponent("CustomIcons", isDirectory: true)
+    }
+
+    private func fileURL(_ name: String) -> URL { folder.appendingPathComponent("\(name).png") }
+
+    func image(_ name: String) -> UIImage? {
+        _ = version
         if let hit = cache[name] { return hit }
-        if missing.contains(name) { return nil }
-        guard let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "MacIcons"),
-              let full = UIImage(contentsOfFile: url.path) else {
+        if missing.contains(name) || LaunchOptions.isUITesting { return nil }
+        let own = UIImage(contentsOfFile: fileURL(name).path)
+        let bundled = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "MacIcons")
+            .flatMap { UIImage(contentsOfFile: $0.path) }
+        guard let picture = own ?? bundled.map(Self.downsample) else {
             missing.insert(name)
             return nil
         }
-        // Downsample once: the dock magnifies up to ~110 pt, so 256 px is plenty and keeps memory low.
+        cache[name] = picture
+        return picture
+    }
+
+    /// Whether the person picked their own picture for this slot.
+    func isCustom(_ name: String) -> Bool {
+        _ = version
+        return FileManager.default.fileExists(atPath: fileURL(name).path)
+    }
+
+    var customCount: Int {
+        _ = version
+        return IconSlots.all.filter { FileManager.default.fileExists(atPath: fileURL($0.id).path) }.count
+    }
+
+    /// Saves the picture at `url` (from the Files picker) as the icon for `name`.
+    @discardableResult
+    func set(_ name: String, from url: URL) -> Bool {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        guard let data = try? Data(contentsOf: url), let picture = UIImage(data: data) else { return false }
+        let small = Self.downsample(picture)
+        guard let png = small.pngData() else { return false }
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try png.write(to: fileURL(name), options: .atomic)
+        } catch {
+            return false
+        }
+        cache[name] = small
+        missing.remove(name)
+        version += 1
+        return true
+    }
+
+    /// Imports several pictures at once, matching each one to a slot by its file name.
+    func importMatching(_ urls: [URL]) -> (placed: [String], unmatched: [String]) {
+        var placed: [String] = []
+        var unmatched: [String] = []
+        for url in urls {
+            if let slot = IconSlots.slot(forFileName: url.lastPathComponent), set(slot, from: url) {
+                placed.append(slot)
+            } else {
+                unmatched.append(url.lastPathComponent)
+            }
+        }
+        return (placed, unmatched)
+    }
+
+    func remove(_ name: String) {
+        try? FileManager.default.removeItem(at: fileURL(name))
+        cache[name] = nil
+        missing.remove(name)
+        version += 1
+    }
+
+    func removeAll() {
+        try? FileManager.default.removeItem(at: folder)
+        cache = [:]
+        missing = []
+        version += 1
+    }
+
+    /// Square, 256 px: the Dock magnifies up to ~110 pt, so this is plenty and keeps memory low.
+    private static func downsample(_ full: UIImage) -> UIImage {
         let side: CGFloat = 256
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
-        let small = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { _ in
-            full.draw(in: CGRect(x: 0, y: 0, width: side, height: side))
+        let w = full.size.width, h = full.size.height
+        let k = side / max(w, h, 1)
+        let rect = CGRect(x: (side - w * k) / 2, y: (side - h * k) / 2, width: w * k, height: h * k)
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { _ in
+            full.draw(in: rect)
         }
-        cache[name] = small
-        return small
     }
 }
 
