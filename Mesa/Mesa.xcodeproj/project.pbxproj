@@ -354,6 +354,8 @@
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Mesa guarda en Fotos las capturas del escritorio.";
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Mesa muestra tus eventos en el Calendario y en el widget del escritorio.";
 				INFOPLIST_KEY_NSAppleMusicUsageDescription = "Mesa muestra y controla la música que estás escuchando.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "La Grabadora de Mesa graba notas de voz con el micrófono del iPhone.";
+				INFOPLIST_KEY_NSContactsUsageDescription = "La app Contactos de Mesa muestra tus contactos en la pantalla conectada.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -390,6 +392,8 @@
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Mesa guarda en Fotos las capturas del escritorio.";
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Mesa muestra tus eventos en el Calendario y en el widget del escritorio.";
 				INFOPLIST_KEY_NSAppleMusicUsageDescription = "Mesa muestra y controla la música que estás escuchando.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "La Grabadora de Mesa graba notas de voz con el micrófono del iPhone.";
+				INFOPLIST_KEY_NSContactsUsageDescription = "La app Contactos de Mesa muestra tus contactos en la pantalla conectada.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

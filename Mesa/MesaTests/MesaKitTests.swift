@@ -485,4 +485,58 @@ struct ContentTests {
         #expect(MapArea(latitude: 0, longitude: 179, latitudeDelta: 1, longitudeDelta: 4).panned(dx: -400, dy: 0, width: 800, height: 600).longitude < 0)
         #expect(Set(MapPlace.favorites.map(\.name)).count == MapPlace.favorites.count)
     }
+
+    @Test func spreadsheetFormulas() {
+        var s = Sheet()
+        func a(_ n: String) -> Sheet.Address { Sheet.Address(n)! }
+        s[a("B2")] = "650"
+        s[a("B3")] = "45,30"
+        s[a("B4")] = "29,9"
+        s[a("B5")] = "=SUMA(B2:B4)"
+        #expect(s.display(a("B5")) == "725,2")
+        s[a("C1")] = "=PROMEDIO(B2:B4)"
+        #expect(s.value(a("C1")) == .number((650 + 45.3 + 29.9) / 3))
+        s[a("C2")] = "=MAX(B2:B4) - MIN(B2:B4)"
+        #expect(s.display(a("C2")) == "620,1")
+        s[a("C3")] = "=REDONDEAR(B3 * 1,21; 2)"
+        #expect(s.display(a("C3")) == "54,81")
+        s[a("C4")] = "=SI(B2 > 600; 1; 0)"
+        #expect(s.display(a("C4")) == "1")
+        s[a("C5")] = "=(2+3)*4^2/10"
+        #expect(s.display(a("C5")) == "8")
+        s[a("C6")] = "=CONTAR(A1:C5)"
+        #expect(s.value(a("C6")) == .number(9))
+        // Errors.
+        s[a("D1")] = "=D2"
+        s[a("D2")] = "=D1"
+        #expect(s.display(a("D1")) == "#CIRC")
+        s[a("D3")] = "=1/0"
+        #expect(s.display(a("D3")) == "#DIV/0")
+        s[a("D4")] = "=FOO(1)"
+        #expect(s.display(a("D4")) == "#NOMBRE")
+        s[a("D5")] = "=SUMA(B2:B4"
+        #expect(s.display(a("D5")) == "#ERROR")
+        s[a("A1")] = "Concepto"
+        s[a("D6")] = "=A1+1"
+        #expect(s.display(a("D6")) == "#VALOR")
+        // Empty input clears the cell.
+        s[a("A1")] = "  "
+        #expect(s.cells["A1"] == nil)
+    }
+
+    @Test func spreadsheetAddressesAutoSumAndCSV() {
+        #expect(Sheet.Address("b12") == Sheet.Address(column: 1, row: 11))
+        #expect(Sheet.Address("$C$3")?.name == "C3")
+        #expect(Sheet.Address("AA1") == nil)
+        #expect(Sheet.Address("A0") == nil)
+        #expect(Sheet.Address(column: 0, row: 0).moved(dx: -1, dy: -1).name == "A1")
+        let csv = "Concepto;Importe\nCafé;1,80\nCable HDMI;12,99\n\"Comida; cena\";14,50"
+        var s = Sheet.fromCSV(csv)
+        #expect(s.display(Sheet.Address("A4")!) == "Comida; cena")
+        #expect(s.autoSum(at: Sheet.Address("B5")!) == "=SUMA(B2:B4)")
+        s[Sheet.Address("B5")!] = s.autoSum(at: Sheet.Address("B5")!)!
+        #expect(s.display(Sheet.Address("B5")!) == "29,29")
+        #expect(Sheet.fromCSV(s.csv()) == s)
+        #expect(Sheet.fromCSV("a,b\n1,2").display(Sheet.Address("B2")!) == "2")
+    }
 }

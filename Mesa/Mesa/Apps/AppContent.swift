@@ -35,6 +35,10 @@ struct AppContentView: View, Equatable {
         case .textEdit: TextEditWindow(window: window)
         case .preview: PreviewWindow(window: window)
         case .maps: MapsWindow(window: window)
+        case .sheet: SheetWindow(window: window)
+        case .recorder: RecorderWindow()
+        case .contacts: ContactsWindow(window: window)
+        case .radio: RadioWindow(window: window)
         }
     }
 }
@@ -47,6 +51,7 @@ extension AppID {
         case .files: 180
         case .settings: 220
         case .maps: 266
+        case .contacts: 250
         default: nil
         }
     }

@@ -4,7 +4,7 @@ import Foundation
 enum AppID: String, Codable, CaseIterable, Identifiable, Sendable {
     case browser, notes, files, photos, video, music, calculator, calendar, reminders, clock, weather
     case terminal, whiteboard, slides, monitor, minesweeper, game2048, solitaire, settings, trash
-    case textEdit, preview, maps
+    case textEdit, preview, maps, sheet, recorder, contacts, radio
 
     var id: String { rawValue }
 
@@ -33,6 +33,10 @@ enum AppID: String, Codable, CaseIterable, Identifiable, Sendable {
         case .textEdit: "Editor de texto"
         case .preview: "Vista previa"
         case .maps: "Mapas"
+        case .sheet: "Hoja de cálculo"
+        case .recorder: "Grabadora"
+        case .contacts: "Contactos"
+        case .radio: "Radio"
         }
     }
 
@@ -61,6 +65,10 @@ enum AppID: String, Codable, CaseIterable, Identifiable, Sendable {
         case .textEdit: "doc.plaintext.fill"
         case .preview: "photo.artframe"
         case .maps: "map.fill"
+        case .sheet: "tablecells.fill"
+        case .recorder: "waveform.badge.mic"
+        case .contacts: "person.crop.circle.fill"
+        case .radio: "radio.fill"
         }
     }
 
@@ -88,6 +96,10 @@ enum AppID: String, Codable, CaseIterable, Identifiable, Sendable {
         case .textEdit: (0x94A3B8, 0x334155)
         case .preview: (0x7DD3FC, 0x2563EB)
         case .maps: (0x86EFAC, 0x0EA5E9)
+        case .sheet: (0x4ADE80, 0x15803D)
+        case .recorder: (0xF87171, 0x7F1D1D)
+        case .contacts: (0xD6C7A1, 0x8B6F47)
+        case .radio: (0xC084FC, 0x6D28D9)
         case .settings: (0xD1D5DB, 0x6B7280)
         case .trash: (0xE5E7EB, 0x9CA3AF)
         }
@@ -95,8 +107,8 @@ enum AppID: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var category: AppCategory {
         switch self {
-        case .browser, .files, .notes, .reminders, .calendar, .slides, .whiteboard, .textEdit: .work
-        case .photos, .video, .music, .preview: .media
+        case .browser, .files, .notes, .reminders, .calendar, .slides, .whiteboard, .textEdit, .sheet, .contacts: .work
+        case .photos, .video, .music, .preview, .radio, .recorder: .media
         case .calculator, .clock, .weather, .terminal, .monitor, .settings, .trash, .maps: .tools
         case .minesweeper, .game2048, .solitaire: .games
         }
@@ -128,6 +140,10 @@ enum AppID: String, Codable, CaseIterable, Identifiable, Sendable {
         case .textEdit: DSize(width: 640, height: 520)
         case .preview: DSize(width: 760, height: 560)
         case .maps: DSize(width: 900, height: 600)
+        case .sheet: DSize(width: 980, height: 600)
+        case .recorder: DSize(width: 560, height: 460)
+        case .contacts: DSize(width: 760, height: 500)
+        case .radio: DSize(width: 820, height: 540)
         }
     }
 
@@ -142,7 +158,7 @@ enum AppID: String, Codable, CaseIterable, Identifiable, Sendable {
     /// Opening this app again focuses the existing window instead of a new one.
     var singleWindow: Bool {
         switch self {
-        case .settings, .music, .monitor, .weather, .trash, .calendar, .reminders, .clock, .maps: true
+        case .settings, .music, .monitor, .weather, .trash, .calendar, .reminders, .clock, .maps, .recorder, .contacts, .radio: true
         default: false
         }
     }

@@ -21,6 +21,9 @@ enum FocusTarget: Equatable {
     case quickNote
     case textDoc(UUID)
     case mapSearch(UUID)
+    case sheetCell(UUID)
+    case contactSearch(UUID)
+    case radioSearch(UUID)
 }
 
 struct ContextMenuState: Equatable {
@@ -280,14 +283,22 @@ final class Desk {
     }
 
     func close(_ id: UUID) {
+        if wm.windows.first(where: { $0.id == id })?.app == .radio,
+           !wm.windows.contains(where: { $0.id != id && $0.app == .radio }) {
+            RadioPlayer.shared.close()
+        }
         withAnimation(.smooth(duration: 0.25)) {
             wm.close(id)
         }
         if let doc = appStates[id] as? TextDocModel, doc.dirty { doc.save() }
+        if let sheet = appStates[id] as? SheetModel, sheet.dirty { sheet.save() }
         appStates[id] = nil
         if case .browserAddress(let w) = focus, w == id { focus = nil }
         if case .textDoc(let w) = focus, w == id { focus = nil }
         if case .mapSearch(let w) = focus, w == id { focus = nil }
+        if case .sheetCell(let w) = focus, w == id { focus = nil }
+        if case .contactSearch(let w) = focus, w == id { focus = nil }
+        if case .radioSearch(let w) = focus, w == id { focus = nil }
         if case .terminal(let w) = focus, w == id { focus = nil }
         if case .webPage(let w) = focus, w == id { focus = nil }
     }
@@ -331,6 +342,9 @@ final class Desk {
     func textDocModel(for id: UUID) -> TextDocModel { model(id) { TextDocModel(windowID: id) } }
     func viewerModel(for id: UUID) -> ViewerModel { model(id) { ViewerModel(windowID: id) } }
     func mapsModel(for id: UUID) -> MapsModel { model(id) { MapsModel() } }
+    func sheetModel(for id: UUID) -> SheetModel { model(id) { SheetModel(windowID: id) } }
+    func contactsModel(for id: UUID) -> ContactsModel { model(id) { ContactsModel() } }
+    func radioModel(for id: UUID) -> RadioModel { model(id) { RadioModel() } }
 
     // MARK: Actions (menus, shortcuts, iPhone buttons, terminal)
 
@@ -513,6 +527,9 @@ final class Desk {
         case .quickNote: quickNote
         case .textDoc(let w): textDocModel(for: w).text
         case .mapSearch(let w): mapsModel(for: w).search
+        case .sheetCell(let w): sheetModel(for: w).draft
+        case .contactSearch(let w): contactsModel(for: w).search
+        case .radioSearch(let w): radioModel(for: w).search
         case .webPage, nil: nil
         }
     }
@@ -532,6 +549,9 @@ final class Desk {
         case .quickNote: "Nota rápida"
         case .textDoc: "Documento"
         case .mapSearch: "Buscar en Mapas"
+        case .sheetCell(let w): "Celda \(sheetModel(for: w).selected.name)"
+        case .contactSearch: "Buscar contactos"
+        case .radioSearch: "Buscar emisoras"
         case nil: wm.focused.map { $0.app.name } ?? "Escritorio"
         }
     }
@@ -567,6 +587,9 @@ final class Desk {
             apply(&m.text)
             m.changed()
         case .mapSearch(let w): apply(&mapsModel(for: w).search)
+        case .sheetCell(let w): apply(&sheetModel(for: w).draft)
+        case .contactSearch(let w): apply(&contactsModel(for: w).search)
+        case .radioSearch(let w): apply(&radioModel(for: w).search)
         case .webPage, nil: break
         }
     }
@@ -607,6 +630,7 @@ final class Desk {
         case .webPage(let w): browserModel(for: w).backspace()
         case nil:
             if let w = wm.focused, w.app == .calculator { pressCalculatorKey("⌫") }
+            if let w = wm.focused, w.app == .sheet, overlay == nil { sheetModel(for: w.id).clearSelected() }
         default: edit { if !$0.isEmpty { $0.removeLast() } }
         }
     }
@@ -637,8 +661,12 @@ final class Desk {
         case .quickNote: edit { $0 += "\n" }
         case .textDoc: edit { $0 += "\n" }
         case .mapSearch(let w): mapsModel(for: w).runSearch()
+        case .sheetCell(let w): sheetModel(for: w).commit()
+        case .contactSearch: focus = nil
+        case .radioSearch(let w): radioModel(for: w).runSearch()
         case nil:
             if let w = wm.focused, w.app == .calculator { pressCalculatorKey("=") }
+            if let w = wm.focused, w.app == .sheet, overlay == nil { sheetModel(for: w.id).beginEditing() }
         }
     }
 
@@ -657,6 +685,10 @@ final class Desk {
             if text == " " { services.togglePlayback(); return true }
         case .slides:
             if text == " " { withAnimation(.smooth) { deck.next() }; return true }
+        case .sheet:
+            // Typing over a selected cell starts editing it with that text (like a spreadsheet).
+            sheetModel(for: w.id).beginEditing(with: text)
+            return true
         case .files:
             if text == " " {
                 let m = model(w.id) { FilesWindowModel() }
@@ -700,6 +732,16 @@ final class Desk {
             }
             return
         }
+        if case .sheetCell(let w) = focus {
+            let m = sheetModel(for: w)
+            switch special {
+            case .tab: m.commit(thenMove: combo.modifiers == .shift ? -1 : 1, 0)
+            case .up: m.commit(thenMove: 0, -1)
+            case .down: m.commit(thenMove: 0, 1)
+            default: break
+            }
+            return
+        }
         if case .webPage(let w) = focus {
             switch special {
             case .up: browserModel(for: w).scroll(by: CGSize(width: 0, height: -80))
@@ -720,6 +762,11 @@ final class Desk {
         case (.slides, .left?), (.slides, .up?): withAnimation(.smooth) { deck.previous() }
         case (.photos, .right?): model(w.id) { PhotosWindowModel() }.step(1)
         case (.photos, .left?): model(w.id) { PhotosWindowModel() }.step(-1)
+        case (.sheet, .left?): sheetModel(for: w.id).move(dx: -1, dy: 0)
+        case (.sheet, .right?), (.sheet, .tab?): sheetModel(for: w.id).move(dx: 1, dy: 0)
+        case (.sheet, .up?): sheetModel(for: w.id).move(dx: 0, dy: -1)
+        case (.sheet, .down?): sheetModel(for: w.id).move(dx: 0, dy: 1)
+        case (.sheet, .enter?): sheetModel(for: w.id).beginEditing()
         case (.preview, .right?), (.preview, .down?): viewerModel(for: w.id).step(1)
         case (.preview, .left?), (.preview, .up?): viewerModel(for: w.id).step(-1)
         case (.maps, .left?): withAnimation(.smooth(duration: 0.3)) { mapsModel(for: w.id).pan(CGSize(width: 120, height: 0)) }
@@ -782,7 +829,9 @@ final class Desk {
     func openFile(named name: String) {
         let url = services.files.first { $0.lastPathComponent == name }
         switch FileKind(name: name) {
-        case .text: _ = open(.textEdit, document: "file:\(name)", title: name)
+        case .text:
+            let app: AppID = (name as NSString).pathExtension.lowercased() == "csv" ? .sheet : .textEdit
+            _ = open(app, document: "file:\(name)", title: name)
         case .image, .pdf: _ = open(.preview, document: "file:\(name)", title: name)
         case .video, .audio:
             if let url { services.playVideo(url); activateOrOpen(.video) }
