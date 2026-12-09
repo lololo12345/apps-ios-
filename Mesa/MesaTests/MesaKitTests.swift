@@ -456,6 +456,24 @@ struct ContentTests {
         #expect(Set(PointerColor.allCases.map(\.title)).count == PointerColor.allCases.count)
     }
 
+    @Test func glassLevelKeepsOldTransparencySwitch() throws {
+        #expect(DeskSettings().glassLevel == .standard)
+        let reduced = try JSONDecoder().decode(DeskSettings.self, from: Data(#"{"reduceTransparency":true}"#.utf8))
+        #expect(reduced.glassLevel == .solid)
+        let chosen = try JSONDecoder().decode(DeskSettings.self, from: Data(#"{"reduceTransparency":true,"glassLevel":"clear"}"#.utf8))
+        #expect(chosen.glassLevel == .clear)
+        var s = DeskSettings()
+        s.glassLevel = .frosted
+        let back = try JSONDecoder().decode(DeskSettings.self, from: JSONEncoder().encode(s))
+        #expect(back.glassLevel == .frosted)
+        #expect(Set(GlassLevel.allCases.map(\.title)).count == GlassLevel.allCases.count)
+        #expect(GlassLevel.allCases.map(\.veil) == GlassLevel.allCases.map(\.veil).sorted())
+        #expect(!GlassLevel.invisible.hasGlass && GlassLevel.invisible.veil == 0)
+        #expect(DeskSettings().glassBlur)
+        s.glassBlur = false
+        #expect(try JSONDecoder().decode(DeskSettings.self, from: JSONEncoder().encode(s)).glassBlur == false)
+    }
+
     @Test func windowSummaryIgnoresDrags() {
         var wm = WindowManager()
         let a = wm.open(.notes)

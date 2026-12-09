@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum SettingsPane: String, CaseIterable, Identifiable {
-    case about, appearance, wallpaper, icons, menuBar, dock, windows, hotCorners, desktop, trackpad, display, notifications
+    case about, appearance, glass, wallpaper, icons, menuBar, dock, windows, hotCorners, desktop, trackpad, display, notifications
 
     var id: String { rawValue }
 
@@ -9,6 +9,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         switch self {
         case .about: "General"
         case .appearance: "Apariencia"
+        case .glass: "Cristal"
         case .wallpaper: "Fondo de pantalla"
         case .icons: "Iconos"
         case .menuBar: "Barra de menús"
@@ -26,6 +27,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         switch self {
         case .about: "gearshape"
         case .appearance: "circle.lefthalf.filled"
+        case .glass: "drop.halffull"
         case .wallpaper: "photo.on.rectangle"
         case .icons: "app.badge"
         case .menuBar: "menubar.rectangle"
@@ -43,6 +45,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         switch self {
         case .about: 0x8E8E93
         case .appearance: 0x1C1C1E
+        case .glass: 0x06B6D4
         case .wallpaper: 0x0EA5E9
         case .icons: 0xEC4899
         case .menuBar: 0x0A84FF
@@ -115,6 +118,7 @@ struct SettingsWindow: View {
                 VStack(alignment: .leading, spacing: 14) {
                     switch m.pane {
                     case .appearance: appearancePane
+                    case .glass: glassPane
                     case .wallpaper: wallpaperPane
                     case .icons: iconsPane(m)
                     case .menuBar: menuBarPane
@@ -316,6 +320,32 @@ struct SettingsWindow: View {
         }
     }
 
+    private var glassPane: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            group("Transparencia") {
+                // Every level drawn for real over coloured light, so the choice is seen, not described.
+                FlowLayout(spacing: 8) {
+                    ForEach(GlassLevel.allCases) { level in
+                        GlassLevelTile(level: level, blur: desk.settings.glassBlur, on: desk.settings.glassLevel == level)
+                            .hit("settings.glass.\(level.rawValue)", click: { _ in
+                                withAnimation(.smooth) { desk.settings.glassLevel = level }
+                            }, hover: true)
+                            .accessibilityIdentifier("settings.glass.\(level.rawValue)")
+                    }
+                }
+                Text(desk.settings.glassLevel.detail).font(.system(size: 12)).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                DeskToggle(id: "settings.glassBlur", title: "Desenfoque del fondo", symbol: "drop.halffull", isOn: desk.settings.glassBlur) { v in
+                    withAnimation(.smooth) { desk.settings.glassBlur = v }
+                }
+                if !desk.settings.glassLevel.hasGlass {
+                    Text(desk.settings.glassLevel == .invisible ? "Con «Invisible» no hay nada que desenfocar." : "Con «Opaco» no hay nada que desenfocar.")
+                        .font(.system(size: 11)).foregroundStyle(.tertiary)
+                }
+            }
+        }
+    }
+
     private var appearancePane: some View {
         VStack(alignment: .leading, spacing: 14) {
             group("Aspecto") {
@@ -339,8 +369,8 @@ struct SettingsWindow: View {
                 DeskToggle(id: "settings.shadows", title: "Sombras de las ventanas", symbol: "square.on.square", isOn: desk.settings.windowShadows) { desk.settings.windowShadows = $0 }
             }
             group("Accesibilidad") {
-                DeskToggle(id: "settings.transparency", title: "Reducir transparencia", symbol: "circle.dotted.and.circle", isOn: desk.settings.reduceTransparency) { v in
-                    withAnimation(.smooth) { desk.settings.reduceTransparency = v }
+                DeskToggle(id: "settings.transparency", title: "Reducir transparencia", symbol: "circle.dotted.and.circle", isOn: desk.settings.glassLevel == .solid) { v in
+                    withAnimation(.smooth) { desk.settings.glassLevel = v ? .solid : .standard }
                 }
                 DeskToggle(id: "settings.contrast", title: "Aumentar contraste", symbol: "circle.righthalf.filled", isOn: desk.settings.increaseContrast) { v in
                     withAnimation(.smooth) { desk.settings.increaseContrast = v }
@@ -848,6 +878,39 @@ struct FlowChips: View {
                     .hit("\(idPrefix).\(item)", click: { _ in onSelect(item) }, hover: true)
             }
         }
+    }
+}
+
+/// One glass level drawn for real (the same modifier the Dock and menus use) over coloured light.
+private struct GlassLevelTile: View {
+    let level: GlassLevel
+    let blur: Bool
+    let on: Bool
+
+    var body: some View {
+        VStack(spacing: 5) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(LinearGradient(colors: [Color(hex32: 0x7C3AED), Color(hex32: 0xEC4899), Color(hex32: 0xF59E0B)],
+                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+                Circle().fill(Color(hex32: 0x22D3EE)).frame(width: 26).offset(x: -16, y: 10)
+                Text("Aa").font(.system(size: 15, weight: .bold))
+                    .frame(width: 50, height: 32)
+                    .liquidGlass(10)
+                    .environment(\.deskLook, DeskLook(glass: level, blur: blur))
+            }
+            .frame(width: 72, height: 52)
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(on ? Color.accentColor : Color.primary.opacity(0.12), lineWidth: on ? 2.5 : 0.7))
+            Text(level.title).font(.system(size: 10, weight: on ? .semibold : .regular))
+                .foregroundStyle(on ? .primary : .secondary)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .frame(width: 76, height: 26, alignment: .top)
+        }
+        .scaleEffect(on ? 1.04 : 1)
+        .animation(.snappy(duration: 0.2), value: on)
     }
 }
 

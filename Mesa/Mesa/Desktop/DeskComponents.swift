@@ -52,8 +52,44 @@ extension View {
 
 /// How glass is drawn: Ajustes → Apariencia can make it solid or raise its contrast.
 struct DeskLook: Equatable {
-    var solid = false
+    var glass = GlassLevel.standard
+    var blur = true
     var contrast = false
+
+    var solid: Bool { glass == .solid }
+
+    /// Share of the theme colour painted over the glass. Without blur the veil is all there is, so the
+    /// see-through levels get a little more of it (except Invisible, which stays literally transparent).
+    var veil: Double {
+        if blur || glass == .invisible || glass == .solid { return glass.veil }
+        switch glass {
+        case .clear: return 0.06
+        case .light: return 0.14
+        case .standard: return 0.3
+        case .frosted: return 0.5
+        default: return 0.75
+        }
+    }
+}
+
+extension View {
+    /// The see-through part of every glass surface, following Ajustes → Apariencia → Cristal:
+    /// real Liquid Glass (blur and refraction) only when there is a level with glass and blur is on;
+    /// otherwise just a veil of the theme colour, or nothing at all for «Invisible».
+    @ViewBuilder
+    func glassSurface<S: Shape>(_ shape: S, look: DeskLook, scheme: ColorScheme, tint: Color?, preferClear: Bool) -> some View {
+        let theme = scheme == .dark ? Color(hex32: 0x1C1C20) : Color(hex32: 0xF4F4F7)
+        let level = look.glass
+        let veiled = self.background(shape.fill(theme.opacity(look.veil)))
+        if level.hasGlass && look.blur {
+            let base: Glass = level.cleanGlass || (preferClear && level == .standard) ? .clear : .regular
+            veiled.glassEffect(tint.map { base.tint($0.opacity(level.cleanGlass ? 0.18 : 0.28)) } ?? base, in: shape)
+        } else if let tint, level != .invisible {
+            veiled.background(shape.fill(tint.opacity(0.18)))
+        } else {
+            veiled
+        }
+    }
 }
 
 private struct DeskLookKey: EnvironmentKey {
@@ -82,7 +118,7 @@ private struct DeskGlass<S: InsettableShape>: ViewModifier {
                 .overlay(shape.strokeBorder(Color.primary.opacity(look.contrast ? 0.6 : 0.15), lineWidth: look.contrast ? 1.2 : 0.7))
         } else {
             content
-                .glassEffect(tint.map { Glass.regular.tint($0.opacity(0.28)) } ?? Glass.regular, in: shape)
+                .glassSurface(shape, look: look, scheme: scheme, tint: tint, preferClear: false)
                 .overlay(shape.strokeBorder(look.contrast ? Color.primary.opacity(0.55) : .white.opacity(border), lineWidth: look.contrast ? 1.2 : 0.7))
         }
     }
@@ -121,13 +157,13 @@ private struct LiquidGlass: ViewModifier {
                 .shadow(color: .black.opacity(0.25), radius: 18, y: 8)
         } else {
             content
-                .background(shape.fill(.white.opacity(clear ? 0.10 : 0.04)))
-                .glassEffect(clear ? .clear : .regular, in: shape)
+                .glassSurface(shape, look: look, scheme: scheme, tint: nil, preferClear: clear)
                 .overlay(shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.75), .white.opacity(0.12), .white.opacity(0.05), .white.opacity(0.45)],
                                                            startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.1))
                 .overlay(shape.inset(by: 1.5).strokeBorder(.white.opacity(0.08), lineWidth: 0.6))
                 .overlay { if look.contrast { shape.strokeBorder(Color.primary.opacity(0.5), lineWidth: 1) } }
-                .shadow(color: .black.opacity(0.25), radius: 18, y: 8)
+                // Invisible glass has nothing to cast a shadow: a soft one would only smudge the text.
+                .shadow(color: .black.opacity(look.glass == .invisible ? 0 : 0.25), radius: 18, y: 8)
         }
     }
 }
@@ -637,6 +673,8 @@ struct DeskSegmented<T: Hashable>: View {
                 let on = option.0 == selection
                 Text(option.1)
                     .font(.system(size: 12, weight: on ? .semibold : .regular))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                     .padding(.horizontal, 10)
                     .frame(height: 24)
                     .frame(maxWidth: .infinity)

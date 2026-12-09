@@ -56,7 +56,12 @@ struct DeskSettings: Codable, Equatable, Sendable {
 
     // Apariencia
     var accent = AccentChoice.blue
+    /// Kept for settings saved by older versions: «Reducir transparencia» is now `glassLevel == .solid`.
     var reduceTransparency = false
+    /// Ajustes → Apariencia → Cristal: from very see-through glass to no transparency at all.
+    var glassLevel = GlassLevel.standard
+    /// Blur what is behind the glass (off: only the colour veil, cheaper for the GPU).
+    var glassBlur = true
     var increaseContrast = false
     var windowCornerRadius: Double = 22
     // Barra de menús
@@ -145,7 +150,7 @@ extension DeskSettings {
         case showDesktopIcons, focusMode, screenSaverMinutes, dimming, showSeconds, weatherCity, worldCities
         case reduceMotion, restoreSession, windowShadows
         case cornerTopLeft, cornerTopRight, cornerBottomLeft, cornerBottomRight
-        case accent, reduceTransparency, increaseContrast, windowCornerRadius
+        case accent, reduceTransparency, glassLevel, glassBlur, increaseContrast, windowCornerRadius
         case clock24h, showWeekday, showDate, showBatteryPercent, menuBarAutoHide
         case snapToEdges, titleDoubleClick, windowPlacement, minimizeEffect
         case dockShowRecents, dockBounce, dockIndicators, dockMagnifyAmount, pointerColor, shakeToFind, showClicks
@@ -174,6 +179,9 @@ extension DeskSettings {
         read(.cornerBottomLeft, &cornerBottomLeft); read(.cornerBottomRight, &cornerBottomRight)
         read(.accent, &accent); read(.reduceTransparency, &reduceTransparency); read(.increaseContrast, &increaseContrast)
         read(.windowCornerRadius, &windowCornerRadius)
+        // Older versions only had the «Reducir transparencia» switch: keep it meaning opaque.
+        if !c.contains(.glassLevel), reduceTransparency { glassLevel = .solid }
+        read(.glassLevel, &glassLevel); read(.glassBlur, &glassBlur)
         read(.clock24h, &clock24h); read(.showWeekday, &showWeekday); read(.showDate, &showDate)
         read(.showBatteryPercent, &showBatteryPercent); read(.menuBarAutoHide, &menuBarAutoHide)
         read(.snapToEdges, &snapToEdges); read(.titleDoubleClick, &titleDoubleClick); read(.windowPlacement, &windowPlacement)
@@ -250,6 +258,57 @@ enum WindowPlacement: String, Codable, CaseIterable, Identifiable, Sendable {
         case .pointer: "Junto al puntero"
         }
     }
+}
+
+/// How see-through the desktop's Liquid Glass is (Dock, menus, panels, widgets, buttons), from literally
+/// transparent (only the rim is drawn) to opaque.
+enum GlassLevel: String, Codable, CaseIterable, Identifiable, Sendable {
+    case invisible, clear, light, standard, frosted, heavy, solid
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .invisible: "Invisible"
+        case .clear: "Muy transparente"
+        case .light: "Transparente"
+        case .standard: "Normal"
+        case .frosted: "Esmerilado"
+        case .heavy: "Muy esmerilado"
+        case .solid: "Opaco"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .invisible: "Transparente del todo: sin cristal ni relleno, solo el borde. Se ve el fondo tal cual."
+        case .clear: "Cristal limpio, casi sin color: el fondo pasa entero."
+        case .light: "Cristal limpio con un velo muy suave."
+        case .standard: "Como macOS 26: transparente con un ligero esmerilado."
+        case .frosted: "Más esmerilado: el fondo se intuye y el texto se lee mejor."
+        case .heavy: "Muy esmerilado: casi opaco, con un poco de fondo detrás."
+        case .solid: "Sin transparencia: superficies lisas y opacas."
+        }
+    }
+
+    /// How much of the theme colour (dark or light grey) is painted over the glass, 0…1.
+    var veil: Double {
+        switch self {
+        case .invisible: 0
+        case .clear: 0
+        case .light: 0.08
+        case .standard: 0.16
+        case .frosted: 0.32
+        case .heavy: 0.58
+        case .solid: 1
+        }
+    }
+
+    /// Whether any glass (blur and refraction) is drawn at all.
+    var hasGlass: Bool { self != .invisible && self != .solid }
+
+    /// Light, clean glass (`Glass.clear`) rather than the frostier regular glass.
+    var cleanGlass: Bool { self == .clear || self == .light }
 }
 
 enum MinimizeEffect: String, Codable, CaseIterable, Identifiable, Sendable {

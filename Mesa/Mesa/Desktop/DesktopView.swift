@@ -43,7 +43,7 @@ struct DesktopView: View {
         .environment(\.colorScheme, desk.settings.theme == .dark ? .dark : .light)
         .tint(Color(hex32: desk.settings.accent.hex))
         .accentColor(Color(hex32: desk.settings.accent.hex))
-        .environment(\.deskLook, DeskLook(solid: desk.settings.reduceTransparency, contrast: desk.settings.increaseContrast))
+        .environment(\.deskLook, DeskLook(glass: desk.settings.glassLevel, blur: desk.settings.glassBlur, contrast: desk.settings.increaseContrast))
         .onAppear {
             desk.setSize(canvas)
             desk.input.directTouch = directTouch
