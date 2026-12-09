@@ -1,4 +1,5 @@
 import SwiftUI
+import QuartzCore
 
 /// Every visible window of the current desktop, back to front. In Mission Control the same windows
 /// shrink into a grid (no copies, so web pages and videos keep running).
@@ -84,7 +85,9 @@ struct WindowView: View, Equatable {
 
     /// Apps whose sidebar is a `DeskSidebar`, which can be real glass over the desktop.
     private var glassSidebar: Bool {
-        look.windowGlass && !window.fullScreen && [.notes, .files, .settings, .contacts].contains(window.app)
+        // Only the front window samples the desktop live; the others get the painted sidebar (looks the same
+        // at a glance, costs nothing while windows move).
+        look.windowGlass && focused && !window.fullScreen && [.notes, .files, .settings, .contacts].contains(window.app)
     }
 
     var body: some View {
@@ -113,7 +116,10 @@ struct WindowView: View, Equatable {
                 .hitLayer(layer + 1, clip: CGRect(x: 0, y: 0, width: f.width, height: Self.titleHeight))
         }
         .environment(\.hitPrefix, window.id.uuidString + ".")
-        .transformEnvironment(\.deskLook) { $0.flat = true }
+        .transformEnvironment(\.deskLook) { [glass = glassSidebar] look in
+            look.flat = true
+            look.windowGlass = glass
+        }
         .frame(width: f.width, height: f.height)
         .background(WindowBackground(focused: focused, sidebar: glassSidebar ? window.app.sidebarWidth : nil))
         .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
@@ -122,24 +128,11 @@ struct WindowView: View, Equatable {
         // a window never blurs anything, and its content (web pages, videos, maps) is never re-rendered for it.
         .background {
             if desk.settings.windowShadows && !window.fullScreen {
+                // With a glass sidebar the shadow has the window's own shape cut out of it (baked into the
+                // bitmap), so the glass shows the desktop, not the shadow, and nothing is masked per frame.
                 ZStack {
-                    SoftShadow(corner: radius, radius: focused ? 34 : 16, y: focused ? 20 : 8, opacity: focused ? 0.55 : 0.28)
-                    SoftShadow(corner: radius, radius: 3, y: 1, opacity: focused ? 0.25 : 0.12)
-                }
-                // Under a glass sidebar the shadow is cut away: the glass shows the desktop, not the shadow.
-                .mask {
-                    if glassSidebar, let w = window.app.sidebarWidth {
-                        Rectangle().padding(-120)
-                            .overlay(alignment: .topLeading) {
-                                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                    .frame(width: w, height: max(0, f.height - 16))
-                                    .offset(x: 8, y: 8)
-                                    .blendMode(.destinationOut)
-                            }
-                            .compositingGroup()
-                    } else {
-                        Rectangle().padding(-120)
-                    }
+                    SoftShadow(corner: radius, radius: focused ? 34 : 16, y: focused ? 20 : 8, opacity: focused ? 0.55 : 0.28, hollow: glassSidebar)
+                    SoftShadow(corner: radius, radius: 3, y: 1, opacity: focused ? 0.25 : 0.12, hollow: glassSidebar)
                 }
             }
         }
@@ -397,9 +390,34 @@ struct ResizeHandles: View {
         return Color.clear
             .contentShape(Rectangle())
             .hit(id, drag: { phase in
-                if case .changed(_, let d) = phase {
-                    desk.wm.resize(window.id, edge: edge, by: DPoint(x: d.width, y: d.height))
+                switch phase {
+                case .changed(_, let d):
+                    // The app inside is laid out again on every size change: at most 60 times a second, with the
+                    // movement in between added up (so the edge still ends exactly under the pointer).
+                    ResizeThrottle.pending.width += d.width
+                    ResizeThrottle.pending.height += d.height
+                    let now = CACurrentMediaTime()
+                    if now - ResizeThrottle.last >= 1.0 / 60 {
+                        ResizeThrottle.flush(window.id, edge)
+                        ResizeThrottle.last = now
+                    }
+                case .ended:
+                    ResizeThrottle.flush(window.id, edge)
+                case .began:
+                    ResizeThrottle.pending = .zero
                 }
             }, hover: true)
+    }
+}
+
+@MainActor
+private enum ResizeThrottle {
+    static var pending = CGSize.zero
+    static var last: CFTimeInterval = 0
+
+    static func flush(_ id: UUID, _ edge: ResizeEdge) {
+        guard pending != .zero else { return }
+        Desk.shared.wm.resize(id, edge: edge, by: DPoint(x: pending.width, y: pending.height))
+        pending = .zero
     }
 }
