@@ -137,7 +137,7 @@ struct SpotlightView: View {
                 .padding(.horizontal, 20)
                 .frame(height: 54)
                 // Spotlight floats over windows full of text: a frosted veil keeps whatever is behind from showing through.
-                .background(Capsule().fill(.background.opacity(0.55)))
+                .background(Capsule().fill(.background.opacity(0.85)))
                 .deskGlassCapsule()
                 .softShadow(corner: 27, radius: 24, y: 12, opacity: 0.3)
                 if !results.isEmpty {
