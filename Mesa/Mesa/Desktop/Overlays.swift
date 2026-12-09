@@ -136,9 +136,10 @@ struct SpotlightView: View {
                 }
                 .padding(.horizontal, 20)
                 .frame(height: 54)
-                // Spotlight floats over windows full of text: a frosted veil keeps whatever is behind from showing through.
-                .background(Capsule().fill(.background.opacity(0.85)))
                 .deskGlassCapsule()
+                // Spotlight floats over windows full of text. The veil goes *behind* the glass, so the glass lenses a
+                // calm surface instead of refracting the words of the window underneath.
+                .background(Capsule().fill(.background.opacity(0.8)))
                 .softShadow(corner: 27, radius: 24, y: 12, opacity: 0.3)
                 if !results.isEmpty {
                     VStack(spacing: 2) {
@@ -157,8 +158,8 @@ struct SpotlightView: View {
                         }
                     }
                     .padding(8)
-                    .background(RoundedRectangle(cornerRadius: 20).fill(.background.opacity(0.55)))
                     .deskGlass(20)
+                    .background(RoundedRectangle(cornerRadius: 20).fill(.background.opacity(0.8)))
                     .softShadow(corner: 20, radius: 24, y: 12, opacity: 0.3)
                     .transition(.opacity.combined(with: .offset(y: -6)))
                 }
