@@ -300,6 +300,11 @@ final class Desk {
     }
 
     func save() {
+        // Open documents with changes still waiting for their autosave are written now (the app may be leaving).
+        for state in appStates.values {
+            if let doc = state as? TextDocModel, doc.dirty { doc.save() }
+            if let sheet = state as? SheetModel, sheet.dirty { sheet.save() }
+        }
         guard !LaunchOptions.isUITesting, let data = DeskSnapshot.encode(snapshot), data != lastSaved else { return }
         defaults.set(data, forKey: Self.saveKey)
         lastSaved = data
