@@ -10,11 +10,17 @@ struct DesktopView: View {
         let desk = Desk.shared
         ZStack(alignment: .topLeading) {
             WallpaperView()
-            if desk.settings.showWidgets { WidgetsLayer() }
-            if desk.settings.showDesktopIcons { DesktopIconsLayer() }
-            DesktopBackgroundHit()
-            WindowsLayer()
-            SnapPreviewLayer()
+            // Like Launchpad, the desktop content fades away behind «Todas las apps».
+            Group {
+                if desk.settings.showWidgets { WidgetsLayer() }
+                if desk.settings.showDesktopIcons { DesktopIconsLayer() }
+                DesktopBackgroundHit()
+                WindowsLayer()
+                SnapPreviewLayer()
+            }
+            .opacity(desk.overlay == .launcher ? 0 : 1)
+            .scaleEffect(desk.overlay == .launcher ? 0.97 : 1)
+            .animation(.smooth(duration: 0.3), value: desk.overlay == .launcher)
             if !hideChrome { MenuBarView().transition(.move(edge: .top).combined(with: .opacity)) }
             // Like Launchpad, «Todas las apps» takes the whole screen: the Dock steps aside.
             if !hideChrome && desk.overlay != .launcher { DockView().transition(.opacity) }

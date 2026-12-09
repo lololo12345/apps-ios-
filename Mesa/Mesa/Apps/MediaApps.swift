@@ -23,8 +23,8 @@ struct FilesWindow: View {
         HStack(spacing: 0) {
             DeskSidebar(width: 180) {
                 SidebarHeader(title: "Favoritos")
-                DeskRow(id: "files.side.mesa", selected: folderID == nil, tint: AppID.files.tint, action: { desk.wm.setDocument(window.id, nil); desk.wm.rename(window.id, to: "Documentos") }) {
-                    Label("Documentos", systemImage: "doc").font(.system(size: 13))
+                DeskRow(id: "files.side.mesa", selected: folderID == nil, tint: AppID.files.tint, action: { desk.wm.setDocument(window.id, nil); desk.wm.rename(window.id, to: "Escritorio") }) {
+                    Label("Escritorio", systemImage: "menubar.dock.rectangle").font(.system(size: 13))
                 }
                 ForEach(desk.items.filter { $0.kind == .folder && !$0.trashed }) { f in
                     DeskRow(id: "files.side.\(f.id.uuidString)", selected: folderID == f.id, tint: AppID.files.tint, action: {
@@ -49,7 +49,7 @@ struct FilesWindow: View {
                 HStack(spacing: 6) {
                     DeskButton(id: "files.back", symbol: "chevron.left", enabled: folderID != nil) {
                         desk.wm.setDocument(window.id, nil)
-                        desk.wm.rename(window.id, to: "Documentos")
+                        desk.wm.rename(window.id, to: "Escritorio")
                     }
                     Spacer()
                     DeskSegmented(id: "files.view", options: [(true, "Iconos"), (false, "Lista")], selection: m.grid) { m.grid = $0 }.frame(width: 140)
