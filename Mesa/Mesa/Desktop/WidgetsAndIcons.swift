@@ -339,6 +339,8 @@ struct DesktopIcon: View, Equatable {
                     .padding(.top, 8)
                 }
                 .shadow(color: .black.opacity(0.3), radius: 3, y: 2)
+        case .file(let name) where !name.isEmpty:
+            DocumentIcon(name: name, size: 54)
         case .file, .url:
             Image(systemName: item.symbol)
                 .font(.system(size: 40))

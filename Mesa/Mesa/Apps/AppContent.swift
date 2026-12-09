@@ -72,6 +72,7 @@ extension EnvironmentValues {
 /// Floating glass sidebar inset from the window edges (macOS 26).
 struct DeskSidebar<Content: View>: View {
     var width: CGFloat = 190
+    var tint: Color = .accentColor
     @ViewBuilder let content: () -> Content
 
     @Environment(\.toolbarInset) private var inset
@@ -83,6 +84,7 @@ struct DeskSidebar<Content: View>: View {
             content()
             Spacer(minLength: 0)
         }
+        .labelStyle(SidebarLabelStyle(tint: tint))
         .padding(.horizontal, 8)
         .padding(.top, inset + 2)
         .padding(.bottom, 8)
@@ -103,7 +105,7 @@ struct DeskSidebar<Content: View>: View {
                     shape.strokeBorder(Color.primary.opacity(look.contrast ? 0.5 : 0.1), lineWidth: look.contrast ? 1 : 0.5)
                 }
             }
-            .shadow(color: .black.opacity(scheme == .dark ? 0.35 : 0.08), radius: 6, y: 2)
+            .background(SoftShadow(corner: 16, radius: 6, y: 2, opacity: scheme == .dark ? 0.35 : 0.08))
         }
         .padding(8)
         .padding(.trailing, -8)

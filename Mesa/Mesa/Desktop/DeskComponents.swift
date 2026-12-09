@@ -456,6 +456,8 @@ struct DeskRow<Content: View>: View {
     var selected = false
     var tint: Color = .accentColor
     var radius: CGFloat = 8
+    /// Selection drawn in the tint with white text (Spotlight's chosen result, focused lists) instead of grey.
+    var prominent = false
     let action: () -> Void
     var doubleAction: (() -> Void)?
     var menu: (() -> [MenuEntry])?
@@ -470,7 +472,9 @@ struct DeskRow<Content: View>: View {
             .padding(.vertical, 6)
             .frame(maxWidth: .infinity, alignment: .leading)
             // macOS selection: a quiet grey pill (sidebars and lists), lighter grey on hover.
-            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Color.primary.opacity(selected ? 0.13 : hovered ? 0.06 : 0)))
+            .foregroundStyle(prominent && selected ? AnyShapeStyle(Color.white) : AnyShapeStyle(.primary))
+            .background(RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .fill(prominent && selected ? AnyShapeStyle(tint) : AnyShapeStyle(Color.primary.opacity(selected ? 0.13 : hovered ? 0.06 : 0))))
             .contentShape(Rectangle())
             .hit(id, click: { _ in action() }, doubleClick: doubleAction.map { d in { _ in d() } }, rightClick: menu, hover: true)
             .accessibilityElement(children: .combine)

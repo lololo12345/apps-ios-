@@ -128,18 +128,20 @@ struct SpotlightView: View {
         let results = Spotlight.results(for: desk.searchText, notes: desk.notes)
         ZStack(alignment: .top) {
             Backdrop(opacity: 0.12)
-            VStack(spacing: 0) {
+            // macOS 26 Spotlight: a floating glass capsule, with the results in their own panel just below it.
+            VStack(spacing: 8) {
                 HStack(spacing: 10) {
                     Image(systemName: "magnifyingglass").font(.system(size: 20, weight: .medium)).foregroundStyle(.secondary)
-                    DeskField(id: "spotlight.field", text: desk.searchText, placeholder: "Busca apps, notas, cálculos o la web", target: .spotlight, font: .system(size: 21))
+                    DeskField(id: "spotlight.field", text: desk.searchText, placeholder: "Spotlight", target: .spotlight, font: .system(size: 21))
                 }
-                .padding(.horizontal, 18)
-                .frame(height: 56)
+                .padding(.horizontal, 20)
+                .frame(height: 54)
+                .deskGlassCapsule()
+                .softShadow(corner: 27, radius: 24, y: 12, opacity: 0.3)
                 if !results.isEmpty {
-                    Rectangle().fill(Color.primary.opacity(0.1)).frame(height: 0.5)
                     VStack(spacing: 2) {
                         ForEach(Array(results.prefix(8).enumerated()), id: \.element.id) { i, r in
-                            DeskRow(id: "spotlight.result.\(i)", selected: i == 0, action: { desk.runSearchResult(r) }) {
+                            DeskRow(id: "spotlight.result.\(i)", selected: i == 0, radius: 10, prominent: true, action: { desk.runSearchResult(r) }) {
                                 HStack(spacing: 12) {
                                     resultIcon(r)
                                     VStack(alignment: .leading, spacing: 1) {
@@ -153,11 +155,12 @@ struct SpotlightView: View {
                         }
                     }
                     .padding(8)
+                    .deskGlass(20)
+                    .softShadow(corner: 20, radius: 24, y: 12, opacity: 0.3)
+                    .transition(.opacity.combined(with: .offset(y: -6)))
                 }
             }
             .frame(width: 640)
-            .deskGlass(22)
-            .softShadow(corner: 22, radius: 30, y: 16, opacity: 0.35)
             .padding(.top, desk.size.height * 0.18)
             .hitLayer(DeskLayer.overlay + 1)
         }
@@ -364,38 +367,50 @@ struct ControlCenterView: View {
         let desk = Desk.shared
         let s = desk.services
         VStack(spacing: 10) {
-            HStack(spacing: 10) {
-                VStack(spacing: 8) {
-                    ccTile("cc.wifi", s.online ? "wifi" : "wifi.slash", "Red", s.networkName, on: s.online) {}
-                    ccTile("cc.focus", "moon.fill", "No molestar", desk.settings.focusMode ? "Activada" : "Desactivada", on: desk.settings.focusMode) {
-                        withAnimation(.snappy) { desk.settings.focusMode.toggle() }
-                    }
-                }
-                VStack(spacing: 8) {
-                    ccTile("cc.theme", desk.settings.theme == .dark ? "moon.stars.fill" : "sun.max.fill", "Aspecto", desk.settings.theme.title, on: desk.settings.theme == .dark) {
+            // macOS layout: a tall connectivity module on the left (rows, not tiles), Focus and two small squares on the right.
+            HStack(alignment: .top, spacing: 10) {
+                VStack(alignment: .leading, spacing: 4) {
+                    ccRow("cc.wifi", s.online ? "wifi" : "wifi.slash", "Wi‑Fi", s.networkName, on: s.online) {}
+                    ccRow("cc.theme", desk.settings.theme == .dark ? "moon.stars.fill" : "sun.max.fill", "Aspecto", desk.settings.theme.title, on: desk.settings.theme == .dark) {
                         withAnimation(.smooth(duration: 0.5)) { desk.settings.theme = desk.settings.theme == .dark ? .light : .dark }
                     }
-                    ccTile("cc.dock", "dock.rectangle", "Ocultar Dock", desk.settings.dockAutoHide ? "Sí" : "No", on: desk.settings.dockAutoHide) {
-                        withAnimation(.spring(duration: 0.4)) {
-                            desk.settings.dockAutoHide.toggle()
-                            desk.dockHidden = desk.settings.dockAutoHide
+                    ccRow("cc.night", "sun.horizon.fill", "Luz nocturna", desk.settings.nightShift ? "Activada" : "Desactivada", on: desk.settings.nightShift) {
+                        withAnimation(.smooth(duration: 0.8)) { desk.settings.nightShift.toggle() }
+                    }
+                }
+                .padding(6)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .glassTile()
+                VStack(spacing: 10) {
+                    ccRow("cc.focus", "moon.fill", "Concentración", desk.settings.focusMode ? "No molestar" : "Desactivada", on: desk.settings.focusMode) {
+                        withAnimation(.snappy) { desk.settings.focusMode.toggle() }
+                    }
+                    .padding(3)
+                    .glassTile()
+                    HStack(spacing: 10) {
+                        ccSquare("cc.dock", "dock.rectangle", "Ocultar Dock", on: desk.settings.dockAutoHide) {
+                            withAnimation(.spring(duration: 0.4)) {
+                                desk.settings.dockAutoHide.toggle()
+                                desk.dockHidden = desk.settings.dockAutoHide
+                            }
+                        }
+                        ccSquare("cc.sounds", desk.settings.interfaceSounds ? "speaker.wave.2.fill" : "speaker.slash.fill", "Sonidos", on: desk.settings.interfaceSounds) {
+                            withAnimation(.snappy) { desk.settings.interfaceSounds.toggle() }
                         }
                     }
                 }
+                .frame(maxWidth: .infinity)
             }
-            HStack(spacing: 10) {
-                ccTile("cc.night", "sun.horizon.fill", "Luz nocturna", desk.settings.nightShift ? "Activada" : "Desactivada", on: desk.settings.nightShift) {
-                    withAnimation(.smooth(duration: 0.8)) { desk.settings.nightShift.toggle() }
-                }
-                ccTile("cc.sounds", desk.settings.interfaceSounds ? "speaker.wave.2.fill" : "speaker.slash.fill", "Sonidos",
-                       desk.settings.interfaceSounds ? "Activados" : "Silencio", on: desk.settings.interfaceSounds) {
-                    withAnimation(.snappy) { desk.settings.interfaceSounds.toggle() }
-                }
-            }
+            .fixedSize(horizontal: false, vertical: true)
+            // One module per slider, titled like macOS («Pantalla», «Sonido»…).
             VStack(alignment: .leading, spacing: 8) {
-                Text("Atenuar pantalla").font(.system(size: 12, weight: .semibold))
+                Text("Atenuar pantalla").font(.system(size: 13, weight: .semibold))
                 DeskSlider(id: "cc.dim", value: desk.settings.dimming, symbolLow: "sun.max", symbolHigh: "sun.min") { desk.settings.dimming = $0 }
-                Text("Tamaño del puntero").font(.system(size: 12, weight: .semibold))
+            }
+            .padding(12)
+            .glassTile()
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Puntero").font(.system(size: 13, weight: .semibold))
                 DeskSlider(id: "cc.pointer", value: (desk.settings.pointerSize - 0.7) / 1.3, symbolLow: "cursorarrow", symbolHigh: "cursorarrow.rays") {
                     desk.settings.pointerSize = 0.7 + $0 * 1.3
                 }
@@ -419,22 +434,41 @@ struct ControlCenterView: View {
         .accessibilityIdentifier("controlcenter")
     }
 
-    private func ccTile(_ id: String, _ symbol: String, _ title: String, _ subtitle: String, on: Bool, action: @escaping () -> Void) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: symbol)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(on ? .white : .primary)
-                .frame(width: 32, height: 32)
-                .background(Circle().fill(on ? AnyShapeStyle(Color.accentColor.gradient) : AnyShapeStyle(Color.primary.opacity(0.12))))
-                .shadow(color: on ? Color.accentColor.opacity(0.5) : .clear, radius: 6)
-                .symbolEffect(.bounce, value: on)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+    private func ccCircle(_ symbol: String, on: Bool, size: CGFloat = 28) -> some View {
+        // macOS: flat accent disc when on, a quiet grey one when off (no glow).
+        Image(systemName: symbol)
+            .font(.system(size: size * 0.45, weight: .semibold))
+            .foregroundStyle(on ? .white : .primary)
+            .frame(width: size, height: size)
+            .background(Circle().fill(on ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(Color.primary.opacity(0.12))))
+            .symbolEffect(.bounce, value: on)
+    }
+
+    private func ccRow(_ id: String, _ symbol: String, _ title: String, _ subtitle: String, on: Bool, action: @escaping () -> Void) -> some View {
+        HStack(spacing: 9) {
+            ccCircle(symbol, on: on)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title).font(.system(size: 13, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
                 Text(subtitle).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 0)
         }
-        .padding(9)
+        .padding(5)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.primary.opacity(Hovering.isHovered(id) ? 0.08 : 0)))
+        .contentShape(Rectangle())
+        .hit(id, click: { _ in action() }, hover: true)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(id)
+    }
+
+    private func ccSquare(_ id: String, _ symbol: String, _ title: String, on: Bool, action: @escaping () -> Void) -> some View {
+        VStack(spacing: 4) {
+            ccCircle(symbol, on: on, size: 30)
+            Text(title).font(.system(size: 10, weight: .medium)).lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .padding(.vertical, 8)
+        .padding(.horizontal, 4)
+        .frame(maxWidth: .infinity)
         .glassTile(highlighted: Hovering.isHovered(id))
         .contentShape(Rectangle())
         .hit(id, click: { _ in action() }, hover: true)
@@ -595,8 +629,8 @@ struct ContextMenuLayer: View {
     var body: some View {
         let desk = Desk.shared
         if let menu = desk.contextMenu {
-            let height = CGFloat(menu.entries.reduce(0) { $0 + ($1.divider ? 9 : 27) }) + 10
-            let x = min(menu.location.x + 2, desk.size.width - 256)
+            let height = CGFloat(menu.entries.reduce(0) { $0 + ($1.divider ? 9 : 25) }) + 10
+            let x = min(menu.location.x + 2, desk.size.width - 326)
             let y = min(menu.location.y + 2, desk.size.height - height - 6)
             MenuPanel(entries: menu.entries, idPrefix: "context") { desk.contextMenu = nil }
                 .offset(x: x, y: y)

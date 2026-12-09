@@ -16,7 +16,7 @@ struct NotesWindow: View {
         let list = NoteOrder.sorted(desk.notes, query: desk.noteSearch, folder: m.folder)
         let current = desk.notes.first { $0.id == (m.selected ?? list.first?.id) }
         HStack(spacing: 0) {
-            DeskSidebar(width: 190) {
+            DeskSidebar(width: 190, tint: AppID.notes.tint) {
                 SidebarHeader(title: "Carpetas")
                 DeskRow(id: "notes.folder.all", selected: m.folder == nil, tint: AppID.notes.tint, action: { m.folder = nil }) {
                     Label("Todas", systemImage: "tray.full").font(.system(size: 13))

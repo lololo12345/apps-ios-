@@ -60,11 +60,12 @@ struct MenuBarView: View {
         let desk = Desk.shared
         let open = desk.openMenu == index
         let hovered = Hovering.isHovered("menubar.menu.\(index)")
+        let dark = desk.settings.theme == .dark
         return label()
             .padding(.horizontal, 10)
             .frame(height: 22)
-            .background(Capsule().fill(Color.white.opacity(open ? 0.24 : hovered && desk.openMenu != nil ? 0.12 : 0)))
-            .overlay(Capsule().strokeBorder(.white.opacity(open ? 0.3 : 0), lineWidth: 0.5))
+            // macOS 26: the open title sits in a soft translucent capsule, no outline.
+            .background(Capsule().fill((dark ? Color.white : Color.black).opacity(open ? (dark ? 0.22 : 0.1) : hovered && desk.openMenu != nil ? 0.08 : 0)))
             .animation(.snappy(duration: 0.12), value: open)
             .contentShape(Rectangle())
             .hit("menubar.menu.\(index)", click: { _ in
@@ -154,8 +155,10 @@ struct MenuPanel: View {
             }
         }
         .padding(5)
-        .frame(width: 250)
-        .liquidGlass(14, clear: false)
+        // Like a real NSMenu: as wide as its longest row (with a sensible minimum), not a fixed column.
+        .frame(minWidth: 190, maxWidth: 320)
+        .fixedSize(horizontal: true, vertical: false)
+        .liquidGlass(12, clear: false)
     }
 }
 
@@ -173,20 +176,20 @@ private struct MenuPanelRow: View {
                 .frame(width: 18)
                 .opacity(entry.symbol == nil ? 0 : 1)
             Text(entry.title).font(.system(size: 13)).lineLimit(1)
-            Spacer(minLength: 12)
+            Spacer(minLength: 28)
             if let s = entry.shortcut {
-                Text(s).font(.system(size: 12, design: .rounded)).foregroundStyle(hovered ? .white.opacity(0.85) : .secondary)
+                Text(s).font(.system(size: 13)).foregroundStyle(hovered ? .white.opacity(0.75) : .secondary).fixedSize()
             }
         }
         .foregroundStyle(hovered && entry.enabled ? Color.white : entry.destructive ? Color.red : Color.primary)
         .opacity(entry.enabled ? 1 : 0.4)
         .padding(.horizontal, 8)
-        .frame(height: 26)
+        .frame(height: 24)
         .background {
-            // One highlight that glides from row to row under the pointer.
+            // One flat accent-coloured highlight that glides from row to row under the pointer (NSMenu style).
             if hovered && entry.enabled {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(Color.accentColor.gradient)
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .fill(Color.accentColor)
                     .matchedGeometryEffect(id: "highlight", in: highlight)
             }
         }

@@ -129,7 +129,7 @@ struct FilesWindow: View {
                 if kind == .image {
                     FileImage(url: url, maxPixel: 200, fill: true).frame(width: 76, height: 60).clipShape(RoundedRectangle(cornerRadius: 6))
                 } else {
-                    Image(systemName: kind.symbol).font(.system(size: 38)).foregroundStyle(AppID.files.gradient)
+                    DocumentIcon(name: url.lastPathComponent, size: 58)
                 }
             }
             .frame(width: 84, height: 66)

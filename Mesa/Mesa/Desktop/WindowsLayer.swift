@@ -296,14 +296,10 @@ struct TrafficLights: View {
     private func light(_ id: String, _ hex: UInt32, _ symbol: String, show: Bool, action: @escaping () -> Void) -> some View {
         let lit = focused || show
         let pressed = Hovering.isHovered(id, prefix: prefix) && Desk.shared.pointer.pressed
+        // macOS (since Big Sur): flat discs with a hairline darker rim; grey when the window is in the background.
         return Circle()
-            .fill(lit ? AnyShapeStyle(LinearGradient(colors: [Color(hex32: hex).opacity(0.85), Color(hex32: hex)], startPoint: .top, endPoint: .bottom))
-                      : AnyShapeStyle(Color.primary.opacity(0.2)))
-            .overlay(Circle().strokeBorder(.black.opacity(lit ? 0.14 : 0.05), lineWidth: 0.5))
-            .overlay(alignment: .top) {
-                // A tiny specular highlight on top, like a drop of glass.
-                if lit { Ellipse().fill(.white.opacity(0.35)).frame(width: 6, height: 3).offset(y: 1.5) }
-            }
+            .fill(lit ? Color(hex32: hex) : Color.primary.opacity(0.18))
+            .overlay(Circle().strokeBorder(lit ? Color.black.opacity(0.12) : Color.primary.opacity(0.06), lineWidth: 0.5))
             .brightness(pressed ? -0.15 : 0)
             .overlay {
                 if show {
