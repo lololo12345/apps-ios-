@@ -4,7 +4,23 @@ Modo escritorio con Liquid Glass: conecta el iPhone a un monitor (cable USB-C/HD
 ventanas, Dock, barra de menús y el propio iPhone como trackpad y teclado. Sin monitor, el escritorio se puede
 probar en el iPhone en horizontal.
 
-<!-- capturas -->
+**En el monitor** (capturas de la vista previa en el simulador; en un monitor se ve igual, a más tamaño)
+
+| Escritorio | Trabajo a media pantalla | Apps en cuartos |
+|---|---|---|
+| ![](docs/screenshots/01-escritorio.jpg) | ![](docs/screenshots/02-trabajo.jpg) | ![](docs/screenshots/03-apps.jpg) |
+| **Juegos en tercios** | **Terminal, monitor y pizarra** | **Todas las apps** |
+| ![](docs/screenshots/04b-buscaminas.jpg) | ![](docs/screenshots/06-herramientas.jpg) | ![](docs/screenshots/07-lanzador.jpg) |
+| **Mission Control** | **Centro de control** | **Presentaciones** |
+| ![](docs/screenshots/08-mission-control.jpg) | ![](docs/screenshots/09-centro-de-control.jpg) | ![](docs/screenshots/12-presentaciones.jpg) |
+| **Archivos y Fotos** | **Tema claro** | |
+| ![](docs/screenshots/13-archivos-fotos.jpg) | ![](docs/screenshots/17-escritorio-claro.jpg) | |
+
+**En el iPhone**
+
+| Inicio | Trackpad | Mando: presentar | Ajustes |
+|---|---|---|---|
+| ![](docs/screenshots/20-inicio.jpg) | ![](docs/screenshots/21-trackpad.jpg) | ![](docs/screenshots/24-mando-presentar.jpg) | ![](docs/screenshots/25-ajustes.jpg) |
 
 ## Qué incluye
 
