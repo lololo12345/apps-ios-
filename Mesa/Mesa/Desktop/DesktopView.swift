@@ -239,9 +239,25 @@ struct SnapPreviewLayer: View {
 struct PointerView: View {
     var body: some View {
         let pointer = Desk.shared.pointer
-        let scale = Desk.shared.settings.pointerSize
+        // The glyph only depends on shape/press/size: moving the pointer just repositions it.
+        PointerGlyph(shape: pointer.shape, pressed: pointer.pressed, scale: Desk.shared.settings.pointerSize)
+            .equatable()
+            .position(pointer.location)
+            .opacity(pointer.visible ? 1 : 0)
+            .animation(.easeOut(duration: 0.25), value: pointer.visible)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+private struct PointerGlyph: View, Equatable {
+    let shape: PointerShape
+    let pressed: Bool
+    let scale: Double
+
+    var body: some View {
         Group {
-            switch pointer.shape {
+            switch shape {
             case .arrow:
                 MacArrow()
                     .frame(width: 17 * scale, height: 25 * scale)
@@ -262,12 +278,11 @@ struct PointerView: View {
             }
         }
         .shadow(color: .black.opacity(0.35), radius: 2.5, y: 1.5)
-        .scaleEffect(pointer.pressed ? 0.9 : 1)
-        .position(pointer.location)
-        .opacity(pointer.visible ? 1 : 0)
-        .animation(.easeOut(duration: 0.25), value: pointer.visible)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+        .scaleEffect(pressed ? 0.9 : 1)
+    }
+
+    nonisolated static func == (a: Self, b: Self) -> Bool {
+        a.shape == b.shape && a.pressed == b.pressed && a.scale == b.scale
     }
 
     /// Black glyph with a white rim, like the system pointers.

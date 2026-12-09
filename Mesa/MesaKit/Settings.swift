@@ -46,8 +46,31 @@ struct DeskSettings: Codable, Equatable, Sendable {
     var reduceMotion = false
     var restoreSession = true
     var windowShadows = true
+    /// Esquinas activas: what happens when the pointer is pushed into each corner of the screen.
+    var cornerTopLeft = HotCornerAction.missionControl
+    var cornerTopRight = HotCornerAction.notificationCenter
+    var cornerBottomLeft = HotCornerAction.none
+    var cornerBottomRight = HotCornerAction.showDesktop
 
     static let `default` = DeskSettings()
+
+    func action(for corner: HotCorner) -> HotCornerAction {
+        switch corner {
+        case .topLeft: cornerTopLeft
+        case .topRight: cornerTopRight
+        case .bottomLeft: cornerBottomLeft
+        case .bottomRight: cornerBottomRight
+        }
+    }
+
+    mutating func setAction(_ action: HotCornerAction, for corner: HotCorner) {
+        switch corner {
+        case .topLeft: cornerTopLeft = action
+        case .topRight: cornerTopRight = action
+        case .bottomLeft: cornerBottomLeft = action
+        case .bottomRight: cornerBottomRight = action
+        }
+    }
 
     mutating func togglePin(_ app: AppID) {
         if let i = pinnedApps.firstIndex(of: app) { pinnedApps.remove(at: i) } else { pinnedApps.append(app) }
@@ -60,6 +83,102 @@ struct DeskSettings: Codable, Equatable, Sendable {
     /// Wallpaper to draw right now.
     func currentWallpaper(hour: Int) -> Wallpaper {
         Wallpaper.presets.indices.contains(wallpaper) ? Wallpaper.presets[wallpaper] : Wallpaper.dynamic(hour: hour)
+    }
+}
+
+// MARK: - Saved data that survives new versions
+
+extension DeskSettings {
+    enum CodingKeys: String, CodingKey {
+        case wallpaper, theme, dockEdge, dockAutoHide, dockMagnify, dockIconSize, pinnedApps, pointerSize
+        case trackpadSpeed, trackpadAcceleration, naturalScroll, tapToClick, clickHaptics, showWidgets, widgets
+        case showDesktopIcons, focusMode, screenSaverMinutes, dimming, showSeconds, weatherCity, worldCities
+        case reduceMotion, restoreSession, windowShadows
+        case cornerTopLeft, cornerTopRight, cornerBottomLeft, cornerBottomRight
+    }
+
+    /// Every field is optional when reading: settings saved by an older version keep their values and
+    /// new options take their defaults (instead of the whole file being thrown away).
+    init(from decoder: Decoder) throws {
+        self.init()
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        func read<T: Decodable>(_ key: CodingKeys, _ value: inout T) {
+            if let v = try? c.decodeIfPresent(T.self, forKey: key) { value = v }
+        }
+        read(.wallpaper, &wallpaper); read(.theme, &theme); read(.dockEdge, &dockEdge)
+        read(.dockAutoHide, &dockAutoHide); read(.dockMagnify, &dockMagnify); read(.dockIconSize, &dockIconSize)
+        read(.pinnedApps, &pinnedApps); read(.pointerSize, &pointerSize); read(.trackpadSpeed, &trackpadSpeed)
+        read(.trackpadAcceleration, &trackpadAcceleration); read(.naturalScroll, &naturalScroll)
+        read(.tapToClick, &tapToClick); read(.clickHaptics, &clickHaptics); read(.showWidgets, &showWidgets)
+        read(.widgets, &widgets); read(.showDesktopIcons, &showDesktopIcons); read(.focusMode, &focusMode)
+        read(.screenSaverMinutes, &screenSaverMinutes); read(.dimming, &dimming); read(.showSeconds, &showSeconds)
+        read(.weatherCity, &weatherCity); read(.worldCities, &worldCities); read(.reduceMotion, &reduceMotion)
+        read(.restoreSession, &restoreSession); read(.windowShadows, &windowShadows)
+        read(.cornerTopLeft, &cornerTopLeft); read(.cornerTopRight, &cornerTopRight)
+        read(.cornerBottomLeft, &cornerBottomLeft); read(.cornerBottomRight, &cornerBottomRight)
+    }
+}
+
+// MARK: - Hot corners
+
+enum HotCorner: String, CaseIterable, Identifiable, Sendable {
+    case topLeft, topRight, bottomLeft, bottomRight
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .topLeft: "Arriba a la izquierda"
+        case .topRight: "Arriba a la derecha"
+        case .bottomLeft: "Abajo a la izquierda"
+        case .bottomRight: "Abajo a la derecha"
+        }
+    }
+
+    /// The corner the point is pushed into (within `margin` points of both edges), if any.
+    static func at(_ x: Double, _ y: Double, width: Double, height: Double, margin: Double = 2) -> HotCorner? {
+        let left = x <= margin, right = x >= width - margin, top = y <= margin, bottom = y >= height - margin
+        switch (left, right, top, bottom) {
+        case (true, _, true, _): return .topLeft
+        case (_, true, true, _): return .topRight
+        case (true, _, _, true): return .bottomLeft
+        case (_, true, _, true): return .bottomRight
+        default: return nil
+        }
+    }
+}
+
+enum HotCornerAction: String, Codable, CaseIterable, Identifiable, Sendable {
+    case none, missionControl, showDesktop, launcher, notificationCenter, controlCenter, spotlight, lock, screenSaver
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .none: "Nada"
+        case .missionControl: "Ver todas las ventanas"
+        case .showDesktop: "Mostrar el escritorio"
+        case .launcher: "Todas las apps"
+        case .notificationCenter: "Notificaciones"
+        case .controlCenter: "Centro de control"
+        case .spotlight: "Buscar"
+        case .lock: "Bloquear pantalla"
+        case .screenSaver: "Salvapantallas"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .none: "minus"
+        case .missionControl: "rectangle.3.group"
+        case .showDesktop: "menubar.dock.rectangle"
+        case .launcher: "square.grid.3x3"
+        case .notificationCenter: "bell"
+        case .controlCenter: "switch.2"
+        case .spotlight: "magnifyingglass"
+        case .lock: "lock"
+        case .screenSaver: "sparkles.tv"
+        }
     }
 }
 
@@ -117,6 +236,23 @@ struct DeskSnapshot: Codable, Sendable {
         ]
         let spots = IconGrid.arranged(count: names.count, in: area)
         return zip(names, spots).map { DesktopItem(name: $0.0.0, kind: $0.0.1, position: $0.1) }
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case windows, settings, notes, reminders, items, deck, bookmarks, history, calculator, bestScores, quickNote, strokes
+    }
+
+    init() {}
+
+    /// Tolerant reading: a part that cannot be read keeps its default instead of losing everything.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        func read<T: Decodable>(_ key: CodingKeys, _ value: inout T) {
+            if let v = try? c.decodeIfPresent(T.self, forKey: key) { value = v }
+        }
+        read(.windows, &windows); read(.settings, &settings); read(.notes, &notes); read(.reminders, &reminders)
+        read(.items, &items); read(.deck, &deck); read(.bookmarks, &bookmarks); read(.history, &history)
+        read(.calculator, &calculator); read(.bestScores, &bestScores); read(.quickNote, &quickNote); read(.strokes, &strokes)
     }
 
     static func encode(_ s: DeskSnapshot) -> Data? { try? JSONEncoder().encode(s) }

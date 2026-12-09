@@ -423,4 +423,30 @@ struct ContentTests {
         for slot in IconSlots.all { #expect(IconSlots.slot(forFileName: slot.id + ".png") == slot.id) }
         #expect(Set(IconSlots.all.map(\.id)).count == IconSlots.all.count)
     }
+
+    @Test func olderSavedSettingsKeepTheirValues() throws {
+        // Saved by a version without hot corners or window shadows: nothing is lost, new options get defaults.
+        let json = #"{"settings":{"wallpaper":3,"dockIconSize":64,"theme":"light"},"quickNote":"Hola"}"#
+        let snapshot = try #require(DeskSnapshot.decode(Data(json.utf8)))
+        #expect(snapshot.settings.wallpaper == 3)
+        #expect(snapshot.settings.dockIconSize == 64)
+        #expect(snapshot.settings.theme == .light)
+        #expect(snapshot.settings.cornerBottomRight == .showDesktop)
+        #expect(snapshot.quickNote == "Hola")
+        #expect(!snapshot.notes.isEmpty)
+        // And a round trip keeps everything.
+        var s = DeskSettings()
+        s.setAction(.lock, for: .bottomLeft)
+        let back = try JSONDecoder().decode(DeskSettings.self, from: JSONEncoder().encode(s))
+        #expect(back == s)
+    }
+
+    @Test func hotCornersNeedBothEdges() {
+        #expect(HotCorner.at(0, 0, width: 1280, height: 720) == .topLeft)
+        #expect(HotCorner.at(1279, 1, width: 1280, height: 720) == .topRight)
+        #expect(HotCorner.at(1, 719, width: 1280, height: 720) == .bottomLeft)
+        #expect(HotCorner.at(1280, 720, width: 1280, height: 720) == .bottomRight)
+        #expect(HotCorner.at(0, 300, width: 1280, height: 720) == nil)
+        #expect(HotCorner.at(600, 0, width: 1280, height: 720) == nil)
+    }
 }

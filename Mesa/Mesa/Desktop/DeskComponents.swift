@@ -73,7 +73,7 @@ struct AppIconView: View {
         }
     }
 
-    private var builtIn: some View {
+    @ViewBuilder private var builtIn: some View {
         let s = size * 0.84
         let shape = RoundedRectangle(cornerRadius: s * 0.225, style: .continuous)
         ZStack {

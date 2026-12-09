@@ -1,8 +1,14 @@
 import SwiftUI
 
-/// The inside of a window, by app.
-struct AppContentView: View {
+/// The inside of a window, by app. Equatable on what the content actually uses, so moving or resizing
+/// a window (which changes its frame 120 times a second) never re-evaluates the app's views.
+struct AppContentView: View, Equatable {
     let window: DesktopWindow
+
+    nonisolated static func == (a: Self, b: Self) -> Bool {
+        a.window.id == b.window.id && a.window.app == b.window.app && a.window.title == b.window.title
+            && a.window.document == b.window.document && a.window.fullScreen == b.window.fullScreen
+    }
 
     var body: some View {
         switch window.app {

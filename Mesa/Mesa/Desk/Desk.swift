@@ -84,6 +84,7 @@ final class Desk {
 
     @ObservationIgnored let hits = HitRegistry()
     @ObservationIgnored let pointer = PointerState()
+    @ObservationIgnored let hover = HoverFlags()
     @ObservationIgnored var appStates: [UUID: AnyObject] = [:]
     @ObservationIgnored var routerStorage: InputRouter?
     @ObservationIgnored var booted = false

@@ -171,21 +171,46 @@ extension View {
 final class PointerState {
     var location = CGPoint(x: 640, y: 360)
     var pressed = false
-    var hovered: String?
+    /// Not observed: views watch their own `HoverFlag` instead, so a hover change redraws two views, not all.
+    @ObservationIgnored var hovered: String?
     var visible = true
     /// What the pointer looks like right now.
     var shape: PointerShape = .arrow
     var lastMove = Date()
 }
 
-enum PointerShape {
+enum PointerShape: Sendable, Equatable {
     case arrow, hand, move, resizeH, resizeV, resizeDiagonal, text
 }
 
-/// Hover state for one element (reads only the hovered id: cheap).
+/// Hover state for one element. Each id has its own observable flag, so when the pointer moves from
+/// one button to the next only those two redraw (instead of every hoverable view on screen).
 @MainActor
 struct Hovering {
     static func isHovered(_ id: String, prefix: String = "") -> Bool {
-        Desk.shared.pointer.hovered == prefix + id
+        Desk.shared.hover.flag(prefix + id).on
+    }
+}
+
+@Observable
+@MainActor
+final class HoverFlag {
+    var on = false
+}
+
+@MainActor
+final class HoverFlags {
+    private var flags: [String: HoverFlag] = [:]
+
+    func flag(_ id: String) -> HoverFlag {
+        if let f = flags[id] { return f }
+        let f = HoverFlag()
+        flags[id] = f
+        return f
+    }
+
+    func move(from old: String?, to new: String?) {
+        if let old { flags[old]?.on = false }
+        if let new { flag(new).on = true }
     }
 }

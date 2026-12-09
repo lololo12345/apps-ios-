@@ -68,7 +68,10 @@ final class InputRouter {
 
     private func updateHover() {
         let id = desk.hits.top(at: pointer.location)?.0
-        if pointer.hovered != id { pointer.hovered = id }
+        if pointer.hovered != id {
+            desk.hover.move(from: pointer.hovered, to: id)
+            pointer.hovered = id
+        }
         let shape: PointerShape
         if let id {
             if id.hasSuffix(".resize.l") || id.hasSuffix(".resize.r") { shape = .resizeH }

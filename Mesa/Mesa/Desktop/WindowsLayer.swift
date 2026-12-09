@@ -67,6 +67,7 @@ struct WindowView: View {
             // Apps with a sidebar run it from the very top (the traffic lights sit on it);
             // the rest start below the title row.
             AppContentView(window: window)
+                .equatable()
                 .environment(\.toolbarInset, sidebar ? Self.titleHeight : 0)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding(.top, top)
