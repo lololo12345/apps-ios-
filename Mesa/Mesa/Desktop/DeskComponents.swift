@@ -33,6 +33,19 @@ extension View {
             .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(.white.opacity(border), lineWidth: 0.7))
     }
 
+    /// Clear Liquid Glass like the macOS 26 Dock: see-through, a light frost and a specular rim
+    /// that catches light on the top-left and bottom-right edges.
+    func liquidGlass(_ radius: CGFloat) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        return self
+            .background(shape.fill(.white.opacity(0.10)))
+            .glassEffect(.clear, in: shape)
+            .overlay(shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.75), .white.opacity(0.12), .white.opacity(0.05), .white.opacity(0.45)],
+                                                       startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.1))
+            .overlay(shape.inset(by: 1.5).strokeBorder(.white.opacity(0.08), lineWidth: 0.6))
+            .shadow(color: .black.opacity(0.25), radius: 18, y: 8)
+    }
+
     /// Capsule-shaped glass.
     func deskGlassCapsule(tint: Color? = nil) -> some View {
         self
@@ -69,13 +82,19 @@ struct AppIconView: View {
                 .frame(width: s, height: s)
             } else {
                 shape.fill(app.gradient)
-                shape.fill(LinearGradient(colors: [.white.opacity(0.32), .white.opacity(0.04), .clear], startPoint: .top, endPoint: .center))
+                // Soft light from above, like the layered glass icons of macOS 26.
+                shape.fill(RadialGradient(colors: [.white.opacity(0.38), .clear], center: UnitPoint(x: 0.3, y: 0.0), startRadius: 0, endRadius: s * 0.85))
+                // Glass glyph: frosted white with a bright top edge and a soft drop shadow underneath.
                 Image(systemName: app.symbol)
-                    .font(.system(size: s * 0.5, weight: .medium))
-                    .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.18), radius: s * 0.02, y: s * 0.015)
+                    .font(.system(size: s * 0.48, weight: .semibold))
+                    .foregroundStyle(LinearGradient(colors: [.white, .white.opacity(0.78)], startPoint: .top, endPoint: .bottom))
+                    .shadow(color: .white.opacity(0.6), radius: 0, x: 0, y: -s * 0.006)
+                    .shadow(color: .black.opacity(0.28), radius: s * 0.045, y: s * 0.03)
             }
-            shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.55), .white.opacity(0.08), .black.opacity(0.12)], startPoint: .top, endPoint: .bottom), lineWidth: max(0.6, s * 0.012))
+            // Specular rim: bright on the top-left and bottom-right corners, as light hits a glass edge.
+            shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.85), .white.opacity(0.1), .white.opacity(0.0), .white.opacity(0.5)],
+                                              startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: max(0.8, s * 0.022))
+            shape.inset(by: max(0.8, s * 0.022)).strokeBorder(.black.opacity(0.08), lineWidth: 0.5)
         }
         .frame(width: s, height: s)
         .compositingGroup()

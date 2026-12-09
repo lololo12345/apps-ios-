@@ -269,7 +269,7 @@ struct DockView: View {
         .padding(.horizontal, 6)
         .padding(.top, 5)
         .padding(.bottom, 7)
-        .deskGlass(22, tint: .white.opacity(0.04), border: 0.22)
+        .liquidGlass(24)
         .hit("dock", click: { _ in })
         .hitLayer(DeskLayer.dock)
         .animation(.spring(duration: 0.25, bounce: 0.1), value: scales)
@@ -466,7 +466,7 @@ private struct LauncherDockIcon: View {
             RoundedRectangle(cornerRadius: s * 0.225, style: .continuous)
                 .fill(LinearGradient(colors: [Color(hex32: 0xE9EAEE), Color(hex32: 0xC9CBD2)], startPoint: .top, endPoint: .bottom))
             RoundedRectangle(cornerRadius: s * 0.225, style: .continuous)
-                .strokeBorder(.white.opacity(0.7), lineWidth: 0.8)
+                .strokeBorder(LinearGradient(colors: [.white, .white.opacity(0.2), .white.opacity(0.0), .white.opacity(0.7)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: max(0.8, s * 0.022))
             Grid(horizontalSpacing: s * 0.07, verticalSpacing: s * 0.07) {
                 ForEach(0..<3, id: \.self) { r in
                     GridRow {

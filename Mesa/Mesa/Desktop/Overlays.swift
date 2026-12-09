@@ -46,11 +46,11 @@ struct LauncherView: View {
         ZStack(alignment: .top) {
             Backdrop(opacity: 0.55)
             // A darker, desaturated copy of the wallpaper (no full-screen blur: keeps 120 Hz).
-            VStack(spacing: 34) {
+            VStack(spacing: 22) {
                 DeskSearchField(id: "launcher.search", text: desk.searchText, placeholder: "Buscar", target: .spotlight)
-                    .frame(width: 240)
-                    .deskGlassCapsule()
-                Grid(horizontalSpacing: 0, verticalSpacing: 26) {
+                    .frame(width: 260)
+                    .liquidGlass(18)
+                Grid(horizontalSpacing: 0, verticalSpacing: 14) {
                     ForEach(0..<Int((Double(apps.count) / Double(columns)).rounded(.up)), id: \.self) { row in
                         GridRow {
                             ForEach(apps[(row * columns)..<min(apps.count, row * columns + columns)]) { app in
@@ -59,7 +59,10 @@ struct LauncherView: View {
                         }
                     }
                 }
-                .frame(maxWidth: min(desk.size.width - 120, 980))
+                .frame(maxWidth: min(desk.size.width - 160, 940))
+                .padding(.vertical, 26)
+                .padding(.horizontal, 10)
+                .liquidGlass(34)
                 if apps.isEmpty {
                     Text("Sin resultados").font(.system(size: 15, weight: .medium)).foregroundStyle(.white.opacity(0.7))
                 }
@@ -86,12 +89,14 @@ private struct LauncherIcon: View {
         let id = "launcher.\(app.rawValue)"
         let hovered = Hovering.isHovered(id)
         VStack(spacing: 7) {
-            AppIconView(app: app, size: 80)
-                .scaleEffect(hovered ? 1.06 : 1)
+            AppIconView(app: app, size: 74)
+                .scaleEffect(hovered ? 1.08 : 1)
             Text(app.name).font(.system(size: 13)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
                 .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
         }
-        .frame(width: 120)
+        .frame(width: 118)
+        .padding(.vertical, 6)
+        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.white.opacity(hovered ? 0.12 : 0)))
         .animation(.spring(duration: 0.3, bounce: 0.4), value: hovered)
         .contentShape(Rectangle())
         .hit(id, click: { _ in Desk.shared.activateOrOpen(app) }, hover: true)
