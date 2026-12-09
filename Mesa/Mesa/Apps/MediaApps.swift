@@ -126,8 +126,8 @@ struct FilesWindow: View {
         let selected = m.selected == url
         return VStack(spacing: 6) {
             ZStack {
-                if kind == .image, let image = UIImage(contentsOfFile: url.path) {
-                    Image(uiImage: image).resizable().scaledToFill().frame(width: 76, height: 60).clipShape(RoundedRectangle(cornerRadius: 6))
+                if kind == .image {
+                    FileImage(url: url, maxPixel: 200, fill: true).frame(width: 76, height: 60).clipShape(RoundedRectangle(cornerRadius: 6))
                 } else {
                     Image(systemName: kind.symbol).font(.system(size: 38)).foregroundStyle(AppID.files.gradient)
                 }
@@ -149,21 +149,20 @@ struct FilesWindow: View {
         .accessibilityIdentifier("file.\(url.lastPathComponent)")
     }
 
+    /// Double-click opens the file in its app (like Finder); the space bar shows the quick look panel.
     private func open(_ url: URL, _ m: FilesWindowModel) {
-        let kind = FileKind(name: url.lastPathComponent)
-        switch kind {
-        case .video, .audio:
-            Desk.shared.services.playVideo(url)
-            Desk.shared.activateOrOpen(.video)
-        default:
+        if FileKind(name: url.lastPathComponent) == .other {
             m.preview = url
+        } else {
+            Desk.shared.openFile(named: url.lastPathComponent)
         }
     }
 
     private func fileMenu(_ url: URL, _ m: FilesWindowModel) -> [MenuEntry] {
         let desk = Desk.shared
         return [
-            MenuEntry(title: "Abrir", symbol: "eye") { open(url, m) },
+            MenuEntry(title: "Abrir", symbol: "arrow.up.forward.app") { open(url, m) },
+            MenuEntry(title: "Vista rápida", symbol: "eye", shortcut: "Espacio") { m.selected = url; m.preview = url },
             MenuEntry(title: "Poner en el escritorio", symbol: "menubar.dock.rectangle") {
                 let spot = IconGrid.snap(DPoint(x: desk.size.width - 60, y: 80), in: desk.iconArea, taken: desk.items.map(\.position))
                 desk.items.append(DesktopItem(name: url.lastPathComponent, kind: .file(url.lastPathComponent), position: spot))
@@ -221,9 +220,7 @@ struct FilePreview: View {
             Group {
                 switch FileKind(name: url.lastPathComponent) {
                 case .image:
-                    if let image = UIImage(contentsOfFile: url.path) {
-                        Image(uiImage: image).resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius: 8))
-                    }
+                    FileImage(url: url, maxPixel: 900).clipShape(RoundedRectangle(cornerRadius: 8))
                 case .pdf:
                     PDFViewer(url: url).clipShape(RoundedRectangle(cornerRadius: 8)).allowsHitTesting(false)
                 case .text:

@@ -22,6 +22,8 @@ struct DeskSettings: Codable, Equatable, Sendable {
 
     /// -1 = dynamic (changes with the time of day), otherwise an index into `Wallpaper.presets`.
     var wallpaper = 0
+    /// A picture from Archivos used as the wallpaper (set from Vista previa); nil = the preset above.
+    var wallpaperFile: String?
     var theme = Theme.dark
     var dockEdge = DockEdge.bottom
     var dockAutoHide = false
@@ -90,7 +92,7 @@ struct DeskSettings: Codable, Equatable, Sendable {
 
 extension DeskSettings {
     enum CodingKeys: String, CodingKey {
-        case wallpaper, theme, dockEdge, dockAutoHide, dockMagnify, dockIconSize, pinnedApps, pointerSize
+        case wallpaper, wallpaperFile, theme, dockEdge, dockAutoHide, dockMagnify, dockIconSize, pinnedApps, pointerSize
         case trackpadSpeed, trackpadAcceleration, naturalScroll, tapToClick, clickHaptics, showWidgets, widgets
         case showDesktopIcons, focusMode, screenSaverMinutes, dimming, showSeconds, weatherCity, worldCities
         case reduceMotion, restoreSession, windowShadows
@@ -105,7 +107,7 @@ extension DeskSettings {
         func read<T: Decodable>(_ key: CodingKeys, _ value: inout T) {
             if let v = try? c.decodeIfPresent(T.self, forKey: key) { value = v }
         }
-        read(.wallpaper, &wallpaper); read(.theme, &theme); read(.dockEdge, &dockEdge)
+        read(.wallpaper, &wallpaper); read(.wallpaperFile, &wallpaperFile); read(.theme, &theme); read(.dockEdge, &dockEdge)
         read(.dockAutoHide, &dockAutoHide); read(.dockMagnify, &dockMagnify); read(.dockIconSize, &dockIconSize)
         read(.pinnedApps, &pinnedApps); read(.pointerSize, &pointerSize); read(.trackpadSpeed, &trackpadSpeed)
         read(.trackpadAcceleration, &trackpadAcceleration); read(.naturalScroll, &naturalScroll)

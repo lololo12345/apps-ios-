@@ -19,6 +19,8 @@ enum FocusTarget: Equatable {
     case slideTitle
     case slideBullets
     case quickNote
+    case textDoc(UUID)
+    case mapSearch(UUID)
 }
 
 struct ContextMenuState: Equatable {
@@ -73,6 +75,8 @@ final class Desk {
     var rubberBand: CGRect?
     var locked = false
     var screenshotFlash = false
+    /// File shown in the Vista rápida panel (space bar on a selected desktop file).
+    var quickLookFile: String?
     var renameText = ""
     var draggingItem: UUID?
     var dockHidden = false
@@ -279,8 +283,11 @@ final class Desk {
         withAnimation(.smooth(duration: 0.25)) {
             wm.close(id)
         }
+        if let doc = appStates[id] as? TextDocModel, doc.dirty { doc.save() }
         appStates[id] = nil
         if case .browserAddress(let w) = focus, w == id { focus = nil }
+        if case .textDoc(let w) = focus, w == id { focus = nil }
+        if case .mapSearch(let w) = focus, w == id { focus = nil }
         if case .terminal(let w) = focus, w == id { focus = nil }
         if case .webPage(let w) = focus, w == id { focus = nil }
     }
@@ -321,6 +328,9 @@ final class Desk {
     func browserModel(for id: UUID) -> BrowserModel { model(id) { BrowserModel(windowID: id) } }
     func notesModel(for id: UUID) -> NotesWindowModel { model(id) { NotesWindowModel() } }
     func terminalModel(for id: UUID) -> TerminalModel { model(id) { TerminalModel() } }
+    func textDocModel(for id: UUID) -> TextDocModel { model(id) { TextDocModel(windowID: id) } }
+    func viewerModel(for id: UUID) -> ViewerModel { model(id) { ViewerModel(windowID: id) } }
+    func mapsModel(for id: UUID) -> MapsModel { model(id) { MapsModel() } }
 
     // MARK: Actions (menus, shortcuts, iPhone buttons, terminal)
 
@@ -360,8 +370,30 @@ final class Desk {
         case .copy: copy()
         case .paste: paste()
         case .selectAll: selectAllPending = focus != nil
-        case .back: if let w = front, w.app == .browser { browserModel(for: w.id).goBack() }
-        case .forward: if let w = front, w.app == .browser { browserModel(for: w.id).goForward() }
+        case .back:
+            if let w = front, w.app == .browser { browserModel(for: w.id).goBack() }
+            if let w = front, w.app == .preview { viewerModel(for: w.id).step(-1) }
+        case .forward:
+            if let w = front, w.app == .browser { browserModel(for: w.id).goForward() }
+            if let w = front, w.app == .preview { viewerModel(for: w.id).step(1) }
+        case .zoomIn, .zoomOut, .actualSize:
+            guard let w = front else { break }
+            switch w.app {
+            case .textEdit:
+                let m = textDocModel(for: w.id)
+                if action == .zoomIn { m.bigger() } else if action == .zoomOut { m.smaller() } else { withAnimation(.snappy) { m.fontSize = 16 } }
+            case .preview:
+                let m = viewerModel(for: w.id)
+                if action == .zoomIn { m.zoomIn() } else if action == .zoomOut { m.zoomOut() } else { m.actualSize() }
+            case .maps:
+                let m = mapsModel(for: w.id)
+                if action == .zoomIn { m.zoom(0.5) } else if action == .zoomOut { m.zoom(2) }
+            default: break
+            }
+        case .rotate: if let w = front, w.app == .preview { viewerModel(for: w.id).rotate() }
+        case .toggleMonospace: if let w = front, w.app == .textEdit { withAnimation(.smooth) { textDocModel(for: w.id).monospaced.toggle() } }
+        case .find:
+            if let w = front, w.app == .maps { focus = .mapSearch(w.id) } else if front?.app == .notes { focus = .noteSearch }
         case .reload: if let w = front, w.app == .browser { browserModel(for: w.id).reload() }
         case .newTab:
             if let w = front, w.app == .browser { browserModel(for: w.id).newTab(); focus = .browserAddress(w.id) } else { open(.browser) }
@@ -398,6 +430,7 @@ final class Desk {
             openMenu = nil
             contextMenu = nil
             switcherIndex = nil
+            quickLookFile = nil
         }
         if focus == .spotlight { focus = nil }
     }
@@ -478,6 +511,8 @@ final class Desk {
         case .slideTitle: deck.currentSlide?.title
         case .slideBullets: deck.currentSlide?.bullets.joined(separator: "\n")
         case .quickNote: quickNote
+        case .textDoc(let w): textDocModel(for: w).text
+        case .mapSearch(let w): mapsModel(for: w).search
         case .webPage, nil: nil
         }
     }
@@ -495,6 +530,8 @@ final class Desk {
         case .slideTitle: "Título de la diapositiva"
         case .slideBullets: "Puntos de la diapositiva"
         case .quickNote: "Nota rápida"
+        case .textDoc: "Documento"
+        case .mapSearch: "Buscar en Mapas"
         case nil: wm.focused.map { $0.app.name } ?? "Escritorio"
         }
     }
@@ -525,6 +562,11 @@ final class Desk {
                 deck.slides[deck.current].bullets = text.components(separatedBy: "\n")
             }
         case .quickNote: apply(&quickNote)
+        case .textDoc(let w):
+            let m = textDocModel(for: w)
+            apply(&m.text)
+            m.changed()
+        case .mapSearch(let w): apply(&mapsModel(for: w).search)
         case .webPage, nil: break
         }
     }
@@ -540,6 +582,13 @@ final class Desk {
             if let w = wm.focused, overlay == nil {
                 if w.app == .calculator { for ch in text { pressCalculatorKey(String(ch)) }; return }
                 if appKey(text, window: w) { return }
+            }
+            if text == " ", overlay == nil {
+                if quickLookFile != nil { withAnimation(.spring(duration: 0.3)) { quickLookFile = nil }; return }
+                if selection.count == 1, let item = items.first(where: { selection.contains($0.id) }), case .file(let name) = item.kind {
+                    withAnimation(.spring(duration: 0.35, bounce: 0.2)) { quickLookFile = name }
+                    return
+                }
             }
             if overlay == nil || overlay == .launcher {
                 if overlay == nil { withAnimation(.spring(duration: 0.4, bounce: 0.12)) { overlay = .spotlight } }
@@ -586,6 +635,8 @@ final class Desk {
         case .slideTitle: focus = .slideBullets
         case .slideBullets: edit { $0 += "\n" }
         case .quickNote: edit { $0 += "\n" }
+        case .textDoc: edit { $0 += "\n" }
+        case .mapSearch(let w): mapsModel(for: w).runSearch()
         case nil:
             if let w = wm.focused, w.app == .calculator { pressCalculatorKey("=") }
         }
@@ -606,6 +657,12 @@ final class Desk {
             if text == " " { services.togglePlayback(); return true }
         case .slides:
             if text == " " { withAnimation(.smooth) { deck.next() }; return true }
+        case .files:
+            if text == " " {
+                let m = model(w.id) { FilesWindowModel() }
+                withAnimation(.spring(duration: 0.35)) { m.preview = m.preview == nil ? m.selected : nil }
+                return true
+            }
         case .game2048:
             let map: [String: Game2048.Direction] = ["w": .up, "a": .left, "s": .down, "d": .right]
             if let d = map[text.lowercased()] { model(w.id) { Game2048Model() }.move(d); return true }
@@ -663,6 +720,12 @@ final class Desk {
         case (.slides, .left?), (.slides, .up?): withAnimation(.smooth) { deck.previous() }
         case (.photos, .right?): model(w.id) { PhotosWindowModel() }.step(1)
         case (.photos, .left?): model(w.id) { PhotosWindowModel() }.step(-1)
+        case (.preview, .right?), (.preview, .down?): viewerModel(for: w.id).step(1)
+        case (.preview, .left?), (.preview, .up?): viewerModel(for: w.id).step(-1)
+        case (.maps, .left?): withAnimation(.smooth(duration: 0.3)) { mapsModel(for: w.id).pan(CGSize(width: 120, height: 0)) }
+        case (.maps, .right?): withAnimation(.smooth(duration: 0.3)) { mapsModel(for: w.id).pan(CGSize(width: -120, height: 0)) }
+        case (.maps, .up?): withAnimation(.smooth(duration: 0.3)) { mapsModel(for: w.id).pan(CGSize(width: 0, height: 120)) }
+        case (.maps, .down?): withAnimation(.smooth(duration: 0.3)) { mapsModel(for: w.id).pan(CGSize(width: 0, height: -120)) }
         default: break
         }
     }
@@ -696,7 +759,7 @@ final class Desk {
         case .open(let app): open(app)
         case .openURL(let u): openURL(u)
         case .action(let a): perform(a)
-        case .wallpaper(let n): withAnimation(.smooth(duration: 0.8)) { settings.wallpaper = n }
+        case .wallpaper(let n): withAnimation(.smooth(duration: 0.8)) { settings.wallpaper = n; settings.wallpaperFile = nil }
         case .exit: close(w)
         }
     }
@@ -709,8 +772,21 @@ final class Desk {
         case .app(let app): activateOrOpen(app)
         case .note(let id):
             if notes.contains(where: { $0.id == id }) { openNote(id) } else { newNote() }
-        case .file(let name): open(.files, document: "file:\(name)", title: name)
+        case .file(let name): openFile(named: name)
         case .url(let u): openURL(u)
+        }
+    }
+
+    /// Opens a file from Archivos in the app that suits it: text in the editor, photos and PDF in
+    /// Vista previa, video and audio in the player, anything else in Archivos.
+    func openFile(named name: String) {
+        let url = services.files.first { $0.lastPathComponent == name }
+        switch FileKind(name: name) {
+        case .text: _ = open(.textEdit, document: "file:\(name)", title: name)
+        case .image, .pdf: _ = open(.preview, document: "file:\(name)", title: name)
+        case .video, .audio:
+            if let url { services.playVideo(url); activateOrOpen(.video) }
+        case .other: _ = open(.files, document: "file:\(name)", title: name)
         }
     }
 

@@ -65,8 +65,20 @@ struct WallpaperView: View {
         TimelineView(.periodic(from: .now, by: 300)) { ctx in
             let hour = Calendar.current.component(.hour, from: ctx.date)
             let wp = desk.settings.currentWallpaper(hour: hour)
-            WallpaperCanvas(wallpaper: wp, light: desk.settings.theme == .light)
-                .animation(.smooth(duration: 1.2), value: wp.name)
+            ZStack {
+                WallpaperCanvas(wallpaper: wp, light: desk.settings.theme == .light)
+                    .animation(.smooth(duration: 1.2), value: wp.name)
+                if let name = desk.settings.wallpaperFile,
+                   let url = desk.services.files.first(where: { $0.lastPathComponent == name }) {
+                    // A photo of yours: filled, with a soft shade so windows and icons stay readable.
+                    Color.clear
+                        .overlay { FileImage(url: url, maxPixel: 3000, fill: true) }
+                        .overlay(Color.black.opacity(desk.settings.theme == .light ? 0.0 : 0.12))
+                        .clipped()
+                        .transition(.opacity)
+                }
+            }
+            .animation(.smooth(duration: 0.8), value: desk.settings.wallpaperFile)
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)

@@ -32,6 +32,9 @@ struct AppContentView: View, Equatable {
         case .game2048: Game2048Window(window: window)
         case .solitaire: SolitaireWindow(window: window)
         case .settings: SettingsWindow(window: window)
+        case .textEdit: TextEditWindow(window: window)
+        case .preview: PreviewWindow(window: window)
+        case .maps: MapsWindow(window: window)
         }
     }
 }
@@ -43,6 +46,7 @@ extension AppID {
         case .notes: 190
         case .files: 180
         case .settings: 220
+        case .maps: 266
         default: nil
         }
     }

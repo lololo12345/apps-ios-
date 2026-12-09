@@ -16,6 +16,9 @@ struct OverlaysLayer: View {
             case nil: EmptyView()
             }
             if desk.switcherIndex != nil { AppSwitcherView().transition(.opacity.combined(with: .scale(scale: 0.95))) }
+            if let name = desk.quickLookFile, let url = desk.services.files.first(where: { $0.lastPathComponent == name }) {
+                QuickLookPanel(url: url).transition(.opacity.combined(with: .scale(scale: 0.9)))
+            }
         }
         .frame(width: desk.size.width, height: desk.size.height, alignment: .topLeading)
     }
@@ -668,7 +671,7 @@ struct WallpaperGrid: View {
                             Text(index == -1 ? "Dinámico" : wp.name).font(.system(size: 12, weight: on ? .bold : .regular))
                         }
                         .contentShape(Rectangle())
-                        .hit("wallpaper.\(index)", click: { _ in withAnimation(.smooth(duration: 0.8)) { desk.settings.wallpaper = index } }, hover: true)
+                        .hit("wallpaper.\(index)", click: { _ in withAnimation(.smooth(duration: 0.8)) { desk.settings.wallpaper = index; desk.settings.wallpaperFile = nil } }, hover: true)
                         .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("wallpaper.\(index)")
                     }
@@ -710,5 +713,60 @@ struct LockScreenView: View {
         .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("lockscreen")
+    }
+}
+
+// MARK: - Vista rápida
+
+/// Space bar on a selected file: a floating glass panel with its preview, like Quick Look.
+struct QuickLookPanel: View {
+    let url: URL
+
+    var body: some View {
+        let desk = Desk.shared
+        let kind = FileKind(name: url.lastPathComponent)
+        let width = min(desk.size.width * 0.6, 820), height = min(desk.size.height * 0.68, 560)
+        ZStack {
+            Color.black.opacity(0.001)
+                .hit("quicklook.backdrop", click: { _ in withAnimation(.spring(duration: 0.3)) { desk.quickLookFile = nil } })
+            VStack(spacing: 0) {
+                HStack(spacing: 10) {
+                    DeskButton(id: "quicklook.close", symbol: "xmark") { withAnimation(.spring(duration: 0.3)) { desk.quickLookFile = nil } }
+                    Image(systemName: kind.symbol).foregroundStyle(AppID.files.tint)
+                    Text(url.lastPathComponent).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                    Spacer()
+                    Text("\(kind.title) · \(DeskServices.size(of: url))").font(.system(size: 11)).foregroundStyle(.secondary)
+                    DeskButton(id: "quicklook.open", symbol: "arrow.up.forward.app", title: "Abrir") {
+                        desk.quickLookFile = nil
+                        desk.openFile(named: url.lastPathComponent)
+                    }
+                }
+                .padding(10)
+                Group {
+                    switch kind {
+                    case .image:
+                        FileImage(url: url, maxPixel: 1800).padding(12)
+                    case .pdf:
+                        PDFViewer(url: url).clipShape(RoundedRectangle(cornerRadius: 10)).padding(12).allowsHitTesting(false)
+                    case .text:
+                        DeskScroll(id: "quicklook.text") {
+                            Text((try? String(contentsOf: url, encoding: .utf8)) ?? "")
+                                .font(.system(size: 13, design: .monospaced))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(16)
+                        }
+                    default:
+                        DeskEmpty(symbol: kind.symbol, title: url.lastPathComponent, message: "Pulsa «Abrir» para verlo en su app.")
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .frame(width: width, height: height)
+            .liquidGlass(26)
+            .environment(\.colorScheme, .dark)
+            .hitLayer(DeskLayer.overlay + 2)
+        }
+        .frame(width: desk.size.width, height: desk.size.height)
+        .hitLayer(DeskLayer.overlay)
     }
 }

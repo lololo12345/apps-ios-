@@ -449,4 +449,40 @@ struct ContentTests {
         #expect(HotCorner.at(0, 300, width: 1280, height: 720) == nil)
         #expect(HotCorner.at(600, 0, width: 1280, height: 720) == nil)
     }
+
+    @Test func textStatsAndUntitledNames() {
+        #expect(TextStats.words("Hola  mundo\nque tal") == 4)
+        #expect(TextStats.lines("a\nb\nc") == 3)
+        #expect(TextStats.lines("") == 0)
+        #expect(TextStats.summary("Hola") == "1 palabra · 4 caracteres")
+        #expect(DocumentNames.untitled(existing: []) == "Sin título.txt")
+        #expect(DocumentNames.untitled(existing: ["Sin título.txt", "Sin título 2.txt"]) == "Sin título 3.txt")
+    }
+
+    @Test func viewerZoomStepsAndCycle() {
+        #expect(ViewerZoom.zoomIn(1) == 1.25)
+        #expect(ViewerZoom.zoomOut(1) == 0.8)
+        #expect(ViewerZoom.zoomIn(4) == 4)
+        #expect(ViewerZoom.zoomOut(0.25) == 0.25)
+        #expect(ViewerZoom.scrolled(1, by: -400) > 1)
+        #expect(ViewerZoom.scrolled(4, by: -4000) == 4)
+        #expect(ViewerZoom.label(1.25) == "125 %")
+        #expect(Cycle.step(["a", "b", "c"], from: "c", by: 1) == "a")
+        #expect(Cycle.step(["a", "b", "c"], from: "a", by: -1) == "c")
+        #expect(Cycle.step([String](), from: nil, by: 1) == nil)
+    }
+
+    @Test func mapPanAndZoom() {
+        let a = MapArea(latitude: 40, longitude: -3, latitudeDelta: 2, longitudeDelta: 4)
+        // Dragging right by half the width moves the centre west by half the span.
+        let p = a.panned(dx: 400, dy: 0, width: 800, height: 600)
+        #expect(abs(p.longitude - (-5)) < 0.0001)
+        // Dragging down moves north.
+        #expect(a.panned(dx: 0, dy: 300, width: 800, height: 600).latitude > a.latitude)
+        #expect(a.zoomed(by: 0.5).latitudeDelta == 1)
+        #expect(a.zoomed(by: 0.000001).latitudeDelta == 0.002)
+        #expect(a.zoomed(by: 1000).longitudeDelta == 300)
+        #expect(MapArea(latitude: 0, longitude: 179, latitudeDelta: 1, longitudeDelta: 4).panned(dx: -400, dy: 0, width: 800, height: 600).longitude < 0)
+        #expect(Set(MapPlace.favorites.map(\.name)).count == MapPlace.favorites.count)
+    }
 }

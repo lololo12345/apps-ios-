@@ -1,0 +1,68 @@
+import ImageIO
+import SwiftUI
+import UIKit
+
+/// Downsampled pictures of local files, decoded off the main thread once and cached. Keeps scrolling
+/// a folder of large photos at 120 Hz (decoding a 12 MP image in `body` would stall every frame).
+final class Thumbnails: @unchecked Sendable {
+    static let shared = Thumbnails()
+    private let cache = NSCache<NSString, UIImage>()
+
+    init() { cache.countLimit = 300 }
+
+    func cached(_ url: URL, maxPixel: Int) -> UIImage? {
+        cache.object(forKey: key(url, maxPixel))
+    }
+
+    func image(_ url: URL, maxPixel: Int) async -> UIImage? {
+        let k = key(url, maxPixel)
+        if let hit = cache.object(forKey: k) { return hit }
+        let made = await Task.detached(priority: .userInitiated) { Self.decode(url, maxPixel: maxPixel) }.value
+        if let made { cache.setObject(made, forKey: k) }
+        return made
+    }
+
+    private func key(_ url: URL, _ maxPixel: Int) -> NSString {
+        let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)?.timeIntervalSince1970 ?? 0
+        return "\(url.path)#\(maxPixel)#\(modified)" as NSString
+    }
+
+    private static func decode(_ url: URL, maxPixel: Int) -> UIImage? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixel,
+        ]
+        guard let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+        return UIImage(cgImage: cg)
+    }
+}
+
+/// A local image file, shown from the thumbnail cache (fades in when ready).
+struct FileImage: View {
+    let url: URL
+    var maxPixel = 400
+    var fill = false
+
+    @State private var image: UIImage?
+
+    var body: some View {
+        Group {
+            if let image = image ?? Thumbnails.shared.cached(url, maxPixel: maxPixel) {
+                if fill {
+                    Image(uiImage: image).resizable().scaledToFill()
+                } else {
+                    Image(uiImage: image).resizable().scaledToFit()
+                }
+            } else {
+                Rectangle().fill(Color.primary.opacity(0.06))
+            }
+        }
+        .task(id: "\(url.path)#\(maxPixel)") {
+            let loaded = await Thumbnails.shared.image(url, maxPixel: maxPixel)
+            withAnimation(.smooth(duration: 0.2)) { image = loaded }
+        }
+    }
+}

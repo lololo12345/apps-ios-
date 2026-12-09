@@ -180,6 +180,13 @@ enum Shortcuts {
         Shortcut(combo: KeyCombo(.command, "["), action: .back, title: "Atrás", group: "Navegador"),
         Shortcut(combo: KeyCombo(.command, "]"), action: .forward, title: "Adelante", group: "Navegador"),
         Shortcut(combo: KeyCombo([.command, .shift], "n"), action: .newNote, title: "Nueva nota", group: "Notas"),
+
+        Shortcut(combo: KeyCombo(.command, "+"), action: .zoomIn, title: "Ampliar / letra más grande", group: "Documentos y mapas"),
+        Shortcut(combo: KeyCombo(.command, "="), action: .zoomIn, title: "Ampliar (teclado físico)", group: "Documentos y mapas"),
+        Shortcut(combo: KeyCombo(.command, "-"), action: .zoomOut, title: "Reducir / letra más pequeña", group: "Documentos y mapas"),
+        Shortcut(combo: KeyCombo(.command, "0"), action: .actualSize, title: "Tamaño real", group: "Documentos y mapas"),
+        Shortcut(combo: KeyCombo(.command, "l"), action: .rotate, title: "Girar la imagen", group: "Documentos y mapas"),
+        Shortcut(combo: KeyCombo(.command, "f"), action: .find, title: "Buscar en Mapas", group: "Documentos y mapas"),
     ]
 
     static var groups: [String] {

@@ -4,6 +4,7 @@ import Foundation
 enum AppID: String, Codable, CaseIterable, Identifiable, Sendable {
     case browser, notes, files, photos, video, music, calculator, calendar, reminders, clock, weather
     case terminal, whiteboard, slides, monitor, minesweeper, game2048, solitaire, settings, trash
+    case textEdit, preview, maps
 
     var id: String { rawValue }
 
@@ -29,6 +30,9 @@ enum AppID: String, Codable, CaseIterable, Identifiable, Sendable {
         case .solitaire: "Solitario"
         case .settings: "Ajustes"
         case .trash: "Papelera"
+        case .textEdit: "Editor de texto"
+        case .preview: "Vista previa"
+        case .maps: "Mapas"
         }
     }
 
@@ -54,6 +58,9 @@ enum AppID: String, Codable, CaseIterable, Identifiable, Sendable {
         case .solitaire: "suit.spade.fill"
         case .settings: "gearshape.fill"
         case .trash: "trash.fill"
+        case .textEdit: "doc.plaintext.fill"
+        case .preview: "photo.artframe"
+        case .maps: "map.fill"
         }
     }
 
@@ -78,6 +85,9 @@ enum AppID: String, Codable, CaseIterable, Identifiable, Sendable {
         case .minesweeper: (0xA5B4FC, 0x6366F1)
         case .game2048: (0xFDE68A, 0xD97706)
         case .solitaire: (0x6EE7B7, 0x047857)
+        case .textEdit: (0x94A3B8, 0x334155)
+        case .preview: (0x7DD3FC, 0x2563EB)
+        case .maps: (0x86EFAC, 0x0EA5E9)
         case .settings: (0xD1D5DB, 0x6B7280)
         case .trash: (0xE5E7EB, 0x9CA3AF)
         }
@@ -85,9 +95,9 @@ enum AppID: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var category: AppCategory {
         switch self {
-        case .browser, .files, .notes, .reminders, .calendar, .slides, .whiteboard: .work
-        case .photos, .video, .music: .media
-        case .calculator, .clock, .weather, .terminal, .monitor, .settings, .trash: .tools
+        case .browser, .files, .notes, .reminders, .calendar, .slides, .whiteboard, .textEdit: .work
+        case .photos, .video, .music, .preview: .media
+        case .calculator, .clock, .weather, .terminal, .monitor, .settings, .trash, .maps: .tools
         case .minesweeper, .game2048, .solitaire: .games
         }
     }
@@ -115,6 +125,9 @@ enum AppID: String, Codable, CaseIterable, Identifiable, Sendable {
         case .solitaire: DSize(width: 760, height: 560)
         case .settings: DSize(width: 700, height: 500)
         case .trash: DSize(width: 600, height: 400)
+        case .textEdit: DSize(width: 640, height: 520)
+        case .preview: DSize(width: 760, height: 560)
+        case .maps: DSize(width: 900, height: 600)
         }
     }
 
@@ -129,7 +142,7 @@ enum AppID: String, Codable, CaseIterable, Identifiable, Sendable {
     /// Opening this app again focuses the existing window instead of a new one.
     var singleWindow: Bool {
         switch self {
-        case .settings, .music, .monitor, .weather, .trash, .calendar, .reminders, .clock: true
+        case .settings, .music, .monitor, .weather, .trash, .calendar, .reminders, .clock, .maps: true
         default: false
         }
     }
@@ -164,6 +177,28 @@ enum AppID: String, Codable, CaseIterable, Identifiable, Sendable {
                 AppMenuItem(title: "Adelante", shortcut: "⌘]", action: .forward),
                 AppMenuItem(title: "Recargar", shortcut: "⌘R", action: .reload),
                 AppMenuItem(title: "Nueva pestaña", shortcut: "⌘T", action: .newTab),
+            ]), at: 2)
+        case .textEdit:
+            list.insert(AppMenu(title: "Formato", items: [
+                AppMenuItem(title: "Documento nuevo", shortcut: "⌘N", action: .newWindow),
+                AppMenuItem(title: "Letra más grande", shortcut: "⌘+", action: .zoomIn),
+                AppMenuItem(title: "Letra más pequeña", shortcut: "⌘−", action: .zoomOut),
+                AppMenuItem(title: "Letra monoespaciada", shortcut: nil, action: .toggleMonospace),
+            ]), at: 2)
+        case .preview:
+            list.insert(AppMenu(title: "Visualización", items: [
+                AppMenuItem(title: "Ampliar", shortcut: "⌘+", action: .zoomIn),
+                AppMenuItem(title: "Reducir", shortcut: "⌘−", action: .zoomOut),
+                AppMenuItem(title: "Tamaño real", shortcut: "⌘0", action: .actualSize),
+                AppMenuItem(title: "Girar a la izquierda", shortcut: "⌘L", action: .rotate),
+                AppMenuItem(title: "Anterior", shortcut: "←", action: .back),
+                AppMenuItem(title: "Siguiente", shortcut: "→", action: .forward),
+            ]), at: 2)
+        case .maps:
+            list.insert(AppMenu(title: "Visualización", items: [
+                AppMenuItem(title: "Acercar", shortcut: "⌘+", action: .zoomIn),
+                AppMenuItem(title: "Alejar", shortcut: "⌘−", action: .zoomOut),
+                AppMenuItem(title: "Buscar un sitio", shortcut: "⌘F", action: .find),
             ]), at: 2)
         case .notes:
             list.insert(AppMenu(title: "Formato", items: [
@@ -214,5 +249,6 @@ enum DesktopAction: String, Codable, Hashable, Sendable {
     case undo, copy, paste, selectAll
     case back, forward, reload, newTab
     case newNote, pinNote
+    case zoomIn, zoomOut, actualSize, rotate, toggleMonospace, find
     case showShortcuts, about, lock, screenshot
 }
