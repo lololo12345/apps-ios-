@@ -456,6 +456,44 @@ struct ContentTests {
         #expect(Set(PointerColor.allCases.map(\.title)).count == PointerColor.allCases.count)
     }
 
+    @Test func comfortOptionsSurviveAndClamp() throws {
+        var s = DeskSettings()
+        #expect(s.powerSaving == .auto && s.showFileExtensions && s.wallpaperRotation == .never)
+        s.powerSaving = .on; s.showFileExtensions = false; s.scrollSpeed = 2; s.doubleClickSpeed = 0.3; s.wallpaperRotation = .daily
+        let back = try JSONDecoder().decode(DeskSettings.self, from: JSONEncoder().encode(s))
+        #expect(back.powerSaving == .on && !back.showFileExtensions && back.scrollSpeed == 2 && back.doubleClickSpeed == 0.3 && back.wallpaperRotation == .daily)
+        let wild = try JSONDecoder().decode(DeskSettings.self, from: Data(#"{"scrollSpeed": 40, "doubleClickSpeed": 0}"#.utf8))
+        #expect(wild.scrollSpeed == 3 && wild.doubleClickSpeed == 0.2)
+        #expect(DeskSettings().savesPower(systemLowPower: true))
+        #expect(!DeskSettings().savesPower(systemLowPower: false))
+        #expect(back.savesPower(systemLowPower: false))
+    }
+
+    @Test func fileNamesHideTheirExtension() {
+        #expect(DeskSettings.displayName("Gastos.csv", showExtension: false) == "Gastos")
+        #expect(DeskSettings.displayName("foto.final.jpg", showExtension: false) == "foto.final")
+        #expect(DeskSettings.displayName(".profile", showExtension: false) == ".profile")
+        #expect(DeskSettings.displayName("LEEME", showExtension: false) == "LEEME")
+        #expect(DeskSettings.displayName("Gastos.csv", showExtension: true) == "Gastos.csv")
+    }
+
+    @Test func wallpaperRotationSlots() {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Europe/Madrid")!
+        let a = cal.date(from: DateComponents(year: 2026, month: 12, day: 9, hour: 10, minute: 5))!
+        let b = cal.date(from: DateComponents(year: 2026, month: 12, day: 9, hour: 10, minute: 59))!
+        let c = cal.date(from: DateComponents(year: 2026, month: 12, day: 9, hour: 11))!
+        let d = cal.date(from: DateComponents(year: 2026, month: 12, day: 10, hour: 0))!
+        #expect(WallpaperRotation.never.slot(for: a, calendar: cal) == nil)
+        #expect(WallpaperRotation.hourly.slot(for: a, calendar: cal) == WallpaperRotation.hourly.slot(for: b, calendar: cal))
+        #expect(WallpaperRotation.hourly.slot(for: b, calendar: cal) != WallpaperRotation.hourly.slot(for: c, calendar: cal))
+        #expect(WallpaperRotation.daily.slot(for: a, calendar: cal) == WallpaperRotation.daily.slot(for: c, calendar: cal))
+        #expect(WallpaperRotation.daily.slot(for: c, calendar: cal) != WallpaperRotation.daily.slot(for: d, calendar: cal))
+        #expect(WallpaperRotation.next(after: 2, count: 3) == 0)
+        #expect(WallpaperRotation.next(after: 0, count: 3) == 1)
+        #expect(WallpaperRotation.next(after: 5, count: 0) == 0)
+    }
+
     @Test func glassLevelKeepsOldTransparencySwitch() throws {
         #expect(DeskSettings().glassLevel == .standard)
         let reduced = try JSONDecoder().decode(DeskSettings.self, from: Data(#"{"reduceTransparency":true}"#.utf8))

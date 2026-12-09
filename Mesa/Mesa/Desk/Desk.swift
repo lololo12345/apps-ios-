@@ -158,6 +158,7 @@ final class Desk {
         if items.isEmpty { items = DeskSnapshot.starterItems(in: iconArea) }
         if !settings.restoreSession { wm.closeAll() }
         windows = WindowSummary(wm)
+        watchPowerState()
         startTicker()
     }
 
@@ -201,7 +202,41 @@ final class Desk {
         trackpad.speed = settings.trackpadSpeed
         trackpad.acceleration = settings.trackpadAcceleration
         trackpad.naturalScroll = settings.naturalScroll
-        wm.area = usableArea
+        // Only when it really moved (Dock size/edge, menu bar): writing `wm` redraws every window, and this runs
+        // on every settings change — dozens of times a second while a slider is dragged.
+        let area = usableArea
+        if wm.area != area { wm.area = area }
+    }
+
+    /// The iPhone's Low Power Mode, kept up to date (Ajustes → Cristal → Ahorro de energía → Automático).
+    var systemLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+    @ObservationIgnored private var powerObserver: NSObjectProtocol?
+    @ObservationIgnored private var wallpaperSlot: Int?
+
+    /// Whether the desktop runs light: no live blur, quick fades instead of motion, no Dock magnification.
+    var savesPower: Bool { settings.savesPower(systemLowPower: systemLowPower) }
+
+    /// Animations are shortened to quick fades when the user asked for less motion or to save power.
+    var calmMotion: Bool { settings.reduceMotion || savesPower }
+
+    private func watchPowerState() {
+        powerObserver = NotificationCenter.default.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { _ in
+            let low = ProcessInfo.processInfo.isLowPowerModeEnabled
+            Task { @MainActor in
+                let desk = Desk.shared
+                if desk.systemLowPower != low { desk.systemLowPower = low }
+            }
+        }
+    }
+
+    /// «Cambiar el fondo»: steps to the next preset when the hour (or day) changes; never replaces a photo.
+    private func rotateWallpaperIfNeeded() {
+        let slot = settings.wallpaperRotation.slot(for: Date())
+        defer { wallpaperSlot = slot }
+        guard let slot, let previous = wallpaperSlot, previous != slot, settings.wallpaperFile == nil else { return }
+        withAnimation(.smooth(duration: 1.2)) {
+            settings.wallpaper = WallpaperRotation.next(after: settings.wallpaper, count: Wallpaper.presets.count)
+        }
     }
 
     // MARK: Persistence
@@ -297,6 +332,7 @@ final class Desk {
             pointer.visible = false
         }
         if beats % 20 == 0 { saveInBackground() }
+        if beats % 60 == 0 { rotateWallpaperIfNeeded() }
     }
 
     func noteActivity() {

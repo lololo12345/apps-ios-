@@ -631,8 +631,13 @@ struct DeskSlider: View {
     let onChange: (Double) -> Void
 
     @Environment(\.hitPrefix) private var prefix
+    /// While dragging, the knob follows this local value every frame; the setting itself (which many views
+    /// read) is only written about 30 times a second and once more when the finger lifts.
+    @State private var live: Double?
+    @State private var lastSent: TimeInterval = 0
 
     var body: some View {
+        let value = live ?? self.value
         HStack(spacing: 8) {
             if let symbolLow { Image(systemName: symbolLow).font(.system(size: 12)).foregroundStyle(.secondary) }
             GeometryReader { geo in
@@ -653,11 +658,21 @@ struct DeskSlider: View {
             }, drag: { phase in
                 guard let f = Desk.shared.hits.frame(prefix + id) else { return }
                 let p: CGPoint
+                var finished = false
                 switch phase {
-                case .began(let q), .ended(let q): p = q
+                case .began(let q): p = q
+                case .ended(let q): p = q; finished = true
                 case .changed(let q, _): p = q
                 }
-                onChange(min(1, max(0, (p.x - f.minX) / max(1, f.width))))
+                let v = min(1, max(0, (p.x - f.minX) / max(1, f.width)))
+                let now = CACurrentMediaTime()
+                if finished {
+                    live = nil
+                    onChange(v)
+                } else {
+                    live = v
+                    if now - lastSent > 1.0 / 30 { lastSent = now; onChange(v) }
+                }
             }, hover: true)
             if let symbolHigh { Image(systemName: symbolHigh).font(.system(size: 12)).foregroundStyle(.secondary) }
         }

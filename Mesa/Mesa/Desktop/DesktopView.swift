@@ -43,7 +43,12 @@ struct DesktopView: View {
         .environment(\.colorScheme, desk.settings.theme == .dark ? .dark : .light)
         .tint(Color(hex32: desk.settings.accent.hex))
         .accentColor(Color(hex32: desk.settings.accent.hex))
-        .environment(\.deskLook, DeskLook(glass: desk.settings.glassLevel, blur: desk.settings.glassBlur, contrast: desk.settings.increaseContrast))
+        .environment(\.deskLook, DeskLook(glass: desk.settings.glassLevel, blur: desk.settings.glassBlur && !desk.savesPower, contrast: desk.settings.increaseContrast))
+        // «Reducir movimiento» and «Ahorro de energía»: every animation becomes a short fade-like ease, which also
+        // means far fewer frames to draw.
+        .transaction { [calm = desk.calmMotion] t in
+            if calm, t.animation != nil { t.animation = .easeOut(duration: 0.12) }
+        }
         .onAppear {
             desk.setSize(canvas)
             desk.input.directTouch = directTouch
@@ -368,6 +373,11 @@ private struct PointerGlyph: View, Equatable {
             }
         }
         .shadow(color: .black.opacity(0.35), radius: 2.5, y: 1.5)
+        // Rasterised once into a single layer (with room for the offsets and shadow): the pointer then only moves,
+        // instead of its rims and shadow being recomputed on every frame of every movement.
+        .padding(44)
+        .drawingGroup()
+        .padding(-44)
         .scaleEffect(pressed ? 0.9 : 1)
     }
 

@@ -107,7 +107,7 @@ struct FilesWindow: View {
                                     doubleAction: { open(url, m) }, menu: { fileMenu(url, m) }) {
                                 HStack {
                                     Image(systemName: FileKind(name: url.lastPathComponent).symbol).foregroundStyle(AppID.files.tint).frame(width: 20)
-                                    Text(url.lastPathComponent).font(.system(size: 13)).lineLimit(1)
+                                    Text(DeskSettings.displayName(url.lastPathComponent, showExtension: desk.settings.showFileExtensions)).font(.system(size: 13)).lineLimit(1)
                                     Spacer()
                                     Text(FileKind(name: url.lastPathComponent).title).font(.system(size: 11)).foregroundStyle(.secondary).frame(width: 70, alignment: .leading)
                                     Text(DeskServices.size(of: url)).font(.system(size: 11)).foregroundStyle(.secondary).frame(width: 70, alignment: .trailing)
@@ -134,7 +134,7 @@ struct FilesWindow: View {
             }
             .frame(width: 84, height: 66)
             .background(RoundedRectangle(cornerRadius: 10).fill(selected ? Color.accentColor.opacity(0.22) : .clear))
-            Text(url.lastPathComponent)
+            Text(DeskSettings.displayName(url.lastPathComponent, showExtension: Desk.shared.settings.showFileExtensions))
                 .font(.system(size: 11, weight: .medium))
                 .lineLimit(2)
                 .multilineTextAlignment(.center)

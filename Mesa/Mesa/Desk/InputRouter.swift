@@ -219,7 +219,7 @@ final class InputRouter {
         }
         let local = CGPoint(x: pointer.location.x - entry.frame.minX, y: pointer.location.y - entry.frame.minY)
         let now = Date()
-        if let last = lastClick, last.id == id, now.timeIntervalSince(last.time) < 0.4, let dbl = entry.handlers.doubleClick {
+        if let last = lastClick, last.id == id, now.timeIntervalSince(last.time) < desk.settings.doubleClickSpeed, let dbl = entry.handlers.doubleClick {
             lastClick = nil
             dbl(local)
             return

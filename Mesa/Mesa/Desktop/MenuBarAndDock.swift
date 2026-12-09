@@ -348,7 +348,7 @@ struct DockView: View {
         let desk = Desk.shared
         // Only `dockFocus` is read (set while the pointer is near the Dock), so moving the pointer anywhere
         // else on the screen never redraws the Dock.
-        guard desk.settings.dockMagnify, !desk.dockHidden || !desk.settings.dockAutoHide,
+        guard desk.settings.dockMagnify, !desk.savesPower, !desk.dockHidden || !desk.settings.dockAutoHide,
               let along = desk.dockFocus else { return slots.map { _ in 1 } }
         let widths = slots.map { $0 == .separator ? 1.0 : base }
         let total = widths.reduce(0, +) + Double(slots.count - 1) * 2

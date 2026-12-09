@@ -317,6 +317,12 @@ struct SettingsWindow: View {
                     }
                 }
             }
+            group("Cambiar el fondo") {
+                DeskSegmented(id: "settings.rotation", options: WallpaperRotation.allCases.map { ($0, $0.title) }, selection: desk.settings.wallpaperRotation) {
+                    desk.settings.wallpaperRotation = $0
+                }
+                Text("Pasa al siguiente fondo de la lista (no cambia una foto tuya).").font(.system(size: 12)).foregroundStyle(.secondary)
+            }
         }
     }
 
@@ -342,6 +348,18 @@ struct SettingsWindow: View {
                     Text(desk.settings.glassLevel == .invisible ? "Con «Invisible» no hay nada que desenfocar." : "Con «Opaco» no hay nada que desenfocar.")
                         .font(.system(size: 11)).foregroundStyle(.tertiary)
                 }
+            }
+            group("Ahorro de energía") {
+                DeskSegmented(id: "settings.power", options: PowerSaving.allCases.map { ($0, $0.title) }, selection: desk.settings.powerSaving) { v in
+                    withAnimation(.smooth) { desk.settings.powerSaving = v }
+                }
+                Text("Quita el desenfoque en vivo, cambia los movimientos por fundidos rápidos y apaga la lupa del Dock. «Automático» lo hace cuando el iPhone está en modo Ahorro de batería.")
+                    .font(.system(size: 12)).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Label(desk.savesPower ? "Ahora: ahorrando energía" : "Ahora: todos los efectos", systemImage: desk.savesPower ? "leaf.fill" : "sparkles")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(desk.savesPower ? Color.green : Color.secondary)
+                    .contentTransition(.opacity)
             }
         }
     }
@@ -579,6 +597,9 @@ struct SettingsWindow: View {
                     withAnimation(.smooth) { desk.settings.showWidgets = v }
                 }
                 DeskToggle(id: "settings.focus", title: "Modo concentración (sin avisos)", symbol: "moon.fill", isOn: desk.settings.focusMode) { desk.settings.focusMode = $0 }
+                DeskToggle(id: "settings.extensions", title: "Mostrar extensiones de archivo", symbol: "doc.text", isOn: desk.settings.showFileExtensions) { v in
+                    withAnimation(.snappy) { desk.settings.showFileExtensions = v }
+                }
             }
             group("Widgets") {
                 ForEach(DesktopWidget.allCases) { w in
@@ -607,6 +628,12 @@ struct SettingsWindow: View {
                 }
                 sliderRow("settings.accel", "Aceleración", value: desk.settings.trackpadAcceleration, range: 0...1.5, text: String(format: "%.1f", desk.settings.trackpadAcceleration)) {
                     desk.settings.trackpadAcceleration = $0
+                }
+                sliderRow("settings.scrollSpeed", "Velocidad de desplazamiento", value: desk.settings.scrollSpeed, range: 0.25...3, text: String(format: "%.1f×", desk.settings.scrollSpeed)) {
+                    desk.settings.scrollSpeed = $0
+                }
+                sliderRow("settings.dblSpeed", "Tiempo para el doble clic", value: desk.settings.doubleClickSpeed, range: 0.2...0.8, text: String(format: "%.2f s", desk.settings.doubleClickSpeed)) {
+                    desk.settings.doubleClickSpeed = $0
                 }
             }
             group("Puntero") {

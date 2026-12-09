@@ -191,7 +191,8 @@ final class TrackpadSurfaceView: UIView {
         case 2:
             holdTask?.cancel()
             let s = math.scrollDelta(d)
-            desk.input.scroll(by: CGSize(width: s.x, height: s.y))
+            let k = desk.settings.scrollSpeed
+            desk.input.scroll(by: CGSize(width: s.x * k, height: s.y * k))
         case 3...:
             holdTask?.cancel()
             if !swipeFired {

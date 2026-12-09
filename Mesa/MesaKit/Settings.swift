@@ -99,6 +99,12 @@ struct DeskSettings: Codable, Equatable, Sendable {
     // General
     var computerName = "Mi Mesa"
     var screenshotsToDesktop = true
+    // Rendimiento y comodidad
+    var powerSaving = PowerSaving.auto
+    var showFileExtensions = true
+    var scrollSpeed: Double = 1.0
+    var doubleClickSpeed: Double = 0.4
+    var wallpaperRotation = WallpaperRotation.never
 
     static let `default` = DeskSettings()
 
@@ -156,6 +162,7 @@ extension DeskSettings {
         case dockShowRecents, dockBounce, dockIndicators, dockMagnifyAmount, pointerColor, shakeToFind, showClicks
         case nightShift, nightShiftWarmth, nightShiftScheduled, nightShiftFrom, nightShiftTo
         case showBanners, bannerSeconds, notificationPreviews, interfaceSounds, computerName, screenshotsToDesktop
+        case powerSaving, showFileExtensions, scrollSpeed, doubleClickSpeed, wallpaperRotation
     }
 
     /// Every field is optional when reading: settings saved by an older version keep their values and
@@ -193,6 +200,25 @@ extension DeskSettings {
         read(.nightShiftFrom, &nightShiftFrom); read(.nightShiftTo, &nightShiftTo)
         read(.showBanners, &showBanners); read(.bannerSeconds, &bannerSeconds); read(.notificationPreviews, &notificationPreviews)
         read(.interfaceSounds, &interfaceSounds); read(.computerName, &computerName); read(.screenshotsToDesktop, &screenshotsToDesktop)
+        read(.powerSaving, &powerSaving); read(.showFileExtensions, &showFileExtensions); read(.scrollSpeed, &scrollSpeed)
+        read(.doubleClickSpeed, &doubleClickSpeed); read(.wallpaperRotation, &wallpaperRotation)
+        scrollSpeed = min(3, max(0.25, scrollSpeed))
+        doubleClickSpeed = min(0.8, max(0.2, doubleClickSpeed))
+    }
+
+    /// Whether the desktop should run in its light mode: always, never, or following the iPhone's Low Power Mode.
+    func savesPower(systemLowPower: Bool) -> Bool {
+        switch powerSaving {
+        case .on: true
+        case .off: false
+        case .auto: systemLowPower
+        }
+    }
+
+    /// A file name as Finder shows it: with or without its extension (names that are only an extension stay whole).
+    static func displayName(_ name: String, showExtension: Bool) -> String {
+        guard !showExtension, let dot = name.lastIndex(of: "."), dot != name.startIndex else { return name }
+        return String(name[..<dot])
     }
 }
 
@@ -532,5 +558,49 @@ enum ClockFormat {
         if date { parts.append("d MMM") }
         let time = (h24 ? "H:mm" : "h:mm") + (seconds ? ":ss" : "") + (h24 ? "" : " a")
         return parts.isEmpty ? time : parts.joined(separator: " ") + "  " + time
+    }
+}
+
+/// «Ahorro de energía»: fewer effects (no live blur, quick fades instead of motion) so the iPhone stays cool.
+enum PowerSaving: String, Codable, CaseIterable, Identifiable, Sendable {
+    case auto, on, off
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .auto: "Automático"
+        case .on: "Siempre"
+        case .off: "Nunca"
+        }
+    }
+}
+
+/// «Cambiar fondo»: moves to the next wallpaper every hour or every day.
+enum WallpaperRotation: String, Codable, CaseIterable, Identifiable, Sendable {
+    case never, hourly, daily
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .never: "Nunca"
+        case .hourly: "Cada hora"
+        case .daily: "Cada día"
+        }
+    }
+
+    /// A number that changes exactly when the wallpaper should change (nil when it never rotates).
+    func slot(for date: Date, calendar: Calendar = .current) -> Int? {
+        let c = calendar.dateComponents([.year, .month, .day, .hour], from: date)
+        guard let y = c.year, let m = c.month, let d = c.day, let h = c.hour else { return nil }
+        let day = (y * 12 + m) * 31 + d
+        switch self {
+        case .never: return nil
+        case .daily: return day
+        case .hourly: return day * 24 + h
+        }
+    }
+
+    /// The wallpaper after `current` among `count` presets.
+    static func next(after current: Int, count: Int) -> Int {
+        guard count > 0 else { return 0 }
+        return current < 0 ? 0 : (current + 1) % count
     }
 }

@@ -75,8 +75,15 @@ struct WidgetCard: View {
             .padding(14)
             .frame(width: wide ? 344 : 166, height: 166, alignment: .topLeading)
             .deskGlass(26, tint: widget.app.tint.opacity(0.6))
+            // The coloured glow only exists while hovered: a `.shadow` on glass (even a transparent one) makes
+            // the whole widget render off-screen on every frame.
+            .background {
+                if hovered {
+                    RoundedRectangle(cornerRadius: 26).fill(widget.app.tint.opacity(0.35)).blur(radius: 14).offset(y: 6)
+                        .transition(.opacity)
+                }
+            }
             .scaleEffect(hovered ? 1.025 : 1)
-            .shadow(color: widget.app.tint.opacity(hovered ? 0.35 : 0), radius: 14, y: 6)
             .animation(.spring(duration: 0.3, bounce: 0.3), value: hovered)
             .contentShape(Rectangle())
             .hit("widget.\(widget.rawValue)", click: { _ in
@@ -291,7 +298,7 @@ struct DesktopIcon: View, Equatable {
                     .padding(.horizontal, 4)
                     .background(RoundedRectangle(cornerRadius: 4).fill(Color.black.opacity(0.55)))
                 } else {
-                    Text(item.name)
+                    Text(label)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 1)
                         .background(RoundedRectangle(cornerRadius: 4).fill(selected ? Color.accentColor : .clear))
@@ -316,6 +323,14 @@ struct DesktopIcon: View, Equatable {
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("icon.\(item.name)")
         .accessibilityAddTraits(.isButton)
+    }
+
+    /// Files follow «Mostrar extensiones de archivo»; folders, apps and notes keep their names.
+    private var label: String {
+        if case .file = item.kind {
+            return DeskSettings.displayName(item.name, showExtension: Desk.shared.settings.showFileExtensions)
+        }
+        return item.name
     }
 
     @ViewBuilder
