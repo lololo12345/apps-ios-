@@ -9,6 +9,17 @@ final class TerminalModel {
     var session = TerminalSession()
 }
 
+private struct TerminalLines: View, Equatable {
+    let lines: [String]
+
+    var body: some View {
+        ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+            Text(line.isEmpty ? " " : line)
+                .foregroundStyle(line.hasPrefix("mesa@") ? Color(hex32: 0x7DD3FC) : Color(hex32: 0xE5E7EB))
+        }
+    }
+}
+
 struct TerminalWindow: View {
     let window: DesktopWindow
 
@@ -19,10 +30,8 @@ struct TerminalWindow: View {
         ScrollViewReader { proxy in
             DeskScroll(id: "terminal.scroll") {
                 VStack(alignment: .leading, spacing: 1) {
-                    ForEach(Array(m.session.lines.enumerated()), id: \.offset) { _, line in
-                        Text(line.isEmpty ? " " : line)
-                            .foregroundStyle(line.hasPrefix("mesa@") ? Color(hex32: 0x7DD3FC) : Color(hex32: 0xE5E7EB))
-                    }
+                    // Typing only changes the prompt row: the history (up to 400 lines) is skipped by SwiftUI.
+                    TerminalLines(lines: m.session.lines).equatable()
                     HStack(spacing: 0) {
                         Text(m.session.prompt + " ").foregroundStyle(Color(hex32: 0x86EFAC))
                         Text(m.session.input).foregroundStyle(.white)

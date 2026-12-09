@@ -5,7 +5,9 @@ import SwiftUI
 @MainActor
 final class SheetModel {
     let windowID: UUID
-    var sheet = Sheet()
+    var sheet = Sheet() {
+        didSet { values.removeAll(keepingCapacity: true) }
+    }
     var url: URL?
     var selected = Sheet.Address(column: 0, row: 0)
     /// Text being typed into the selected cell (shown in the formula bar and in the cell).
@@ -13,6 +15,16 @@ final class SheetModel {
     var dirty = false
 
     @ObservationIgnored private var loaded = false
+    /// Evaluated cells, kept until the sheet changes: typing or moving the selection redraws the grid, and
+    /// formulas over ranges (=SUMA(B2:B60)) would otherwise be worked out again, cell by cell, every time.
+    @ObservationIgnored private var values: [Sheet.Address: Sheet.Value] = [:]
+
+    func value(_ a: Sheet.Address) -> Sheet.Value {
+        if let v = values[a] { return v }
+        let v = sheet.value(a)
+        values[a] = v
+        return v
+    }
     @ObservationIgnored private var saveTask: Task<Void, Never>?
 
     init(windowID: UUID) { self.windowID = windowID }
@@ -194,7 +206,7 @@ struct SheetWindow: View {
                 .background(r == m.selected.row ? AppID.sheet.tint.opacity(0.14) : Color.primary.opacity(0.04))
             ForEach(0..<Sheet.columns, id: \.self) { c in
                 let a = Sheet.Address(column: c, row: r)
-                let value = m.sheet.value(a)
+                let value = m.value(a)
                 let isEditing = editing && a == m.selected
                 SheetCell(text: isEditing ? m.draft : Sheet.text(for: value),
                           numeric: value.isNumber, error: value.isError,
@@ -227,7 +239,7 @@ struct SheetWindow: View {
     private func summary(_ m: SheetModel) -> some View {
         let col = m.selected.column
         let values = (0..<Sheet.rows).compactMap { r -> Double? in
-            if case .number(let n) = m.sheet.value(Sheet.Address(column: col, row: r)) { return n }
+            if case .number(let n) = m.value(Sheet.Address(column: col, row: r)) { return n }
             return nil
         }
         return HStack(spacing: 12) {
