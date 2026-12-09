@@ -24,10 +24,7 @@ enum MonthGrid {
     static let weekdaySymbols = ["L", "M", "X", "J", "V", "S", "D"]
 
     static func title(for date: Date) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "es_ES")
-        f.dateFormat = "LLLL 'de' yyyy"
-        return f.string(from: date).sentenceCased
+        DateFormats.string(date, "LLLL 'de' yyyy").sentenceCased
     }
 
     static func text(for date: Date) -> [String] {
@@ -87,11 +84,7 @@ struct WorldCity: Codable, Hashable, Identifiable, Sendable {
     }
 
     func hourMinute(at date: Date = .now) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "es_ES")
-        f.timeZone = TimeZone(identifier: timeZone)
-        f.dateFormat = "HH:mm"
-        return f.string(from: date)
+        DateFormats.string(date, "HH:mm", timeZone: TimeZone(identifier: timeZone))
     }
 }
 

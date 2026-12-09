@@ -14,8 +14,8 @@ final class ClockModel {
     var stopwatch = Stopwatch()
     var countdown = Countdown(duration: 5 * 60)
     var pomodoro = Pomodoro()
-    private var announcedTimer = false
-    private var announcedPomodoro = false
+    @ObservationIgnored private var announcedTimer = false
+    @ObservationIgnored private var announcedPomodoro = false
 
     func checkTimers(_ announce: (String, String) -> Void) {
         if countdown.isFinished() {

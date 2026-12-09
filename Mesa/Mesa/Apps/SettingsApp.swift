@@ -353,7 +353,7 @@ struct SettingsWindow: View {
     private var menuBarPane: some View {
         VStack(alignment: .leading, spacing: 14) {
             group("Reloj") {
-                TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                TimelineView(ClockSchedule(seconds: desk.settings.showSeconds)) { ctx in
                     Text(DeskDate.menuBar(ctx.date, settings: desk.settings))
                         .font(.system(size: 22, weight: .semibold)).monospacedDigit()
                         .contentTransition(.numericText())

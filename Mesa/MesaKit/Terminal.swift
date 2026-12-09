@@ -183,10 +183,7 @@ struct TerminalSession: Codable, Sendable {
         case "echo":
             return ([argText], .none)
         case "date":
-            let f = DateFormatter()
-            f.locale = Locale(identifier: "es_ES")
-            f.dateFormat = "EEEE, d 'de' MMMM 'de' yyyy, HH:mm:ss"
-            return ([f.string(from: now)], .none)
+            return ([DateFormats.string(now, "EEEE, d 'de' MMMM 'de' yyyy, HH:mm:ss")], .none)
         case "cal":
             return (MonthGrid.text(for: now), .none)
         case "whoami":

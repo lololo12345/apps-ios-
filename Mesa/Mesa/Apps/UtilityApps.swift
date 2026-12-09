@@ -137,36 +137,39 @@ struct ClockWindow: View {
 private struct WorldClockPane: View {
     var body: some View {
         let desk = Desk.shared
-        TimelineView(.periodic(from: .now, by: 1)) { ctx in
-            DeskScroll(id: "clock.world") {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 16)], spacing: 16) {
-                    ForEach(desk.settings.worldCities, id: \.self) { name in
-                        if let city = WorldCity.catalog.first(where: { $0.name == name }) {
-                            VStack(spacing: 6) {
+        DeskScroll(id: "clock.world") {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 16)], spacing: 16) {
+                ForEach(desk.settings.worldCities, id: \.self) { name in
+                    if let city = WorldCity.catalog.first(where: { $0.name == name }) {
+                        VStack(spacing: 6) {
+                            // Only the clock face ticks; the grid, its scroll and its click targets stay put.
+                            TimelineView(.periodic(from: .now, by: 1)) { ctx in
                                 AnalogClock(date: ctx.date, timeZone: TimeZone(identifier: city.timeZone))
-                                    .frame(width: 96, height: 96)
-                                Text(city.name).font(.system(size: 13, weight: .semibold))
+                            }
+                            .frame(width: 96, height: 96)
+                            Text(city.name).font(.system(size: 13, weight: .semibold))
+                            TimelineView(ClockSchedule(seconds: false)) { ctx in
                                 Text("\(city.hourMinute(at: ctx.date)) · \(city.offsetText(at: ctx.date))").font(.system(size: 11)).foregroundStyle(.secondary)
                             }
-                            .padding(10)
-                            .hit("clock.city.\(name)", rightClick: {
-                                [MenuEntry(title: "Quitar \(name)", symbol: "minus.circle", destructive: true) { desk.settings.worldCities.removeAll { $0 == name } }]
-                            })
                         }
-                    }
-                    let missing = WorldCity.catalog.filter { !desk.settings.worldCities.contains($0.name) }
-                    if let next = missing.first {
-                        VStack(spacing: 8) {
-                            Image(systemName: "plus").font(.system(size: 26, weight: .semibold))
-                                .frame(width: 96, height: 96)
-                                .background(Circle().fill(Color.primary.opacity(0.07)))
-                            Text("Añadir \(next.name)").font(.system(size: 12)).foregroundStyle(.secondary)
-                        }
-                        .hit("clock.add", click: { _ in withAnimation(.snappy) { desk.settings.worldCities.append(next.name) } }, hover: true)
+                        .padding(10)
+                        .hit("clock.city.\(name)", rightClick: {
+                            [MenuEntry(title: "Quitar \(name)", symbol: "minus.circle", destructive: true) { desk.settings.worldCities.removeAll { $0 == name } }]
+                        })
                     }
                 }
-                .padding(4)
+                let missing = WorldCity.catalog.filter { !desk.settings.worldCities.contains($0.name) }
+                if let next = missing.first {
+                    VStack(spacing: 8) {
+                        Image(systemName: "plus").font(.system(size: 26, weight: .semibold))
+                            .frame(width: 96, height: 96)
+                            .background(Circle().fill(Color.primary.opacity(0.07)))
+                        Text("Añadir \(next.name)").font(.system(size: 12)).foregroundStyle(.secondary)
+                    }
+                    .hit("clock.add", click: { _ in withAnimation(.snappy) { desk.settings.worldCities.append(next.name) } }, hover: true)
+                }
             }
+            .padding(4)
         }
     }
 }
@@ -456,12 +459,8 @@ struct WeatherWindow: View {
 
     private func dayName(_ iso: String, index: Int) -> String {
         if index == 0 { return "Hoy" }
-        let f = DateFormatter()
-        f.dateFormat = "yyyy-MM-dd"
-        guard let d = f.date(from: iso) else { return iso }
-        f.locale = DeskDate.locale
-        f.dateFormat = "EEEE"
-        return f.string(from: d).sentenceCased
+        guard let d = DateFormats.date(iso, "yyyy-MM-dd") else { return iso }
+        return DateFormats.string(d, "EEEE").sentenceCased
     }
 }
 

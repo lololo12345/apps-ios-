@@ -480,7 +480,7 @@ struct NotificationCenterView: View {
     var body: some View {
         let desk = Desk.shared
         VStack(alignment: .leading, spacing: 12) {
-            TimelineView(.periodic(from: .now, by: 30)) { ctx in
+            TimelineView(ClockSchedule(seconds: false)) { ctx in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(DeskDate.time(ctx.date)).font(.system(size: 40, weight: .bold, design: .rounded)).monospacedDigit()
                     Text(DeskDate.long(ctx.date)).font(.system(size: 14, weight: .medium)).foregroundStyle(.secondary)
@@ -741,7 +741,8 @@ struct WallpaperGrid: View {
 struct LockScreenView: View {
     var body: some View {
         let desk = Desk.shared
-        TimelineView(.periodic(from: .now, by: 1)) { ctx in
+        // The lock screen shows hours and minutes: redrawing it (wallpaper included) once a minute is enough.
+        TimelineView(ClockSchedule(seconds: false)) { ctx in
             ZStack {
                 WallpaperCanvas(wallpaper: Wallpaper.dynamic(hour: Calendar.current.component(.hour, from: ctx.date)))
                     .scaleEffect(1.1)

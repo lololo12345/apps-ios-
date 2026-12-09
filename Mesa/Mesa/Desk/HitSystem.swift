@@ -106,17 +106,28 @@ final class HitRegistry {
     func frame(_ id: String) -> CGRect? { entries[id].map { absolute($0).effectiveFrame } }
 
     /// Topmost element under a point, optionally only those that handle something specific.
+    /// Runs on every pointer move over every clickable thing (thousands with a big spreadsheet open), so it
+    /// only does rectangle maths in the loop and copies the winning entry once at the end.
     func top(at p: CGPoint, where filter: (HitHandlers) -> Bool = { _ in true }) -> (String, Entry)? {
-        var best: (String, Entry)?
-        for (id, raw) in entries {
-            let e = absolute(raw)
-            let f = e.effectiveFrame
-            guard !f.isNull, f.contains(p), filter(e.handlers) else { continue }
-            guard let b = best else { best = (id, e); continue }
-            let bf = b.1.effectiveFrame
-            if e.layer > b.1.layer || (e.layer == b.1.layer && f.width * f.height < bf.width * bf.height) { best = (id, e) }
+        var bestID: String?
+        var bestLayer = -Double.infinity
+        var bestArea = CGFloat.infinity
+        for (id, e) in entries {
+            guard e.layer >= bestLayer else { continue }
+            var f = e.frame
+            var clip = e.clip
+            if let c = e.container, let o = origins[c] {
+                f = f.offsetBy(dx: o.x, dy: o.y)
+                clip = clip?.offsetBy(dx: o.x, dy: o.y)
+            }
+            if let clip { f = f.intersection(clip) }
+            guard !f.isNull, f.contains(p) else { continue }
+            let area = f.width * f.height
+            guard e.layer > bestLayer || area < bestArea, filter(e.handlers) else { continue }
+            bestID = id; bestLayer = e.layer; bestArea = area
         }
-        return best
+        guard let bestID, let e = entries[bestID] else { return nil }
+        return (bestID, absolute(e))
     }
 }
 

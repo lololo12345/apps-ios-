@@ -149,7 +149,7 @@ struct WidgetCard: View {
                 Spacer(minLength: 0)
             }
         case .worldClock:
-            TimelineView(.periodic(from: .now, by: 30)) { ctx in
+            TimelineView(ClockSchedule(seconds: false)) { ctx in
                 HStack(spacing: 10) {
                     ForEach(desk.settings.worldCities.prefix(4), id: \.self) { name in
                         if let city = WorldCity.catalog.first(where: { $0.name == name }) {
@@ -175,39 +175,41 @@ struct AnalogClock: View {
     var timeZone: TimeZone? = nil
     var showSeconds = true
 
+    /// One Canvas instead of a dozen shapes inside a GeometryReader: ticking every second costs a single draw.
     var body: some View {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = timeZone ?? .current
         let c = cal.dateComponents([.hour, .minute, .second], from: date)
         let s = Double(c.second ?? 0), m = Double(c.minute ?? 0) + s / 60, h = Double((c.hour ?? 0) % 12) + m / 60
         let night = (c.hour ?? 12) < 7 || (c.hour ?? 12) >= 20
-        return GeometryReader { geo in
-            let r = min(geo.size.width, geo.size.height) / 2
-            ZStack {
-                Circle().fill(night ? Color(hex32: 0x1C1F2A) : .white)
-                ForEach(0..<12, id: \.self) { i in
-                    Capsule()
-                        .fill(night ? Color.white.opacity(0.7) : Color.black.opacity(0.65))
-                        .frame(width: i % 3 == 0 ? 2.5 : 1.2, height: r * (i % 3 == 0 ? 0.16 : 0.1))
-                        .offset(y: -r * 0.82)
-                        .rotationEffect(.degrees(Double(i) * 30))
-                }
-                hand(length: r * 0.5, width: 4, angle: h * 30, color: night ? .white : .black)
-                hand(length: r * 0.74, width: 3, angle: m * 6, color: night ? .white : .black)
-                if showSeconds { hand(length: r * 0.82, width: 1.2, angle: s * 6, color: .orange) }
-                Circle().fill(Color.orange).frame(width: 6, height: 6)
+        let seconds = showSeconds
+        return Canvas { ctx, size in
+            let r = min(size.width, size.height) / 2
+            let center = CGPoint(x: size.width / 2, y: size.height / 2)
+            let ink: Color = night ? .white : .black
+            ctx.fill(Path(ellipseIn: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2)),
+                     with: .color(night ? Color(hex32: 0x1C1F2A) : .white))
+            for i in 0..<12 {
+                let major = i % 3 == 0
+                let length = r * (major ? 0.16 : 0.1)
+                Self.stroke(&ctx, center: center, from: r * 0.82 - length / 2, to: r * 0.82 + length / 2,
+                            angle: Double(i) * 30, width: major ? 2.5 : 1.2, color: ink.opacity(night ? 0.7 : 0.65))
             }
-            .frame(width: r * 2, height: r * 2)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Self.stroke(&ctx, center: center, from: 0, to: r * 0.5, angle: h * 30, width: 4, color: ink)
+            Self.stroke(&ctx, center: center, from: 0, to: r * 0.74, angle: m * 6, width: 3, color: ink)
+            if seconds { Self.stroke(&ctx, center: center, from: 0, to: r * 0.82, angle: s * 6, width: 1.2, color: .orange) }
+            ctx.fill(Path(ellipseIn: CGRect(x: center.x - 3, y: center.y - 3, width: 6, height: 6)), with: .color(.orange))
         }
+        .accessibilityHidden(true)
     }
 
-    private func hand(length: CGFloat, width: CGFloat, angle: Double, color: Color) -> some View {
-        Capsule()
-            .fill(color)
-            .frame(width: width, height: length)
-            .offset(y: -length / 2)
-            .rotationEffect(.degrees(angle))
+    private static func stroke(_ ctx: inout GraphicsContext, center: CGPoint, from: CGFloat, to: CGFloat, angle: Double, width: CGFloat, color: Color) {
+        let a = angle * .pi / 180
+        let dx = CGFloat(sin(a)), dy = CGFloat(-cos(a))
+        var p = Path()
+        p.move(to: CGPoint(x: center.x + dx * from, y: center.y + dy * from))
+        p.addLine(to: CGPoint(x: center.x + dx * to, y: center.y + dy * to))
+        ctx.stroke(p, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round))
     }
 }
 

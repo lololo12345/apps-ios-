@@ -229,15 +229,27 @@ final class CustomIcons {
         return picture
     }
 
+    /// Names with a picture of the person's own, read from disk once (not on every redraw of the Iconos grid).
+    @ObservationIgnored private var customNames: Set<String>?
+
+    private var customSet: Set<String> {
+        if let customNames { return customNames }
+        let files = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        let names = Set(files.filter { $0.hasSuffix(".png") }.map { String($0.dropLast(4)) })
+        customNames = names
+        return names
+    }
+
     /// Whether the person picked their own picture for this slot.
     func isCustom(_ name: String) -> Bool {
         _ = version
-        return FileManager.default.fileExists(atPath: fileURL(name).path)
+        return customSet.contains(name)
     }
 
     var customCount: Int {
         _ = version
-        return IconSlots.all.filter { FileManager.default.fileExists(atPath: fileURL($0.id).path) }.count
+        let names = customSet
+        return IconSlots.all.filter { names.contains($0.id) }.count
     }
 
     /// Saves the picture at `url` (from the Files picker) as the icon for `name`.
@@ -256,6 +268,7 @@ final class CustomIcons {
         }
         cache[name] = small
         missing.remove(name)
+        customNames?.insert(name)
         version += 1
         return true
     }
@@ -278,6 +291,7 @@ final class CustomIcons {
         try? FileManager.default.removeItem(at: fileURL(name))
         cache[name] = nil
         missing.remove(name)
+        customNames?.remove(name)
         version += 1
     }
 
@@ -285,6 +299,7 @@ final class CustomIcons {
         try? FileManager.default.removeItem(at: folder)
         cache = [:]
         missing = []
+        customNames = []
         version += 1
     }
 
@@ -662,51 +677,50 @@ struct DeskEmpty: View {
 
 // MARK: - Formatting
 
+/// Fires on every second or only on every minute boundary, so clocks without seconds sleep 59 s out of 60.
+struct ClockSchedule: TimelineSchedule {
+    var seconds: Bool
+
+    func entries(from startDate: Date, mode: TimelineScheduleMode) -> AnyIterator<Date> {
+        let step: TimeInterval = seconds ? 1 : 60
+        var next = (startDate.timeIntervalSinceReferenceDate / step).rounded(.down) * step
+        var first = true
+        return AnyIterator {
+            defer { first = false }
+            if first { return startDate }
+            next += step
+            return Date(timeIntervalSinceReferenceDate: next)
+        }
+    }
+}
+
 enum DeskDate {
-    static let locale = Locale(identifier: "es_ES")
+    static let locale = DateFormats.spanish
 
     /// For file names: «2026-12-09 a las 17.05.31».
-    static func stamp(_ d: Date) -> String {
-        let f = DateFormatter()
-        f.locale = locale
-        f.dateFormat = "yyyy-MM-dd 'a las' H.mm.ss"
-        return f.string(from: d)
-    }
+    static func stamp(_ d: Date) -> String { DateFormats.string(d, "yyyy-MM-dd 'a las' H.mm.ss") }
 
     /// Menu-bar clock following Ajustes → Barra de menús.
     static func menuBar(_ d: Date, settings s: DeskSettings) -> String {
-        let f = DateFormatter()
-        f.locale = locale
-        f.dateFormat = ClockFormat.pattern(weekday: s.showWeekday, date: s.showDate, seconds: s.showSeconds, h24: s.clock24h)
-        return f.string(from: d).replacingOccurrences(of: ".", with: "")
+        let pattern = ClockFormat.pattern(weekday: s.showWeekday, date: s.showDate, seconds: s.showSeconds, h24: s.clock24h)
+        return DateFormats.string(d, pattern).replacingOccurrences(of: ".", with: "")
     }
 
     static func menuBar(_ d: Date, seconds: Bool) -> String {
-        let f = DateFormatter()
-        f.locale = locale
-        f.dateFormat = seconds ? "EEE d MMM  H:mm:ss" : "EEE d MMM  H:mm"
         // macOS in Spanish writes it in lower case: «mié 9 dic  0:06».
-        return f.string(from: d).replacingOccurrences(of: ".", with: "")
+        DateFormats.string(d, seconds ? "EEE d MMM  H:mm:ss" : "EEE d MMM  H:mm").replacingOccurrences(of: ".", with: "")
     }
 
-    static func long(_ d: Date) -> String {
-        let f = DateFormatter()
-        f.locale = locale
-        f.dateFormat = "EEEE, d 'de' MMMM"
-        return f.string(from: d).sentenceCased
-    }
+    static func long(_ d: Date) -> String { DateFormats.string(d, "EEEE, d 'de' MMMM").sentenceCased }
 
-    static func time(_ d: Date) -> String {
-        let f = DateFormatter()
-        f.locale = locale
-        f.dateFormat = "HH:mm"
-        return f.string(from: d)
-    }
+    static func time(_ d: Date) -> String { DateFormats.string(d, "HH:mm") }
 
-    static func relative(_ d: Date) -> String {
+    @MainActor private static let relativeFormatter: RelativeDateTimeFormatter = {
         let f = RelativeDateTimeFormatter()
         f.locale = locale
         f.unitsStyle = .short
-        return f.localizedString(for: d, relativeTo: .now)
-    }
+        return f
+    }()
+
+    @MainActor static func relative(_ d: Date) -> String { relativeFormatter.localizedString(for: d, relativeTo: .now) }
 }

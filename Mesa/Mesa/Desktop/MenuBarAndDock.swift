@@ -229,12 +229,14 @@ struct StatusItems: View {
             item("status.wifi", s.online ? "wifi" : "wifi.slash") { desk.toggle(.controlCenter) }
             item("status.search", "magnifyingglass") { desk.perform(.spotlight) }
             item("status.control", "switch.2") { desk.toggle(.controlCenter) }
-            TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                Text(DeskDate.menuBar(ctx.date, settings: desk.settings))
+            // Without seconds the clock only needs to wake up once a minute.
+            TimelineView(ClockSchedule(seconds: desk.settings.showSeconds)) { ctx in
+                let text = DeskDate.menuBar(ctx.date, settings: desk.settings)
+                Text(text)
                     .font(.system(size: 13))
                     .monospacedDigit()
                     .contentTransition(.numericText())
-                    .animation(.snappy, value: DeskDate.menuBar(ctx.date, settings: desk.settings))
+                    .animation(.snappy, value: text)
             }
             .padding(.horizontal, 8)
             .frame(height: 22)
