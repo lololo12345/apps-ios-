@@ -559,6 +559,6 @@ private struct LauncherDockIcon: View {
             .frame(width: s, height: s)
         }
         .frame(width: s, height: s)
-        .shadow(color: .black.opacity(0.28), radius: s * 0.035, y: s * 0.025)
+        .softShadow(corner: s * 0.225, radius: s * 0.035, y: s * 0.025, opacity: 0.28)
     }
 }

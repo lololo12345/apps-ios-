@@ -154,7 +154,7 @@ private struct LiquidGlass: ViewModifier {
             content
                 .background(shape.fill(scheme == .dark ? Color(hex32: 0x26262A) : Color(hex32: 0xEDEDF1)))
                 .overlay(shape.strokeBorder(Color.primary.opacity(look.contrast ? 0.6 : 0.14), lineWidth: look.contrast ? 1.2 : 0.7))
-                .shadow(color: .black.opacity(0.25), radius: 18, y: 8)
+                .softShadow(corner: radius, radius: 18, y: 8, opacity: 0.25)
         } else {
             content
                 .glassSurface(shape, look: look, scheme: scheme, tint: nil, preferClear: clear)
@@ -162,8 +162,9 @@ private struct LiquidGlass: ViewModifier {
                                                            startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.1))
                 .overlay(shape.inset(by: 1.5).strokeBorder(.white.opacity(0.08), lineWidth: 0.6))
                 .overlay { if look.contrast { shape.strokeBorder(Color.primary.opacity(0.5), lineWidth: 1) } }
-                // Invisible glass has nothing to cast a shadow: a soft one would only smudge the text.
-                .shadow(color: .black.opacity(look.glass == .invisible ? 0 : 0.25), radius: 18, y: 8)
+                // Invisible glass has nothing to cast a shadow. The others cast the shadow of their shape
+                // (a cached bitmap), not of their content: the Dock no longer blurs every icon while it magnifies.
+                .softShadow(corner: radius, radius: 18, y: 8, opacity: look.glass == .invisible ? 0 : 0.25)
         }
     }
 }
@@ -208,12 +209,15 @@ struct AppIconView: View {
                 shape.fill(app.gradient)
                 // Soft light from above, like the layered glass icons of macOS 26.
                 shape.fill(RadialGradient(colors: [.white.opacity(0.38), .clear], center: UnitPoint(x: 0.3, y: 0.0), startRadius: 0, endRadius: s * 0.85))
-                // Glass glyph: frosted white with a bright top edge and a soft drop shadow underneath.
+                // Glass glyph: frosted white over a faint copy that reads as its shadow. Plain glyphs instead of
+                // two blurred shadows: dozens of icons (Dock, Launchpad) no longer blur on every frame.
+                Image(systemName: app.symbol)
+                    .font(.system(size: s * 0.48, weight: .semibold))
+                    .foregroundStyle(.black.opacity(0.16))
+                    .offset(y: s * 0.03)
                 Image(systemName: app.symbol)
                     .font(.system(size: s * 0.48, weight: .semibold))
                     .foregroundStyle(LinearGradient(colors: [.white, .white.opacity(0.78)], startPoint: .top, endPoint: .bottom))
-                    .shadow(color: .white.opacity(0.6), radius: 0, x: 0, y: -s * 0.006)
-                    .shadow(color: .black.opacity(0.28), radius: s * 0.045, y: s * 0.03)
             }
             // Specular rim: bright on the top-left and bottom-right corners, as light hits a glass edge.
             shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.85), .white.opacity(0.1), .white.opacity(0.0), .white.opacity(0.5)],
@@ -221,8 +225,7 @@ struct AppIconView: View {
             shape.inset(by: max(0.8, s * 0.022)).strokeBorder(.black.opacity(0.08), lineWidth: 0.5)
         }
         .frame(width: s, height: s)
-        .compositingGroup()
-        .shadow(color: .black.opacity(0.28), radius: s * 0.035, y: s * 0.025)
+        .softShadow(corner: s * 0.225, radius: s * 0.035, y: s * 0.025, opacity: 0.28)
         .frame(width: size, height: size)
     }
 }
@@ -359,13 +362,45 @@ struct CustomIconImage: View {
     let size: CGFloat
 
     var body: some View {
-        Image(uiImage: image)
+        // The drop shadow is painted into the picture once: a live `.shadow` would blur the icon's alpha on
+        // every frame (the whole Dock while it magnifies, the whole Launchpad while it opens).
+        Image(uiImage: ShadowedIcons.image(image))
             .resizable()
             .interpolation(.high)
             .scaledToFit()
-            .frame(width: size * 0.86, height: size * 0.86)
-            .shadow(color: .black.opacity(0.28), radius: size * 0.03, y: size * 0.022)
             .frame(width: size, height: size)
+    }
+}
+
+@MainActor
+enum ShadowedIcons {
+    private static let cache: NSCache<UIImage, UIImage> = {
+        let c = NSCache<UIImage, UIImage>()
+        c.countLimit = 120
+        return c
+    }()
+
+    /// The picture at 86 % of a square canvas with a soft shadow below, like the drawn icons.
+    static func image(_ picture: UIImage) -> UIImage {
+        if let hit = cache.object(forKey: picture) { return hit }
+        let side = max(picture.size.width, picture.size.height, 1)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = picture.scale
+        format.opaque = false
+        let inner = side * 0.86
+        let rect = CGRect(x: (side - inner) / 2, y: (side - inner) / 2, width: inner, height: inner)
+        let shadowed = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { ctx in
+            let g = ctx.cgContext
+            // Shadow pass: the picture drawn far to the left, its shadow pushed back (lower by drawing lower).
+            let far: CGFloat = 10_000
+            g.saveGState()
+            g.setShadow(offset: CGSize(width: far, height: 0), blur: side * 0.06, color: UIColor.black.withAlphaComponent(0.28).cgColor)
+            picture.draw(in: rect.offsetBy(dx: -far, dy: side * 0.022))
+            g.restoreGState()
+            picture.draw(in: rect)
+        }
+        cache.setObject(shadowed, forKey: picture)
+        return shadowed
     }
 }
 

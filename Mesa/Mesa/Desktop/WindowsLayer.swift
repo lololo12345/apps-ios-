@@ -93,14 +93,14 @@ struct WindowView: View, Equatable {
         .background(WindowBackground(focused: focused))
         .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
         .overlay { WindowEdge(radius: radius, focused: focused).allowsHitTesting(false) }
-        // The shadow is cast by a plain shape behind the window, not by its content: SwiftUI can draw it
-        // from the path without re-rendering web pages, videos or maps every frame while the window moves.
+        // The shadow is a bitmap blurred once (ShadowImages) and stretched to the window: moving or resizing
+        // a window never blurs anything, and its content (web pages, videos, maps) is never re-rendered for it.
         .background {
             if desk.settings.windowShadows && !window.fullScreen {
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .fill(Color.black)
-                    .shadow(color: .black.opacity(focused ? 0.55 : 0.28), radius: focused ? 34 : 16, y: focused ? 20 : 8)
-                    .shadow(color: .black.opacity(focused ? 0.25 : 0.12), radius: 3, y: 1)
+                ZStack {
+                    SoftShadow(corner: radius, radius: focused ? 34 : 16, y: focused ? 20 : 8, opacity: focused ? 0.55 : 0.28)
+                    SoftShadow(corner: radius, radius: 3, y: 1, opacity: focused ? 0.25 : 0.12)
+                }
             }
         }
         .overlay { if !window.fullScreen { ResizeHandles(window: window).hitLayer(layer + 1.5) } }

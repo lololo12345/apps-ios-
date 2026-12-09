@@ -157,7 +157,7 @@ struct SpotlightView: View {
             }
             .frame(width: 640)
             .deskGlass(22)
-            .shadow(color: .black.opacity(0.35), radius: 30, y: 16)
+            .softShadow(corner: 22, radius: 30, y: 16, opacity: 0.35)
             .padding(.top, desk.size.height * 0.18)
             .hitLayer(DeskLayer.overlay + 1)
         }
@@ -558,7 +558,7 @@ struct BannerLayer: View {
             NotificationCard(notification: n)
                 .overlay(alignment: .bottom) { BannerCountdown(seconds: desk.settings.bannerSeconds) }
                 .frame(width: 340)
-                .shadow(color: .black.opacity(0.3), radius: 18, y: 10)
+                .softShadow(corner: 16, radius: 18, y: 10, opacity: 0.3)
                 .padding(.top, Desk.menuBarHeight + 10)
                 .padding(.trailing, 12)
                 .frame(width: desk.size.width, alignment: .topTrailing)
@@ -645,7 +645,7 @@ struct ShortcutsView: View {
             }
             .padding(22)
             .deskGlass(24)
-            .shadow(color: .black.opacity(0.35), radius: 30, y: 16)
+            .softShadow(corner: 24, radius: 30, y: 16, opacity: 0.35)
             .hitLayer(DeskLayer.overlay + 1)
         }
         .frame(width: desk.size.width, height: desk.size.height)
