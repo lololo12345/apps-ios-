@@ -87,6 +87,7 @@ struct LauncherView: View {
 
 private struct LauncherIcon: View {
     let app: AppID
+    @State private var shown = false
 
     var body: some View {
         let id = "launcher.\(app.rawValue)"
@@ -100,6 +101,15 @@ private struct LauncherIcon: View {
         }
         .frame(width: 118)
         .padding(.vertical, 6)
+        // Icons float in one after another when «Todas las apps» opens.
+        .opacity(shown ? 1 : 0)
+        .scaleEffect(shown ? 1 : 0.7)
+        .offset(y: shown ? 0 : 18)
+        .onAppear {
+            if Desk.shared.settings.reduceMotion { shown = true; return }
+            let order = Double(AppID.allCases.firstIndex(of: app) ?? 0)
+            withAnimation(.spring(duration: 0.5, bounce: 0.3).delay(min(0.4, order * 0.014))) { shown = true }
+        }
         .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.white.opacity(hovered ? 0.12 : 0)))
         .animation(.spring(duration: 0.3, bounce: 0.4), value: hovered)
         .contentShape(Rectangle())
@@ -307,6 +317,8 @@ private struct SpacesBar: View {
 // MARK: - App switcher (⌘Tab)
 
 struct AppSwitcherView: View {
+    @Namespace private var ring
+
     var body: some View {
         let desk = Desk.shared
         let apps = desk.wm.switcherApps
@@ -316,13 +328,23 @@ struct AppSwitcherView: View {
                 ForEach(Array(apps.enumerated()), id: \.element) { i, app in
                     AppIconView(app: app, size: 74)
                         .padding(10)
-                        .background(RoundedRectangle(cornerRadius: 18).fill(Color.white.opacity(i == selected ? 0.22 : 0)))
+                        .background {
+                            if i == selected {
+                                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                    .fill(Color.white.opacity(0.22))
+                                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(.white.opacity(0.35), lineWidth: 0.8))
+                                    .matchedGeometryEffect(id: "ring", in: ring)
+                            }
+                        }
                         .scaleEffect(i == selected ? 1.06 : 1)
+                        .animation(.spring(duration: 0.28, bounce: 0.3), value: selected)
                         .hit("switcher.\(app.rawValue)", click: { _ in desk.switcherIndex = nil; desk.activate(app) }, hover: true)
                 }
             }
             if apps.indices.contains(selected) {
                 Text(apps[selected].name).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
+                    .contentTransition(.interpolate)
+                    .animation(.snappy, value: selected)
             }
         }
         .padding(18)

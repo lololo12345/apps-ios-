@@ -558,21 +558,30 @@ struct DeskToggle: View {
     let isOn: Bool
     let onChange: (Bool) -> Void
 
+    @Environment(\.hitPrefix) private var prefix
+
     var body: some View {
         HStack(spacing: 10) {
             if let symbol {
                 Image(systemName: symbol).font(.system(size: 13, weight: .semibold)).frame(width: 20)
                     .foregroundStyle(isOn ? Color.accentColor : .secondary)
+                    .symbolEffect(.bounce, value: isOn)
             }
             Text(title).font(.system(size: 13))
             Spacer()
+            // iOS 26 style switch: while held, the knob stretches into a wider pill.
+            let held = Hovering.isHovered(id, prefix: prefix) && Desk.shared.pointer.pressed
             Capsule()
                 .fill(isOn ? AnyShapeStyle(Color.green.gradient) : AnyShapeStyle(Color.primary.opacity(0.18)))
-                .frame(width: 40, height: 24)
+                .frame(width: 42, height: 24)
                 .overlay(alignment: isOn ? .trailing : .leading) {
-                    Circle().fill(.white).padding(2).shadow(color: .black.opacity(0.2), radius: 1.5, y: 1)
+                    Capsule().fill(.white)
+                        .frame(width: held ? 26 : 20, height: 20)
+                        .padding(2)
+                        .shadow(color: .black.opacity(0.2), radius: 1.5, y: 1)
                 }
-                .animation(.snappy(duration: 0.2), value: isOn)
+                .animation(.spring(duration: 0.3, bounce: 0.35), value: isOn)
+                .animation(.snappy(duration: 0.15), value: held)
         }
         .contentShape(Rectangle())
         .hit(id, click: { _ in onChange(!isOn) }, hover: true)

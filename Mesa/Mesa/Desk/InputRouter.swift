@@ -165,6 +165,7 @@ final class InputRouter {
 
     func down() {
         desk.noteActivity()
+        desk.showClick(at: pointer.location)
         pointer.pressed = true
         pressStart = pointer.location
         dragging = false

@@ -31,12 +31,15 @@ struct DesktopView: View {
             OverlaysLayer()
             BannerLayer()
             ContextMenuLayer()
-            if desk.locked { LockScreenView().transition(.opacity) }
+            if desk.locked {
+                LockScreenView().transition(.asymmetric(insertion: .opacity, removal: .move(edge: .top).combined(with: .opacity)))
+            }
             if desk.settings.dimming > 0.01 {
                 Color.black.opacity(desk.settings.dimming * 0.7).allowsHitTesting(false)
             }
             NightShiftLayer()
             if desk.screenshotFlash { Color.white.opacity(0.85).allowsHitTesting(false) }
+            if desk.settings.showClicks { ClickRippleLayer() }
             if !directTouch { PointerView() }
             if directTouch { TouchCaptureLayer() }
         }
@@ -250,6 +253,39 @@ struct SnapPreviewLayer: View {
                 .allowsHitTesting(false)
                 .transition(.scale(scale: 0.96).combined(with: .opacity))
         }
+    }
+}
+
+// MARK: - Click ripples
+
+/// A ring that grows and fades where you click (Ajustes → Trackpad y puntero → «Mostrar los clics»),
+/// handy when presenting on a big screen.
+struct ClickRippleLayer: View {
+    var body: some View {
+        let desk = Desk.shared
+        ZStack(alignment: .topLeading) {
+            ForEach(desk.clickRipples) { r in
+                Ripple(color: Color(hex32: desk.settings.accent.hex))
+                    .position(r.point)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+private struct Ripple: View {
+    let color: Color
+    @State private var grown = false
+
+    var body: some View {
+        Circle()
+            .strokeBorder(color, lineWidth: grown ? 1 : 4)
+            .background(Circle().fill(color.opacity(grown ? 0 : 0.3)))
+            .frame(width: 46, height: 46)
+            .scaleEffect(grown ? 1.4 : 0.3)
+            .opacity(grown ? 0 : 1)
+            .onAppear { withAnimation(.easeOut(duration: 0.5)) { grown = true } }
     }
 }
 

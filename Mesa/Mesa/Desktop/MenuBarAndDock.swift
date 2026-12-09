@@ -392,7 +392,8 @@ private struct DockIcon: View {
         let desk = Desk.shared
         let id = app == .trash ? "dock.trash" : "dock.\(app.rawValue)"
         let hovered = Hovering.isHovered(id)
-        let trashFull = app == .trash && desk.items.contains(where: \.trashed)
+        let trashCount = app == .trash ? desk.items.filter(\.trashed).count : 0
+        let trashFull = trashCount > 0
         let fullPicture = trashFull && CustomIcons.image("trash-full") != nil
         AppIconView(app: app, size: size, variant: fullPicture ? "trash-full" : nil)
             .overlay {
@@ -400,7 +401,28 @@ private struct DockIcon: View {
                     Image(systemName: "doc.fill").font(.system(size: size * 0.22)).foregroundStyle(.white.opacity(0.9)).offset(y: -size * 0.3)
                 }
             }
-            .symbolEffect(.bounce, value: bounce)
+            // Launch bounce, like the macOS Dock: two hops that get smaller.
+            .keyframeAnimator(initialValue: 0.0, trigger: bounce) { view, y in
+                view.offset(y: y)
+            } keyframes: { _ in
+                KeyframeTrack {
+                    CubicKeyframe(-size * 0.42, duration: 0.22)
+                    CubicKeyframe(0, duration: 0.2)
+                    CubicKeyframe(-size * 0.2, duration: 0.17)
+                    CubicKeyframe(0, duration: 0.16)
+                }
+            }
+            // The trash wobbles when something is thrown into it.
+            .keyframeAnimator(initialValue: 0.0, trigger: trashCount) { view, angle in
+                view.rotationEffect(.degrees(angle), anchor: .bottom)
+            } keyframes: { _ in
+                KeyframeTrack {
+                    CubicKeyframe(-7, duration: 0.08)
+                    CubicKeyframe(6, duration: 0.1)
+                    CubicKeyframe(-3, duration: 0.1)
+                    CubicKeyframe(0, duration: 0.12)
+                }
+            }
             .brightness(hovered && desk.pointer.pressed ? -0.18 : 0)
             .overlay(alignment: .bottom) {
                 Circle()

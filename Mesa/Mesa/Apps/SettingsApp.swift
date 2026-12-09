@@ -458,6 +458,7 @@ struct SettingsWindow: View {
                     }
                 }
                 DeskToggle(id: "settings.shake", title: "Agitar el puntero para encontrarlo", symbol: "cursorarrow.motionlines", isOn: desk.settings.shakeToFind) { desk.settings.shakeToFind = $0 }
+                DeskToggle(id: "settings.clicks", title: "Mostrar los clics (para presentar)", symbol: "cursorarrow.click.2", isOn: desk.settings.showClicks) { desk.settings.showClicks = $0 }
             }
             group("Gestos") {
                 DeskToggle(id: "settings.tap", title: "Tocar para hacer clic", symbol: "hand.tap", isOn: desk.settings.tapToClick) { desk.settings.tapToClick = $0 }

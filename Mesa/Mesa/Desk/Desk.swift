@@ -89,6 +89,19 @@ final class Desk {
     var menuBarHidden = false
     /// Where the pointer is along the Dock while it is near it (nil = far away): drives the magnification.
     var dockFocus: Double?
+    struct ClickRipple: Identifiable { let id = UUID(); let point: CGPoint }
+    /// Rings drawn where the user clicked («Mostrar los clics»).
+    var clickRipples: [ClickRipple] = []
+
+    func showClick(at p: CGPoint) {
+        guard settings.showClicks else { return }
+        let r = ClickRipple(point: p)
+        clickRipples.append(r)
+        Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(600))
+            self?.clickRipples.removeAll { $0.id == r.id }
+        }
+    }
     /// The pointer grows for a moment after a shake (to find it on a big screen).
     var pointerBoost = false
     /// Window being dragged and the desktop it would land on in Mission Control.
