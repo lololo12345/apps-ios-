@@ -120,6 +120,15 @@ struct RootView: View {
             Tab("Ajustes", systemImage: "gearshape.fill", value: AppTab.settings) { SettingsView() }
         }
         .tabBarMinimizeBehavior(LaunchOptions.isUITesting ? .never : .onScrollDown)
+        // A keyboard connected to the iPhone types on the desktop from any tab (the Teclado tab has its own).
+        .background {
+            KeyCapture(active: Accessories.shared.keyboard != nil && desk.settings.useAccessories && !desk.previewOpen
+                       && (tab == .home || tab == .trackpad || tab == .remote))
+                .frame(width: 1, height: 1)
+                .opacity(0.01)
+                .accessibilityHidden(true)
+        }
+        .onAppear { Accessories.shared.start() }
         .sensoryFeedback(.selection, trigger: tab) { _, _ in model.hapticsOn }
         .fullScreenCover(isPresented: Binding(get: { desk.previewOpen }, set: { desk.previewOpen = $0 })) {
             PreviewScreen()

@@ -156,6 +156,22 @@ struct SettingsWindow: View {
         .background(RoundedRectangle(cornerRadius: 12).fill(Color.primary.opacity(0.05)))
     }
 
+    private func accessoryRow(_ symbol: String, _ kind: String, _ name: String?, extra: Int) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: symbol)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(name == nil ? Color.secondary : Color.white)
+                .frame(width: 30, height: 30)
+                .background(Circle().fill(name == nil ? AnyShapeStyle(Color.primary.opacity(0.1)) : AnyShapeStyle(Color.green.gradient)))
+            VStack(alignment: .leading, spacing: 1) {
+                Text(kind).font(.system(size: 13, weight: .semibold))
+                Text(name.map { extra > 0 ? "\($0) y \(extra) más" : $0 } ?? "Sin conectar").font(.system(size: 11)).foregroundStyle(.secondary)
+            }
+            Spacer()
+        }
+        .contentTransition(.opacity)
+    }
+
     private func sliderRow(_ id: String, _ title: String, value: Double, range: ClosedRange<Double>, text: String, set: @escaping (Double) -> Void) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
@@ -669,6 +685,23 @@ struct SettingsWindow: View {
                 DeskToggle(id: "settings.tap", title: "Tocar para hacer clic", symbol: "hand.tap", isOn: desk.settings.tapToClick) { desk.settings.tapToClick = $0 }
                 DeskToggle(id: "settings.natural", title: "Desplazamiento natural", symbol: "arrow.up.arrow.down", isOn: desk.settings.naturalScroll) { desk.settings.naturalScroll = $0 }
                 DeskToggle(id: "settings.haptics", title: "Vibración al hacer clic", symbol: "iphone.radiowaves.left.and.right", isOn: desk.settings.clickHaptics) { desk.settings.clickHaptics = $0 }
+            }
+            group("Ratón, teclado y mandos") {
+                let acc = Accessories.shared
+                Text("Conéctalos al iPhone por Bluetooth o por cable (USB-C o adaptador). En iPhone, el ratón se empareja en Ajustes → Accesibilidad → Tocar → AssistiveTouch → Dispositivos.")
+                    .font(.system(size: 12)).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 6) {
+                    accessoryRow("computermouse.fill", "Ratón", acc.mice.first, extra: acc.mice.count > 1 ? acc.mice.count - 1 : 0)
+                    accessoryRow("keyboard.fill", "Teclado", acc.keyboard, extra: 0)
+                    accessoryRow("gamecontroller.fill", "Mando", acc.controllers.first, extra: acc.controllers.count > 1 ? acc.controllers.count - 1 : 0)
+                }
+                DeskToggle(id: "settings.accessories", title: "Usar ratón, teclado y mandos conectados", symbol: "cable.connector", isOn: desk.settings.useAccessories) {
+                    desk.settings.useAccessories = $0
+                }
+                sliderRow("settings.mouseSpeed", "Velocidad del ratón y del mando", value: desk.settings.mouseSpeed, range: 0.2...4, text: String(format: "%.1f×", desk.settings.mouseSpeed)) {
+                    desk.settings.mouseSpeed = $0
+                }
             }
             group("Chuleta de gestos") {
                 VStack(alignment: .leading, spacing: 6) {

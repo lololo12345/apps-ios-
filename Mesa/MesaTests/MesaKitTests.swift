@@ -472,6 +472,26 @@ struct ContentTests {
         #expect(Set(IconSlots.all.map(\.id)).count == IconSlots.all.count)
     }
 
+    @Test func accessoriesMoveThePointerTheRightWay() throws {
+        let up = AccessoryMath.mouseMove(dx: 0, dy: 5, speed: 1)
+        #expect(up.y < 0 && up.x == 0)
+        let slow = AccessoryMath.mouseMove(dx: 2, dy: 0, speed: 1).x
+        let fast = AccessoryMath.mouseMove(dx: 40, dy: 0, speed: 1).x
+        #expect(fast / 40 > slow / 2)
+        #expect(AccessoryMath.mouseMove(dx: 4, dy: 0, speed: 2).x == 2 * AccessoryMath.mouseMove(dx: 4, dy: 0, speed: 1).x)
+        #expect(AccessoryMath.wheel(x: 0, y: 1, natural: true).y == -AccessoryMath.wheel(x: 0, y: 1, natural: false).y)
+        let rest = AccessoryMath.stick(x: 0.05, y: -0.08, speed: 1)
+        #expect(rest.x == 0 && rest.y == 0)
+        let push = AccessoryMath.stick(x: 1, y: 0, speed: 1)
+        #expect(push.x > 1000 && push.y == 0)
+        #expect(AccessoryMath.stick(x: 0, y: 1, speed: 1).y < 0)
+        var s = DeskSettings()
+        #expect(s.useAccessories && s.mouseSpeed == 1)
+        s.mouseSpeed = 9
+        let back = try JSONDecoder().decode(DeskSettings.self, from: JSONEncoder().encode(s))
+        #expect(back.mouseSpeed == 4)
+    }
+
     @Test func webAppsCatalogIsClean() {
         let all = WebApp.catalog
         #expect(all.count >= 20)

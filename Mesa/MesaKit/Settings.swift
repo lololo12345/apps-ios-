@@ -107,6 +107,9 @@ struct DeskSettings: Codable, Equatable, Sendable {
     var wallpaperRotation = WallpaperRotation.never
     /// Real Liquid Glass in window sidebars (they show the desktop behind the window, like macOS 26).
     var windowGlass = true
+    // Ratón, teclado y mandos conectados al iPhone
+    var useAccessories = true
+    var mouseSpeed: Double = 1.0
 
     static let `default` = DeskSettings()
 
@@ -165,6 +168,7 @@ extension DeskSettings {
         case nightShift, nightShiftWarmth, nightShiftScheduled, nightShiftFrom, nightShiftTo
         case showBanners, bannerSeconds, notificationPreviews, interfaceSounds, computerName, screenshotsToDesktop
         case powerSaving, showFileExtensions, scrollSpeed, doubleClickSpeed, wallpaperRotation, windowGlass
+        case useAccessories, mouseSpeed
     }
 
     /// Every field is optional when reading: settings saved by an older version keep their values and
@@ -204,6 +208,8 @@ extension DeskSettings {
         read(.interfaceSounds, &interfaceSounds); read(.computerName, &computerName); read(.screenshotsToDesktop, &screenshotsToDesktop)
         read(.powerSaving, &powerSaving); read(.showFileExtensions, &showFileExtensions); read(.scrollSpeed, &scrollSpeed)
         read(.doubleClickSpeed, &doubleClickSpeed); read(.wallpaperRotation, &wallpaperRotation); read(.windowGlass, &windowGlass)
+        read(.useAccessories, &useAccessories); read(.mouseSpeed, &mouseSpeed)
+        mouseSpeed = min(4, max(0.2, mouseSpeed))
         scrollSpeed = min(3, max(0.25, scrollSpeed))
         doubleClickSpeed = min(0.8, max(0.2, doubleClickSpeed))
     }
@@ -604,5 +610,32 @@ enum WallpaperRotation: String, Codable, CaseIterable, Identifiable, Sendable {
     static func next(after current: Int, count: Int) -> Int {
         guard count > 0 else { return 0 }
         return current < 0 ? 0 : (current + 1) % count
+    }
+}
+
+/// How a mouse, its wheel and a game controller's sticks move the desktop pointer (GameController reports
+/// mouse Y and stick Y upwards; the screen grows downwards).
+enum AccessoryMath {
+    /// Pointer movement for a raw mouse delta.
+    static func mouseMove(dx: Double, dy: Double, speed: Double) -> (x: Double, y: Double) {
+        // A little acceleration: slow moves stay precise, quick flicks cross the monitor.
+        let mag = (dx * dx + dy * dy).squareRoot()
+        let boost = 1 + min(1.5, mag / 40)
+        return (dx * speed * boost, -dy * speed * boost)
+    }
+
+    /// Content scroll for a wheel/trackpad step on the mouse (natural scrolling flips it).
+    static func wheel(x: Double, y: Double, natural: Bool) -> (x: Double, y: Double) {
+        let k = 14.0
+        let sign = natural ? 1.0 : -1.0
+        return (-x * k * sign, y * k * sign)
+    }
+
+    /// Pointer speed (points per second) for a stick position in -1…1, with a dead zone and a curve.
+    static func stick(x: Double, y: Double, speed: Double) -> (x: Double, y: Double) {
+        let mag = (x * x + y * y).squareRoot()
+        guard mag > 0.12 else { return (0, 0) }
+        let k = pow((mag - 0.12) / 0.88, 1.6) * 1400 * speed / mag
+        return (x * k, -y * k)
     }
 }
