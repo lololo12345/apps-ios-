@@ -307,6 +307,25 @@ final class DeskServices {
             try? "Concepto;Importe\nCafé;1,80\nCable HDMI;12,99\nComida;14,50".write(to: list, atomically: true, encoding: .utf8)
             UserDefaults.standard.set(true, forKey: "mesa.files.seeded")
         }
+        if !(UserDefaults.standard.bool(forKey: "mesa.files.seeded.v2")) || LaunchOptions.isUITesting {
+            // A spreadsheet with formulas, to try Hoja de cálculo.
+            let budget = filesFolder.appendingPathComponent("Presupuesto.csv")
+            if !fm.fileExists(atPath: budget.path) || LaunchOptions.isUITesting {
+                let rows = [
+                    "Concepto;Enero;Febrero;Marzo;Total",
+                    "Alquiler;650;650;650;=SUMA(B2:D2)",
+                    "Luz;48,20;52,75;44,10;=SUMA(B3:D3)",
+                    "Internet;30;30;30;=SUMA(B4:D4)",
+                    "Comida;210,40;198,90;225,15;=SUMA(B5:D5)",
+                    "Transporte;40;35,50;42;=SUMA(B6:D6)",
+                    "Total;=SUMA(B2:B6);=SUMA(C2:C6);=SUMA(D2:D6);=SUMA(E2:E6)",
+                    ";;;;",
+                    "Media al mes;;;;=REDONDEAR(E7/3)",
+                ]
+                try? rows.joined(separator: "\n").write(to: budget, atomically: true, encoding: .utf8)
+            }
+            UserDefaults.standard.set(true, forKey: "mesa.files.seeded.v2")
+        }
         let urls = (try? fm.contentsOfDirectory(at: filesFolder, includingPropertiesForKeys: [.fileSizeKey, .contentModificationDateKey])) ?? []
         files = urls.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
     }

@@ -188,6 +188,48 @@ final class MesaUITests: UITestCase {
         tap("settings.pane.dock", app)
         waitFor("settings.pin.notes", app)
         snapshot("15-ajustes-dock", app)
+        tap("settings.pane.appearance", app)
+        waitFor("settings.accent.pink", app)
+        tap("settings.accent.pink", app)
+        snapshot("15b-ajustes-apariencia", app)
+        tap("settings.pane.hotCorners", app)
+        waitFor("settings.corner.topLeft.launcher", app)
+        tap("settings.corner.topLeft.launcher", app)
+        snapshot("15c-ajustes-esquinas", app)
+        tap("settings.pane.menuBar", app)
+        waitFor("settings.clock24", app)
+        snapshot("15d-ajustes-barra", app)
+    }
+
+    @MainActor
+    func testSceneDocuments() {
+        let app = desktop("docs")
+        waitFor("window.textEdit", app)
+        waitFor("window.sheet", app)
+        snapshot("21-editor-y-hoja", app, settle: 1.2)
+    }
+
+    @MainActor
+    func testSceneMapsAndRadio() {
+        let app = desktop("media")
+        waitFor("window.maps", app)
+        waitFor("window.radio", app)
+        snapshot("22-mapas-y-radio", app, settle: 2)
+    }
+
+    @MainActor
+    func testScenePeople() {
+        let app = desktop("people")
+        waitFor("window.contacts", app)
+        waitFor("window.recorder", app)
+        snapshot("23-contactos-y-grabadora", app, settle: 1)
+    }
+
+    @MainActor
+    func testSceneNightShift() {
+        let app = desktop("nightshift")
+        waitFor("window.notes", app)
+        snapshot("24-luz-nocturna", app, settle: 1)
     }
 
     @MainActor

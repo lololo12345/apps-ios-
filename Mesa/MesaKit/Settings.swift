@@ -54,7 +54,53 @@ struct DeskSettings: Codable, Equatable, Sendable {
     var cornerBottomLeft = HotCornerAction.none
     var cornerBottomRight = HotCornerAction.showDesktop
 
+    // Apariencia
+    var accent = AccentChoice.blue
+    var reduceTransparency = false
+    var increaseContrast = false
+    var windowCornerRadius: Double = 22
+    // Barra de menús
+    var clock24h = true
+    var showWeekday = true
+    var showDate = true
+    var showBatteryPercent = false
+    var menuBarAutoHide = false
+    // Ventanas
+    var snapToEdges = true
+    var titleDoubleClick = TitleDoubleClick.zoom
+    var windowPlacement = WindowPlacement.cascade
+    var minimizeEffect = MinimizeEffect.genie
+    // Dock
+    var dockShowRecents = true
+    var dockBounce = true
+    var dockIndicators = true
+    // Puntero
+    var pointerColor = PointerColor.black
+    var shakeToFind = true
+    // Pantalla
+    var nightShift = false
+    var nightShiftWarmth: Double = 0.5
+    var nightShiftScheduled = false
+    var nightShiftFrom = 22
+    var nightShiftTo = 7
+    // Notificaciones
+    var showBanners = true
+    var bannerSeconds: Double = 5
+    var notificationPreviews = true
+    // Sonido
+    var interfaceSounds = true
+    // General
+    var computerName = "Mi Mesa"
+    var screenshotsToDesktop = true
+
     static let `default` = DeskSettings()
+
+    /// Whether the warm night light is on at this hour (always, or between `nightShiftFrom` and `nightShiftTo`).
+    func nightShiftActive(hour: Int) -> Bool {
+        guard nightShift else { return false }
+        guard nightShiftScheduled else { return true }
+        return NightSchedule.contains(hour: hour, from: nightShiftFrom, to: nightShiftTo)
+    }
 
     func action(for corner: HotCorner) -> HotCornerAction {
         switch corner {
@@ -97,6 +143,12 @@ extension DeskSettings {
         case showDesktopIcons, focusMode, screenSaverMinutes, dimming, showSeconds, weatherCity, worldCities
         case reduceMotion, restoreSession, windowShadows
         case cornerTopLeft, cornerTopRight, cornerBottomLeft, cornerBottomRight
+        case accent, reduceTransparency, increaseContrast, windowCornerRadius
+        case clock24h, showWeekday, showDate, showBatteryPercent, menuBarAutoHide
+        case snapToEdges, titleDoubleClick, windowPlacement, minimizeEffect
+        case dockShowRecents, dockBounce, dockIndicators, pointerColor, shakeToFind
+        case nightShift, nightShiftWarmth, nightShiftScheduled, nightShiftFrom, nightShiftTo
+        case showBanners, bannerSeconds, notificationPreviews, interfaceSounds, computerName, screenshotsToDesktop
     }
 
     /// Every field is optional when reading: settings saved by an older version keep their values and
@@ -118,6 +170,155 @@ extension DeskSettings {
         read(.restoreSession, &restoreSession); read(.windowShadows, &windowShadows)
         read(.cornerTopLeft, &cornerTopLeft); read(.cornerTopRight, &cornerTopRight)
         read(.cornerBottomLeft, &cornerBottomLeft); read(.cornerBottomRight, &cornerBottomRight)
+        read(.accent, &accent); read(.reduceTransparency, &reduceTransparency); read(.increaseContrast, &increaseContrast)
+        read(.windowCornerRadius, &windowCornerRadius)
+        read(.clock24h, &clock24h); read(.showWeekday, &showWeekday); read(.showDate, &showDate)
+        read(.showBatteryPercent, &showBatteryPercent); read(.menuBarAutoHide, &menuBarAutoHide)
+        read(.snapToEdges, &snapToEdges); read(.titleDoubleClick, &titleDoubleClick); read(.windowPlacement, &windowPlacement)
+        read(.minimizeEffect, &minimizeEffect)
+        read(.dockShowRecents, &dockShowRecents); read(.dockBounce, &dockBounce); read(.dockIndicators, &dockIndicators)
+        read(.pointerColor, &pointerColor); read(.shakeToFind, &shakeToFind)
+        read(.nightShift, &nightShift); read(.nightShiftWarmth, &nightShiftWarmth); read(.nightShiftScheduled, &nightShiftScheduled)
+        read(.nightShiftFrom, &nightShiftFrom); read(.nightShiftTo, &nightShiftTo)
+        read(.showBanners, &showBanners); read(.bannerSeconds, &bannerSeconds); read(.notificationPreviews, &notificationPreviews)
+        read(.interfaceSounds, &interfaceSounds); read(.computerName, &computerName); read(.screenshotsToDesktop, &screenshotsToDesktop)
+    }
+}
+
+// MARK: - Option types
+
+enum AccentChoice: String, Codable, CaseIterable, Identifiable, Sendable {
+    case blue, purple, pink, red, orange, yellow, green, graphite
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .blue: "Azul"
+        case .purple: "Morado"
+        case .pink: "Rosa"
+        case .red: "Rojo"
+        case .orange: "Naranja"
+        case .yellow: "Amarillo"
+        case .green: "Verde"
+        case .graphite: "Grafito"
+        }
+    }
+
+    /// sRGB colour (the macOS accent palette).
+    var hex: UInt32 {
+        switch self {
+        case .blue: 0x0A84FF
+        case .purple: 0xA550F0
+        case .pink: 0xF74F9E
+        case .red: 0xFF453A
+        case .orange: 0xFF9F0A
+        case .yellow: 0xFFC800
+        case .green: 0x32D74B
+        case .graphite: 0x8C8C91
+        }
+    }
+}
+
+enum TitleDoubleClick: String, Codable, CaseIterable, Identifiable, Sendable {
+    case zoom, minimize, fill, nothing
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .zoom: "Ampliar"
+        case .minimize: "Minimizar"
+        case .fill: "Llenar la pantalla"
+        case .nothing: "No hacer nada"
+        }
+    }
+}
+
+enum WindowPlacement: String, Codable, CaseIterable, Identifiable, Sendable {
+    case cascade, center, pointer
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .cascade: "En cascada"
+        case .center: "En el centro"
+        case .pointer: "Junto al puntero"
+        }
+    }
+}
+
+enum MinimizeEffect: String, Codable, CaseIterable, Identifiable, Sendable {
+    case genie, scale
+
+    var id: String { rawValue }
+    var title: String { self == .genie ? "Genio" : "Escala" }
+}
+
+enum PointerColor: String, Codable, CaseIterable, Identifiable, Sendable {
+    case black, white, blue, purple, red, orange, green
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .black: "Negro"
+        case .white: "Blanco"
+        case .blue: "Azul"
+        case .purple: "Morado"
+        case .red: "Rojo"
+        case .orange: "Naranja"
+        case .green: "Verde"
+        }
+    }
+
+    /// Fill and outline colours.
+    var fill: UInt32 {
+        switch self {
+        case .black: 0x000000
+        case .white: 0xFFFFFF
+        case .blue: 0x0A84FF
+        case .purple: 0xA550F0
+        case .red: 0xFF453A
+        case .orange: 0xFF9F0A
+        case .green: 0x30D158
+        }
+    }
+
+    var outline: UInt32 { self == .white ? 0x000000 : 0xFFFFFF }
+}
+
+enum NightSchedule {
+    /// Whether `hour` is inside the range that starts at `from` and ends (exclusive) at `to`, wrapping past midnight.
+    static func contains(hour: Int, from: Int, to: Int) -> Bool {
+        if from == to { return true }
+        return from < to ? (hour >= from && hour < to) : (hour >= from || hour < to)
+    }
+}
+
+/// Detects a quick back-and-forth shake of the pointer (macOS «Agitar el puntero para localizarlo»).
+struct ShakeDetector: Sendable {
+    private var samples: [(t: Double, dx: Double)] = []
+    var window: Double = 0.6
+    var minimumTravel: Double = 900
+    var minimumReversals = 4
+
+    init() {}
+
+    /// Feeds a horizontal move at time `t`; returns true when the last moves form a shake.
+    mutating func add(dx: Double, at t: Double) -> Bool {
+        guard dx != 0 else { return false }
+        samples.append((t, dx))
+        samples.removeAll { t - $0.t > window }
+        let travel = samples.reduce(0) { $0 + abs($1.dx) }
+        var reversals = 0
+        for i in samples.indices.dropFirst() where (samples[i].dx > 0) != (samples[i - 1].dx > 0) { reversals += 1 }
+        if travel >= minimumTravel && reversals >= minimumReversals {
+            samples.removeAll()
+            return true
+        }
+        return false
     }
 }
 
@@ -259,4 +460,15 @@ struct DeskSnapshot: Codable, Sendable {
 
     static func encode(_ s: DeskSnapshot) -> Data? { try? JSONEncoder().encode(s) }
     static func decode(_ d: Data) -> DeskSnapshot? { try? JSONDecoder().decode(DeskSnapshot.self, from: d) }
+}
+
+/// Date pattern of the menu-bar clock built from the user's choices («mié 9 dic  17:05»).
+enum ClockFormat {
+    static func pattern(weekday: Bool, date: Bool, seconds: Bool, h24: Bool) -> String {
+        var parts: [String] = []
+        if weekday { parts.append("EEE") }
+        if date { parts.append("d MMM") }
+        let time = (h24 ? "H:mm" : "h:mm") + (seconds ? ":ss" : "") + (h24 ? "" : " a")
+        return parts.isEmpty ? time : parts.joined(separator: " ") + "  " + time
+    }
 }

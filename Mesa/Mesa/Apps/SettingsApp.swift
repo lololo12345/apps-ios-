@@ -1,40 +1,55 @@
 import SwiftUI
 
 enum SettingsPane: String, CaseIterable, Identifiable {
-    case wallpaper, dock, desktop, trackpad, display, about
+    case about, appearance, wallpaper, menuBar, dock, windows, hotCorners, desktop, trackpad, display, notifications
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .wallpaper: "Fondo y aspecto"
+        case .about: "General"
+        case .appearance: "Apariencia"
+        case .wallpaper: "Fondo de pantalla"
+        case .menuBar: "Barra de menús"
         case .dock: "Dock"
+        case .windows: "Ventanas"
+        case .hotCorners: "Esquinas activas"
         case .desktop: "Escritorio y widgets"
         case .trackpad: "Trackpad y puntero"
         case .display: "Pantalla y bloqueo"
-        case .about: "General"
+        case .notifications: "Notificaciones y sonido"
         }
     }
 
     var symbol: String {
         switch self {
+        case .about: "gearshape"
+        case .appearance: "circle.lefthalf.filled"
         case .wallpaper: "photo.on.rectangle"
+        case .menuBar: "menubar.rectangle"
         case .dock: "dock.rectangle"
+        case .windows: "macwindow.on.rectangle"
+        case .hotCorners: "square.dashed.inset.filled"
         case .desktop: "square.grid.2x2"
         case .trackpad: "rectangle.and.hand.point.up.left"
         case .display: "display"
-        case .about: "gearshape"
+        case .notifications: "bell.badge"
         }
     }
 
     var tint: UInt32 {
         switch self {
+        case .about: 0x8E8E93
+        case .appearance: 0x1C1C1E
         case .wallpaper: 0x0EA5E9
+        case .menuBar: 0x0A84FF
         case .dock: 0x8B5CF6
+        case .windows: 0x5E5CE6
+        case .hotCorners: 0x14B8A6
         case .desktop: 0xF59E0B
         case .trackpad: 0x22C55E
         case .display: 0xEF4444
-        case .about: 0x64748B
+        case .notifications: 0xFF3B30
         }
     }
 }
@@ -42,7 +57,8 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 @Observable
 @MainActor
 final class SettingsWindowModel {
-    var pane = SettingsPane.wallpaper
+    var pane = SettingsPane.about
+    var confirmCloseAll = false
     var confirmReset = false
 }
 
@@ -60,12 +76,14 @@ struct SettingsWindow: View {
                         .font(.system(size: 34))
                         .foregroundStyle(.white, Color(hex32: 0x8E8E93))
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("Mesa").font(.system(size: 13, weight: .semibold))
+                        Text(desk.settings.computerName).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                         Text("Este iPhone").font(.system(size: 11)).foregroundStyle(.secondary)
                     }
                 }
                 .padding(.horizontal, 8)
                 .padding(.bottom, 8)
+                DeskScroll(id: "settings.panes") {
+                VStack(spacing: 1) {
                 ForEach(SettingsPane.allCases) { pane in
                     DeskRow(id: "settings.pane.\(pane.rawValue)", selected: m.pane == pane, tint: Color(hex32: pane.tint), action: {
                         withAnimation(.snappy) { m.pane = pane }
@@ -82,12 +100,19 @@ struct SettingsWindow: View {
                         }
                     }
                 }
+                }
+                }
             }
 
             DeskScroll(id: "settings.scroll.\(m.pane.rawValue)") {
                 VStack(alignment: .leading, spacing: 14) {
                     switch m.pane {
+                    case .appearance: appearancePane
                     case .wallpaper: wallpaperPane
+                    case .menuBar: menuBarPane
+                    case .windows: windowsPane
+                    case .hotCorners: hotCornersPane
+                    case .notifications: notificationsPane
                     case .dock: dockPane
                     case .desktop: desktopPane
                     case .trackpad: trackpadPane
@@ -136,20 +161,186 @@ struct SettingsWindow: View {
 
     private var wallpaperPane: some View {
         VStack(alignment: .leading, spacing: 14) {
-            group("Tema") {
-                DeskSegmented(id: "settings.theme", options: DeskSettings.Theme.allCases.map { ($0, $0.title) }, selection: desk.settings.theme) { t in
-                    withAnimation(.smooth) { desk.settings.theme = t }
-                }
-            }
             group("Fondo de pantalla") {
                 Text("«Dinámico» cambia de color con la hora del día.").font(.system(size: 12)).foregroundStyle(.secondary)
                 WallpaperGrid(columns: 3)
             }
-            group {
+            group("Una foto tuya") {
+                Text("Abre una foto en Vista previa y elige «Usar como fondo».").font(.system(size: 12)).foregroundStyle(.secondary)
+                if desk.settings.wallpaperFile != nil {
+                    DeskButton(id: "settings.wallpaper.clear", symbol: "xmark.circle", title: "Quitar la foto del fondo") {
+                        withAnimation(.smooth) { desk.settings.wallpaperFile = nil }
+                    }
+                }
+            }
+        }
+    }
+
+    private var appearancePane: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            group("Aspecto") {
+                DeskSegmented(id: "settings.theme", options: DeskSettings.Theme.allCases.map { ($0, $0.title) }, selection: desk.settings.theme) { t in
+                    withAnimation(.smooth) { desk.settings.theme = t }
+                }
+            }
+            group("Color de acento") {
+                HStack(spacing: 12) {
+                    ForEach(AccentChoice.allCases) { c in
+                        swatch("settings.accent.\(c.rawValue)", color: Color(hex32: c.hex), on: desk.settings.accent == c, label: c.title) {
+                            withAnimation(.smooth) { desk.settings.accent = c }
+                        }
+                    }
+                }
+                Text(desk.settings.accent.title).font(.system(size: 12)).foregroundStyle(.secondary)
+            }
+            group("Ventanas") {
+                sliderRow("settings.radius", "Esquinas de las ventanas", value: desk.settings.windowCornerRadius, range: 6...30,
+                          text: "\(Int(desk.settings.windowCornerRadius)) pt") { desk.settings.windowCornerRadius = $0.rounded() }
                 DeskToggle(id: "settings.shadows", title: "Sombras de las ventanas", symbol: "square.on.square", isOn: desk.settings.windowShadows) { desk.settings.windowShadows = $0 }
+            }
+            group("Accesibilidad") {
+                DeskToggle(id: "settings.transparency", title: "Reducir transparencia", symbol: "circle.dotted.and.circle", isOn: desk.settings.reduceTransparency) { v in
+                    withAnimation(.smooth) { desk.settings.reduceTransparency = v }
+                }
+                DeskToggle(id: "settings.contrast", title: "Aumentar contraste", symbol: "circle.righthalf.filled", isOn: desk.settings.increaseContrast) { v in
+                    withAnimation(.smooth) { desk.settings.increaseContrast = v }
+                }
                 DeskToggle(id: "settings.motion", title: "Reducir movimiento", symbol: "figure.walk.motion", isOn: desk.settings.reduceMotion) { desk.settings.reduceMotion = $0 }
             }
         }
+    }
+
+    private var menuBarPane: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            group("Reloj") {
+                TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                    Text(DeskDate.menuBar(ctx.date, settings: desk.settings))
+                        .font(.system(size: 22, weight: .semibold)).monospacedDigit()
+                        .contentTransition(.numericText())
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                }
+                DeskToggle(id: "settings.clock24", title: "Formato de 24 horas", symbol: "clock", isOn: desk.settings.clock24h) { v in withAnimation(.snappy) { desk.settings.clock24h = v } }
+                DeskToggle(id: "settings.seconds", title: "Mostrar los segundos", symbol: "stopwatch", isOn: desk.settings.showSeconds) { v in withAnimation(.snappy) { desk.settings.showSeconds = v } }
+                DeskToggle(id: "settings.weekday", title: "Mostrar el día de la semana", symbol: "calendar", isOn: desk.settings.showWeekday) { v in withAnimation(.snappy) { desk.settings.showWeekday = v } }
+                DeskToggle(id: "settings.date", title: "Mostrar la fecha", symbol: "calendar.badge.clock", isOn: desk.settings.showDate) { v in withAnimation(.snappy) { desk.settings.showDate = v } }
+            }
+            group("Barra") {
+                DeskToggle(id: "settings.battery", title: "Porcentaje de batería", symbol: "battery.75percent", isOn: desk.settings.showBatteryPercent) { v in withAnimation(.snappy) { desk.settings.showBatteryPercent = v } }
+                DeskToggle(id: "settings.menuHide", title: "Ocultar la barra de menús automáticamente", symbol: "menubar.arrow.up.rectangle", isOn: desk.settings.menuBarAutoHide) { v in
+                    desk.settings.menuBarAutoHide = v
+                    if !v { withAnimation(.smooth) { desk.menuBarHidden = false } }
+                }
+                Text("Aparece al llevar el puntero arriba del todo.").font(.system(size: 12)).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var windowsPane: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            group("Al hacer doble clic en la barra de una ventana") {
+                DeskSegmented(id: "settings.dblclick", options: TitleDoubleClick.allCases.map { ($0, $0.title) }, selection: desk.settings.titleDoubleClick) {
+                    desk.settings.titleDoubleClick = $0
+                }
+            }
+            group("Las ventanas nuevas se abren") {
+                DeskSegmented(id: "settings.placement", options: WindowPlacement.allCases.map { ($0, $0.title) }, selection: desk.settings.windowPlacement) {
+                    desk.settings.windowPlacement = $0
+                }
+            }
+            group("Efecto al minimizar") {
+                DeskSegmented(id: "settings.minimize", options: MinimizeEffect.allCases.map { ($0, $0.title) }, selection: desk.settings.minimizeEffect) {
+                    desk.settings.minimizeEffect = $0
+                }
+            }
+            group("Organizar") {
+                DeskToggle(id: "settings.snap", title: "Encajar al arrastrar a los bordes", symbol: "rectangle.split.2x1", isOn: desk.settings.snapToEdges) { desk.settings.snapToEdges = $0 }
+                Text("Lleva una ventana a un lado, a una esquina o arriba para que ocupe esa parte de la pantalla.")
+                    .font(.system(size: 12)).foregroundStyle(.secondary)
+                HStack {
+                    DeskButton(id: "settings.tile", symbol: "rectangle.split.2x2", title: "Organizar ventanas") { desk.perform(.tileAll) }
+                    DeskButton(id: "settings.showDesktop", symbol: "menubar.dock.rectangle", title: "Mostrar el escritorio") { desk.perform(.showDesktop) }
+                }
+            }
+        }
+    }
+
+    private var hotCornersPane: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            group {
+                Text("Lleva el puntero a una esquina de la pantalla y déjalo un instante para lanzar la acción.")
+                    .font(.system(size: 12)).foregroundStyle(.secondary)
+                HotCornersPreview()
+                    .frame(height: 150)
+            }
+            ForEach(HotCorner.allCases) { corner in
+                group(corner.title) {
+                    FlowLayout(spacing: 6) {
+                        ForEach(HotCornerAction.allCases.filter { $0 != .screenSaver }) { action in
+                            let on = desk.settings.action(for: corner) == action
+                            Label(action.title, systemImage: action.symbol)
+                                .font(.system(size: 12, weight: on ? .semibold : .regular))
+                                .padding(.horizontal, 10).padding(.vertical, 5)
+                                .background(Capsule().fill(on ? Color.accentColor.opacity(0.25) : Color.primary.opacity(0.07)))
+                                .overlay(Capsule().strokeBorder(on ? Color.accentColor : .clear, lineWidth: 1))
+                                .hit("settings.corner.\(corner.rawValue).\(action.rawValue)", click: { _ in
+                                    withAnimation(.snappy) { desk.settings.setAction(action, for: corner) }
+                                }, hover: true)
+                                .accessibilityElement(children: .combine)
+                                .accessibilityIdentifier("settings.corner.\(corner.rawValue).\(action.rawValue)")
+                                .accessibilityAddTraits(.isButton)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var notificationsPane: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            group("Avisos") {
+                DeskToggle(id: "settings.banners", title: "Mostrar avisos en pantalla", symbol: "rectangle.topthird.inset.filled", isOn: desk.settings.showBanners) { desk.settings.showBanners = $0 }
+                DeskToggle(id: "settings.previews", title: "Mostrar el texto de los avisos", symbol: "text.bubble", isOn: desk.settings.notificationPreviews) { desk.settings.notificationPreviews = $0 }
+                sliderRow("settings.bannerTime", "Tiempo en pantalla", value: desk.settings.bannerSeconds, range: 2...12, text: "\(Int(desk.settings.bannerSeconds)) s") {
+                    desk.settings.bannerSeconds = $0.rounded()
+                }
+                DeskToggle(id: "settings.focus2", title: "Modo concentración (sin avisos)", symbol: "moon.fill", isOn: desk.settings.focusMode) { desk.settings.focusMode = $0 }
+                DeskButton(id: "settings.testBanner", symbol: "bell", title: "Probar un aviso") {
+                    desk.notify(.settings, "Así se ve un aviso", "Puedes cambiar cuánto dura o quitar el texto.")
+                }
+            }
+            group("Sonido") {
+                DeskToggle(id: "settings.sounds", title: "Sonidos del escritorio", symbol: "speaker.wave.2", isOn: desk.settings.interfaceSounds) { desk.settings.interfaceSounds = $0 }
+                Text("Avisos, capturas, papelera y esquinas activas. Siguen el interruptor de silencio del iPhone.")
+                    .font(.system(size: 12)).foregroundStyle(.secondary)
+            }
+            group("Historial") {
+                HStack {
+                    Text("\(desk.notifications.count) avisos guardados").font(.system(size: 13))
+                    Spacer()
+                    DeskButton(id: "settings.clearNotifications", symbol: "trash", title: "Borrar", enabled: !desk.notifications.isEmpty) {
+                        withAnimation(.smooth) { desk.notifications.removeAll() }
+                    }
+                }
+            }
+        }
+    }
+
+    private func swatch(_ id: String, color: Color, on: Bool, label: String, action: @escaping () -> Void) -> some View {
+        Circle()
+            .fill(color.gradient)
+            .frame(width: 24, height: 24)
+            .overlay(Circle().strokeBorder(.white.opacity(on ? 1 : 0), lineWidth: 2.5).padding(-1))
+            .overlay(Circle().strokeBorder(Color.primary.opacity(0.15), lineWidth: 0.5))
+            .scaleEffect(on ? 1.12 : 1)
+            .shadow(color: color.opacity(on ? 0.6 : 0), radius: 6)
+            .animation(.spring(duration: 0.3, bounce: 0.4), value: on)
+            .contentShape(Circle())
+            .hit(id, click: { _ in action() }, hover: true)
+            .accessibilityElement()
+            .accessibilityLabel(label)
+            .accessibilityIdentifier(id)
+            .accessibilityAddTraits(.isButton)
     }
 
     private var dockPane: some View {
@@ -166,6 +357,15 @@ struct SettingsWindow: View {
                 DeskToggle(id: "settings.magnify", title: "Ampliar al pasar el puntero", symbol: "plus.magnifyingglass", isOn: desk.settings.dockMagnify) { desk.settings.dockMagnify = $0 }
                 DeskToggle(id: "settings.autohide", title: "Ocultar el Dock automáticamente", symbol: "eye.slash", isOn: desk.settings.dockAutoHide) { v in
                     withAnimation(.smooth) { desk.settings.dockAutoHide = v }
+                }
+            }
+            group("Comportamiento") {
+                DeskToggle(id: "settings.recents", title: "Mostrar apps recientes", symbol: "clock.arrow.circlepath", isOn: desk.settings.dockShowRecents) { v in
+                    withAnimation(.spring(duration: 0.35)) { desk.settings.dockShowRecents = v }
+                }
+                DeskToggle(id: "settings.bounce", title: "Animar al abrir apps", symbol: "arrow.up.and.down.circle", isOn: desk.settings.dockBounce) { desk.settings.dockBounce = $0 }
+                DeskToggle(id: "settings.indicators", title: "Indicar las apps abiertas", symbol: "smallcircle.filled.circle", isOn: desk.settings.dockIndicators) { v in
+                    withAnimation(.smooth) { desk.settings.dockIndicators = v }
                 }
             }
             group("Apps en el Dock") {
@@ -232,9 +432,28 @@ struct SettingsWindow: View {
                 sliderRow("settings.accel", "Aceleración", value: desk.settings.trackpadAcceleration, range: 0...1.5, text: String(format: "%.1f", desk.settings.trackpadAcceleration)) {
                     desk.settings.trackpadAcceleration = $0
                 }
-                sliderRow("settings.pointer", "Tamaño del puntero", value: desk.settings.pointerSize, range: 0.7...2.2, text: String(format: "%.1f×", desk.settings.pointerSize)) {
-                    desk.settings.pointerSize = $0
+            }
+            group("Puntero") {
+                HStack(spacing: 16) {
+                    MacArrow(fill: Color(hex32: desk.settings.pointerColor.fill), outline: Color(hex32: desk.settings.pointerColor.outline))
+                        .frame(width: 17 * desk.settings.pointerSize, height: 25 * desk.settings.pointerSize)
+                        .shadow(color: .black.opacity(0.35), radius: 2.5, y: 1.5)
+                        .frame(width: 48, height: 60)
+                        .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.06)))
+                    VStack(alignment: .leading, spacing: 8) {
+                        sliderRow("settings.pointer", "Tamaño del puntero", value: desk.settings.pointerSize, range: 0.7...2.2, text: String(format: "%.1f×", desk.settings.pointerSize)) {
+                            desk.settings.pointerSize = $0
+                        }
+                        HStack(spacing: 10) {
+                            ForEach(PointerColor.allCases) { c in
+                                swatch("settings.pointerColor.\(c.rawValue)", color: Color(hex32: c.fill), on: desk.settings.pointerColor == c, label: c.title) {
+                                    desk.settings.pointerColor = c
+                                }
+                            }
+                        }
+                    }
                 }
+                DeskToggle(id: "settings.shake", title: "Agitar el puntero para encontrarlo", symbol: "cursorarrow.motionlines", isOn: desk.settings.shakeToFind) { desk.settings.shakeToFind = $0 }
             }
             group("Gestos") {
                 DeskToggle(id: "settings.tap", title: "Tocar para hacer clic", symbol: "hand.tap", isOn: desk.settings.tapToClick) { desk.settings.tapToClick = $0 }
@@ -251,6 +470,14 @@ struct SettingsWindow: View {
                     gestureRow("hand.draw", "3 dedos ↓", "Mostrar el escritorio")
                 }
             }
+        }
+    }
+
+    private func infoRow(_ title: String, _ value: String) -> some View {
+        HStack {
+            Text(title).font(.system(size: 13))
+            Spacer()
+            Text(value).font(.system(size: 13)).foregroundStyle(.secondary).lineLimit(1)
         }
     }
 
@@ -275,7 +502,27 @@ struct SettingsWindow: View {
                 sliderRow("settings.dimming", "Atenuar", value: desk.settings.dimming, range: 0...0.7, text: "\(Int(desk.settings.dimming * 100)) %") {
                     desk.settings.dimming = $0
                 }
-                DeskToggle(id: "settings.seconds", title: "Mostrar segundos en el reloj", symbol: "clock", isOn: desk.settings.showSeconds) { desk.settings.showSeconds = $0 }
+            }
+            group("Luz nocturna") {
+                DeskToggle(id: "settings.night", title: "Colores más cálidos", symbol: "sun.horizon.fill", isOn: desk.settings.nightShift) { v in
+                    withAnimation(.smooth(duration: 0.8)) { desk.settings.nightShift = v }
+                }
+                sliderRow("settings.warmth", "Calidez", value: desk.settings.nightShiftWarmth, range: 0...1, text: "\(Int(desk.settings.nightShiftWarmth * 100)) %") {
+                    desk.settings.nightShiftWarmth = $0
+                }
+                DeskToggle(id: "settings.nightSchedule", title: "Solo por la noche", symbol: "moon.stars", isOn: desk.settings.nightShiftScheduled) { desk.settings.nightShiftScheduled = $0 }
+                if desk.settings.nightShiftScheduled {
+                    HStack(spacing: 8) {
+                        Text("De").font(.system(size: 13))
+                        DeskSegmented(id: "settings.nightFrom", options: [(20, "20:00"), (21, "21:00"), (22, "22:00"), (23, "23:00")], selection: desk.settings.nightShiftFrom) {
+                            desk.settings.nightShiftFrom = $0
+                        }
+                        Text("a").font(.system(size: 13))
+                        DeskSegmented(id: "settings.nightTo", options: [(6, "6:00"), (7, "7:00"), (8, "8:00")], selection: desk.settings.nightShiftTo) {
+                            desk.settings.nightShiftTo = $0
+                        }
+                    }
+                }
             }
             group("Salvapantallas") {
                 DeskSegmented(id: "settings.saver", options: [(0, "Nunca"), (2, "2 min"), (5, "5 min"), (10, "10 min"), (30, "30 min")], selection: desk.settings.screenSaverMinutes) {
@@ -292,14 +539,50 @@ struct SettingsWindow: View {
                 HStack(spacing: 14) {
                     AppIconView(app: .settings, size: 54)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Mesa").font(.system(size: 20, weight: .bold))
-                        Text("Tu iPhone, en modo escritorio").foregroundStyle(.secondary)
+                        Text(desk.settings.computerName).font(.system(size: 20, weight: .bold)).lineLimit(1)
+                        Text("Mesa · tu iPhone, en modo escritorio").foregroundStyle(.secondary)
                     }
                 }
+            }
+            group("Nombre del ordenador") {
+                DeskField(id: "settings.name", text: desk.settings.computerName, placeholder: "Mi Mesa", target: .computerName, symbol: "desktopcomputer")
+                Text("Sale en la barra lateral de Ajustes, en Archivos y en la pantalla de bloqueo.").font(.system(size: 12)).foregroundStyle(.secondary)
+            }
+            group("Este iPhone") {
+                infoRow("Pantalla", desk.externalConnected ? desk.externalName : "Vista previa en el iPhone")
+                infoRow("Resolución del escritorio", "\(Int(desk.size.width)) × \(Int(desk.size.height))")
+                infoRow("Sistema", "iOS \(ProcessInfo.processInfo.operatingSystemVersion.majorVersion).\(ProcessInfo.processInfo.operatingSystemVersion.minorVersion)")
+                infoRow("Memoria", ByteCountFormatter.string(fromByteCount: Int64(ProcessInfo.processInfo.physicalMemory), countStyle: .memory))
+                infoRow("Procesadores", "\(ProcessInfo.processInfo.activeProcessorCount) núcleos")
+            }
+            group("Almacenamiento") {
+                StorageBar()
             }
             group("Sesión") {
                 DeskToggle(id: "settings.restore", title: "Reabrir las ventanas al volver", symbol: "arrow.clockwise.circle", isOn: desk.settings.restoreSession) { desk.settings.restoreSession = $0 }
                 DeskButton(id: "settings.shortcuts", symbol: "command", title: "Ver atajos de teclado") { desk.perform(.showShortcuts) }
+            }
+            group("Ordenar") {
+                HStack {
+                    DeskButton(id: "settings.closeAll", symbol: "xmark.rectangle", title: m.confirmCloseAll ? "¿Cerrar todas?" : "Cerrar todas las ventanas",
+                               tint: m.confirmCloseAll ? .red : nil, prominent: m.confirmCloseAll) {
+                        if m.confirmCloseAll {
+                            m.confirmCloseAll = false
+                            for w in desk.wm.windows where w.id != window.id { desk.close(w.id) }
+                        } else {
+                            withAnimation(.snappy) { m.confirmCloseAll = true }
+                        }
+                    }
+                    DeskButton(id: "settings.arrangeIcons", symbol: "square.grid.3x3", title: "Ordenar iconos") { desk.arrangeIcons() }
+                    DeskButton(id: "settings.defaults", symbol: "slider.horizontal.below.rectangle", title: "Ajustes de fábrica") {
+                        var fresh = DeskSettings()
+                        fresh.pinnedApps = desk.settings.pinnedApps
+                        fresh.computerName = desk.settings.computerName
+                        withAnimation(.smooth) { desk.settings = fresh }
+                    }
+                }
+                Text("«Ajustes de fábrica» deja todas las opciones como venían, sin tocar tus notas, archivos ni el Dock.")
+                    .font(.system(size: 12)).foregroundStyle(.secondary)
             }
             group("Restablecer") {
                 if m.confirmReset {
@@ -319,6 +602,83 @@ struct SettingsWindow: View {
                 }
             }
         }
+    }
+}
+
+/// A tiny screen with the action of each corner.
+struct HotCornersPreview: View {
+    var body: some View {
+        let desk = Desk.shared
+        ZStack {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(LinearGradient(colors: [Color(hex32: 0x1E3A8A), Color(hex32: 0x7C3AED), Color(hex32: 0xDB2777)], startPoint: .topLeading, endPoint: .bottomTrailing))
+            RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.white.opacity(0.3), lineWidth: 1)
+            ForEach(HotCorner.allCases) { corner in
+                let action = desk.settings.action(for: corner)
+                let alignment: Alignment = switch corner {
+                case .topLeft: .topLeading
+                case .topRight: .topTrailing
+                case .bottomLeft: .bottomLeading
+                case .bottomRight: .bottomTrailing
+                }
+                Label(action.title, systemImage: action.symbol)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 8).padding(.vertical, 5)
+                    .deskGlassCapsule()
+                    .opacity(action == .none ? 0.45 : 1)
+                    .padding(8)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
+                    .contentTransition(.opacity)
+            }
+        }
+    }
+}
+
+/// How much space Mesa's files take, by kind.
+struct StorageBar: View {
+    var body: some View {
+        let files = Desk.shared.services.files
+        let groups = Self.groups(files)
+        let total = max(1, groups.reduce(0) { $0 + $1.bytes })
+        VStack(alignment: .leading, spacing: 8) {
+            GeometryReader { geo in
+                HStack(spacing: 1) {
+                    ForEach(groups, id: \.name) { g in
+                        Rectangle().fill(g.color.gradient).frame(width: max(2, geo.size.width * CGFloat(g.bytes) / CGFloat(total)))
+                    }
+                    if groups.isEmpty { Rectangle().fill(Color.primary.opacity(0.08)) }
+                }
+                .clipShape(Capsule())
+            }
+            .frame(height: 12)
+            HStack(spacing: 14) {
+                ForEach(groups, id: \.name) { g in
+                    HStack(spacing: 5) {
+                        Circle().fill(g.color).frame(width: 8, height: 8)
+                        Text("\(g.name) · \(ByteCountFormatter.string(fromByteCount: g.bytes, countStyle: .file))").font(.system(size: 11))
+                    }
+                }
+            }
+            Text("\(files.count) archivos en total").font(.system(size: 12)).foregroundStyle(.secondary)
+        }
+    }
+
+    private struct Slice { let name: String; let color: Color; var bytes: Int64 }
+
+    private static func groups(_ files: [URL]) -> [Slice] {
+        var list = [Slice(name: "Fotos", color: .orange, bytes: 0), Slice(name: "Vídeo y audio", color: .purple, bytes: 0),
+                    Slice(name: "Documentos", color: .blue, bytes: 0), Slice(name: "Otros", color: .gray, bytes: 0)]
+        for url in files {
+            let size = Int64((try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+            switch url.pathExtension.lowercased() {
+            case "jpg", "jpeg", "png", "heic", "gif", "webp": list[0].bytes += size
+            case "mov", "mp4", "m4v", "m4a", "mp3", "wav", "aac": list[1].bytes += size
+            case "txt", "md", "csv", "pdf", "rtf", "json": list[2].bytes += size
+            default: list[3].bytes += size
+            }
+        }
+        return list.filter { $0.bytes > 0 }
     }
 }
 

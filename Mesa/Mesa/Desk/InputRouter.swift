@@ -12,6 +12,10 @@ final class InputRouter {
     private var lastClick: (id: String, time: Date)?
     private var longPress: Task<Void, Never>?
     private var cancelledByLongPress = false
+    private var shake = ShakeDetector()
+    private var cornerTask: Task<Void, Never>?
+    private var cornerArmed: HotCorner?
+    private var cornerFired = false
 
     init(desk: Desk) {
         self.desk = desk
@@ -23,6 +27,9 @@ final class InputRouter {
 
     /// Relative move (trackpad).
     func move(by delta: CGSize) {
+        if desk.settings.shakeToFind, shake.add(dx: delta.width, at: Date().timeIntervalSinceReferenceDate) {
+            findPointer()
+        }
         let p = pointer.location
         moveTo(CGPoint(x: p.x + delta.width, y: p.y + delta.height))
     }
@@ -49,6 +56,45 @@ final class InputRouter {
             updateHover()
         }
         updateDockReveal()
+        updateMenuBarReveal()
+        updateHotCorner()
+    }
+
+    /// Makes the pointer big for a moment so it is easy to spot.
+    private func findPointer() {
+        guard !desk.pointerBoost else { return }
+        desk.pointerBoost = true
+        Task { [weak desk] in
+            try? await Task.sleep(for: .seconds(1.1))
+            desk?.pointerBoost = false
+        }
+    }
+
+    private func updateMenuBarReveal() {
+        let hide = desk.settings.menuBarAutoHide && desk.openMenu == nil
+            && pointer.location.y > (desk.menuBarHidden ? 4 : Desk.menuBarHeight + 12)
+        if hide != desk.menuBarHidden {
+            withAnimation(.spring(duration: 0.3, bounce: 0.1)) { desk.menuBarHidden = hide }
+        }
+    }
+
+    /// Esquinas activas: pushing the pointer into a corner and holding it there for a moment runs its action.
+    /// It fires once until the pointer leaves the corner (no repeats while it rests there).
+    private func updateHotCorner() {
+        let p = pointer.location
+        let corner = pointer.pressed || desk.locked ? nil
+            : HotCorner.at(p.x, p.y, width: desk.size.width - 1, height: desk.size.height - 1, margin: 1.5)
+        guard corner != cornerArmed else { return }
+        cornerArmed = corner
+        cornerTask?.cancel()
+        cornerFired = false
+        guard let corner, desk.settings.action(for: corner) != .none else { return }
+        cornerTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(220))
+            guard let self, !Task.isCancelled, self.cornerArmed == corner, !self.cornerFired else { return }
+            self.cornerFired = true
+            self.desk.runHotCorner(self.desk.settings.action(for: corner))
+        }
     }
 
     private func beginDrag() {

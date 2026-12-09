@@ -20,12 +20,12 @@ enum TextStats {
 
 enum DocumentNames {
     /// «Sin título.txt», then «Sin título 2.txt»… skipping names already used.
-    static func untitled(existing: Set<String>, ext: String = "txt") -> String {
-        let first = "Sin título.\(ext)"
+    static func untitled(existing: Set<String>, base: String = "Sin título", ext: String = "txt") -> String {
+        let first = "\(base).\(ext)"
         if !existing.contains(first) { return first }
         var n = 2
-        while existing.contains("Sin título \(n).\(ext)") { n += 1 }
-        return "Sin título \(n).\(ext)"
+        while existing.contains("\(base) \(n).\(ext)") { n += 1 }
+        return "\(base) \(n).\(ext)"
     }
 }
 

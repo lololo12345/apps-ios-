@@ -437,8 +437,85 @@ struct ContentTests {
         // And a round trip keeps everything.
         var s = DeskSettings()
         s.setAction(.lock, for: .bottomLeft)
+        s.accent = .pink
+        s.pointerColor = .orange
+        s.titleDoubleClick = .minimize
+        s.nightShift = true
+        s.computerName = "Despacho"
         let back = try JSONDecoder().decode(DeskSettings.self, from: JSONEncoder().encode(s))
         #expect(back == s)
+    }
+
+    @Test func newSettingsHaveSensibleDefaults() throws {
+        let old = try JSONDecoder().decode(DeskSettings.self, from: Data(#"{"wallpaper":2}"#.utf8))
+        #expect(old.accent == .blue)
+        #expect(old.clock24h && old.snapToEdges && old.showBanners)
+        #expect(!old.nightShift && !old.menuBarAutoHide)
+        #expect(old.windowCornerRadius == 22)
+        #expect(Set(AccentChoice.allCases.map(\.hex)).count == AccentChoice.allCases.count)
+        #expect(Set(PointerColor.allCases.map(\.title)).count == PointerColor.allCases.count)
+    }
+
+    @Test func windowPlacementAndDockRecents() throws {
+        var wm = WindowManager()
+        wm.area = DRect(x: 0, y: 30, width: 1280, height: 600)
+        let size = DSize(width: 400, height: 300)
+        let centred = wm.placedFrame(size: size, placement: .center, pointer: nil)
+        #expect(abs(centred.midX - 640) < 0.5)
+        let nearCorner = wm.placedFrame(size: size, placement: .pointer, pointer: DPoint(x: 1270, y: 620))
+        #expect(nearCorner.maxX <= 1280 && nearCorner.maxY <= 630)
+        let a = wm.open(.notes)
+        _ = wm.open(.terminal)
+        wm.close(a)
+        wm.quit(.terminal)
+        #expect(wm.dockRecents(pinned: []) == [.terminal, .notes])
+        #expect(wm.dockRecents(pinned: [.notes]) == [.terminal])
+        _ = wm.open(.terminal)
+        #expect(wm.dockRecents(pinned: []) == [.notes])
+        // Windows saved before «history» existed still load.
+        var old = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(wm)) as? [String: Any])
+        old["history"] = nil
+        let back = try JSONDecoder().decode(WindowManager.self, from: JSONSerialization.data(withJSONObject: old))
+        #expect(back.windows.count == wm.windows.count)
+    }
+
+    @Test func sampleBudgetAddsUp() {
+        let csv = "Concepto;Enero;Febrero;Marzo;Total\nAlquiler;650;650;650;=SUMA(B2:D2)\nLuz;48,20;52,75;44,10;=SUMA(B3:D3)\n"
+            + "Internet;30;30;30;=SUMA(B4:D4)\nComida;210,40;198,90;225,15;=SUMA(B5:D5)\nTransporte;40;35,50;42;=SUMA(B6:D6)\n"
+            + "Total;=SUMA(B2:B6);=SUMA(C2:C6);=SUMA(D2:D6);=SUMA(E2:E6)\n;;;;\nMedia al mes;;;;=REDONDEAR(E7/3)"
+        let sheet = Sheet.fromCSV(csv)
+        #expect(sheet.display(Sheet.Address("E7")!) == "2937")
+        #expect(sheet.display(Sheet.Address("B7")!) == "978,6")
+        #expect(sheet.display(Sheet.Address("E9")!) == "979")
+    }
+
+    @Test func nightShiftSchedule() {
+        var s = DeskSettings()
+        #expect(!s.nightShiftActive(hour: 23))
+        s.nightShift = true
+        #expect(s.nightShiftActive(hour: 12))
+        s.nightShiftScheduled = true
+        #expect(s.nightShiftActive(hour: 23) && s.nightShiftActive(hour: 3))
+        #expect(!s.nightShiftActive(hour: 7) && !s.nightShiftActive(hour: 15))
+        #expect(NightSchedule.contains(hour: 10, from: 9, to: 17))
+        #expect(!NightSchedule.contains(hour: 17, from: 9, to: 17))
+    }
+
+    @Test func shakeFindsThePointer() {
+        var d = ShakeDetector()
+        // Slow, one-way movement is not a shake.
+        var early = false
+        for i in 0..<20 where d.add(dx: 40, at: Double(i) * 0.05) { early = true }
+        #expect(!early)
+        var shook = false
+        for i in 0..<12 { if d.add(dx: i.isMultiple(of: 2) ? 160 : -160, at: 2 + Double(i) * 0.04) { shook = true } }
+        #expect(shook)
+    }
+
+    @Test func menuBarClockPattern() {
+        #expect(ClockFormat.pattern(weekday: true, date: true, seconds: false, h24: true) == "EEE d MMM  H:mm")
+        #expect(ClockFormat.pattern(weekday: false, date: false, seconds: true, h24: true) == "H:mm:ss")
+        #expect(ClockFormat.pattern(weekday: true, date: false, seconds: false, h24: false) == "EEE  h:mm a")
     }
 
     @Test func hotCornersNeedBothEdges() {

@@ -29,29 +29,81 @@ enum DeskInk {
 extension View {
     /// Liquid Glass surface with an optional colour tint and a hairline border.
     func deskGlass(_ radius: CGFloat = 14, tint: Color? = nil, border: Double = 0.18) -> some View {
-        self
-            .glassEffect(tint.map { Glass.regular.tint($0.opacity(0.28)) } ?? Glass.regular, in: .rect(cornerRadius: radius))
-            .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(.white.opacity(border), lineWidth: 0.7))
+        modifier(DeskGlass(shape: RoundedRectangle(cornerRadius: radius), tint: tint, border: border))
     }
 
     /// Clear Liquid Glass like the macOS 26 Dock: see-through, a light frost and a specular rim
     /// that catches light on the top-left and bottom-right edges.
     func liquidGlass(_ radius: CGFloat) -> some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        return self
-            .background(shape.fill(.white.opacity(0.10)))
-            .glassEffect(.clear, in: shape)
-            .overlay(shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.75), .white.opacity(0.12), .white.opacity(0.05), .white.opacity(0.45)],
-                                                       startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.1))
-            .overlay(shape.inset(by: 1.5).strokeBorder(.white.opacity(0.08), lineWidth: 0.6))
-            .shadow(color: .black.opacity(0.25), radius: 18, y: 8)
+        modifier(LiquidGlass(radius: radius))
     }
 
     /// Capsule-shaped glass.
     func deskGlassCapsule(tint: Color? = nil) -> some View {
-        self
-            .glassEffect(tint.map { Glass.regular.tint($0.opacity(0.3)) } ?? Glass.regular, in: .capsule)
-            .overlay(Capsule().strokeBorder(.white.opacity(0.16), lineWidth: 0.7))
+        modifier(DeskGlass(shape: Capsule(), tint: tint, border: 0.16))
+    }
+}
+
+/// How glass is drawn: Ajustes → Apariencia can make it solid or raise its contrast.
+struct DeskLook: Equatable {
+    var solid = false
+    var contrast = false
+}
+
+private struct DeskLookKey: EnvironmentKey {
+    static let defaultValue = DeskLook()
+}
+
+extension EnvironmentValues {
+    var deskLook: DeskLook {
+        get { self[DeskLookKey.self] }
+        set { self[DeskLookKey.self] = newValue }
+    }
+}
+
+private struct DeskGlass<S: InsettableShape>: ViewModifier {
+    let shape: S
+    let tint: Color?
+    let border: Double
+    @Environment(\.deskLook) private var look
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        if look.solid {
+            content
+                .background(shape.fill(scheme == .dark ? Color(hex32: 0x2A2A2E) : Color(hex32: 0xF2F2F5)))
+                .background(shape.fill((tint ?? .clear).opacity(0.25)))
+                .overlay(shape.strokeBorder(Color.primary.opacity(look.contrast ? 0.6 : 0.15), lineWidth: look.contrast ? 1.2 : 0.7))
+        } else {
+            content
+                .glassEffect(tint.map { Glass.regular.tint($0.opacity(0.28)) } ?? Glass.regular, in: shape)
+                .overlay(shape.strokeBorder(look.contrast ? Color.primary.opacity(0.55) : .white.opacity(border), lineWidth: look.contrast ? 1.2 : 0.7))
+        }
+    }
+}
+
+private struct LiquidGlass: ViewModifier {
+    let radius: CGFloat
+    @Environment(\.deskLook) private var look
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        if look.solid {
+            content
+                .background(shape.fill(scheme == .dark ? Color(hex32: 0x26262A) : Color(hex32: 0xEDEDF1)))
+                .overlay(shape.strokeBorder(Color.primary.opacity(look.contrast ? 0.6 : 0.14), lineWidth: look.contrast ? 1.2 : 0.7))
+                .shadow(color: .black.opacity(0.25), radius: 18, y: 8)
+        } else {
+            content
+                .background(shape.fill(.white.opacity(0.10)))
+                .glassEffect(.clear, in: shape)
+                .overlay(shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.75), .white.opacity(0.12), .white.opacity(0.05), .white.opacity(0.45)],
+                                                           startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.1))
+                .overlay(shape.inset(by: 1.5).strokeBorder(.white.opacity(0.08), lineWidth: 0.6))
+                .overlay { if look.contrast { shape.strokeBorder(Color.primary.opacity(0.5), lineWidth: 1) } }
+                .shadow(color: .black.opacity(0.25), radius: 18, y: 8)
+        }
     }
 }
 
@@ -560,6 +612,22 @@ struct DeskEmpty: View {
 
 enum DeskDate {
     static let locale = Locale(identifier: "es_ES")
+
+    /// For file names: «2026-12-09 a las 17.05.31».
+    static func stamp(_ d: Date) -> String {
+        let f = DateFormatter()
+        f.locale = locale
+        f.dateFormat = "yyyy-MM-dd 'a las' H.mm.ss"
+        return f.string(from: d)
+    }
+
+    /// Menu-bar clock following Ajustes → Barra de menús.
+    static func menuBar(_ d: Date, settings s: DeskSettings) -> String {
+        let f = DateFormatter()
+        f.locale = locale
+        f.dateFormat = ClockFormat.pattern(weekday: s.showWeekday, date: s.showDate, seconds: s.showSeconds, h24: s.clock24h)
+        return f.string(from: d).replacingOccurrences(of: ".", with: "")
+    }
 
     static func menuBar(_ d: Date, seconds: Bool) -> String {
         let f = DateFormatter()

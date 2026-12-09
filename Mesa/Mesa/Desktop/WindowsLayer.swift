@@ -13,7 +13,9 @@ struct WindowsLayer: View {
                     .modifier(MissionTransform(window: window, target: mission ? overview[window.id] : nil))
                     .transition(.asymmetric(
                         insertion: .scale(scale: 0.86).combined(with: .opacity),
-                        removal: .scale(scale: 0.3, anchor: .bottom).combined(with: .opacity)))
+                        removal: desk.settings.minimizeEffect == .genie
+                            ? .scale(scale: 0.2, anchor: .bottom).combined(with: .opacity).combined(with: .offset(y: 60))
+                            : .scale(scale: 0.6).combined(with: .opacity)))
                     .zIndex(Double(window.z))
             }
         }
@@ -61,7 +63,7 @@ struct WindowView: View {
         let layer = DeskLayer.window(window.z)
         let sidebar = window.app.sidebarWidth != nil && !window.fullScreen
         let top = sidebar ? 0 : Self.titleHeight
-        let radius = window.fullScreen ? 0 : Self.radius
+        let radius = window.fullScreen ? 0 : CGFloat(desk.settings.windowCornerRadius)
         let content = CGRect(x: f.minX, y: f.minY + top, width: f.width, height: f.height - top)
         ZStack(alignment: .top) {
             // Apps with a sidebar run it from the very top (the traffic lights sit on it);
@@ -149,14 +151,20 @@ struct TitleBar: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         .hit("titlebar", doubleClick: { _ in
-            withAnimation(.spring(duration: 0.4, bounce: 0.12)) { desk.wm.toggleZoom(window.id) }
+            switch desk.settings.titleDoubleClick {
+            case .zoom: withAnimation(.spring(duration: 0.4, bounce: 0.12)) { desk.wm.toggleZoom(window.id) }
+            case .minimize: desk.minimize(window.id)
+            case .fill: withAnimation(.spring(duration: 0.4, bounce: 0.12)) { desk.wm.snap(window.id, to: .maximize) }
+            case .nothing: break
+            }
         }, rightClick: { windowMenu(window) }, drag: { phase in
             switch phase {
             case .began:
                 desk.focusWindow(window.id)
             case .changed(let p, let d):
                 desk.wm.move(window.id, by: DPoint(x: d.width, y: d.height))
-                let zone = SnapZone.zone(for: DPoint(x: p.x, y: p.y), screen: DSize(width: desk.size.width, height: desk.size.height))
+                let zone = desk.settings.snapToEdges
+                    ? SnapZone.zone(for: DPoint(x: p.x, y: p.y), screen: DSize(width: desk.size.width, height: desk.size.height)) : nil
                 if zone != desk.snapPreview {
                     withAnimation(.spring(duration: 0.3, bounce: 0.15)) { desk.snapPreview = zone }
                 }

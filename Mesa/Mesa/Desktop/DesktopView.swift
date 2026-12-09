@@ -21,7 +21,11 @@ struct DesktopView: View {
             .opacity(desk.overlay == .launcher ? 0 : 1)
             .scaleEffect(desk.overlay == .launcher ? 0.97 : 1)
             .animation(.smooth(duration: 0.3), value: desk.overlay == .launcher)
-            if !hideChrome { MenuBarView().transition(.move(edge: .top).combined(with: .opacity)) }
+            if !hideChrome {
+                MenuBarView()
+                    .offset(y: desk.menuBarHidden ? -Desk.menuBarHeight - 4 : 0)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
             // Like Launchpad, «Todas las apps» takes the whole screen: the Dock steps aside.
             if !hideChrome && desk.overlay != .launcher { DockView().transition(.opacity) }
             OverlaysLayer()
@@ -31,6 +35,7 @@ struct DesktopView: View {
             if desk.settings.dimming > 0.01 {
                 Color.black.opacity(desk.settings.dimming * 0.7).allowsHitTesting(false)
             }
+            NightShiftLayer()
             if desk.screenshotFlash { Color.white.opacity(0.85).allowsHitTesting(false) }
             if !directTouch { PointerView() }
             if directTouch { TouchCaptureLayer() }
@@ -39,7 +44,9 @@ struct DesktopView: View {
         .clipped()
         .coordinateSpace(.named(deskSpace))
         .environment(\.colorScheme, desk.settings.theme == .dark ? .dark : .light)
-        .tint(Palette.accent)
+        .tint(Color(hex32: desk.settings.accent.hex))
+        .accentColor(Color(hex32: desk.settings.accent.hex))
+        .environment(\.deskLook, DeskLook(solid: desk.settings.reduceTransparency, contrast: desk.settings.increaseContrast))
         .onAppear {
             desk.setSize(canvas)
             desk.input.directTouch = directTouch
@@ -246,17 +253,40 @@ struct SnapPreviewLayer: View {
     }
 }
 
+// MARK: - Night light
+
+/// Warm, amber light over the whole screen (like Night Shift), always or between two hours.
+struct NightShiftLayer: View {
+    var body: some View {
+        let s = Desk.shared.settings
+        if s.nightShift {
+            TimelineView(.periodic(from: .now, by: 60)) { ctx in
+                let on = s.nightShiftActive(hour: Calendar.current.component(.hour, from: ctx.date))
+                Color(hex32: 0xFF8A2A)
+                    .opacity(on ? 0.12 + 0.28 * s.nightShiftWarmth : 0)
+                    .blendMode(.multiply)
+                    .animation(.smooth(duration: 1.5), value: on)
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+    }
+}
+
 // MARK: - Pointer
 
 struct PointerView: View {
     var body: some View {
-        let pointer = Desk.shared.pointer
+        let desk = Desk.shared
+        let pointer = desk.pointer
         // The glyph only depends on shape/press/size: moving the pointer just repositions it.
-        PointerGlyph(shape: pointer.shape, pressed: pointer.pressed, scale: Desk.shared.settings.pointerSize)
+        PointerGlyph(shape: pointer.shape, pressed: pointer.pressed, scale: desk.settings.pointerSize * (desk.pointerBoost ? 3.2 : 1),
+                     color: desk.settings.pointerColor)
             .equatable()
             .position(pointer.location)
             .opacity(pointer.visible ? 1 : 0)
             .animation(.easeOut(duration: 0.25), value: pointer.visible)
+            .animation(.spring(duration: 0.35, bounce: 0.3), value: desk.pointerBoost)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
@@ -266,12 +296,13 @@ private struct PointerGlyph: View, Equatable {
     let shape: PointerShape
     let pressed: Bool
     let scale: Double
+    let color: PointerColor
 
     var body: some View {
         Group {
             switch shape {
             case .arrow:
-                MacArrow()
+                MacArrow(fill: Color(hex32: color.fill), outline: Color(hex32: color.outline))
                     .frame(width: 17 * scale, height: 25 * scale)
                     .offset(x: 8.5 * scale, y: 12.5 * scale)
             case .hand:
@@ -294,21 +325,25 @@ private struct PointerGlyph: View, Equatable {
     }
 
     nonisolated static func == (a: Self, b: Self) -> Bool {
-        a.shape == b.shape && a.pressed == b.pressed && a.scale == b.scale
+        a.shape == b.shape && a.pressed == b.pressed && a.scale == b.scale && a.color == b.color
     }
 
-    /// Black glyph with a white rim, like the system pointers.
+    /// Filled glyph with a contrasting rim, like the system pointers.
     private func outlined(_ image: some View) -> some View {
-        image
-            .foregroundStyle(.black)
-            .shadow(color: .white, radius: 0.4)
-            .shadow(color: .white, radius: 0.4)
-            .shadow(color: .white, radius: 0.6)
+        let rim = Color(hex32: color.outline)
+        return image
+            .foregroundStyle(Color(hex32: color.fill))
+            .shadow(color: rim, radius: 0.4)
+            .shadow(color: rim, radius: 0.4)
+            .shadow(color: rim, radius: 0.6)
     }
 }
 
 /// The classic black arrow with a white outline.
 struct MacArrow: View {
+    var fill: Color = .black
+    var outline: Color = .white
+
     var body: some View {
         Canvas { ctx, size in
             let sx = size.width / 17, sy = size.height / 25
@@ -317,8 +352,8 @@ struct MacArrow: View {
             p.move(to: CGPoint(x: pts[0].0 * sx, y: pts[0].1 * sy))
             for q in pts.dropFirst() { p.addLine(to: CGPoint(x: q.0 * sx, y: q.1 * sy)) }
             p.closeSubpath()
-            ctx.stroke(p, with: .color(.white), style: StrokeStyle(lineWidth: 2.2 * sx, lineJoin: .round))
-            ctx.fill(p, with: .color(.black))
+            ctx.stroke(p, with: .color(outline), style: StrokeStyle(lineWidth: 2.2 * sx, lineJoin: .round))
+            ctx.fill(p, with: .color(fill))
         }
     }
 }

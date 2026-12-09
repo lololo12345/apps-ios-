@@ -145,6 +145,8 @@ struct WindowManager: Codable, Sendable {
     private(set) var windows: [DesktopWindow] = []
     /// Most recently used apps first (⌘Tab order).
     private(set) var recentApps: [AppID] = []
+    /// Apps opened lately, kept after they quit (the Dock's «Apps recientes»).
+    private(set) var history: [AppID] = []
     var space = 0
     var spaceCount = 3
     /// Usable area: the screen minus menu bar and dock. Set by the desktop whenever its size changes.
@@ -154,6 +156,20 @@ struct WindowManager: Codable, Sendable {
     static let maxSpaces = 6
 
     init() {}
+
+    enum CodingKeys: String, CodingKey {
+        case windows, recentApps, history, space, spaceCount, area, nextZ
+    }
+
+    /// Tolerant reading: a field added in a newer version never throws away the saved windows.
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        func read<T: Decodable>(_ key: CodingKeys, _ value: inout T) {
+            if let v = try? c.decodeIfPresent(T.self, forKey: key) { value = v }
+        }
+        read(.windows, &windows); read(.recentApps, &recentApps); read(.history, &history)
+        read(.space, &space); read(.spaceCount, &spaceCount); read(.area, &area); read(.nextZ, &nextZ)
+    }
 
     // MARK: Queries
 
@@ -189,7 +205,8 @@ struct WindowManager: Codable, Sendable {
 
     /// Opens a new window (or focuses the existing one for single-window apps). Returns its id.
     @discardableResult
-    mutating func open(_ app: AppID, title: String? = nil, document: String? = nil) -> UUID {
+    mutating func open(_ app: AppID, title: String? = nil, document: String? = nil,
+                       placement: WindowPlacement = .cascade, near pointer: DPoint? = nil) -> UUID {
         if app.singleWindow, let existing = windows.first(where: { $0.app == app }) {
             focus(existing.id)
             return existing.id
@@ -199,12 +216,33 @@ struct WindowManager: Codable, Sendable {
             return existing.id
         }
         let size = DSize(width: min(app.defaultSize.width, area.width - 40), height: min(app.defaultSize.height, area.height - 30))
-        let frame = cascadeFrame(size: size)
+        let frame = placedFrame(size: size, placement: placement, pointer: pointer)
         let window = DesktopWindow(id: UUID(), app: app, title: title ?? app.name, frame: frame, z: nextZ, space: space, document: document)
         nextZ += 1
         windows.append(window)
         touch(app)
         return window.id
+    }
+
+    /// Where a new window goes («Dónde se abren las ventanas» in Ajustes).
+    func placedFrame(size: DSize, placement: WindowPlacement, pointer: DPoint?) -> DRect {
+        switch placement {
+        case .cascade:
+            return cascadeFrame(size: size)
+        case .center:
+            return DRect(origin: DPoint(x: area.midX - size.width / 2, y: area.y + max(16, (area.height - size.height) / 2)), size: size)
+        case .pointer:
+            guard let p = pointer else { return cascadeFrame(size: size) }
+            let x = min(max(area.x + 8, p.x - size.width / 2), area.maxX - size.width - 8)
+            let y = min(max(area.y + 8, p.y - 20), area.maxY - size.height - 8)
+            return DRect(origin: DPoint(x: x, y: max(area.y, y)), size: size)
+        }
+    }
+
+    /// Recently used apps that are neither running nor pinned (up to `limit`).
+    func dockRecents(pinned: [AppID], limit: Int = 3) -> [AppID] {
+        let running = Set(windows.map(\.app))
+        return Array(history.filter { !running.contains($0) && !pinned.contains($0) && $0 != .trash }.prefix(limit))
     }
 
     /// Next free slot: centred, then stepped down-right while another window sits at the same place.
@@ -258,6 +296,9 @@ struct WindowManager: Codable, Sendable {
     private mutating func touch(_ app: AppID) {
         recentApps.removeAll { $0 == app }
         recentApps.insert(app, at: 0)
+        history.removeAll { $0 == app }
+        history.insert(app, at: 0)
+        if history.count > 10 { history.removeLast() }
     }
 
     /// ⌘Tab order: running apps, most recent first.

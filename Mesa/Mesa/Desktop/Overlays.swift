@@ -502,7 +502,9 @@ struct NotificationCard: View {
                     Spacer()
                     Text(DeskDate.relative(notification.date)).font(.system(size: 11)).foregroundStyle(.secondary)
                 }
-                Text(notification.body).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(2)
+                if Desk.shared.settings.notificationPreviews {
+                    Text(notification.body).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(2)
+                }
             }
         }
         .padding(10)
@@ -699,6 +701,13 @@ struct LockScreenView: View {
                         .foregroundStyle(.white)
                         .contentTransition(.numericText())
                     Spacer().frame(height: 30)
+                    VStack(spacing: 8) {
+                        Image(systemName: "person.crop.circle.fill")
+                            .font(.system(size: 54))
+                            .foregroundStyle(.white.opacity(0.9), .white.opacity(0.25))
+                        Text(desk.settings.computerName).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                    }
+                    Spacer().frame(height: 16)
                     Label("Toca el trackpad del iPhone para volver", systemImage: "hand.tap")
                         .font(.system(size: 15, weight: .medium))
                         .foregroundStyle(.white.opacity(0.8))

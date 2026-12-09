@@ -200,6 +200,13 @@ struct StatusItems: View {
             if desk.settings.focusMode {
                 item("status.focus", "moon.fill") { desk.toggle(.controlCenter) }
             }
+            if desk.settings.showBatteryPercent {
+                Text("\(Int((s.batteryLevel * 100).rounded())) %")
+                    .font(.system(size: 12))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .padding(.trailing, -6)
+            }
             Image(systemName: s.batterySymbol).font(.system(size: 16))
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(s.batteryLevel < 0.2 && !s.charging ? Color.red : Color.primary)
@@ -211,7 +218,7 @@ struct StatusItems: View {
             item("status.search", "magnifyingglass") { desk.perform(.spotlight) }
             item("status.control", "switch.2") { desk.toggle(.controlCenter) }
             TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                Text(DeskDate.menuBar(ctx.date, seconds: desk.settings.showSeconds))
+                Text(DeskDate.menuBar(ctx.date, settings: desk.settings))
                     .font(.system(size: 13))
                     .monospacedDigit()
             }
@@ -304,7 +311,8 @@ struct DockView: View {
         // As on macOS: the file browser first, then «Todas las apps», then the rest.
         var list: [Slot] = desk.settings.pinnedApps.map { .app($0) }
         list.insert(.launcher, at: desk.settings.pinnedApps.first == .files ? 1 : 0)
-        let extra = desk.wm.runningApps.filter { !desk.settings.pinnedApps.contains($0) && $0 != .trash }
+        var extra = desk.wm.runningApps.filter { !desk.settings.pinnedApps.contains($0) && $0 != .trash }
+        if desk.settings.dockShowRecents { extra += desk.wm.dockRecents(pinned: desk.settings.pinnedApps) }
         if !extra.isEmpty { list.append(.separator); list += extra.map { .app($0) } }
         let minimized = desk.wm.minimized.suffix(4)
         list.append(.separator)
@@ -384,7 +392,7 @@ private struct DockIcon: View {
             }
             .symbolEffect(.bounce, value: bounce)
             .overlay(alignment: .bottom) {
-                Circle().fill(Color.primary.opacity(running ? 0.8 : 0)).frame(width: 4, height: 4).offset(y: 6)
+                Circle().fill(Color.primary.opacity(running && desk.settings.dockIndicators ? 0.8 : 0)).frame(width: 4, height: 4).offset(y: 6)
             }
             .overlay(alignment: .top) {
                 if hovered {
@@ -400,7 +408,7 @@ private struct DockIcon: View {
             .animation(.snappy(duration: 0.15), value: hovered)
             .contentShape(Rectangle())
             .hit(id, click: { _ in
-                if !running && app != .trash { bounce += 1 }
+                if !running && app != .trash && desk.settings.dockBounce { bounce += 1 }
                 if app == .trash { desk.activateOrOpen(.trash) } else { desk.activateOrOpen(app) }
             }, rightClick: { menu }, hover: true)
             .accessibilityElement()

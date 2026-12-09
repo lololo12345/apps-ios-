@@ -50,6 +50,22 @@ extension Desk {
             _ = place(.photos, .right)
         case "settings":
             _ = place(.settings)
+        case "docs":
+            _ = place(.textEdit, .left, document: "file:Ideas.md")
+            _ = place(.sheet, .right, document: "file:Presupuesto.csv")
+        case "media":
+            _ = place(.maps, .left)
+            _ = place(.radio, .right)
+            RadioPlayer.shared.play(RadioStation.samples[3])
+        case "people":
+            _ = place(.contacts, .left)
+            _ = place(.recorder, .right)
+        case "nightshift":
+            settings.nightShift = true
+            settings.accent = .pink
+            settings.pointerColor = .purple
+            _ = place(.notes, .left)
+            _ = place(.weather, .topRight)
         case "launcher":
             _ = place(.notes, .left)
             overlay = .launcher

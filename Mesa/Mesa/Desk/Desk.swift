@@ -1,3 +1,4 @@
+import AudioToolbox
 import SwiftUI
 import UIKit
 
@@ -24,6 +25,7 @@ enum FocusTarget: Equatable {
     case sheetCell(UUID)
     case contactSearch(UUID)
     case radioSearch(UUID)
+    case computerName
 }
 
 struct ContextMenuState: Equatable {
@@ -83,6 +85,10 @@ final class Desk {
     var renameText = ""
     var draggingItem: UUID?
     var dockHidden = false
+    /// The menu bar slides away when «Ocultar la barra de menús» is on and the pointer is not near it.
+    var menuBarHidden = false
+    /// The pointer grows for a moment after a shake (to find it on a big screen).
+    var pointerBoost = false
     /// Window being dragged and the desktop it would land on in Mission Control.
     var missionDragTarget: Int?
     var reminderDraft = ""
@@ -250,10 +256,12 @@ final class Desk {
         let n = DesktopNotification(app: app, title: title, body: body)
         notifications.insert(n, at: 0)
         if notifications.count > 30 { notifications.removeLast() }
-        guard !settings.focusMode else { return }
+        guard !settings.focusMode, settings.showBanners else { return }
         withAnimation(.spring(duration: 0.45, bounce: 0.2)) { banner = n }
+        playSound(.notification)
+        let seconds = settings.bannerSeconds
         Task { [weak self] in
-            try? await Task.sleep(for: .seconds(4))
+            try? await Task.sleep(for: .seconds(seconds))
             guard let self, self.banner?.id == n.id else { return }
             withAnimation(.smooth(duration: 0.35)) { self.banner = nil }
         }
@@ -269,7 +277,8 @@ final class Desk {
         var id = UUID()
         withAnimation(.spring(duration: 0.4, bounce: 0.18)) {
             overlay = nil
-            id = wm.open(app, title: title, document: document)
+            id = wm.open(app, title: title, document: document, placement: settings.windowPlacement,
+                         near: DPoint(x: pointer.location.x, y: pointer.location.y))
         }
         focus = nil
         return id
@@ -428,6 +437,39 @@ final class Desk {
         withAnimation(.spring(duration: 0.4, bounce: 0.12)) { wm.snap(w.id, to: zone) }
     }
 
+    enum Sound {
+        case corner, notification, screenshot, trash
+
+        var id: SystemSoundID {
+            switch self {
+            case .corner: 1104
+            case .notification: 1007
+            case .screenshot: 1108
+            case .trash: 1001
+            }
+        }
+    }
+
+    /// Short system sounds for desktop events (Ajustes → Sonido). They follow the iPhone's silent switch.
+    func playSound(_ sound: Sound) {
+        guard settings.interfaceSounds, !LaunchOptions.isUITesting else { return }
+        AudioServicesPlaySystemSound(sound.id)
+    }
+
+    func runHotCorner(_ action: HotCornerAction) {
+        switch action {
+        case .none: return
+        case .missionControl: perform(.missionControl)
+        case .showDesktop: perform(.showDesktop)
+        case .launcher: toggle(.launcher)
+        case .notificationCenter: toggle(.notificationCenter)
+        case .controlCenter: toggle(.controlCenter)
+        case .spotlight: perform(.spotlight)
+        case .lock, .screenSaver: perform(.lock)
+        }
+        playSound(.corner)
+    }
+
     func toggle(_ o: DeskOverlay) {
         withAnimation(.spring(duration: 0.4, bounce: 0.12)) {
             overlay = overlay == o ? nil : o
@@ -530,6 +572,7 @@ final class Desk {
         case .sheetCell(let w): sheetModel(for: w).draft
         case .contactSearch(let w): contactsModel(for: w).search
         case .radioSearch(let w): radioModel(for: w).search
+        case .computerName: settings.computerName
         case .webPage, nil: nil
         }
     }
@@ -552,6 +595,7 @@ final class Desk {
         case .sheetCell(let w): "Celda \(sheetModel(for: w).selected.name)"
         case .contactSearch: "Buscar contactos"
         case .radioSearch: "Buscar emisoras"
+        case .computerName: "Nombre del ordenador"
         case nil: wm.focused.map { $0.app.name } ?? "Escritorio"
         }
     }
@@ -590,6 +634,7 @@ final class Desk {
         case .sheetCell(let w): apply(&sheetModel(for: w).draft)
         case .contactSearch(let w): apply(&contactsModel(for: w).search)
         case .radioSearch(let w): apply(&radioModel(for: w).search)
+        case .computerName: apply(&settings.computerName)
         case .webPage, nil: break
         }
     }
@@ -664,6 +709,10 @@ final class Desk {
         case .sheetCell(let w): sheetModel(for: w).commit()
         case .contactSearch: focus = nil
         case .radioSearch(let w): radioModel(for: w).runSearch()
+        case .computerName:
+            let name = settings.computerName.trimmingCharacters(in: .whitespaces)
+            settings.computerName = name.isEmpty ? "Mi Mesa" : String(name.prefix(40))
+            focus = nil
         case nil:
             if let w = wm.focused, w.app == .calculator { pressCalculatorKey("=") }
             if let w = wm.focused, w.app == .sheet, overlay == nil { sheetModel(for: w.id).beginEditing() }
@@ -854,6 +903,7 @@ final class Desk {
 
     func emptyTrash() {
         withAnimation(.smooth) { items.removeAll { $0.trashed } }
+        playSound(.trash)
         notify(.trash, "Papelera vaciada", "Se han borrado los elementos para siempre.")
     }
 
@@ -887,11 +937,18 @@ final class Desk {
 
     private func takeScreenshot() {
         withAnimation(.easeOut(duration: 0.08)) { screenshotFlash = true }
+        playSound(.screenshot)
         Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(160))
             guard let self else { return }
             withAnimation(.easeIn(duration: 0.4)) { self.screenshotFlash = false }
             if let image = self.captureDesktop?() {
+                if self.settings.screenshotsToDesktop, let png = image.pngData() {
+                    let name = DocumentNames.untitled(existing: Set(self.services.files.map(\.lastPathComponent)),
+                                                      base: "Captura " + DeskDate.stamp(Date()), ext: "png")
+                    try? png.write(to: self.services.filesFolder.appendingPathComponent(name))
+                    self.services.loadFiles()
+                }
                 self.services.saveToPhotos(image) { ok in
                     self.notify(.photos, ok ? "Captura guardada" : "Captura no guardada", ok ? "La tienes en Fotos." : "Mesa necesita permiso para guardar en Fotos.")
                 }

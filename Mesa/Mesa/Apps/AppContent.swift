@@ -76,6 +76,7 @@ struct DeskSidebar<Content: View>: View {
 
     @Environment(\.toolbarInset) private var inset
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.deskLook) private var look
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
@@ -87,15 +88,21 @@ struct DeskSidebar<Content: View>: View {
         .padding(.bottom, 8)
         .frame(width: width)
         .frame(maxHeight: .infinity)
-        .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(scheme == .dark ? Color(hex32: 0x313134) : Color(hex32: 0xE4E4E8))
-                .shadow(color: .black.opacity(scheme == .dark ? 0.35 : 0.08), radius: 6, y: 2)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(.white.opacity(scheme == .dark ? 0.08 : 0.6), lineWidth: 0.5)
-        )
+        .background {
+            // macOS 26 sidebar: a floating pane of glass with a light rim, over the window body.
+            let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+            ZStack {
+                shape.fill(scheme == .dark ? Color(hex32: 0x313134).opacity(look.solid ? 1 : 0.82) : Color(hex32: 0xE4E4E8).opacity(look.solid ? 1 : 0.8))
+                if !look.solid {
+                    shape.fill(.clear).glassEffect(.regular, in: shape)
+                    shape.strokeBorder(LinearGradient(colors: [.white.opacity(scheme == .dark ? 0.35 : 0.9), .white.opacity(0.05), .white.opacity(scheme == .dark ? 0.18 : 0.6)],
+                                                      startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.8)
+                } else {
+                    shape.strokeBorder(Color.primary.opacity(look.contrast ? 0.5 : 0.1), lineWidth: look.contrast ? 1 : 0.5)
+                }
+            }
+            .shadow(color: .black.opacity(scheme == .dark ? 0.35 : 0.08), radius: 6, y: 2)
+        }
         .padding(8)
         .padding(.trailing, -8)
     }
