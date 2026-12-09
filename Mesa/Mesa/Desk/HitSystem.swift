@@ -63,6 +63,8 @@ final class HitRegistry {
         var handlers: HitHandlers
         /// Window the frame is relative to (nil = desktop coordinates).
         var container: String?
+        /// The view that registered it last: only that one may remove it.
+        var owner = UUID()
 
         var effectiveFrame: CGRect { clip.map { frame.intersection($0) } ?? frame }
     }
@@ -70,19 +72,24 @@ final class HitRegistry {
     private(set) var entries: [String: Entry] = [:]
     private var origins: [String: CGPoint] = [:]
 
-    func update(_ id: String, layer: Double, clip: CGRect?, container: String?, handlers: HitHandlers) {
+    func update(_ id: String, owner: UUID, layer: Double, clip: CGRect?, container: String?, handlers: HitHandlers) {
         if var e = entries[id] {
             e.layer = layer
             e.clip = clip
             e.container = container
             e.handlers = handlers
+            e.owner = owner
             entries[id] = e
         } else {
-            entries[id] = Entry(frame: .zero, clip: clip, layer: layer, handlers: handlers, container: container)
+            entries[id] = Entry(frame: frames[id] ?? .zero, clip: clip, layer: layer, handlers: handlers, container: container, owner: owner)
         }
     }
 
+    /// Last measured frames, kept so an element that re-registers (after a transition) is clickable at once.
+    private var frames: [String: CGRect] = [:]
+
     func setFrame(_ id: String, _ frame: CGRect) {
+        frames[id] = frame
         entries[id]?.frame = frame
     }
 
@@ -91,7 +98,13 @@ final class HitRegistry {
         origins[container] = p
     }
 
-    func remove(_ id: String) { entries[id] = nil }
+    /// Removes an element, unless another view has registered the same id since (a view that disappears
+    /// after its replacement appeared must not take the replacement's entry with it).
+    func remove(_ id: String, owner: UUID) {
+        guard entries[id]?.owner == owner else { return }
+        entries[id] = nil
+        frames[id] = nil
+    }
 
     /// The entry with its frame and clip in desktop coordinates.
     private func absolute(_ e: Entry) -> Entry {
@@ -181,14 +194,20 @@ private struct HitModifier: ViewModifier {
     @Environment(\.hitClip) private var clip
     @Environment(\.hitPrefix) private var prefix
     @Environment(\.hitSpace) private var space
+    @State private var owner = UUID()
 
     func body(content: Content) -> some View {
         let key = prefix + id
         let registry = Desk.shared.hits
-        registry.update(key, layer: layer + layerBoost, clip: clip, container: space, handlers: handlers)
+        let register = { [owner, layer, layerBoost, clip, space, handlers] in
+            registry.update(key, owner: owner, layer: layer + layerBoost, clip: clip, container: space, handlers: handlers)
+        }
+        register()
         return content
+            // A view can come back on screen (lazy grids, tabs) without its body running again.
+            .onAppear { register() }
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(space ?? deskSpace)) } action: { registry.setFrame(key, $0) }
-            .onDisappear { registry.remove(key) }
+            .onDisappear { [owner] in registry.remove(key, owner: owner) }
     }
 }
 

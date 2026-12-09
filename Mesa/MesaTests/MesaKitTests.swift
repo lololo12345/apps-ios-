@@ -44,6 +44,34 @@ struct WindowTests {
         #expect(w.window(id)!.frame == original)
     }
 
+    @Test func draggingAMaximisedWindowKeepsItUnderThePointer() {
+        var w = manager()
+        let id = w.open(.browser)
+        let original = w.window(id)!.frame
+        w.toggleZoom(id)
+        let grab = DPoint(x: 1000, y: 45)
+        w.move(id, by: DPoint(x: 0, y: 10), grab: grab)
+        let f = w.window(id)!.frame
+        #expect(!w.window(id)!.zoomed)
+        #expect(f.width == original.width && f.height == original.height)
+        #expect(f.minX < grab.x && grab.x < f.maxX)
+        #expect(f.minY <= grab.y + 10 && grab.y + 10 - f.minY < 46)
+
+        // Full screen comes back at the window's own frame, not somewhere new.
+        let before = w.window(id)!.frame
+        w.toggleFullScreen(id)
+        w.move(id, by: DPoint(x: 0, y: 0))
+        #expect(!w.window(id)!.fullScreen)
+        #expect(w.window(id)!.frame.width == before.width)
+
+        // A size set by hand is kept when the window is dragged later.
+        w.snap(id, to: .left)
+        w.resize(id, edge: .rightEdge, by: DPoint(x: -100, y: 0))
+        let resized = w.window(id)!.frame
+        w.move(id, by: DPoint(x: 5, y: 5))
+        #expect(w.window(id)!.frame.width == resized.width)
+    }
+
     @Test func snapZonesFromThePointer() {
         let screen = DSize(width: 1280, height: 720)
         #expect(SnapZone.zone(for: DPoint(x: 2, y: 360), screen: screen) == .left)

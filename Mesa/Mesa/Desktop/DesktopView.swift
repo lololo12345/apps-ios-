@@ -421,13 +421,23 @@ struct MacArrow: View {
 /// In the iPhone preview, fingers are the pointer: tap = click, drag = drag/scroll, hold = right click.
 struct TouchCaptureLayer: View {
     @State private var touching = false
+    /// Resets by itself when the system cancels the touch (a notification, Control Center…), which never calls
+    /// `onEnded`: without it the pointer would stay pressed and the next touch would drag whatever was under it.
+    @GestureState private var active = false
 
     var body: some View {
         let input = Desk.shared.input
         Color.clear
             .contentShape(Rectangle())
+            .onChange(of: active) { _, now in
+                if !now, touching {
+                    touching = false
+                    input.up()
+                }
+            }
             .gesture(
                 DragGesture(minimumDistance: 0, coordinateSpace: .named(deskSpace))
+                    .updating($active) { _, state, _ in state = true }
                     .onChanged { value in
                         if !touching {
                             touching = true
@@ -437,9 +447,10 @@ struct TouchCaptureLayer: View {
                         input.moveTo(value.location)
                     }
                     .onEnded { value in
+                        guard touching else { return }
+                        touching = false
                         input.moveTo(value.location)
                         input.up()
-                        touching = false
                     }
             )
             .accessibilityHidden(true)

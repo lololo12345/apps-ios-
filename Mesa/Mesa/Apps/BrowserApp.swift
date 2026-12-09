@@ -40,6 +40,7 @@ final class BrowserModel: NSObject {
         let v = WKWebView(frame: CGRect(x: 0, y: 0, width: 800, height: 600), configuration: config)
         v.allowsBackForwardNavigationGestures = false
         v.navigationDelegate = self
+        v.uiDelegate = self
         // Desktop sites: the window is wide, so ask for the full page, not the phone one.
         v.customUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15"
         v.isOpaque = false
@@ -92,7 +93,9 @@ final class BrowserModel: NSObject {
         address = url.absoluteString
         update(selected) { $0.url = url; $0.loading = true }
         webView(for: selected).load(URLRequest(url: url))
-        Desk.shared.history.insert(HistoryEntry(title: BrowserInput.displayHost(url), url: url.absoluteString), at: 0)
+        let desk = Desk.shared
+        desk.history.insert(HistoryEntry(title: BrowserInput.displayHost(url), url: url.absoluteString), at: 0)
+        if desk.history.count > 300 { desk.history.removeLast(desk.history.count - 200) }
     }
 
     func goBack() { views[selected]?.goBack() }
@@ -175,7 +178,8 @@ final class BrowserModel: NSObject {
         (function(t){var e=document.activeElement;if(!e)return;
         if(e.isContentEditable){document.execCommand('insertText',false,t);return;}
         if(e.value===undefined)return;var s=e.selectionStart??e.value.length,n=e.selectionEnd??s;
-        e.value=e.value.slice(0,s)+t+e.value.slice(n);try{e.setSelectionRange(s+t.length,s+t.length)}catch(_){}
+        var d=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e),'value');var v=e.value.slice(0,s)+t+e.value.slice(n);
+        if(d&&d.set){d.set.call(e,v)}else{e.value=v}try{e.setSelectionRange(s+t.length,s+t.length)}catch(_){}
         e.dispatchEvent(new Event('input',{bubbles:true}));})(\(json));
         """
         v.evaluateJavaScript(js, completionHandler: nil)
@@ -186,7 +190,8 @@ final class BrowserModel: NSObject {
         (function(){var e=document.activeElement;if(!e)return;
         if(e.isContentEditable){document.execCommand('delete');return;}
         if(e.value===undefined)return;var s=e.selectionStart??e.value.length,n=e.selectionEnd??s;
-        if(s===n&&s>0){s-=1}e.value=e.value.slice(0,s)+e.value.slice(n);try{e.setSelectionRange(s,s)}catch(_){}
+        if(s===n&&s>0){s-=1}var d=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e),'value');var v=e.value.slice(0,s)+e.value.slice(n);
+        if(d&&d.set){d.set.call(e,v)}else{e.value=v}try{e.setSelectionRange(s,s)}catch(_){}
         e.dispatchEvent(new Event('input',{bubbles:true}));})();
         """
         views[selected]?.evaluateJavaScript(js, completionHandler: nil)
@@ -215,6 +220,25 @@ extension BrowserModel: WKNavigationDelegate {
         navigationResponse.canShowMIMEType ? .allow : .download
     }
 
+    /// Links to apps (whatsapp:, mailto:, tel:, maps…) open on the iPhone instead of failing silently.
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
+        guard let url = navigationAction.request.url, let scheme = url.scheme?.lowercased() else { return .allow }
+        if ["http", "https", "about", "blob", "data", "file", "javascript"].contains(scheme) { return .allow }
+        await UIApplication.shared.open(url)
+        return .cancel
+    }
+}
+
+extension BrowserModel: WKUIDelegate {
+    /// Links meant for a new window or tab (target="_blank", window.open) open in a new tab of this window.
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+                 for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        guard let url = navigationAction.request.url else { return nil }
+        newTab()
+        load(url.absoluteString)
+        return nil
+    }
+
     func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) {
         download.delegate = self
     }
@@ -222,9 +246,18 @@ extension BrowserModel: WKNavigationDelegate {
 
 extension BrowserModel: WKDownloadDelegate {
     func download(_ download: WKDownload, decideDestinationUsing response: URLResponse, suggestedFilename: String) async -> URL? {
-        let url = Desk.shared.services.filesFolder.appendingPathComponent(suggestedFilename)
-        try? FileManager.default.removeItem(at: url)
-        return url
+        // Never over an existing file: «informe.pdf» becomes «informe 2.pdf».
+        let folder = Desk.shared.services.filesFolder
+        let existing = Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
+        let base = (suggestedFilename as NSString).deletingPathExtension
+        let ext = (suggestedFilename as NSString).pathExtension
+        var name = suggestedFilename
+        var n = 2
+        while existing.contains(name) {
+            name = ext.isEmpty ? "\(base) \(n)" : "\(base) \(n).\(ext)"
+            n += 1
+        }
+        return folder.appendingPathComponent(name)
     }
 
     func downloadDidFinish(_ download: WKDownload) {

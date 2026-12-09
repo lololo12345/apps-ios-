@@ -236,7 +236,7 @@ final class TrackpadSurfaceView: UIView {
             guard desk.settings.tapToClick else { return }
             desk.input.down()
             desk.input.up()
-            let double = Date().timeIntervalSince(lastTapEnd) < 0.4
+            let double = Date().timeIntervalSince(lastTapEnd) < desk.settings.doubleClickSpeed
             lastTapEnd = Date()
             feedback?.show(double ? "cursorarrow.click.2" : "cursorarrow.click", double ? "Doble clic" : "Clic")
         case .rightClick:

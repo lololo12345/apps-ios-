@@ -1,4 +1,5 @@
 import GameController
+import QuartzCore
 import SwiftUI
 
 /// A mouse, keyboard or game controller connected to the iPhone (Bluetooth or cable) driving the desktop:
@@ -73,14 +74,42 @@ final class Accessories {
         }
     }
 
+    /// Gaming mice report up to 1000 moves a second; the screen shows 120. Moves are added up and applied at
+    /// most once per frame, so hit-testing and hover run 120 times a second instead of 1000.
+    @ObservationIgnored private var pendingMove = CGSize.zero
+    @ObservationIgnored private var lastFlush: CFTimeInterval = 0
+    @ObservationIgnored private var flushScheduled = false
+
     private func mouseMoved(_ dx: Double, _ dy: Double) {
         guard enabled else { return }
         let m = AccessoryMath.mouseMove(dx: dx, dy: dy, speed: desk.settings.mouseSpeed)
-        desk.input.move(by: CGSize(width: m.x, height: m.y))
+        pendingMove.width += m.x
+        pendingMove.height += m.y
+        guard !flushScheduled else { return }
+        let wait = 1.0 / 120 - (CACurrentMediaTime() - lastFlush)
+        if wait <= 0 {
+            flushMove()
+        } else {
+            flushScheduled = true
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(wait))
+                self?.flushMove()
+            }
+        }
+    }
+
+    private func flushMove() {
+        flushScheduled = false
+        lastFlush = CACurrentMediaTime()
+        guard pendingMove != .zero else { return }
+        let m = pendingMove
+        pendingMove = .zero
+        desk.input.move(by: m)
     }
 
     private func left(_ pressed: Bool) {
         guard enabled else { return }
+        flushMove()     // press and release where the pointer really is
         if pressed { desk.input.down() } else { desk.input.up() }
     }
 

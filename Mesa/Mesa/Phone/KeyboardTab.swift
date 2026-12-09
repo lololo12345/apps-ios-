@@ -194,19 +194,66 @@ final class KeyCaptureView: UIView, UIKeyInput, UITextInputTraits {
             if let combo = Self.combo(for: key) {
                 Desk.shared.handleKey(combo)
                 handled = true
+                if Self.repeats(key.keyCode) { startRepeat(combo, key: key.keyCode) }
             }
         }
         if !handled { super.pressesBegan(presses, with: event) }
     }
 
     override func pressesEnded(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        released(presses, commit: true)
+        super.pressesEnded(presses, with: event)
+    }
+
+    /// A press can also be cancelled (the app goes to the background with ⌘ held, a system shortcut…): ⌘ must
+    /// not stay «held», or the app switcher would never close by itself again.
+    override func pressesCancelled(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        released(presses, commit: false)
+        super.pressesCancelled(presses, with: event)
+    }
+
+    private func released(_ presses: Set<UIPress>, commit: Bool) {
         for press in presses {
-            if let key = press.key, key.keyCode == .keyboardLeftGUI || key.keyCode == .keyboardRightGUI {
+            guard let key = press.key else { continue }
+            if key.keyCode == .keyboardLeftGUI || key.keyCode == .keyboardRightGUI {
                 Desk.shared.commandHeld = false
-                Desk.shared.commitSwitcher()
+                if commit { Desk.shared.commitSwitcher() }
+            }
+            if key.keyCode == repeatingKey { stopRepeat() }
+        }
+    }
+
+    // MARK: Key repeat (arrows held down move the selection, the map, the slides… like on a Mac)
+
+    private var repeatTask: Task<Void, Never>?
+    private var repeatingKey: UIKeyboardHIDUsage?
+
+    private static func repeats(_ code: UIKeyboardHIDUsage) -> Bool {
+        [.keyboardLeftArrow, .keyboardRightArrow, .keyboardUpArrow, .keyboardDownArrow].contains(code)
+    }
+
+    private func startRepeat(_ combo: KeyCombo, key: UIKeyboardHIDUsage) {
+        stopRepeat()
+        repeatingKey = key
+        repeatTask = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(420))
+            while !Task.isCancelled {
+                Desk.shared.handleKey(combo)
+                try? await Task.sleep(for: .milliseconds(60))
             }
         }
-        super.pressesEnded(presses, with: event)
+    }
+
+    private func stopRepeat() {
+        repeatTask?.cancel()
+        repeatTask = nil
+        repeatingKey = nil
+    }
+
+    override func resignFirstResponder() -> Bool {
+        stopRepeat()
+        Desk.shared.commandHeld = false
+        return super.resignFirstResponder()
     }
 
     /// Only keys that are not plain typing (those arrive through `insertText`).

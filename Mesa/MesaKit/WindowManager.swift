@@ -317,11 +317,18 @@ struct WindowManager: Codable, Sendable {
 
     // MARK: Moving and resizing
 
-    mutating func move(_ id: UUID, by delta: DPoint) {
+    /// `grab` is where the pointer holds the window: a maximised, full-screen or tiled window dragged away pops
+    /// back to its own size *under the pointer* (same spot of the title bar), like on a Mac.
+    mutating func move(_ id: UUID, by delta: DPoint, grab: DPoint? = nil) {
         guard let i = index(id) else { return }
-        if windows[i].zoomed || windows[i].fullScreen {
-            // Dragging a maximised window pops it back to its old size under the pointer.
+        if windows[i].zoomed || windows[i].fullScreen || windows[i].restoreFrame != nil {
+            let old = windows[i].fullScreen ? area : windows[i].frame
             unzoom(i)
+            if let grab {
+                let fx = old.width > 0 ? ((grab.x - old.x) / old.width).clamped(0, 1) : 0.5
+                windows[i].frame.x = grab.x - windows[i].frame.width * fx
+                windows[i].frame.y = grab.y - (grab.y - old.y).clamped(8, 30)
+            }
         }
         var f = windows[i].frame.offsetBy(delta)
         // Keep at least the title bar reachable.
@@ -356,6 +363,8 @@ struct WindowManager: Codable, Sendable {
         f.height = min(f.height, area.height)
         windows[i].frame = f
         windows[i].zoomed = false
+        // A size chosen by hand is the window's own size now (dragging it no longer restores an older one).
+        windows[i].restoreFrame = nil
     }
 
     private func fitted(_ frame: DRect, app: AppID) -> DRect {
@@ -408,7 +417,8 @@ struct WindowManager: Codable, Sendable {
     }
 
     private mutating func unzoom(_ i: Int) {
-        let back = windows[i].restoreFrame ?? cascadeFrame(size: windows[i].app.defaultSize)
+        // Full screen keeps the window's own frame underneath; only a maximise without a saved frame needs a new one.
+        let back = windows[i].restoreFrame ?? (windows[i].zoomed ? cascadeFrame(size: windows[i].app.defaultSize) : windows[i].frame)
         windows[i].frame = fitted(back, app: windows[i].app)
         windows[i].zoomed = false
         windows[i].fullScreen = false

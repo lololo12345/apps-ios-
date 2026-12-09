@@ -132,6 +132,11 @@ final class InputRouter {
         if pointer.hovered != id {
             desk.hover.move(from: pointer.hovered, to: id)
             pointer.hovered = id
+            // Like on a Mac: with a menu open, sliding along the menu bar opens the menu under the pointer.
+            if let id, desk.openMenu != nil, id.hasPrefix("menubar.menu."), let i = Int(id.dropFirst("menubar.menu.".count)),
+               desk.openMenu != i {
+                withAnimation(.snappy(duration: 0.12)) { desk.openMenu = i }
+            }
         }
         let shape: PointerShape
         if let id {

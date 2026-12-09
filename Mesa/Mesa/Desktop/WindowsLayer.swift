@@ -251,7 +251,7 @@ struct TitleBar: View, Equatable {
             case .began:
                 desk.focusWindow(window.id)
             case .changed(let p, let d):
-                desk.wm.move(window.id, by: DPoint(x: d.width, y: d.height))
+                desk.wm.move(window.id, by: DPoint(x: d.width, y: d.height), grab: DPoint(x: p.x, y: p.y))
                 let zone = desk.settings.snapToEdges
                     ? SnapZone.zone(for: DPoint(x: p.x, y: p.y), screen: DSize(width: desk.size.width, height: desk.size.height)) : nil
                 if zone != desk.snapPreview {

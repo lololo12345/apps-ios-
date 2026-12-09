@@ -214,7 +214,11 @@ final class Desk {
     @ObservationIgnored private var wallpaperSlot: Int?
 
     /// Whether the desktop runs light: no live blur, quick fades instead of motion, no Dock magnification.
-    var savesPower: Bool { settings.savesPower(systemLowPower: systemLowPower) }
+    /// In «Automático» it also kicks in while the iPhone is hot (long sessions on a monitor, charging, summer):
+    /// lighter drawing lets it cool down instead of the system throttling everything.
+    var savesPower: Bool {
+        settings.savesPower(systemLowPower: systemLowPower || services.thermal == .serious || services.thermal == .critical)
+    }
 
     /// Animations are shortened to quick fades when the user asked for less motion or to save power.
     var calmMotion: Bool { settings.reduceMotion || savesPower }

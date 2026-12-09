@@ -375,7 +375,7 @@ struct SettingsWindow: View {
                 DeskSegmented(id: "settings.power", options: PowerSaving.allCases.map { ($0, $0.title) }, selection: desk.settings.powerSaving) { v in
                     withAnimation(.smooth) { desk.settings.powerSaving = v }
                 }
-                Text("Quita el desenfoque en vivo, cambia los movimientos por fundidos rápidos y apaga la lupa del Dock. «Automático» lo hace cuando el iPhone está en modo Ahorro de batería.")
+                Text("Quita el desenfoque en vivo, cambia los movimientos por fundidos rápidos y apaga la lupa del Dock. «Automático» lo hace cuando el iPhone está en modo Ahorro de batería o se calienta.")
                     .font(.system(size: 12)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Label(desk.savesPower ? "Ahora: ahorrando energía" : "Ahora: todos los efectos", systemImage: desk.savesPower ? "leaf.fill" : "sparkles")

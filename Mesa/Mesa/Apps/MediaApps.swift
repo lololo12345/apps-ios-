@@ -537,7 +537,8 @@ struct Visualizer: View {
     let playing: Bool
 
     var body: some View {
-        TimelineView(.animation(paused: !playing)) { ctx in
+        // Decorative only: at 30 Hz while saving energy (or when the iPhone is hot).
+        TimelineView(.animation(minimumInterval: Desk.shared.savesPower ? 1.0 / 30 : nil, paused: !playing)) { ctx in
             let t = ctx.date.timeIntervalSinceReferenceDate
             Canvas { g, size in
                 let count = 24, gap: CGFloat = 3

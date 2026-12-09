@@ -295,6 +295,8 @@ final class DeskServices {
     var videoURL: URL?
 
     func playVideo(_ url: URL) {
+        // The film that was playing stops (otherwise its sound carries on until the player is freed).
+        videoPlayer?.pause()
         videoURL = url
         let player = AVPlayer(url: url)
         videoPlayer = player
@@ -374,7 +376,8 @@ final class DeskServices {
             var n = 2
             while FileManager.default.fileExists(atPath: target.path) {
                 let base = url.deletingPathExtension().lastPathComponent
-                target = filesFolder.appendingPathComponent("\(base) \(n)").appendingPathExtension(url.pathExtension)
+                let plain = filesFolder.appendingPathComponent("\(base) \(n)")
+                target = url.pathExtension.isEmpty ? plain : plain.appendingPathExtension(url.pathExtension)
                 n += 1
             }
             if (try? FileManager.default.copyItem(at: url, to: target)) != nil { count += 1 }
