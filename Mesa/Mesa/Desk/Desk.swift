@@ -550,6 +550,46 @@ final class Desk {
     }
 
     /// Puts a web app on the desktop as a shortcut icon.
+    // MARK: Apps of the iPhone
+
+    /// The apps installed on the iPhone (loaded the first time they are shown).
+    private(set) var phoneApps: [PhoneApp] = []
+    /// True when iOS shared the real list; false when it is Mesa's catalogue of known apps.
+    private(set) var phoneAppsAreReal = false
+    private var phoneAppsLoaded = false
+
+    func loadPhoneApps() {
+        guard !phoneAppsLoaded else { return }
+        phoneAppsLoaded = true
+        let own = Bundle.main.bundleIdentifier ?? ""
+        let real = SystemApps.installed()
+        if !real.isEmpty {
+            phoneApps = PhoneApp.arrange(real, excluding: own)
+            phoneAppsAreReal = true
+        } else {
+            phoneApps = PhoneApp.arrange(PhoneApp.catalog.filter { SystemApps.isInstalled($0.id) ?? true }, excluding: own)
+        }
+    }
+
+    func phoneApp(_ id: String) -> PhoneApp? { phoneApps.first { $0.id == id } ?? PhoneApp.known(id) }
+
+    /// Opens the real app on the iPhone. While Mesa is in the background iOS duplicates the screen, so the
+    /// app fills the monitor; coming back to Mesa brings the desktop back.
+    func openPhoneApp(_ id: String) {
+        closeOverlays()
+        let app = phoneApp(id)
+        if SystemApps.open(id) { return }
+        if let scheme = app?.scheme, let url = URL(string: scheme) {
+            UIApplication.shared.open(url) { ok in
+                Task { @MainActor in
+                    if !ok { Desk.shared.notify(.settings, "No se ha podido abrir \(app?.name ?? "la app")", "Ábrela desde el iPhone: el monitor la mostrará.") }
+                }
+            }
+            return
+        }
+        notify(.settings, "No se ha podido abrir \(app?.name ?? "la app")", "Ábrela desde el iPhone: el monitor la mostrará.")
+    }
+
     func pinWebAppToDesktop(_ id: String) {
         guard let app = webApp(id) else { return }
         let spot = IconGrid.snap(DPoint(x: size.width - 60, y: 80), in: iconArea, taken: items.filter { !$0.trashed }.map(\.position))

@@ -42,6 +42,7 @@ private struct Backdrop: View {
 
 struct LauncherView: View {
     @State private var page = 0
+    @State private var phonePage = 0
 
     private func pageChip(_ index: Int, _ title: String, _ symbol: String) -> some View {
         let on = page == index
@@ -64,6 +65,12 @@ struct LauncherView: View {
         let searching = !q.isEmpty
         let apps = page == 0 || searching ? AppID.allCases.filter { q.isEmpty || Spotlight.fold($0.name).contains(q) } : []
         let web = page == 1 || searching ? WebApp.matching(q, custom: desk.settings.customWebApps) : []
+        let allPhone = page == 2 || searching ? PhoneApp.matching(q, in: desk.phoneApps) : []
+        // Five rows a page: an iPhone can have a hundred apps or more.
+        let perPage = 35
+        let phonePages = max(1, Int((Double(allPhone.count) / Double(perPage)).rounded(.up)))
+        let shownPage = min(phonePage, phonePages - 1)
+        let phone = Array(allPhone.dropFirst(shownPage * perPage).prefix(searching ? 14 : perPage))
         let columns = 7
         ZStack(alignment: .top) {
             Backdrop(opacity: 0.55)
@@ -76,6 +83,7 @@ struct LauncherView: View {
                     HStack(spacing: 6) {
                         pageChip(0, "Apps", "square.grid.3x3.fill")
                         pageChip(1, "Internet", "globe")
+                        pageChip(2, "iPhone", "iphone")
                     }
                     .padding(4)
                     .liquidGlass(18)
@@ -98,6 +106,14 @@ struct LauncherView: View {
                             }
                         }
                     }
+                    ForEach((0..<Int((Double(phone.count) / Double(columns)).rounded(.up))).map { 2000 + $0 }, id: \.self) { key in
+                        let row = key - 2000
+                        GridRow {
+                            ForEach(phone[(row * columns)..<min(phone.count, row * columns + columns)]) { p in
+                                LauncherPhoneIcon(app: p)
+                            }
+                        }
+                    }
                 }
                 .frame(maxWidth: min(desk.size.width - 160, 940))
                 .padding(.vertical, 26)
@@ -105,7 +121,7 @@ struct LauncherView: View {
                 .liquidGlass(34)
                 .id(searching ? -1 : page)
                 .transition(.opacity.combined(with: .scale(scale: 0.97)))
-                if apps.isEmpty && web.isEmpty {
+                if apps.isEmpty && web.isEmpty && phone.isEmpty {
                     Text("Sin resultados").font(.system(size: 15, weight: .medium)).foregroundStyle(.white.opacity(0.7))
                 }
                 if page == 1 && !searching {
@@ -114,9 +130,30 @@ struct LauncherView: View {
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: 560)
                 }
+                if page == 2 && !searching && phonePages > 1 {
+                    HStack(spacing: 6) {
+                        ForEach(0..<phonePages, id: \.self) { i in
+                            Text("\(i + 1)")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(.white.opacity(i == shownPage ? 1 : 0.6))
+                                .frame(width: 30, height: 26)
+                                .background(Capsule().fill(.white.opacity(i == shownPage ? 0.22 : 0)))
+                                .contentShape(Rectangle())
+                                .hit("launcher.phonePage.\(i)", click: { _ in withAnimation(.smooth(duration: 0.3)) { phonePage = i } }, hover: true)
+                        }
+                    }
+                    .padding(4)
+                    .liquidGlass(16)
+                }
+                if page == 2 && !searching {
+                    Text("Las apps de verdad de tu iPhone: se abren en el iPhone y el monitor las muestra. Para volver al escritorio, vuelve a Mesa.")
+                        .font(.system(size: 12)).foregroundStyle(.white.opacity(0.7))
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: 560)
+                }
                 Spacer(minLength: 0)
                 HStack(spacing: 8) {
-                    ForEach(0..<2, id: \.self) { i in
+                    ForEach(0..<3, id: \.self) { i in
                         Circle().fill(.white.opacity(page == i ? 1 : 0.35)).frame(width: 7, height: 7)
                             .padding(4)
                             .contentShape(Rectangle())
@@ -129,6 +166,7 @@ struct LauncherView: View {
             .hitLayer(DeskLayer.overlay + 1)
         }
         .environment(\.colorScheme, .dark)
+        .onAppear { Desk.shared.loadPhoneApps() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("launcher")
     }
@@ -170,6 +208,30 @@ private struct LauncherIcon: View {
 }
 
 /// A web app in «Todas las apps»: click opens it in a window; right click offers the iPhone app.
+private struct LauncherPhoneIcon: View {
+    let app: PhoneApp
+
+    var body: some View {
+        let id = "launcher.phone.\(app.id)"
+        let hovered = Hovering.isHovered(id)
+        let desk = Desk.shared
+        VStack(spacing: 7) {
+            PhoneAppIcon(app: app, size: 74)
+                .scaleEffect(hovered ? (desk.pointer.pressed ? 0.94 : 1.08) : 1)
+            Text(app.name).font(.system(size: 13)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
+        }
+        .frame(width: 118)
+        .padding(.vertical, 6)
+        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.white.opacity(hovered ? 0.12 : 0)))
+        .animation(.spring(duration: 0.3, bounce: 0.4), value: hovered)
+        .contentShape(Rectangle())
+        .hit(id, click: { _ in desk.openPhoneApp(app.id) }, hover: true)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(id)
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
 private struct LauncherWebIcon: View {
     let app: WebApp
 

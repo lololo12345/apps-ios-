@@ -792,4 +792,22 @@ struct ContentTests {
         #expect(Sheet.fromCSV(s.csv()) == s)
         #expect(Sheet.fromCSV("a,b\n1,2").display(Sheet.Address("B2")!) == "2")
     }
+
+    @Test func iPhoneAppsAreListedOnceAndInOrder() {
+        #expect(Set(PhoneApp.catalog.map { $0.id.lowercased() }).count == PhoneApp.catalog.count)
+        #expect(Set(PhoneApp.catalog.map(\.name)).count == PhoneApp.catalog.count)
+        let reported = [
+            PhoneApp.reported(id: "net.whatsapp.WhatsApp", name: "WhatsApp", system: false),
+            PhoneApp.reported(id: "net.whatsapp.WhatsApp", name: "WhatsApp", system: false),
+            PhoneApp.reported(id: "com.example.banco", name: "Árbol Banco", system: false),
+            PhoneApp.reported(id: "com.apple.mobilesafari", name: "Safari", system: true),
+            PhoneApp.reported(id: "com.apple.SomeHiddenHelper", name: "Helper", system: true),
+            PhoneApp.reported(id: "com.lololo.mesa", name: "Mesa", system: false),
+        ]
+        let shown = PhoneApp.arrange(reported, excluding: "com.lololo.mesa")
+        #expect(shown.map(\.name) == ["Árbol Banco", "Safari", "WhatsApp"])
+        #expect(shown.last?.symbol == "phone.bubble.fill")
+        #expect(PhoneApp.reported(id: "com.example.banco", name: "", system: false).color == shown.first?.color)
+        #expect(PhoneApp.matching("arbol", in: shown).count == 1)
+    }
 }

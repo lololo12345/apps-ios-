@@ -136,3 +136,32 @@ extension WebApp {
         (catalog + Desk.shared.settings.customWebApps).first { $0.url == url }
     }
 }
+
+/// An app of the iPhone: its real icon when iOS gives it, otherwise a symbol on its colour.
+struct PhoneAppIcon: View {
+    let app: PhoneApp
+    var size: CGFloat = 60
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)
+        if let image = SystemApps.icon(app.id) {
+            Image(uiImage: image)
+                .resizable()
+                .interpolation(.high)
+                .frame(width: size, height: size)
+                .clipShape(shape)
+                .overlay(shape.strokeBorder(.white.opacity(0.18), lineWidth: 0.6))
+        } else {
+            let base = Color(hex32: app.color)
+            shape
+                .fill(LinearGradient(colors: [base.mix(with: .white, by: 0.18), base, base.mix(with: .black, by: 0.18)], startPoint: .top, endPoint: .bottom))
+                .overlay {
+                    Image(systemName: app.symbol)
+                        .font(.system(size: size * 0.46, weight: .semibold))
+                        .foregroundStyle(.white)
+                }
+                .overlay(shape.strokeBorder(.white.opacity(0.22), lineWidth: 0.7))
+                .frame(width: size, height: size)
+        }
+    }
+}

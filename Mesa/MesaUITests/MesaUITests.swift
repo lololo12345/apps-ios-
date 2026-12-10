@@ -68,6 +68,16 @@ final class MesaUITests: UITestCase {
     }
 
     @MainActor
+    func testPhoneApps() {
+        XCUIDevice.shared.orientation = .portrait
+        let app = launch(["-appearance", "dark", "-phoneApps"])
+        waitFor("phone.pointer", app)
+        snapshot("20d-apps-del-iphone", app)
+        tap("phone.close", app)
+        waitFor("home.preview", app)
+    }
+
+    @MainActor
     func testRemotePresenter() {
         XCUIDevice.shared.orientation = .portrait
         let app = launch(["-appearance", "dark", "-tab", "remote", "-remote", "Presentar"])

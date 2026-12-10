@@ -7,6 +7,7 @@ struct HomeView: View {
     @State private var taps = 0
     @State private var connecting = LaunchOptions.arguments.contains("-connectSheet")
     @State private var addingApp = LaunchOptions.arguments.contains("-addApp")
+    @State private var allPhoneApps = LaunchOptions.arguments.contains("-phoneApps")
 
     var body: some View {
         let desk = Desk.shared
@@ -18,8 +19,9 @@ struct HomeView: View {
                         stats(desk).appearAnimation(order: 1)
                         actions(desk).appearAnimation(order: 2)
                         apps(desk).appearAnimation(order: 3)
-                        webApps(desk).appearAnimation(order: 4)
-                        if !desk.externalConnected { howTo.appearAnimation(order: 5) }
+                        phoneApps(desk).appearAnimation(order: 4)
+                        webApps(desk).appearAnimation(order: 5)
+                        if !desk.externalConnected { howTo.appearAnimation(order: 6) }
                     }
                 }
                 .padding(.horizontal, Metrics.gutter)
@@ -30,6 +32,7 @@ struct HomeView: View {
             .sensoryFeedback(.impact(weight: .light), trigger: taps) { _, _ in model.hapticsOn }
             .sheet(isPresented: $connecting) { ConnectScreenSheet() }
             .sheet(isPresented: $addingApp) { AddWebAppSheet() }
+            .sheet(isPresented: $allPhoneApps) { PhoneAppsSheet() }
         }
     }
 
@@ -163,6 +166,47 @@ struct HomeView: View {
             }
         }
         .card()
+    }
+
+    /// The real apps of the iPhone: they open on the iPhone and the monitor shows them.
+    private func phoneApps(_ desk: Desk) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHeader(title: "Apps del iPhone", subtitle: "Todas tus apps de verdad. Se abren y el monitor las muestra; vuelve a Mesa para el escritorio.")
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 70), spacing: 8)], spacing: 14) {
+                ForEach(desk.phoneApps.prefix(11)) { app in
+                    Button {
+                        taps += 1
+                        desk.openPhoneApp(app.id)
+                    } label: {
+                        VStack(spacing: 5) {
+                            PhoneAppIcon(app: app, size: 50)
+                            Text(app.name).font(.caption2.weight(.medium)).lineLimit(1).minimumScaleFactor(0.75)
+                                .padding(.top, 3)
+                        }
+                    }
+                    .buttonStyle(PressableStyle())
+                    .accessibilityIdentifier("home.phone.\(app.id)")
+                }
+                Button {
+                    taps += 1
+                    allPhoneApps = true
+                } label: {
+                    VStack(spacing: 5) {
+                        Image(systemName: "square.grid.3x3.fill")
+                            .font(.system(size: 22, weight: .semibold))
+                            .foregroundStyle(Palette.secondary.ink)
+                            .frame(width: 50, height: 50)
+                            .glassEffect(.regular.tint(Palette.secondary.opacity(0.2)), in: .rect(cornerRadius: 12))
+                        Text("Todas").font(.caption2.weight(.medium)).lineLimit(1)
+                            .padding(.top, 3)
+                    }
+                }
+                .buttonStyle(PressableStyle())
+                .accessibilityIdentifier("home.phone.all")
+            }
+        }
+        .card()
+        .onAppear { desk.loadPhoneApps() }
     }
 
     /// WhatsApp, Instagram, YouTube… and any site the person adds: tap opens it in a window on the monitor,
