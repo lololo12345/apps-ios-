@@ -537,6 +537,25 @@ struct ContentTests {
         #expect(found.contains { $0.kind == .webApp("whatsapp") })
     }
 
+    @Test func anySiteCanBecomeAnApp() throws {
+        let bank = try #require(WebApp.custom(name: "Mi banco", address: "mibanco.es", scheme: "mibanco"))
+        #expect(bank.url == "https://mibanco.es" && bank.scheme == "mibanco://" && bank.isCustom)
+        #expect(bank.name == "Mi banco" && bank.host == "mibanco.es")
+        // Same site, same id (it is saved): never a per-launch hash.
+        #expect(WebApp.custom(name: "Mi banco", address: "https://mibanco.es", scheme: "")?.id == bank.id)
+        #expect(WebApp.custom(name: "", address: "www.ejemplo.com/ruta")?.name == "ejemplo.com")
+        #expect(WebApp.custom(name: "X", address: "no vale") == nil)
+        #expect(WebApp.custom(name: "X", address: "localhost") == nil)
+        #expect(WebApp.custom(name: "X", address: "") == nil)
+        #expect(WebApp.named(bank.id, custom: [bank]) == bank)
+        #expect(WebApp.matching(Spotlight.fold("banco"), custom: [bank]).map(\.id) == [bank.id])
+        #expect(Spotlight.results(for: "banco", notes: [], customWebApps: [bank]).contains { $0.kind == .webApp(bank.id) })
+        var s = DeskSettings()
+        s.customWebApps = [bank]
+        let back = try JSONDecoder().decode(DeskSettings.self, from: JSONEncoder().encode(s))
+        #expect(back.customWebApps == [bank])
+    }
+
     @Test func comfortOptionsSurviveAndClamp() throws {
         var s = DeskSettings()
         #expect(s.powerSaving == .auto && s.showFileExtensions && s.wallpaperRotation == .never && s.windowGlass)

@@ -357,7 +357,7 @@ struct DesktopIcon: View, Equatable {
         case .file(let name) where !name.isEmpty:
             DocumentIcon(name: name, size: 54)
         case .url(let u) where WebApp.forURL(u) != nil:
-            WebAppIcon(app: WebApp.forURL(u)!, size: 48)
+            if let app = WebApp.forURL(u) { WebAppIcon(app: app, size: 48) }
         case .file, .url:
             Image(systemName: item.symbol)
                 .font(.system(size: 40))

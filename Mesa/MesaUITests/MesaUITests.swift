@@ -34,6 +34,7 @@ final class MesaUITests: UITestCase {
         tap("connect.close", app)
         waitFor("home.preview", app)
 
+
         tab("Trackpad", app)
         waitFor("trackpad.surface", app)
         snapshot("21-trackpad", app)
@@ -54,6 +55,16 @@ final class MesaUITests: UITestCase {
         tab("Inicio", app)
         waitFor("home.preview", app)
         snapshot("26-inicio-claro", app)
+    }
+
+    @MainActor
+    func testAddAnyWebApp() {
+        XCUIDevice.shared.orientation = .portrait
+        let app = launch(["-appearance", "dark", "-addApp"])
+        waitFor("add.name", app)
+        snapshot("20c-anadir-app", app)
+        tap("add.cancel", app)
+        waitFor("home.preview", app)
     }
 
     @MainActor

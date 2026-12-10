@@ -110,6 +110,8 @@ struct DeskSettings: Codable, Equatable, Sendable {
     // Ratón, teclado y mandos conectados al iPhone
     var useAccessories = true
     var mouseSpeed: Double = 1.0
+    /// Apps and sites the person added themselves (they open in a window like the catalogue ones).
+    var customWebApps: [WebApp] = []
 
     static let `default` = DeskSettings()
 
@@ -168,7 +170,7 @@ extension DeskSettings {
         case nightShift, nightShiftWarmth, nightShiftScheduled, nightShiftFrom, nightShiftTo
         case showBanners, bannerSeconds, notificationPreviews, interfaceSounds, computerName, screenshotsToDesktop
         case powerSaving, showFileExtensions, scrollSpeed, doubleClickSpeed, wallpaperRotation, windowGlass
-        case useAccessories, mouseSpeed
+        case useAccessories, mouseSpeed, customWebApps
     }
 
     /// Every field is optional when reading: settings saved by an older version keep their values and
@@ -208,7 +210,7 @@ extension DeskSettings {
         read(.interfaceSounds, &interfaceSounds); read(.computerName, &computerName); read(.screenshotsToDesktop, &screenshotsToDesktop)
         read(.powerSaving, &powerSaving); read(.showFileExtensions, &showFileExtensions); read(.scrollSpeed, &scrollSpeed)
         read(.doubleClickSpeed, &doubleClickSpeed); read(.wallpaperRotation, &wallpaperRotation); read(.windowGlass, &windowGlass)
-        read(.useAccessories, &useAccessories); read(.mouseSpeed, &mouseSpeed)
+        read(.useAccessories, &useAccessories); read(.mouseSpeed, &mouseSpeed); read(.customWebApps, &customWebApps)
         mouseSpeed = min(4, max(0.2, mouseSpeed))
         scrollSpeed = min(3, max(0.25, scrollSpeed))
         doubleClickSpeed = min(0.8, max(0.2, doubleClickSpeed))

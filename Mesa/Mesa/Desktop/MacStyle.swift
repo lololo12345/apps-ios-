@@ -131,5 +131,8 @@ struct WebAppIcon: View {
 }
 
 extension WebApp {
-    static func forURL(_ url: String) -> WebApp? { catalog.first { $0.url == url } }
+    @MainActor
+    static func forURL(_ url: String) -> WebApp? {
+        (catalog + Desk.shared.settings.customWebApps).first { $0.url == url }
+    }
 }

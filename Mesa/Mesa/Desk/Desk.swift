@@ -489,7 +489,7 @@ final class Desk {
     /// A web app (WhatsApp Web, Instagram…) in its own browser window on the desktop. If one is already open,
     /// it is brought to the front instead of loading the site a second time.
     func openWebApp(_ id: String) {
-        guard let app = WebApp.named(id) else { return }
+        guard let app = webApp(id) else { return }
         closeOverlays()
         if let existing = wm.windows.first(where: { $0.app == .browser && $0.document == "webapp:\(id)" }) {
             focusWindow(existing.id)
@@ -499,10 +499,41 @@ final class Desk {
         browserModel(for: w).load(app.url)
     }
 
+    /// A catalogue web app or one the person added.
+    func webApp(_ id: String) -> WebApp? { WebApp.named(id, custom: settings.customWebApps) }
+
+    var spotlightResults: [SearchResult] {
+        Spotlight.results(for: searchText, notes: notes, customWebApps: settings.customWebApps)
+    }
+
+    /// Adds an app or site of the person's own (Inicio → Añadir app). Returns nil when the address is not usable.
+    @discardableResult
+    func addCustomWebApp(name: String, address: String, scheme: String) -> WebApp? {
+        guard let app = WebApp.custom(name: name, address: address, scheme: scheme) else { return nil }
+        withAnimation(.smooth) {
+            settings.customWebApps.removeAll { $0.id == app.id }
+            settings.customWebApps.append(app)
+        }
+        notify(.browser, "\(app.name) añadida", "Está en Todas las apps → Internet y en Inicio del iPhone.")
+        return app
+    }
+
+    /// Removes one of the person's own apps, and its shortcut on the desktop if it had one.
+    func removeCustomWebApp(_ id: String) {
+        let url = webApp(id)?.url
+        withAnimation(.smooth) {
+            settings.customWebApps.removeAll { $0.id == id }
+            items.removeAll { item in
+                if case .url(let u) = item.kind, let url { return u == url }
+                return false
+            }
+        }
+    }
+
     /// The real iPhone app. iOS then shows it on the monitor by mirroring the iPhone; coming back to Mesa
     /// brings the desktop back.
     func openOnPhone(_ id: String) {
-        guard let app = WebApp.named(id) else { return }
+        guard let app = webApp(id) else { return }
         guard let scheme = app.scheme, let url = URL(string: scheme) else {
             notify(.browser, app.name, "No tiene app para abrir: se abre la versión web.")
             openWebApp(id)
@@ -520,7 +551,7 @@ final class Desk {
 
     /// Puts a web app on the desktop as a shortcut icon.
     func pinWebAppToDesktop(_ id: String) {
-        guard let app = WebApp.named(id) else { return }
+        guard let app = webApp(id) else { return }
         let spot = IconGrid.snap(DPoint(x: size.width - 60, y: 80), in: iconArea, taken: items.filter { !$0.trashed }.map(\.position))
         withAnimation(.spring(duration: 0.35)) {
             items.append(DesktopItem(name: app.name, kind: .url(app.url), position: spot))
@@ -880,7 +911,7 @@ final class Desk {
         noteActivity()
         switch focus {
         case .spotlight:
-            let results = Array(Spotlight.results(for: searchText, notes: notes).prefix(8))
+            let results = Array(spotlightResults.prefix(8))
             if !results.isEmpty { runSearchResult(results[min(spotlightIndex, results.count - 1)]) }
         case .noteBody: edit { $0 += "\n" }
         case .noteSearch: focus = nil
@@ -998,7 +1029,7 @@ final class Desk {
             return
         }
         if overlay == .spotlight, special == .up || special == .down {
-            let count = min(8, Spotlight.results(for: searchText, notes: notes).count)
+            let count = min(8, spotlightResults.count)
             guard count > 0 else { return }
             withAnimation(.snappy(duration: 0.15)) {
                 spotlightIndex = (spotlightIndex + (special == .down ? 1 : -1) + count) % count

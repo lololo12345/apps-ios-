@@ -63,7 +63,7 @@ struct LauncherView: View {
         let q = Spotlight.fold(desk.searchText)
         let searching = !q.isEmpty
         let apps = page == 0 || searching ? AppID.allCases.filter { q.isEmpty || Spotlight.fold($0.name).contains(q) } : []
-        let web = page == 1 || searching ? WebApp.matching(q) : []
+        let web = page == 1 || searching ? WebApp.matching(q, custom: desk.settings.customWebApps) : []
         let columns = 7
         ZStack(alignment: .top) {
             Backdrop(opacity: 0.55)
@@ -194,6 +194,10 @@ private struct LauncherWebIcon: View {
             }
             menu.append(.divider)
             menu.append(MenuEntry(title: "Poner en el escritorio", symbol: "menubar.dock.rectangle") { desk.closeOverlays(); desk.pinWebAppToDesktop(app.id) })
+            if app.isCustom {
+                menu.append(.divider)
+                menu.append(MenuEntry(title: "Quitar de Mesa", symbol: "trash", destructive: true) { desk.removeCustomWebApp(app.id) })
+            }
             return menu
         }, hover: true)
         .accessibilityElement(children: .combine)
@@ -207,7 +211,7 @@ private struct LauncherWebIcon: View {
 struct SpotlightView: View {
     var body: some View {
         let desk = Desk.shared
-        let results = Spotlight.results(for: desk.searchText, notes: desk.notes)
+        let results = desk.spotlightResults
         ZStack(alignment: .top) {
             Backdrop(opacity: 0.12)
             // macOS 26 Spotlight: a floating glass capsule, with the results in their own panel just below it.
@@ -258,7 +262,7 @@ struct SpotlightView: View {
     private func resultIcon(_ r: SearchResult) -> some View {
         if case .app(let app) = r.kind {
             AppIconView(app: app, size: 30)
-        } else if case .webApp(let id) = r.kind, let w = WebApp.named(id) {
+        } else if case .webApp(let id) = r.kind, let w = Desk.shared.webApp(id) {
             WebAppIcon(app: w, size: 30)
         } else {
             Image(systemName: r.symbol)

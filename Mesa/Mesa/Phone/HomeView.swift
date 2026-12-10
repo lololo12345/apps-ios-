@@ -6,6 +6,7 @@ struct HomeView: View {
     @Environment(AppModel.self) private var model
     @State private var taps = 0
     @State private var connecting = LaunchOptions.arguments.contains("-connectSheet")
+    @State private var addingApp = LaunchOptions.arguments.contains("-addApp")
 
     var body: some View {
         let desk = Desk.shared
@@ -17,7 +18,8 @@ struct HomeView: View {
                         stats(desk).appearAnimation(order: 1)
                         actions(desk).appearAnimation(order: 2)
                         apps(desk).appearAnimation(order: 3)
-                        if !desk.externalConnected { howTo.appearAnimation(order: 4) }
+                        webApps(desk).appearAnimation(order: 4)
+                        if !desk.externalConnected { howTo.appearAnimation(order: 5) }
                     }
                 }
                 .padding(.horizontal, Metrics.gutter)
@@ -27,6 +29,7 @@ struct HomeView: View {
             .navigationTitle("Mesa")
             .sensoryFeedback(.impact(weight: .light), trigger: taps) { _, _ in model.hapticsOn }
             .sheet(isPresented: $connecting) { ConnectScreenSheet() }
+            .sheet(isPresented: $addingApp) { AddWebAppSheet() }
         }
     }
 
@@ -157,6 +160,62 @@ struct HomeView: View {
                     .buttonStyle(PressableStyle())
                     .accessibilityIdentifier("home.app.\(app.rawValue)")
                 }
+            }
+        }
+        .card()
+    }
+
+    /// WhatsApp, Instagram, YouTube… and any site the person adds: tap opens it in a window on the monitor,
+    /// hold for the real iPhone app. (iOS lets no app show another app inside it.)
+    private func webApps(_ desk: Desk) -> some View {
+        let all = WebApp.catalog + desk.settings.customWebApps
+        return VStack(alignment: .leading, spacing: 12) {
+            SectionHeader(title: "Apps de Internet", subtitle: "Se abren en una ventana del escritorio. Mantén pulsado para abrir la app del iPhone.")
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 70), spacing: 8)], spacing: 14) {
+                ForEach(all) { app in
+                    Button {
+                        taps += 1
+                        desk.openWebApp(app.id)
+                        if !desk.externalConnected { desk.previewOpen = true }
+                    } label: {
+                        VStack(spacing: 5) {
+                            WebAppIcon(app: app, size: 50)
+                            Text(app.name).font(.caption2.weight(.medium)).lineLimit(1).minimumScaleFactor(0.75)
+                                .padding(.top, 3)
+                        }
+                    }
+                    .buttonStyle(PressableStyle())
+                    .contextMenu {
+                        Button("Abrir en el escritorio", systemImage: "macwindow") {
+                            desk.openWebApp(app.id)
+                            if !desk.externalConnected { desk.previewOpen = true }
+                        }
+                        if app.scheme != nil {
+                            Button("Abrir la app del iPhone", systemImage: "iphone") { desk.openOnPhone(app.id) }
+                        }
+                        Button("Poner en el escritorio", systemImage: "menubar.dock.rectangle") { desk.pinWebAppToDesktop(app.id) }
+                        if app.isCustom {
+                            Button("Quitar de Mesa", systemImage: "trash", role: .destructive) { desk.removeCustomWebApp(app.id) }
+                        }
+                    }
+                    .accessibilityIdentifier("home.web.\(app.id)")
+                }
+                Button {
+                    taps += 1
+                    addingApp = true
+                } label: {
+                    VStack(spacing: 5) {
+                        Image(systemName: "plus")
+                            .font(.system(size: 22, weight: .semibold))
+                            .foregroundStyle(Palette.accent.ink)
+                            .frame(width: 50, height: 50)
+                            .glassEffect(.regular.tint(Palette.accent.opacity(0.2)), in: .rect(cornerRadius: 12))
+                        Text("Añadir").font(.caption2.weight(.medium)).lineLimit(1)
+                            .padding(.top, 3)
+                    }
+                }
+                .buttonStyle(PressableStyle())
+                .accessibilityIdentifier("home.web.add")
             }
         }
         .card()

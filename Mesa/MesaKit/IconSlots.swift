@@ -39,10 +39,10 @@ enum IconSlots {
         "game2048": ["game2048", "2048", "games alt"],
         "solitaire": ["solitaire", "solitario", "game center", "chess"],
         "settings": ["settings", "ajustes", "system settings", "system preferences", "preferencias", "configuracion"],
-        "textEdit": ["textedit", "text edit", "editor de texto", "editor", "texto"],
+        "textEdit": ["textedit", "text edit", "microsoft word", "editor de texto", "editor", "texto"],
         "preview": ["preview", "vista previa", "visor"],
         "maps": ["maps", "mapas", "mapa"],
-        "sheet": ["sheet", "numbers", "excel", "hoja de calculo", "hojas de calculo", "hoja"],
+        "sheet": ["sheet", "numbers", "excel", "microsoft excel", "hoja de calculo", "hojas de calculo", "hoja"],
         "recorder": ["recorder", "grabadora", "voice memos", "notas de voz"],
         "contacts": ["contacts", "contactos", "agenda"],
         "radio": ["radio", "podcasts", "emisoras"],
@@ -67,6 +67,9 @@ enum IconSlots {
         "chatgpt": ["chat gpt", "openai"],
         "youtube": ["yt", "you tube"],
         "amazon": ["amazon shopping"],
+        "office": ["microsoft 365", "office 365", "microsoft office"],
+        "teams": ["teams"],
+        "gphotos": ["google photos"],
     ]
 
     private static let lookup: [String: String] = {

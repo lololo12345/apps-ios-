@@ -362,7 +362,7 @@ enum Spotlight {
         s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "es_ES"))
     }
 
-    static func results(for query: String, notes: [Note]) -> [SearchResult] {
+    static func results(for query: String, notes: [Note], customWebApps: [WebApp] = []) -> [SearchResult] {
         let q = query.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else {
             return [AppID.browser, .notes, .files, .settings].map(appResult)
@@ -375,7 +375,7 @@ enum Spotlight {
         let apps = AppID.allCases.filter { fold($0.name).contains(fq) || $0.rawValue.contains(fq) }
             .sorted { fold($0.name).hasPrefix(fq) && !fold($1.name).hasPrefix(fq) }
         out += apps.map(appResult)
-        for w in WebApp.matching(fq) {
+        for w in WebApp.matching(fq, custom: customWebApps) {
             out.append(SearchResult(id: "webapp.\(w.id)", title: w.name, subtitle: "App web · \(w.host)", symbol: w.symbol, kind: .webApp(w.id)))
         }
         for (title, symbol, action) in commands where fold(title).contains(fq) {
