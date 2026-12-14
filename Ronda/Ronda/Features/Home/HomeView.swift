@@ -10,6 +10,7 @@ struct HomeView: View {
     @Environment(PartySession.self) private var session
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var zoom
+    @Namespace private var modeSpace
     @State private var tilesVisible = false
     @State private var activeGame: ActiveGame?
     @State private var showPlayers = false
@@ -103,15 +104,17 @@ struct HomeView: View {
     /// Players, the tally and whose turn it is, in three small neon tiles.
     private var stats: some View {
         let total = session.ledger.total(for: session.players)
-        return HStack(spacing: 10) {
-            // One family of colours per section: cool neons in Normal, warm ones in Hot.
-            let hot = session.mode == .hot
-            StatTile(value: "\(session.players.count)", label: "Jugadores", symbol: "person.2.fill",
-                     colors: hot ? [Neon.rose, Neon.crimson] : [Neon.cyan, Neon.violet])
-            StatTile(value: "\(total)", label: session.lexicon.unitTitle, symbol: session.soberMode ? "star.fill" : "drop.fill",
-                     colors: hot ? [Neon.magenta, Neon.rose] : [Neon.violet, Neon.magenta])
-            StatTile(value: session.currentPlayer?.name ?? "—", label: "Le toca", symbol: "sparkles",
-                     colors: hot ? [Neon.orange, Neon.magenta] : [Neon.magenta, Neon.cyan])
+        return GlassEffectContainer(spacing: 0) {
+            HStack(spacing: 10) {
+                // One family of colours per section: cool neons in Normal, warm ones in Hot.
+                let hot = session.mode == .hot
+                StatTile(value: "\(session.players.count)", label: "Jugadores", symbol: "person.2.fill",
+                         colors: hot ? [Neon.rose, Neon.crimson] : [Neon.cyan, Neon.violet])
+                StatTile(value: "\(total)", label: session.lexicon.unitTitle, symbol: session.soberMode ? "star.fill" : "drop.fill",
+                         colors: hot ? [Neon.magenta, Neon.rose] : [Neon.violet, Neon.magenta])
+                StatTile(value: session.currentPlayer?.name ?? "—", label: "Le toca", symbol: "sparkles",
+                         colors: hot ? [Neon.orange, Neon.magenta] : [Neon.magenta, Neon.cyan])
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home.stats")
@@ -148,6 +151,8 @@ struct HomeView: View {
                                     colors: item == .hot ? [Neon.crimson, Neon.magenta] : [Neon.violet, Neon.cyan],
                                     startPoint: .leading, endPoint: .trailing
                                 ))
+                                // The pill slides from one side to the other instead of blinking.
+                                .matchedGeometryEffect(id: "modePill", in: modeSpace)
                             }
                         }
                 }
@@ -172,30 +177,33 @@ struct HomeView: View {
     }
 
     private func grid(for mode: PartyMode) -> some View {
-        LazyVGrid(columns: columns, spacing: 12) {
-            ForEach(Array(GameKind.games(for: mode).enumerated()), id: \.element) { index, kind in
-                let enabled = session.players.count >= kind.minimumPlayers
-                let game = ActiveGame(kind: kind, mode: mode)
-                Button {
-                    Haptics.tap(.medium)
-                    activeGame = game
-                } label: {
-                    GameTile(kind: kind, mode: mode, enabled: enabled)
-                        .matchedTransitionSource(id: game.id, in: zoom)
+        // One glass container for every tile: the whole grid is rendered in a single glass pass.
+        GlassEffectContainer(spacing: 0) {
+            LazyVGrid(columns: columns, spacing: 12) {
+                ForEach(Array(GameKind.games(for: mode).enumerated()), id: \.element) { index, kind in
+                    let enabled = session.players.count >= kind.minimumPlayers
+                    let game = ActiveGame(kind: kind, mode: mode)
+                    Button {
+                        Haptics.tap(.medium)
+                        activeGame = game
+                    } label: {
+                        GameTile(kind: kind, mode: mode, enabled: enabled)
+                            .matchedTransitionSource(id: game.id, in: zoom)
+                    }
+                    .buttonStyle(PressableStyle())
+                    .disabled(!enabled)
+                    .accessibilityIdentifier("game.\(mode.rawValue).\(kind.rawValue)")
+                    // Tiles settle in as they scroll onto the screen (only scale and opacity: cheap at 120 Hz).
+                    .scrollTransition(.interactive, axis: .vertical) { content, phase in
+                        content
+                            .scaleEffect(phase.isIdentity || reduceMotion ? 1 : 0.93)
+                            .opacity(phase.isIdentity ? 1 : 0.55)
+                    }
+                    // Staggered entrance the first time the home appears.
+                    .opacity(tilesVisible ? 1 : 0)
+                    .offset(y: tilesVisible || reduceMotion ? 0 : 18)
+                    .animation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.2).delay(Double(index) * 0.035), value: tilesVisible)
                 }
-                .buttonStyle(PressableStyle())
-                .disabled(!enabled)
-                .accessibilityIdentifier("game.\(mode.rawValue).\(kind.rawValue)")
-                // Tiles settle in as they scroll onto the screen (only scale and opacity: cheap at 120 Hz).
-                .scrollTransition(.interactive, axis: .vertical) { content, phase in
-                    content
-                        .scaleEffect(phase.isIdentity || reduceMotion ? 1 : 0.93)
-                        .opacity(phase.isIdentity ? 1 : 0.55)
-                }
-                // Staggered entrance the first time the home appears.
-                .opacity(tilesVisible ? 1 : 0)
-                .offset(y: tilesVisible || reduceMotion ? 0 : 18)
-                .animation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.2).delay(Double(index) * 0.035), value: tilesVisible)
             }
         }
         // Normal ⇄ Hot swaps the whole grid with a cross-fade instead of recolouring tiles in place.
@@ -247,7 +255,7 @@ struct GameTile: View {
                 .offset(x: 8, y: 8)
                 .accessibilityHidden(true)
         }
-        .neonCard(colors, radius: 22, padding: 16, glow: 0.16)
+        .neonCard(colors, radius: 22, padding: 16, glow: 0.22)
         .opacity(enabled ? 1 : 0.45)
         .accessibilityElement(children: .combine)
     }

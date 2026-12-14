@@ -93,10 +93,10 @@ struct NightBackground: View {
             let longest = max(size.width, size.height)
             ZStack {
                 LinearGradient(colors: [Neon.canvas, Neon.canvasDeep], startPoint: .top, endPoint: .bottom)
-                glow(colors.first ?? Neon.violet, dark ? 0.36 : 0.28, UnitPoint(x: 0.1, y: 0.05), longest * 0.62)
-                glow(colors.last ?? Neon.cyan, dark ? 0.27 : 0.22, UnitPoint(x: 0.95, y: 0.95), longest * 0.58)
+                glow(colors.first ?? Neon.violet, dark ? 0.42 : 0.32, UnitPoint(x: 0.1, y: 0.05), longest * 0.62)
+                glow(colors.last ?? Neon.cyan, dark ? 0.32 : 0.26, UnitPoint(x: 0.95, y: 0.95), longest * 0.58)
                 // Third, fainter light in between: more colour for the glass to refract.
-                glow(Neon.magenta, dark ? 0.11 : 0.09, UnitPoint(x: 0.95, y: 0.35), longest * 0.45)
+                glow(Neon.magenta, dark ? 0.15 : 0.12, UnitPoint(x: 0.95, y: 0.35), longest * 0.45)
             }
         }
         .ignoresSafeArea()
@@ -119,21 +119,32 @@ struct NeonCard: ViewModifier {
     /// none, so their glows never pile up into a muddy patch.
     var glow: Double = 0.26
 
+    @Environment(\.colorScheme) private var scheme
+
     func body(content: Content) -> some View {
+        let dark = scheme == .dark
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        let first = colors.first ?? Neon.violet
+        let last = colors.last ?? first
         content
             .padding(padding)
+            // A wash of the card's own colours inside the glass, strongest in the top corner.
             .background {
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .fill(Neon.surface.opacity(0.92))
-                    // Soft sheen from the top: the card reads as glass, not a flat panel.
-                    .overlay {
-                        RoundedRectangle(cornerRadius: radius, style: .continuous)
-                            .fill(LinearGradient(colors: [(colors.first ?? .clear).opacity(0.14), .clear], startPoint: .top, endPoint: .center))
-                    }
-                    .overlay {
-                        RoundedRectangle(cornerRadius: radius, style: .continuous)
-                            .strokeBorder(LinearGradient(colors: colors.map { $0.opacity(0.7) }, startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2)
-                    }
+                shape.fill(LinearGradient(colors: [first.opacity(dark ? 0.24 : 0.16), last.opacity(dark ? 0.08 : 0.05)],
+                                          startPoint: .topLeading, endPoint: .bottomTrailing))
+            }
+            // Real Liquid Glass, tinted with the card's colour: it refracts the night lights behind it.
+            .glassEffect(.regular.tint(first.opacity(dark ? 0.16 : 0.12)), in: shape)
+            // Neon rim: the two colours meet through a brighter, glassy highlight.
+            .overlay {
+                shape.strokeBorder(LinearGradient(colors: [first.opacity(0.9), .white.opacity(dark ? 0.22 : 0.5), last.opacity(0.8)],
+                                                  startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2)
+                    .allowsHitTesting(false)
+            }
+            // A thin diagonal shine across the top corner, like light on glass.
+            .overlay(alignment: .topLeading) {
+                shape.fill(LinearGradient(colors: [.white.opacity(dark ? 0.12 : 0.28), .clear], startPoint: .topLeading, endPoint: UnitPoint(x: 0.45, y: 0.35)))
+                    .allowsHitTesting(false)
             }
             // Neon glow under the card: a radial gradient instead of a blurred shadow. Same look, but nothing is
             // blurred while cards deal, flip or scroll, so everything stays at the display's full refresh rate.
@@ -142,18 +153,12 @@ struct NeonCard: ViewModifier {
             .background {
                 if glow > 0 {
                     Rectangle()
-                        .fill(EllipticalGradient(colors: [(colors.first ?? .clear).opacity(glow), (colors.last ?? .clear).opacity(glow * 0.3), .clear],
+                        .fill(EllipticalGradient(colors: [first.opacity(glow), last.opacity(glow * 0.35), .clear],
                                                  center: UnitPoint(x: 0.5, y: 0.58), startRadiusFraction: 0, endRadiusFraction: 0.5))
                         .padding(-22)
                         .offset(y: 8)
                         .allowsHitTesting(false)
                 }
-            }
-            // A thin diagonal shine across the top corner, like light on glass.
-            .overlay(alignment: .topLeading) {
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .fill(LinearGradient(colors: [.white.opacity(0.10), .clear], startPoint: .topLeading, endPoint: UnitPoint(x: 0.45, y: 0.35)))
-                    .allowsHitTesting(false)
             }
     }
 }
