@@ -249,10 +249,10 @@ struct PlayerPicker: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 10)
                         .foregroundStyle(isOn ? Color.black : Color.primary)
-                        .background {
-                            Capsule().fill(isOn ? AnyShapeStyle(accent) : AnyShapeStyle(Neon.surfaceRaised))
-                        }
-                        .overlay { Capsule().strokeBorder(isOn ? .clear : Neon.hairline) }
+                        // Glass chips: clear when off, filled with the game's colour when picked.
+                        .glassEffect(isOn ? .regular.tint(accent) : .regular.tint(accent.opacity(0.08)), in: .capsule)
+                        .overlay { Capsule().strokeBorder(isOn ? .white.opacity(0.35) : Neon.hairline, lineWidth: isOn ? 1 : 0.8) }
+                        .animation(.snappy(duration: 0.22), value: isOn)
                 }
                 .buttonStyle(PressableStyle())
                 .accessibilityAddTraits(isOn ? .isSelected : [])
