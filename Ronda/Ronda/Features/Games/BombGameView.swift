@@ -13,7 +13,7 @@ struct BombGameView: View {
         case exploded
     }
 
-    @State private var categories = ShuffledDeck<String>([])
+    @State private var categories = CardDeck()
     @State private var category = ""
     @State private var phase: Phase = .ready
     @State private var ticks = 0
@@ -69,7 +69,7 @@ struct BombGameView: View {
         }
         .onAppear {
             guard category.isEmpty else { return }
-            categories = ShuffledDeck(PromptDecks.prompts(for: .bomb, mode: mode, intensity: session.intensity))
+            categories = CardDeck(PromptDecks.prompts(for: .bomb, mode: mode, intensity: session.intensity), key: DeckKey.of("bomb", mode: mode.rawValue, intensity: session.intensity.rawValue))
             category = categories.draw() ?? ""
             Haptics.prepare()
         }

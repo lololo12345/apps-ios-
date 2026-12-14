@@ -14,7 +14,7 @@ struct CharadesGameView: View {
         case timeUp
     }
 
-    @State private var deck = ShuffledDeck<String>([])
+    @State private var deck = CardDeck()
     @State private var word = ""
     @State private var phase: Phase = .ready
     /// UI tests show the word so the screenshots have something to look at.
@@ -51,7 +51,7 @@ struct CharadesGameView: View {
         }
         .onAppear {
             guard word.isEmpty else { return }
-            deck = ShuffledDeck(PromptDecks.prompts(for: .charades, mode: mode, intensity: session.intensity))
+            deck = CardDeck(PromptDecks.prompts(for: .charades, mode: mode, intensity: session.intensity), key: DeckKey.of("charades", mode: mode.rawValue, intensity: session.intensity.rawValue))
             word = deck.draw() ?? ""
             Haptics.prepare()
         }

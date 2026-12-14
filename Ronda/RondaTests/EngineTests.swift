@@ -368,6 +368,31 @@ struct ContentTests {
         #expect(Charades.progress(elapsed: 30) == 0.5)
     }
 
+    @Test func thereAreThousandsOfCardsAndNoneRepeats() {
+        let all = CardBank.allCards
+        #expect(all.count >= 3800)
+        #expect(Set(all).count == all.count)
+        #expect(CardBank.neverHot.count >= 480 && CardBank.truthHot.count >= 340 && CardBank.mostLikelyHot.count >= 320)
+    }
+
+    @Test func playedCardsWaitUntilTheWholeDeckHasComeOut() throws {
+        let defaults = try #require(UserDefaults(suiteName: "ronda.tests.memory"))
+        defaults.removePersistentDomain(forName: "ronda.tests.memory")
+        let memory = DeckMemory(defaults: defaults)
+        let cards = ["a", "b", "c", "d", "e", "f"]
+        var tonight = CardDeck(cards, key: "test", memory: memory)
+        let first = (0..<4).compactMap { _ in tonight.draw() }
+        // Another night: the two cards nobody has seen come out first.
+        var tomorrow = CardDeck(cards, key: "test", memory: memory)
+        let next = (0..<2).compactMap { _ in tomorrow.draw() }
+        #expect(Set(first).isDisjoint(with: next))
+        #expect(Set(first + next) == Set(cards))
+        // All six have come out: the memory starts over.
+        #expect(memory.seen(in: "test").isEmpty)
+        #expect(DeckMemory.fingerprint("Yo nunca") == DeckMemory.fingerprint("Yo nunca"))
+        #expect(DeckMemory.fingerprint("a") != DeckMemory.fingerprint("b"))
+    }
+
     @Test func customCardNormalization() {
         #expect(CustomCardRules.normalize("he ido a Ibiza", for: .neverHave) == "Yo nunca he ido a Ibiza")
         #expect(CustomCardRules.normalize("Yo nunca he cantado", for: .neverHave) == "Yo nunca he cantado")

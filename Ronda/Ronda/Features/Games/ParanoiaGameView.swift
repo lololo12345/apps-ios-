@@ -19,7 +19,7 @@ struct ParanoiaGameView: View {
         case revealed
     }
 
-    @State private var deck = ShuffledDeck<String>([])
+    @State private var deck = CardDeck()
     @State private var question = ""
     @State private var phase: Phase = .handover
     @State private var named: Set<UUID> = []
@@ -56,7 +56,7 @@ struct ParanoiaGameView: View {
         }
         .onAppear {
             guard question.isEmpty else { return }
-            deck = ShuffledDeck(PromptDecks.prompts(for: .paranoia, mode: mode, intensity: session.intensity))
+            deck = CardDeck(PromptDecks.prompts(for: .paranoia, mode: mode, intensity: session.intensity), key: DeckKey.of("paranoia", mode: mode.rawValue, intensity: session.intensity.rawValue))
             question = deck.draw() ?? ""
             Haptics.prepare()
         }

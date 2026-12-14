@@ -6,6 +6,8 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("haptics") private var haptics = true
     @State private var confirmAgeReset = false
+    @State private var cardsReset = 0
+    private static let cardCount = CardBank.allCards.count
 
     var body: some View {
         @Bindable var session = session
@@ -33,7 +35,7 @@ struct SettingsView: View {
                          : "En modo sin alcohol los sorbos se convierten en puntos y prendas.")
                 }
 
-                Section("Contenido") {
+                Section {
                     NavigationLink {
                         CustomCardsView()
                     } label: {
@@ -43,6 +45,19 @@ struct SettingsView: View {
                     Toggle(isOn: $haptics) {
                         Label("Vibraciones", systemImage: "iphone.radiowaves.left.and.right")
                     }
+                    Button {
+                        DeckMemory.standard.forgetAll()
+                        cardsReset += 1
+                    } label: {
+                        Label("Empezar las cartas desde cero", systemImage: "arrow.counterclockwise")
+                    }
+                    .accessibilityIdentifier("settings.resetCards")
+                    .sensoryFeedback(.success, trigger: cardsReset)
+                } header: {
+                    Text("Contenido")
+                } footer: {
+                    Text("\(Self.cardCount.formatted(.number.locale(Locale(identifier: "es_ES")))) cartas en la app. Ronda recuerda las que ya han salido, aunque cierres la app: no se repite ninguna hasta que salgan todas las de ese juego.")
+                        .accessibilityIdentifier("settings.cardCount")
                 }
 
                 Section {

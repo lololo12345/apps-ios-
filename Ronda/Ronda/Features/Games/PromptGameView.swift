@@ -10,7 +10,7 @@ struct PromptGameView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query(sort: \CustomCard.createdAt) private var customCards: [CustomCard]
 
-    @State private var deck = ShuffledDeck<String>([])
+    @State private var deck = CardDeck()
     @State private var card: (text: String, involved: [Player])?
     @State private var selection: Set<UUID> = []
     @State private var pointingPhase: PointingPhase = .question
@@ -149,7 +149,8 @@ struct PromptGameView: View {
 
     private func setUp() {
         let custom = customCards.filter { $0.game == kind && $0.mode == mode }.map(\.text)
-        deck = ShuffledDeck(PromptDecks.prompts(for: kind, mode: mode, intensity: session.intensity) + custom)
+        deck = CardDeck(PromptDecks.prompts(for: kind, mode: mode, intensity: session.intensity) + custom,
+                        key: DeckKey.of(kind.rawValue, mode: mode.rawValue, intensity: session.intensity.rawValue))
         draw()
         loaded = true
         Haptics.prepare()

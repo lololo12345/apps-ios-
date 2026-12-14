@@ -13,7 +13,7 @@ struct WouldRatherGameView: View {
         case pick
     }
 
-    @State private var deck = ShuffledDeck<String>([])
+    @State private var deck = CardDeck()
     @State private var dilemma: Dilemma?
     @State private var phase: Phase = .question
     @State private var losers: Set<UUID> = []
@@ -70,7 +70,7 @@ struct WouldRatherGameView: View {
         }
         .onAppear {
             guard dilemma == nil else { return }
-            deck = ShuffledDeck(PromptDecks.prompts(for: .wouldRather, mode: mode, intensity: session.intensity))
+            deck = CardDeck(PromptDecks.prompts(for: .wouldRather, mode: mode, intensity: session.intensity), key: DeckKey.of("wouldRather", mode: mode.rawValue, intensity: session.intensity.rawValue))
             draw()
             Haptics.prepare()
         }
