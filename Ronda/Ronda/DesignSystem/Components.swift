@@ -65,6 +65,8 @@ struct GameScaffold<Content: View, Controls: View>: View {
                     .padding(.bottom, 12)
             }
         }
+        // Close and help buttons take the game's own colour instead of the app's violet.
+        .tint((colors.first ?? Neon.violet).ink)
         .sheet(isPresented: $showRules) {
             RulesSheet(game: game, colors: colors)
                 .presentationDetents([.medium])

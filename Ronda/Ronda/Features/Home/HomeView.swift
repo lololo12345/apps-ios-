@@ -123,6 +123,9 @@ struct HomeView: View {
         }
         .buttonStyle(.glass)
         .buttonBorderShape(.circle)
+        // Icons follow the section: violet at night, rose in Hot (never violet on the red background).
+        .tint((session.mode == .hot ? Neon.rose : Neon.violet).ink)
+        .animation(.smooth(duration: 0.3), value: session.mode)
         .accessibilityLabel(label)
         .accessibilityIdentifier(id)
     }

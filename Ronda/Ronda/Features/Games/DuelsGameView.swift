@@ -190,13 +190,13 @@ struct DuelArena: View {
         case .finished(.tie): Neon.amber.opacity(0.3)
         default: Neon.surface
         }
-        // Each player owns a colour: magenta on top, orange below, glowing from the middle line.
+        // Each player owns a colour: magenta on top, orange below, glowing from the middle line (the top half is
+        // turned upside down, so «top» is the middle of the screen for both halves).
         let own = side == .top ? Neon.magenta : Neon.orange
         return ZStack {
             color
             RadialGradient(colors: [own.opacity(0.42), own.opacity(0.12), .clear],
-                           center: side == .top ? .top : .bottom, startRadius: 0, endRadius: 420)
-            LinearGradient(colors: [own.opacity(0.18), .clear], startPoint: .top, endPoint: .center)
+                           center: .top, startRadius: 0, endRadius: 420)
         }
         .animation(.easeOut(duration: 0.12), value: phase)
     }
