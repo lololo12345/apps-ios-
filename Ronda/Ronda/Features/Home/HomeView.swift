@@ -177,33 +177,30 @@ struct HomeView: View {
     }
 
     private func grid(for mode: PartyMode) -> some View {
-        // One glass container for every tile: the whole grid is rendered in a single glass pass.
-        GlassEffectContainer(spacing: 0) {
-            LazyVGrid(columns: columns, spacing: 12) {
-                ForEach(Array(GameKind.games(for: mode).enumerated()), id: \.element) { index, kind in
-                    let enabled = session.players.count >= kind.minimumPlayers
-                    let game = ActiveGame(kind: kind, mode: mode)
-                    Button {
-                        Haptics.tap(.medium)
-                        activeGame = game
-                    } label: {
-                        GameTile(kind: kind, mode: mode, enabled: enabled)
-                            .matchedTransitionSource(id: game.id, in: zoom)
-                    }
-                    .buttonStyle(PressableStyle())
-                    .disabled(!enabled)
-                    .accessibilityIdentifier("game.\(mode.rawValue).\(kind.rawValue)")
-                    // Tiles settle in as they scroll onto the screen (only scale and opacity: cheap at 120 Hz).
-                    .scrollTransition(.interactive, axis: .vertical) { content, phase in
-                        content
-                            .scaleEffect(phase.isIdentity || reduceMotion ? 1 : 0.93)
-                            .opacity(phase.isIdentity ? 1 : 0.55)
-                    }
-                    // Staggered entrance the first time the home appears.
-                    .opacity(tilesVisible ? 1 : 0)
-                    .offset(y: tilesVisible || reduceMotion ? 0 : 18)
-                    .animation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.2).delay(Double(index) * 0.035), value: tilesVisible)
+        LazyVGrid(columns: columns, spacing: 12) {
+            ForEach(Array(GameKind.games(for: mode).enumerated()), id: \.element) { index, kind in
+                let enabled = session.players.count >= kind.minimumPlayers
+                let game = ActiveGame(kind: kind, mode: mode)
+                Button {
+                    Haptics.tap(.medium)
+                    activeGame = game
+                } label: {
+                    GameTile(kind: kind, mode: mode, enabled: enabled)
+                        .matchedTransitionSource(id: game.id, in: zoom)
                 }
+                .buttonStyle(PressableStyle())
+                .disabled(!enabled)
+                .accessibilityIdentifier("game.\(mode.rawValue).\(kind.rawValue)")
+                // Tiles settle in as they scroll onto the screen (only scale and opacity: cheap at 120 Hz).
+                .scrollTransition(.interactive, axis: .vertical) { content, phase in
+                    content
+                        .scaleEffect(phase.isIdentity || reduceMotion ? 1 : 0.93)
+                        .opacity(phase.isIdentity ? 1 : 0.55)
+                }
+                // Staggered entrance the first time the home appears.
+                .opacity(tilesVisible ? 1 : 0)
+                .offset(y: tilesVisible || reduceMotion ? 0 : 18)
+                .animation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.2).delay(Double(index) * 0.035), value: tilesVisible)
             }
         }
         // Normal ⇄ Hot swaps the whole grid with a cross-fade instead of recolouring tiles in place.
