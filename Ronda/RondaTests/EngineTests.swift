@@ -314,7 +314,11 @@ struct ContentTests {
         for list in lists { #expect(list.count >= 85) }
         #expect(CardBank.neverHot.count >= 260 && CardBank.daresHot.count >= 210 && CardBank.truthHot.count >= 210 && CardBank.mostLikelyHot.count >= 200)
         #expect(CardBank.bombNormal.count >= 100 && CardBank.bombHot.count >= 55)
-        let all = lists.flatMap { $0 } + CardBank.bombNormal + CardBank.bombHot
+        let newDecks = [CardBank.wouldRatherNormal, CardBank.wouldRatherHot, CardBank.paranoiaNormal, CardBank.paranoiaHot,
+                        CardBank.charadesNormal, CardBank.charadesHot]
+        for deck in newDecks { #expect(deck.count >= 45) }
+        #expect(CardBank.neverHot.count >= 340 && CardBank.daresHot.count >= 250 && CardBank.truthHot.count >= 250)
+        let all = lists.flatMap { $0 } + CardBank.bombNormal + CardBank.bombHot + newDecks.flatMap { $0 }
         #expect(Set(all).count == all.count)
     }
 
@@ -332,6 +336,36 @@ struct ContentTests {
         for card in CardBank.mostLikelySoft + CardBank.mostLikelyParty + CardBank.mostLikelyHot {
             #expect(card.hasPrefix("¿Quién es más probable") && card.hasSuffix("?"), "\(card)")
         }
+    }
+
+    @Test func newGamesHaveWellFormedCards() {
+        for card in CardBank.wouldRatherNormal + CardBank.wouldRatherHot {
+            #expect(Dilemma(card) != nil, "\(card)")
+        }
+        for card in CardBank.paranoiaNormal + CardBank.paranoiaHot {
+            #expect(card.hasPrefix("¿") && card.hasSuffix("?") && card.contains("de la mesa"), "\(card)")
+        }
+        for word in CardBank.charadesNormal + CardBank.charadesHot {
+            #expect(word.split(separator: " ").count <= 9 && !word.hasSuffix("."), "\(word)")
+        }
+        for mode in PartyMode.allCases {
+            for game in [GameKind.wouldRather, .paranoia, .charades] {
+                #expect(GameKind.games(for: mode).contains(game))
+                #expect(PromptDecks.prompts(for: game, mode: mode, intensity: .party).count >= 45)
+            }
+        }
+    }
+
+    @Test func nightGameRules() {
+        #expect(Dilemma("A|B") == Dilemma("A | B"))
+        #expect(Dilemma("A|A") == nil && Dilemma("A") == nil && Dilemma("A|B|C") == nil && Dilemma("|B") == nil)
+        #expect(Dilemma.minority(first: 2, second: 5) == .first)
+        #expect(Dilemma.minority(first: 4, second: 1) == .second)
+        #expect(Dilemma.minority(first: 3, second: 3) == nil)
+        #expect(Dilemma.minority(first: 0, second: 6) == nil)
+        #expect(Charades.remaining(elapsed: 0) == 60 && Charades.remaining(elapsed: 59.2) == 1 && Charades.remaining(elapsed: 70) == 0)
+        #expect(!Charades.isHurry(elapsed: 49) && Charades.isHurry(elapsed: 50.5))
+        #expect(Charades.progress(elapsed: 30) == 0.5)
     }
 
     @Test func customCardNormalization() {

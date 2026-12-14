@@ -18,6 +18,12 @@ struct GameRouter: View {
             DuelsGameView()
         case .roulette:
             RouletteGameView(mode: game.mode)
+        case .wouldRather:
+            WouldRatherGameView(mode: game.mode)
+        case .paranoia:
+            ParanoiaGameView(mode: game.mode)
+        case .charades:
+            CharadesGameView(mode: game.mode)
         }
     }
 }

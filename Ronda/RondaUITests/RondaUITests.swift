@@ -113,6 +113,63 @@ final class RondaUITests: XCTestCase {
     }
 
     @MainActor
+    func testNewGames() {
+        let app = launch(["-revealAnswers"])
+        XCTAssertTrue(app.buttons["game.normal.wouldRather"].waitForExistence(timeout: 8))
+
+        // ¿Qué prefieres?: vote, then mark the minority.
+        open("game.normal.wouldRather", in: app)
+        snapshot("12-would-rather", app)
+        app.buttons["rather.vote"].tap()
+        XCTAssertTrue(app.buttons["pick.Ana"].waitForExistence(timeout: 6))
+        app.buttons["pick.Ana"].tap()
+        snapshot("13-would-rather-vote", app)
+        app.buttons["rather.next"].tap()
+        close(app)
+
+        // Paranoia: read in secret, name someone, reveal.
+        open("game.normal.paranoia", in: app)
+        snapshot("14-paranoia-handover", app)
+        app.buttons["paranoia.read"].tap()
+        XCTAssertTrue(app.buttons["paranoia.said"].waitForExistence(timeout: 4))
+        snapshot("15-paranoia-secret", app)
+        app.buttons["paranoia.said"].tap()
+        XCTAssertTrue(app.buttons["pick.Leo"].waitForExistence(timeout: 4))
+        app.buttons["pick.Leo"].tap()
+        app.buttons["paranoia.reveal"].tap()
+        XCTAssertTrue(app.buttons["paranoia.next"].waitForExistence(timeout: 4))
+        snapshot("16-paranoia-reveal", app)
+        close(app)
+
+        // Mímica: the word, the clock, a guess.
+        open("game.normal.charades", in: app)
+        snapshot("17-charades-ready", app)
+        app.buttons["charades.start"].tap()
+        sleep(2)
+        snapshot("18-charades-acting", app)
+        app.buttons["charades.guessed"].tap()
+        XCTAssertTrue(app.buttons["charades.next"].waitForExistence(timeout: 4))
+        snapshot("19-charades-guessed", app)
+        close(app)
+
+        // The Hot versions of the new games.
+        app.buttons["mode.hot"].tap()
+        XCTAssertTrue(app.buttons["hot.accept"].waitForExistence(timeout: 5))
+        app.buttons["hot.accept"].tap()
+        open("game.hot.wouldRather", in: app)
+        snapshot("24-would-rather-hot", app)
+        close(app)
+        open("game.hot.paranoia", in: app)
+        app.buttons["paranoia.read"].tap()
+        XCTAssertTrue(app.buttons["paranoia.said"].waitForExistence(timeout: 4))
+        snapshot("25-paranoia-hot", app)
+        close(app)
+        open("game.hot.charades", in: app)
+        snapshot("26-charades-hot", app)
+        close(app)
+    }
+
+    @MainActor
     func testHotSection() {
         let app = launch()
         XCTAssertTrue(app.buttons["mode.hot"].waitForExistence(timeout: 8))

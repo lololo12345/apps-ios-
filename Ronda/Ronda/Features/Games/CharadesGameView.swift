@@ -1,0 +1,204 @@
+import SwiftUI
+
+/// «Mímica»: the actor peeks at a word and acts it out in silence for a minute.
+struct CharadesGameView: View {
+    let mode: PartyMode
+
+    @Environment(PartySession.self) private var session
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private enum Phase: Equatable {
+        case ready
+        case acting
+        case guessed
+        case timeUp
+    }
+
+    @State private var deck = ShuffledDeck<String>([])
+    @State private var word = ""
+    @State private var phase: Phase = .ready
+    /// UI tests show the word so the screenshots have something to look at.
+    private static let revealForTests = LaunchOptions.isUITesting && ProcessInfo.processInfo.arguments.contains("-revealAnswers")
+    @State private var peeking = CharadesGameView.revealForTests
+    @State private var start = Date.now
+    @State private var clockTask: Task<Void, Never>?
+
+    private var colors: [Color] { GameKind.charades.gradient(for: mode) }
+    private var penalty: Int { PromptDecks.penalty(for: .charades, mode: mode) }
+    private var lexicon: Lexicon { session.lexicon }
+    private var actor: String { session.currentPlayer?.name ?? "quien tenga el turno" }
+
+    var body: some View {
+        GameScaffold(game: .charades, mode: mode) {
+            VStack(spacing: 22) {
+                Spacer(minLength: 4)
+                switch phase {
+                case .ready:
+                    wordCard(eyebrow: "Le toca a \(actor)", hint: "Solo \(actor) mira: mantén pulsada la carta")
+                case .acting:
+                    clock
+                    wordCard(eyebrow: "\(actor) actúa", hint: "Mantén pulsado si se te olvida")
+                case .guessed:
+                    result(title: "¡Acertado!", detail: "\(actor) reparte \(lexicon.sips(penalty)) a quien quiera.", symbol: "party.popper.fill")
+                case .timeUp:
+                    result(title: "¡Tiempo!", detail: "\(actor) \(lexicon.drink(penalty)). La palabra era «\(word)».", symbol: "timer")
+                }
+                Spacer(minLength: 4)
+            }
+            .animation(.spring(duration: 0.4, bounce: 0.2), value: phase)
+        } controls: {
+            controls
+        }
+        .onAppear {
+            guard word.isEmpty else { return }
+            deck = ShuffledDeck(PromptDecks.prompts(for: .charades, mode: mode, intensity: session.intensity))
+            word = deck.draw() ?? ""
+            Haptics.prepare()
+        }
+        .onDisappear { clockTask?.cancel() }
+    }
+
+    /// The word hides under a frosted cover until the actor presses and holds.
+    private func wordCard(eyebrow: String, hint: String) -> some View {
+        VStack(spacing: 14) {
+            Text(eyebrow.uppercased())
+                .font(.footnote.weight(.heavy))
+                .tracking(1.2)
+                .gradientText(colors)
+            ZStack {
+                Text(word)
+                    .font(.system(size: 40, weight: .black, design: .rounded))
+                    .multilineTextAlignment(.center)
+                    .minimumScaleFactor(0.5)
+                    .opacity(peeking ? 1 : 0)
+                    .accessibilityIdentifier("charades.word")
+                if !peeking {
+                    Label("Palabra oculta", systemImage: "eye.slash.fill")
+                        .font(.title3.weight(.bold))
+                        .foregroundStyle(.secondary)
+                        .transition(.opacity)
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 110)
+            Text(hint)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity, minHeight: 220)
+        .neonCard(colors, padding: 24)
+        .contentShape(Rectangle())
+        .onLongPressGesture(minimumDuration: 0.15, perform: {}, onPressingChanged: { pressing in
+            withAnimation(.snappy(duration: 0.18)) { peeking = pressing || Self.revealForTests }
+            if pressing { Haptics.select() }
+        })
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("charades.card")
+        .accessibilityHint("Mantén pulsado para ver la palabra")
+    }
+
+    private var clock: some View {
+        TimelineView(.animation(paused: phase != .acting)) { context in
+            let elapsed = context.date.timeIntervalSince(start)
+            let hurry = Charades.isHurry(elapsed: elapsed)
+            ZStack {
+                Circle().stroke(Neon.hairline, lineWidth: 12)
+                Circle()
+                    .trim(from: 0, to: 1 - Charades.progress(elapsed: elapsed))
+                    .stroke(AngularGradient(colors: hurry ? [Neon.crimson, Neon.orange, Neon.crimson] : colors + [colors[0]], center: .center),
+                            style: StrokeStyle(lineWidth: 12, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                Text("\(Charades.remaining(elapsed: elapsed))")
+                    .font(.system(size: 52, weight: .black, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(hurry ? Neon.crimson : .primary)
+                    .contentTransition(.numericText(countsDown: true))
+                    .scaleEffect(hurry && !reduceMotion ? 1.08 : 1)
+            }
+            .frame(width: 150, height: 150)
+        }
+        .accessibilityIdentifier("charades.clock")
+    }
+
+    private func result(title: String, detail: String, symbol: String) -> some View {
+        VStack(spacing: 14) {
+            Image(systemName: symbol)
+                .font(.system(size: 60, weight: .bold))
+                .gradientText(colors)
+                .symbolEffect(.bounce, value: phase)
+            Text(title)
+                .font(.system(.largeTitle, design: .rounded, weight: .black))
+            Text(detail)
+                .font(.title3.weight(.semibold))
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, minHeight: 260)
+        .neonCard(colors, padding: 26)
+        .transition(.scale(scale: 0.9).combined(with: .opacity))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("charades.result")
+    }
+
+    @ViewBuilder
+    private var controls: some View {
+        switch phase {
+        case .ready:
+            VStack(spacing: 10) {
+                BigButton(title: "¡Empezar! 60 segundos", symbol: "play.fill", tint: colors[0], identifier: "charades.start") {
+                    begin()
+                }
+                BigButton(title: "Otra palabra", symbol: "shuffle", tint: colors[0], prominent: false, identifier: "charades.skip") {
+                    Haptics.select()
+                    word = deck.draw() ?? word
+                }
+            }
+        case .acting:
+            HStack(spacing: 10) {
+                BigButton(title: "Rendirse", tint: Neon.amber, prominent: false, identifier: "charades.giveUp") {
+                    finish(guessed: false)
+                }
+                BigButton(title: "¡Acertado!", symbol: "checkmark", tint: colors[0], identifier: "charades.guessed") {
+                    finish(guessed: true)
+                }
+            }
+        case .guessed, .timeUp:
+            BigButton(title: "Siguiente actor", symbol: "arrow.right", tint: colors[0], identifier: "charades.next") {
+                session.nextTurn()
+                word = deck.draw() ?? word
+                peeking = Self.revealForTests
+                withAnimation { phase = .ready }
+            }
+        }
+    }
+
+    private func begin() {
+        peeking = Self.revealForTests
+        start = .now
+        Haptics.tap(.heavy)
+        withAnimation { phase = .acting }
+        clockTask?.cancel()
+        clockTask = Task {
+            while !Task.isCancelled {
+                let elapsed = Date.now.timeIntervalSince(start)
+                if elapsed >= Charades.seconds { break }
+                if Charades.isHurry(elapsed: elapsed) { Haptics.tick(intensity: 0.8) }
+                try? await Task.sleep(for: .seconds(1))
+            }
+            guard !Task.isCancelled else { return }
+            finish(guessed: false)
+        }
+    }
+
+    private func finish(guessed: Bool) {
+        clockTask?.cancel()
+        guard phase == .acting else { return }
+        if guessed {
+            Haptics.success()
+        } else {
+            Haptics.boom()
+            session.give(penalty, to: session.currentPlayer)
+        }
+        withAnimation { phase = guessed ? .guessed : .timeUp }
+    }
+}

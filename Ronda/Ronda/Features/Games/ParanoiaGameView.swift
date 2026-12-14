@@ -1,0 +1,138 @@
+import SwiftUI
+
+/// «Paranoia»: whoever has the phone reads a question in secret and only says a name out loud.
+/// The named player can stay in the dark or drink to hear the question.
+struct ParanoiaGameView: View {
+    let mode: PartyMode
+
+    @Environment(PartySession.self) private var session
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private enum Phase: Equatable {
+        /// The phone goes to the reader; the question stays hidden.
+        case handover
+        /// Only the reader looks.
+        case secret
+        /// The reader has said a name: who was it, and do they want to know?
+        case named
+        /// The question, read out loud.
+        case revealed
+    }
+
+    @State private var deck = ShuffledDeck<String>([])
+    @State private var question = ""
+    @State private var phase: Phase = .handover
+    @State private var named: Set<UUID> = []
+    @State private var dealt = 0
+
+    private var colors: [Color] { GameKind.paranoia.gradient(for: mode) }
+    private var penalty: Int { PromptDecks.penalty(for: .paranoia, mode: mode) }
+    private var lexicon: Lexicon { session.lexicon }
+    private var reader: String { session.currentPlayer?.name ?? "quien tenga el móvil" }
+
+    var body: some View {
+        GameScaffold(game: .paranoia, mode: mode) {
+            VStack(spacing: 18) {
+                Spacer(minLength: 8)
+                ZStack {
+                    switch phase {
+                    case .handover:
+                        hiddenCard(title: "Pasa el móvil a \(reader)", detail: "Que nadie más mire la pantalla.", symbol: "iphone.gen3.radiowaves.left.and.right")
+                    case .secret:
+                        PromptCardView(text: lexicon.adapt(question), colors: colors, eyebrow: "Solo para \(reader)", symbol: "eye.fill")
+                    case .named:
+                        hiddenCard(title: "¿Quieres saber la pregunta?", detail: lexicon.soberMode ? "Suma \(lexicon.sips(penalty)) y se lee en voz alta." : "Bebe \(lexicon.sips(penalty)) y se lee en voz alta.", symbol: "questionmark.circle.fill")
+                    case .revealed:
+                        PromptCardView(text: lexicon.adapt(question), colors: colors, eyebrow: "La pregunta era…", symbol: GameKind.paranoia.symbol)
+                    }
+                }
+                .id("\(dealt)-\(phase)")
+                .transition(.deal(reduceMotion: reduceMotion))
+                Spacer(minLength: 8)
+            }
+            .animation(.spring(duration: 0.4, bounce: 0.15), value: phase)
+        } controls: {
+            controls
+        }
+        .onAppear {
+            guard question.isEmpty else { return }
+            deck = ShuffledDeck(PromptDecks.prompts(for: .paranoia, mode: mode, intensity: session.intensity))
+            question = deck.draw() ?? ""
+            Haptics.prepare()
+        }
+    }
+
+    private func hiddenCard(title: String, detail: String, symbol: String) -> some View {
+        VStack(spacing: 16) {
+            Image(systemName: symbol)
+                .font(.system(size: 54, weight: .bold))
+                .gradientText(colors)
+                .symbolEffect(.pulse, options: .repeating, isActive: !reduceMotion && !LaunchOptions.isUITesting)
+            Text(title)
+                .font(.system(.title, design: .rounded, weight: .bold))
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.6)
+            Text(detail)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity, minHeight: 220, maxHeight: 340)
+        .neonCard(colors, padding: 26)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("paranoia.card")
+    }
+
+    @ViewBuilder
+    private var controls: some View {
+        switch phase {
+        case .handover:
+            BigButton(title: "Soy \(reader): ver la pregunta", symbol: "eye.fill", tint: colors[0], identifier: "paranoia.read") {
+                Haptics.tap(.medium)
+                withAnimation { phase = .secret }
+            }
+        case .secret:
+            VStack(spacing: 10) {
+                Text("Di en voz alta un nombre de la mesa. Solo el nombre.")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                BigButton(title: "Ya he dicho un nombre", symbol: "megaphone.fill", tint: colors[0], identifier: "paranoia.said") {
+                    Haptics.tap(.medium)
+                    withAnimation { phase = .named }
+                }
+            }
+        case .named:
+            VStack(spacing: 12) {
+                Text("¿A quién ha nombrado?")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                PlayerPicker(players: session.players, selection: $named, single: true, accent: colors[0])
+                HStack(spacing: 10) {
+                    BigButton(title: "Que siga en secreto", tint: colors[0], prominent: false, identifier: "paranoia.keep") {
+                        Haptics.select()
+                        next()
+                    }
+                    BigButton(title: lexicon.soberMode ? "Saberla: +\(penalty)" : "Saberla: bebe \(penalty)", symbol: "eye.fill", tint: colors[0], identifier: "paranoia.reveal") {
+                        session.give(penalty, to: named)
+                        Haptics.success()
+                        withAnimation { phase = .revealed }
+                    }
+                    .disabled(named.isEmpty)
+                }
+            }
+        case .revealed:
+            BigButton(title: "Siguiente: pasa el móvil", symbol: "arrow.right", tint: colors[0], identifier: "paranoia.next") {
+                next()
+            }
+        }
+    }
+
+    private func next() {
+        named = []
+        session.nextTurn()
+        dealt += 1
+        question = deck.draw() ?? question
+        withAnimation { phase = .handover }
+    }
+}

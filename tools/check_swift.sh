@@ -18,9 +18,11 @@ TOOLCHAIN="${SWIFT_TOOLCHAIN:-$HOME/.cache/swift-$VERSION}"
 SWIFTC="$TOOLCHAIN/usr/bin/swiftc"
 
 if [ ! -x "$SWIFTC" ]; then
-  . /etc/os-release
-  distro="${ID}${VERSION_ID//./}"          # ubuntu2404
-  label="${ID}${VERSION_ID}"               # ubuntu24.04
+  # Read only ID and VERSION_ID: sourcing os-release whole would overwrite $VERSION (the Swift version).
+  os_id=$(. /etc/os-release && echo "$ID")
+  os_version=$(. /etc/os-release && echo "$VERSION_ID")
+  distro="${os_id}${os_version//./}"       # ubuntu2404
+  label="${os_id}${os_version}"            # ubuntu24.04
   url="https://download.swift.org/swift-$VERSION-release/$distro/swift-$VERSION-RELEASE/swift-$VERSION-RELEASE-$label.tar.gz"
   echo "Descargando Swift $VERSION para $label (una sola vez)…" >&2
   mkdir -p "$TOOLCHAIN"

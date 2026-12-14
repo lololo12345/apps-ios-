@@ -1,0 +1,161 @@
+import SwiftUI
+
+/// «¿Qué prefieres?»: a dilemma, a countdown, everyone votes with a hand at once and the minority drinks.
+struct WouldRatherGameView: View {
+    let mode: PartyMode
+
+    @Environment(PartySession.self) private var session
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private enum Phase: Equatable {
+        case question
+        case countdown(Int)
+        case pick
+    }
+
+    @State private var deck = ShuffledDeck<String>([])
+    @State private var dilemma: Dilemma?
+    @State private var phase: Phase = .question
+    @State private var losers: Set<UUID> = []
+    @State private var dealt = 0
+    @State private var countdownTask: Task<Void, Never>?
+
+    private var colors: [Color] { GameKind.wouldRather.gradient(for: mode) }
+    private var penalty: Int { PromptDecks.penalty(for: .wouldRather, mode: mode) }
+    private var lexicon: Lexicon { session.lexicon }
+
+    var body: some View {
+        GameScaffold(game: .wouldRather, mode: mode) {
+            VStack(spacing: 14) {
+                Spacer(minLength: 4)
+                if let dilemma {
+                    VStack(spacing: 10) {
+                        option(lexicon.adapt(dilemma.first), letter: "A", hand: "hand.point.up.fill", tint: colors[0])
+                        Text("o")
+                            .font(.system(.title2, design: .rounded, weight: .black))
+                            .gradientText(colors)
+                            .frame(width: 46, height: 46)
+                            .glassEffect(.regular, in: .circle)
+                            .padding(.vertical, -26)
+                            .zIndex(1)
+                        option(lexicon.adapt(dilemma.second), letter: "B", hand: "hand.point.down.fill", tint: colors[1])
+                    }
+                    .id(dealt)
+                    .transition(.deal(reduceMotion: reduceMotion))
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("rather.card")
+                }
+                Group {
+                    if case .countdown(let value) = phase {
+                        Text("\(value)")
+                            .font(.system(size: 80, weight: .black, design: .rounded))
+                            .gradientText(colors)
+                            .contentTransition(.numericText(countsDown: true))
+                            .transition(.scale.combined(with: .opacity))
+                    } else if phase == .pick {
+                        Label("¡Votad ya! Arriba A, abajo B", systemImage: "hand.raised.fill")
+                            .font(.headline)
+                            .padding(.horizontal, 14).padding(.vertical, 8)
+                            .glassEffect(.regular.tint(colors[0].opacity(0.25)), in: .capsule)
+                    } else {
+                        SipBadge(count: penalty, lexicon: lexicon, prefix: lexicon.soberMode ? "La minoría suma" : "La minoría bebe")
+                    }
+                }
+                .frame(height: 90)
+                Spacer(minLength: 4)
+            }
+            .animation(.spring(duration: 0.3), value: phase)
+        } controls: {
+            controls
+        }
+        .onAppear {
+            guard dilemma == nil else { return }
+            deck = ShuffledDeck(PromptDecks.prompts(for: .wouldRather, mode: mode, intensity: session.intensity))
+            draw()
+            Haptics.prepare()
+        }
+        .onDisappear { countdownTask?.cancel() }
+    }
+
+    private func option(_ text: String, letter: String, hand: String, tint: Color) -> some View {
+        HStack(spacing: 14) {
+            VStack(spacing: 4) {
+                Text(letter)
+                    .font(.system(.title2, design: .rounded, weight: .black))
+                Image(systemName: hand).font(.caption.weight(.bold))
+            }
+            .foregroundStyle(tint.isBright ? Neon.ink : .white)
+            .frame(width: 52, height: 64)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(tint.gradient))
+            Text(text)
+                .font(.system(.title3, design: .rounded, weight: .bold))
+                .multilineTextAlignment(.leading)
+                .minimumScaleFactor(0.6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(maxWidth: .infinity, minHeight: 118)
+        .neonCard([tint, tint.opacity(0.5)], padding: 18)
+    }
+
+    @ViewBuilder
+    private var controls: some View {
+        switch phase {
+        case .question, .countdown:
+            VStack(spacing: 10) {
+                BigButton(title: "3, 2, 1… ¡Votad!", symbol: "hand.raised.fill", tint: colors[0], identifier: "rather.vote") {
+                    startCountdown()
+                }
+                .disabled(phase != .question)
+                BigButton(title: "Otro dilema", symbol: "shuffle", tint: colors[0], prominent: false, identifier: "rather.skip") {
+                    Haptics.select()
+                    next()
+                }
+                .disabled(phase != .question)
+            }
+        case .pick:
+            VStack(spacing: 12) {
+                Text("¿Quién ha quedado en minoría? (empate: nadie)")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                PlayerPicker(players: session.players, selection: $losers, accent: colors[0])
+                BigButton(title: losers.isEmpty ? "Empate: siguiente" : "Siguiente", symbol: "arrow.right", tint: colors[0], identifier: "rather.next") {
+                    session.give(penalty, to: losers)
+                    next()
+                }
+            }
+        }
+    }
+
+    private func draw() {
+        var raw = deck.draw()
+        // A malformed card is skipped rather than shown half-empty.
+        var guardCount = 0
+        while let candidate = raw, Dilemma(candidate) == nil, guardCount < 5 {
+            raw = deck.draw()
+            guardCount += 1
+        }
+        dilemma = raw.flatMap(Dilemma.init)
+        dealt += 1
+    }
+
+    private func next() {
+        losers = []
+        phase = .question
+        withAnimation(.spring(duration: 0.45, bounce: 0.18)) { draw() }
+    }
+
+    private func startCountdown() {
+        countdownTask?.cancel()
+        countdownTask = Task {
+            for value in stride(from: 3, through: 1, by: -1) {
+                phase = .countdown(value)
+                Haptics.tap(.medium)
+                try? await Task.sleep(for: .milliseconds(750))
+                if Task.isCancelled { return }
+            }
+            Haptics.success()
+            phase = .pick
+        }
+    }
+}

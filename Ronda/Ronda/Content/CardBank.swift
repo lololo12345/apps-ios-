@@ -71,7 +71,7 @@ enum CardBank {
         "Yo nunca he dicho «solo una copa» y he vuelto de día.",
     ]
 
-    static let neverHot: [String] = neverHotMore + neverHotSpicy + neverHotFire + [
+    static let neverHot: [String] = neverHotMore + neverHotSpicy + neverHotFire + neverHotNight + [
         "Yo nunca he enviado una foto atrevida.",
         "Yo nunca he tenido una cita a ciegas.",
         "Yo nunca me he liado con alguien el mismo día que lo conocí.",
@@ -147,7 +147,7 @@ enum CardBank {
         "¿Quién es más probable que se quede sin batería el primero?",
     ]
 
-    static let mostLikelyHot: [String] = mostLikelyHotMore + mostLikelyHotSpicy + mostLikelyHotFire + [
+    static let mostLikelyHot: [String] = mostLikelyHotMore + mostLikelyHotSpicy + mostLikelyHotFire + mostLikelyHotNight + [
         "¿Quién es más probable que tenga un rollo esta noche?",
         "¿Quién es más probable que tenga más matches en las apps de ligar?",
         "¿Quién es más probable que se líe con alguien de este grupo?",
@@ -218,7 +218,7 @@ enum CardBank {
         "¿Has dejado alguna vez a un amigo tirado en una fiesta?",
     ]
 
-    static let truthHot: [String] = truthHotMore + truthHotSpicy + truthHotFire + [
+    static let truthHot: [String] = truthHotMore + truthHotSpicy + truthHotFire + truthHotNight + [
         "¿Quién de esta mesa te parece más atractivo?",
         "¿Cuál ha sido tu cita más desastrosa?",
         "¿Cuál es tu tipo ideal, con todo detalle?",
@@ -244,7 +244,7 @@ enum CardBank {
     // MARK: - Retos hot
 
     /// Always shown with the option to refuse and drink instead.
-    static let daresHot: [String] = daresHotMore + daresHotSpicy + daresHotFire + [
+    static let daresHot: [String] = daresHotMore + daresHotSpicy + daresHotFire + daresHotNight + [
         "{1}, dale un beso en la mejilla a {2}.",
         "{1}, susúrrale algo bonito al oído a {2}.",
         "{1}, baila lento con {2} durante una canción.",

@@ -29,6 +29,9 @@ enum GameKind: String, CaseIterable, Identifiable, Codable, Sendable {
     case circle
     case duels
     case roulette
+    case wouldRather
+    case paranoia
+    case charades
 
     var id: String { rawValue }
 
@@ -43,6 +46,9 @@ enum GameKind: String, CaseIterable, Identifiable, Codable, Sendable {
         case .circle: "El Círculo"
         case .duels: "Duelos"
         case .roulette: "La Ruleta"
+        case .wouldRather: "¿Qué prefieres?"
+        case .paranoia: "Paranoia"
+        case .charades: "Mímica"
         }
     }
 
@@ -57,6 +63,9 @@ enum GameKind: String, CaseIterable, Identifiable, Codable, Sendable {
         case .circle: "Cada carta, una norma"
         case .duels: "Cara a cara en la pantalla"
         case .roulette: "Gira y que decida la suerte"
+        case .wouldRather: "La minoría bebe"
+        case .paranoia: "Una pregunta secreta y un nombre"
+        case .charades: "60 segundos sin abrir la boca"
         }
     }
 
@@ -71,12 +80,15 @@ enum GameKind: String, CaseIterable, Identifiable, Codable, Sendable {
         case .circle: "suit.club.fill"
         case .duels: "bolt.horizontal.circle.fill"
         case .roulette: "circle.dashed.inset.filled"
+        case .wouldRather: "arrow.left.arrow.right.circle.fill"
+        case .paranoia: "eye.trianglebadge.exclamationmark.fill"
+        case .charades: "figure.wave"
         }
     }
 
     var minimumPlayers: Int {
         switch self {
-        case .mostLikely: 3
+        case .mostLikely, .paranoia, .charades, .wouldRather: 3
         case .dares, .duels: 2
         default: 2
         }
@@ -93,14 +105,17 @@ enum GameKind: String, CaseIterable, Identifiable, Codable, Sendable {
         case .circle: "Por turnos, sacad una carta de la baraja española. Cada número tiene una norma. Quien saque el cuarto Rey se lleva el castigo final."
         case .duels: "Elegid dos jugadores. Cada uno en su mitad de la pantalla, cara a cara. Quien pierda el minijuego, bebe 2."
         case .roulette: "Gira la ruleta en tu turno y haz lo que salga."
+        case .wouldRather: "Sale un dilema con dos opciones. A la de 3, todos votáis a la vez: mano arriba para la de arriba, mano abajo para la de abajo. Quienes queden en minoría beben 1. Si hay empate, nadie bebe."
+        case .paranoia: "Quien tenga el móvil lee la pregunta en secreto y dice en voz alta un nombre de la mesa, nada más. La persona nombrada puede quedarse con la duda o beber 2 para que la pregunta se lea en voz alta."
+        case .charades: "Quien tenga el turno mira la palabra a escondidas y la representa sin hablar ni hacer sonidos. Si alguien la adivina en 60 segundos, el actor reparte 2. Si no, el actor bebe 2."
         }
     }
 
     /// Games whose content changes between sections, and which games belong to each section.
     static func games(for mode: PartyMode) -> [GameKind] {
         switch mode {
-        case .normal: [.neverHave, .mostLikely, .truthOrDrink, .bomb, .higherLower, .circle, .duels, .roulette]
-        case .hot: [.neverHave, .mostLikely, .truthOrDrink, .dares, .bomb, .roulette, .circle]
+        case .normal: [.neverHave, .mostLikely, .truthOrDrink, .wouldRather, .paranoia, .charades, .bomb, .higherLower, .circle, .duels, .roulette]
+        case .hot: [.neverHave, .mostLikely, .truthOrDrink, .dares, .wouldRather, .paranoia, .charades, .bomb, .roulette, .circle]
         }
     }
 
@@ -117,6 +132,9 @@ enum GameKind: String, CaseIterable, Identifiable, Codable, Sendable {
             case .dares: return [Neon.rose, Neon.violet]
             case .bomb: return [Neon.orange, Neon.crimson]
             case .roulette: return [Neon.magenta, Neon.crimson]
+            case .wouldRather: return [Neon.crimson, Neon.magenta]
+            case .paranoia: return [Neon.violet, Neon.rose]
+            case .charades: return [Neon.orange, Neon.rose]
             default: return [Neon.crimson, Neon.violet]
             }
         }
@@ -130,6 +148,9 @@ enum GameKind: String, CaseIterable, Identifiable, Codable, Sendable {
         case .circle: return [Neon.cyan, Neon.lime]
         case .duels: return [Neon.magenta, Neon.orange]
         case .roulette: return [Neon.violet, Neon.cyan]
+        case .wouldRather: return [Neon.cyan, Neon.magenta]
+        case .paranoia: return [Neon.violet, Neon.lime]
+        case .charades: return [Neon.amber, Neon.magenta]
         }
     }
 }
@@ -147,6 +168,12 @@ enum PromptDecks {
         case (.dares, _): CardBank.daresHot
         case (.bomb, .hot): CardBank.bombHot
         case (.bomb, _): CardBank.bombNormal
+        case (.wouldRather, .hot): CardBank.wouldRatherHot
+        case (.wouldRather, _): CardBank.wouldRatherNormal
+        case (.paranoia, .hot): CardBank.paranoiaHot
+        case (.paranoia, _): CardBank.paranoiaNormal
+        case (.charades, .hot): CardBank.charadesHot
+        case (.charades, _): CardBank.charadesNormal
         default: []
         }
     }
@@ -160,6 +187,8 @@ enum PromptDecks {
         case .dares: 3
         case .bomb: 2
         case .duels: 2
+        case .wouldRather: 1
+        case .paranoia, .charades: 2
         default: 1
         }
     }
