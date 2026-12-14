@@ -115,6 +115,9 @@ struct NeonCard: ViewModifier {
     var colors: [Color]
     var radius: CGFloat = Metrics.radius
     var padding: CGFloat = 20
+    /// Strength of the coloured light under the card (0 = none). Small cards that sit side by side use little or
+    /// none, so their glows never pile up into a muddy patch.
+    var glow: Double = 0.26
 
     func body(content: Content) -> some View {
         content
@@ -134,13 +137,17 @@ struct NeonCard: ViewModifier {
             }
             // Neon glow under the card: a radial gradient instead of a blurred shadow. Same look, but nothing is
             // blurred while cards deal, flip or scroll, so everything stays at the display's full refresh rate.
+            // The gradient fades to nothing exactly at its own edge (elliptical, sized to the card), so the light has no
+            // visible border, whatever the card's size.
             .background {
-                RoundedRectangle(cornerRadius: radius + 14, style: .continuous)
-                    .fill(RadialGradient(colors: [(colors.first ?? .clear).opacity(0.30), (colors.last ?? .clear).opacity(0.10), .clear],
-                                         center: UnitPoint(x: 0.5, y: 0.62), startRadius: 0, endRadius: 240))
-                    .padding(-16)
-                    .offset(y: 8)
-                    .allowsHitTesting(false)
+                if glow > 0 {
+                    Rectangle()
+                        .fill(EllipticalGradient(colors: [(colors.first ?? .clear).opacity(glow), (colors.last ?? .clear).opacity(glow * 0.3), .clear],
+                                                 center: UnitPoint(x: 0.5, y: 0.58), startRadiusFraction: 0, endRadiusFraction: 0.5))
+                        .padding(-22)
+                        .offset(y: 8)
+                        .allowsHitTesting(false)
+                }
             }
             // A thin diagonal shine across the top corner, like light on glass.
             .overlay(alignment: .topLeading) {
@@ -152,8 +159,8 @@ struct NeonCard: ViewModifier {
 }
 
 extension View {
-    func neonCard(_ colors: [Color], radius: CGFloat = Metrics.radius, padding: CGFloat = 20) -> some View {
-        modifier(NeonCard(colors: colors, radius: radius, padding: padding))
+    func neonCard(_ colors: [Color], radius: CGFloat = Metrics.radius, padding: CGFloat = 20, glow: Double = 0.26) -> some View {
+        modifier(NeonCard(colors: colors, radius: radius, padding: padding, glow: glow))
     }
 
     /// Neon gradient text. In light mode the colours are deepened so lime or cyan stay readable on a pale card.

@@ -418,7 +418,7 @@ struct StatTile: View {
                 .minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .neonCard(colors, radius: 18, padding: 12)
+        .neonCard(colors, radius: 18, padding: 12, glow: 0)
         .accessibilityElement(children: .combine)
     }
 }

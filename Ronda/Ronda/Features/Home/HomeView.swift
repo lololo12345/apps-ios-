@@ -104,10 +104,14 @@ struct HomeView: View {
     private var stats: some View {
         let total = session.ledger.total(for: session.players)
         return HStack(spacing: 10) {
-            StatTile(value: "\(session.players.count)", label: "Jugadores", symbol: "person.2.fill", colors: [Neon.cyan, Neon.violet])
+            // One family of colours per section: cool neons in Normal, warm ones in Hot.
+            let hot = session.mode == .hot
+            StatTile(value: "\(session.players.count)", label: "Jugadores", symbol: "person.2.fill",
+                     colors: hot ? [Neon.rose, Neon.crimson] : [Neon.cyan, Neon.violet])
             StatTile(value: "\(total)", label: session.lexicon.unitTitle, symbol: session.soberMode ? "star.fill" : "drop.fill",
-                     colors: [Neon.magenta, Neon.violet])
-            StatTile(value: session.currentPlayer?.name ?? "—", label: "Le toca", symbol: "sparkles", colors: [Neon.lime, Neon.cyan])
+                     colors: hot ? [Neon.magenta, Neon.rose] : [Neon.violet, Neon.magenta])
+            StatTile(value: session.currentPlayer?.name ?? "—", label: "Le toca", symbol: "sparkles",
+                     colors: hot ? [Neon.orange, Neon.magenta] : [Neon.magenta, Neon.cyan])
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home.stats")
@@ -240,7 +244,7 @@ struct GameTile: View {
                 .offset(x: 8, y: 8)
                 .accessibilityHidden(true)
         }
-        .neonCard(colors, radius: 22, padding: 16)
+        .neonCard(colors, radius: 22, padding: 16, glow: 0.16)
         .opacity(enabled ? 1 : 0.45)
         .accessibilityElement(children: .combine)
     }
