@@ -18,6 +18,11 @@ Sin internet, sin cuentas y sin anuncios.
   <img src="docs/screenshots/marcador.jpg" width="190" alt="Marcador con podio">
 </p>
 <p align="center">
+  <img src="docs/screenshots/que-prefieres.jpg" width="190" alt="¿Qué prefieres?">
+  <img src="docs/screenshots/paranoia.jpg" width="190" alt="Paranoia">
+  <img src="docs/screenshots/mimica.jpg" width="190" alt="Mímica">
+</p>
+<p align="center">
   <img src="docs/screenshots/home-claro.jpg" width="190" alt="Inicio en modo claro">
   <img src="docs/screenshots/verdad-claro.jpg" width="190" alt="Verdad o trago en modo claro, sin alcohol">
 </p>
@@ -38,18 +43,22 @@ Sin internet, sin cuentas y sin anuncios.
 | El Círculo | Cada carta de la baraja tiene una norma. Quien saque el cuarto Rey se lleva el castigo final. |
 | Duelos | Dos jugadores cara a cara, cada uno en su mitad de la pantalla: Reflejos, Toques o Colores. |
 | La Ruleta | Ruleta con pesos: «bebe tu izquierda», «todos», «reparte 3», «te libras»… |
+| ¿Qué prefieres? | Dos opciones, cuenta atrás y todos votáis a la vez con la mano. La minoría bebe; con empate, nadie. |
+| Paranoia | Quien tiene el móvil lee una pregunta en secreto y solo dice un nombre. El nombrado bebe 2 si quiere saber la pregunta. |
+| Mímica | Mira la palabra a escondidas (mantén pulsada la carta) y represéntala en 60 segundos sin hablar. Si nadie acierta, bebes 2. |
 
 **Hot 🔥** (solo para mayores de edad y con el acuerdo de todo el grupo)
 Yo nunca, ¿Quién es más probable?, Verdad o trago, **Retos** (retos atrevidos entre dos jugadores),
-La Bomba, La Ruleta y El Círculo, todos con contenido picante propio. Sugerente, nunca explícito,
+¿Qué prefieres?, Paranoia, Mímica, La Bomba, La Ruleta y El Círculo, todos con contenido picante propio. Sugerente, nunca explícito,
 y **siempre se puede pasar** bebiendo.
 
 ## Para toda la noche
 - **Marcador** de sorbos por jugador con podio y reinicio. La app apunta sola lo que puede saber
   (quién falla en Mayor o menor, quién pierde un duelo, las normas del Círculo y la Ruleta…).
 - **Orden en la mesa:** los jugadores se apuntan en el orden en que estáis sentados, así funcionan «izquierda» y «derecha».
-- **Más de 1.800 cartas:** Yo nunca (110 Suave, 150 Fiesta, 274 Hot), ¿Quién es más probable? (90 / 110 / 210),
-  Verdad o trago (90 / 110 / 225), 220 retos Hot, más de 200 categorías para La Bomba y 15 casillas en la Ruleta Hot.
+- **Más de 2.400 cartas:** Yo nunca (110 Suave, 150 Fiesta, 360 Hot), ¿Quién es más probable? (90 / 110 / 250),
+  Verdad o trago (90 / 110 / 267), 260 retos Hot, ¿Qué prefieres? (70 / 60 Hot), Paranoia (60 / 50 Hot),
+  Mímica (84 / 50 Hot), más de 200 categorías para La Bomba y 15 casillas en la Ruleta Hot.
   El apartado Hot es muy atrevido (solo adultos que estén de acuerdo); nunca gráfico y siempre se puede pasar bebiendo.
 - **Mis cartas:** añade tus propias cartas a Yo nunca, ¿Quién es más probable?, Verdad o trago y Retos.
 - **Responsable:** confirmación de edad, todo se cuenta en sorbos y hay un
@@ -68,7 +77,7 @@ rompería el ambiente.
 | Suite | Qué cubre |
 |---|---|
 | `RondaTests` | Barajas sin repetición, nombres y orden en la mesa, marcador con empates, textos con jugadores, modo sin alcohol, Mayor o menor, El Círculo (el cuarto Rey), mecha de la bomba, duelos, ruleta (cae donde debe y respeta los pesos), contenido suficiente y sin duplicados, cartas propias y persistencia de la sesión. |
-| `RondaUITests` | Primer arranque (edad), los 8 juegos del apartado Normal con el marcador, el apartado Hot con el consentimiento, los ajustes con el modo sin alcohol y la lista de jugadores. |
+| `RondaUITests` | Primer arranque (edad), los juegos del apartado Normal con el marcador, ¿Qué prefieres?, Paranoia y Mímica (Normal y Hot), el apartado Hot con el consentimiento, los ajustes con el modo sin alcohol y la lista de jugadores. |
 
 ## Ejecutar
 Abre `Ronda.xcodeproj`, elige tu equipo y un *Bundle Identifier* propio en *Signing & Capabilities* y pulsa ⌘R.
