@@ -149,7 +149,7 @@ enum GameKind: String, CaseIterable, Identifiable, Codable, Sendable {
         case .duels: return [Neon.magenta, Neon.orange]
         case .roulette: return [Neon.violet, Neon.cyan]
         case .wouldRather: return [Neon.cyan, Neon.magenta]
-        case .paranoia: return [Neon.violet, Neon.lime]
+        case .paranoia: return [Neon.magenta, Neon.violet]
         case .charades: return [Neon.amber, Neon.magenta]
         }
     }
