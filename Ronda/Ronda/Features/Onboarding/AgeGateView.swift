@@ -12,7 +12,14 @@ struct AgeGateView: View {
                     Text("Ronda")
                         .font(.system(size: 64, weight: .black, design: .rounded))
                         .gradientText([Neon.magenta, Neon.violet, Neon.cyan])
-                        .shadow(color: Neon.magenta.opacity(0.6), radius: 24)
+                        // Glow as a gradient behind the title, not a blurred shadow: no blur pass while the screen animates.
+                        .background {
+                            Ellipse()
+                                .fill(RadialGradient(colors: [Neon.magenta.opacity(0.45), Neon.violet.opacity(0.15), .clear],
+                                                     center: .center, startRadius: 0, endRadius: 150))
+                                .frame(width: 320, height: 150)
+                                .allowsHitTesting(false)
+                        }
                     Text("Juegos para la previa")
                         .font(.title3.weight(.semibold))
                         .foregroundStyle(.secondary)

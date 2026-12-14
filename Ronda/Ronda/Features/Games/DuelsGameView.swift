@@ -190,7 +190,15 @@ struct DuelArena: View {
         case .finished(.tie): Neon.amber.opacity(0.3)
         default: Neon.surface
         }
-        return color.animation(.easeOut(duration: 0.12), value: phase)
+        // Each player owns a colour: magenta on top, orange below, glowing from the middle line.
+        let own = side == .top ? Neon.magenta : Neon.orange
+        return ZStack {
+            color
+            RadialGradient(colors: [own.opacity(0.42), own.opacity(0.12), .clear],
+                           center: side == .top ? .top : .bottom, startRadius: 0, endRadius: 420)
+            LinearGradient(colors: [own.opacity(0.18), .clear], startPoint: .top, endPoint: .center)
+        }
+        .animation(.easeOut(duration: 0.12), value: phase)
     }
 
     @ViewBuilder
@@ -209,9 +217,11 @@ struct DuelArena: View {
                 Text("¡TOCA!").font(.system(size: 56, weight: .black, design: .rounded)).foregroundStyle(Neon.ink)
             case .taps:
                 VStack(spacing: 4) {
-                    Text("\(side == .top ? taps.top : taps.bottom)")
+                    let count = side == .top ? taps.top : taps.bottom
+                    Text("\(count)")
                         .font(.system(size: 72, weight: .black, design: .rounded).monospacedDigit())
                         .contentTransition(.numericText())
+                        .animation(.snappy(duration: 0.15), value: count)
                     Text(String(format: "%.1f s", tapsRemaining)).font(.headline.monospacedDigit()).foregroundStyle(.secondary)
                 }
             case .colors:

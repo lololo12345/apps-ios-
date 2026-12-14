@@ -179,6 +179,12 @@ struct HomeView: View {
                 .buttonStyle(PressableStyle())
                 .disabled(!enabled)
                 .accessibilityIdentifier("game.\(mode.rawValue).\(kind.rawValue)")
+                // Tiles settle in as they scroll onto the screen (only scale and opacity: cheap at 120 Hz).
+                .scrollTransition(.interactive, axis: .vertical) { content, phase in
+                    content
+                        .scaleEffect(phase.isIdentity || reduceMotion ? 1 : 0.93)
+                        .opacity(phase.isIdentity ? 1 : 0.55)
+                }
                 // Staggered entrance the first time the home appears.
                 .opacity(tilesVisible ? 1 : 0)
                 .offset(y: tilesVisible || reduceMotion ? 0 : 18)
