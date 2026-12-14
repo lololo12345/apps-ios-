@@ -375,6 +375,15 @@ struct ContentTests {
         #expect(CardBank.neverHot.count >= 480 && CardBank.truthHot.count >= 340 && CardBank.mostLikelyHot.count >= 320)
     }
 
+    @Test func hotDecksAreHuge() {
+        #expect(CardBank.allCards.count >= 4700)
+        #expect(CardBank.neverHot.count >= 700 && CardBank.mostLikelyHot.count >= 440 && CardBank.truthHot.count >= 470)
+        #expect(CardBank.daresHot.count >= 450 && CardBank.wouldRatherHot.count >= 210 && CardBank.paranoiaHot.count >= 175)
+        #expect(CardBank.charadesHot.count >= 185)
+        for dare in CardBank.daresHotPlus { #expect(CardText.requiredPlayers(dare) >= 1, "\(dare)") }
+        for card in CardBank.wouldRatherHotPlus { #expect(Dilemma(card) != nil, "\(card)") }
+    }
+
     @Test func playedCardsWaitUntilTheWholeDeckHasComeOut() throws {
         let defaults = try #require(UserDefaults(suiteName: "ronda.tests.memory"))
         defaults.removePersistentDomain(forName: "ronda.tests.memory")

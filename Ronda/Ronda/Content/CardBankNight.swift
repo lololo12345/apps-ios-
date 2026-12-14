@@ -308,7 +308,7 @@ extension CardBank {
         "Que la mesa decida tu próximo corte de pelo|Que decida tu próximo tatuaje",
     ]
 
-    static let wouldRatherHot: [String] = wouldRatherHotEndless + [
+    static let wouldRatherHot: [String] = wouldRatherHotPlus + wouldRatherHotEndless + [
         "Sexo increíble una vez al mes|Sexo normalito todos los días",
         "Que tu pareja te lea la mente en la cama|Leerle tú la mente",
         "Hacerlo en la playa|Hacerlo en la montaña",
@@ -436,7 +436,7 @@ extension CardBank {
         "¿Quién de la mesa sería el peor jugador de cartas?",
     ]
 
-    static let paranoiaHot: [String] = paranoiaHotEndless + [
+    static let paranoiaHot: [String] = paranoiaHotPlus + paranoiaHotEndless + [
         "¿Con quién de la mesa te liarías esta noche?",
         "¿Quién de la mesa crees que es mejor en la cama?",
         "¿Quién de la mesa tiene el cuerpo que más te gusta?",
@@ -508,7 +508,7 @@ extension CardBank {
         "Montar un mueble sueco", "Un cocodrilo", "Ganar un Óscar", "Hacer un castillo de arena", "Un búho", "El tráfico en hora punta",
     ]
 
-    static let charadesHot: [String] = charadesHotEndless + [
+    static let charadesHot: [String] = charadesHotPlus + charadesHotEndless + [
         "Striptease", "Beso de tornillo", "Primera cita incómoda", "Ligar en una discoteca", "Despedida de soltero",
         "Paseo de la vergüenza", "Body shot", "Chupetón", "Baile en el regazo", "Ducha juntos",
         "Masaje con aceite", "Esposas", "Juego de rol de enfermera", "Quitar un sujetador con una mano", "Sexting",

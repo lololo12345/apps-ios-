@@ -91,8 +91,13 @@ struct DeckMemory: @unchecked Sendable {
 
     /// Notes a card as played; once every card of the deck has come out, the memory starts over.
     func remember(_ card: String, in key: String, deckSize: Int) {
-        guard let defaults else { return }
         var played = seen(in: key)
+        remember(card, in: key, deckSize: deckSize, played: &played)
+    }
+
+    /// Same, with the set of played cards already in memory: nothing is read back from disk while a card is dealt.
+    func remember(_ card: String, in key: String, deckSize: Int, played: inout Set<String>) {
+        guard let defaults else { return }
         played.insert(Self.fingerprint(card))
         if played.count >= deckSize { played = [] }
         defaults.set(Array(played), forKey: storageKey(key))
@@ -111,24 +116,28 @@ struct CardDeck {
     private var deck: ShuffledDeck<String>
     private let key: String
     private let memory: DeckMemory
+    /// The played cards, read once when the game opens and kept up to date in memory.
+    private var played: Set<String>
 
     init() {
         deck = ShuffledDeck([])
         key = ""
         memory = DeckMemory(defaults: nil)
+        played = []
     }
 
     init(_ cards: [String], key: String, memory: DeckMemory = .standard) {
         self.key = key
         self.memory = memory
         deck = memory.deck(cards, key: key)
+        played = memory.seen(in: key)
     }
 
     var count: Int { deck.items.count }
 
     mutating func draw() -> String? {
         guard let card = deck.draw() else { return nil }
-        memory.remember(card, in: key, deckSize: deck.items.count)
+        memory.remember(card, in: key, deckSize: deck.items.count, played: &played)
         return card
     }
 }
