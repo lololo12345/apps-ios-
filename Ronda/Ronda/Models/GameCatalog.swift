@@ -32,6 +32,9 @@ enum GameKind: String, CaseIterable, Identifiable, Codable, Sendable {
     case wouldRather
     case paranoia
     case charades
+    case impostor
+    case forehead
+    case thermometer
 
     var id: String { rawValue }
 
@@ -49,6 +52,9 @@ enum GameKind: String, CaseIterable, Identifiable, Codable, Sendable {
         case .wouldRather: "¿Qué prefieres?"
         case .paranoia: "Paranoia"
         case .charades: "Mímica"
+        case .impostor: "El Impostor"
+        case .forehead: "En la frente"
+        case .thermometer: "Termómetro"
         }
     }
 
@@ -66,6 +72,9 @@ enum GameKind: String, CaseIterable, Identifiable, Codable, Sendable {
         case .wouldRather: "La minoría bebe"
         case .paranoia: "Una pregunta secreta y un nombre"
         case .charades: "60 segundos sin abrir la boca"
+        case .impostor: "Todos saben la palabra menos uno"
+        case .forehead: "Adivina lo que llevas en la frente"
+        case .thermometer: "Una pista y una aguja"
         }
     }
 
@@ -83,12 +92,15 @@ enum GameKind: String, CaseIterable, Identifiable, Codable, Sendable {
         case .wouldRather: "arrow.left.arrow.right.circle.fill"
         case .paranoia: "eye.trianglebadge.exclamationmark.fill"
         case .charades: "figure.wave"
+        case .impostor: "person.fill.questionmark"
+        case .forehead: "brain.head.profile.fill"
+        case .thermometer: "thermometer.medium"
         }
     }
 
     var minimumPlayers: Int {
         switch self {
-        case .mostLikely, .paranoia, .charades, .wouldRather: 3
+        case .mostLikely, .paranoia, .charades, .wouldRather, .impostor: 3
         case .dares, .duels: 2
         default: 2
         }
@@ -108,14 +120,17 @@ enum GameKind: String, CaseIterable, Identifiable, Codable, Sendable {
         case .wouldRather: "Sale un dilema con dos opciones. A la de 3, todos votáis a la vez: mano arriba para la de arriba, mano abajo para la de abajo. Quienes queden en minoría beben 1. Si hay empate, nadie bebe."
         case .paranoia: "Quien tenga el móvil lee la pregunta en secreto y dice en voz alta un nombre de la mesa, nada más. La persona nombrada puede quedarse con la duda o beber 2 para que la pregunta se lea en voz alta."
         case .charades: "Quien tenga el turno mira la palabra a escondidas y la representa sin hablar ni hacer sonidos. Si alguien la adivina en 60 segundos, el actor reparte 2. Si no, el actor bebe 2."
+        case .impostor: "Pasad el móvil: todos ven la palabra secreta menos uno, el impostor, que solo sabe la categoría. Por turnos, cada uno dice UNA palabra relacionada sin ponérselo fácil al impostor. Después, a la de 3, señalad a quien creáis que es. Si le pilláis y no adivina la palabra, bebe 3; si la adivina, bebéis 1 todos los demás. Si acusáis a un inocente, el impostor se escapa: bebéis 2 todos los demás."
+        case .forehead: "Ponte el móvil en la frente con la pantalla hacia los demás. Te dan pistas sin decir la palabra. Si aciertas, inclina el móvil hacia abajo; para pasar, hacia arriba (o toca los botones). Tienes 60 segundos: con 6 aciertos o más repartes 3; con menos de 3, bebes 2."
+        case .thermometer: "Sale una escala con dos extremos y un punto secreto que solo ve quien tiene el turno. Esa persona dice en voz alta algo que, para ella, está justo ahí. Entre todos, moved la aguja. En el centro exacto reparte 4; muy cerca, 2; si os vais lejísimos, bebe toda la mesa."
         }
     }
 
     /// Games whose content changes between sections, and which games belong to each section.
     static func games(for mode: PartyMode) -> [GameKind] {
         switch mode {
-        case .normal: [.neverHave, .mostLikely, .truthOrDrink, .wouldRather, .paranoia, .charades, .bomb, .higherLower, .circle, .duels, .roulette]
-        case .hot: [.neverHave, .mostLikely, .truthOrDrink, .dares, .wouldRather, .paranoia, .charades, .bomb, .roulette, .circle]
+        case .normal: [.neverHave, .mostLikely, .truthOrDrink, .impostor, .forehead, .thermometer, .wouldRather, .paranoia, .charades, .bomb, .higherLower, .circle, .duels, .roulette]
+        case .hot: [.neverHave, .mostLikely, .truthOrDrink, .dares, .impostor, .forehead, .thermometer, .wouldRather, .paranoia, .charades, .bomb, .roulette, .circle]
         }
     }
 
@@ -135,6 +150,9 @@ enum GameKind: String, CaseIterable, Identifiable, Codable, Sendable {
             case .wouldRather: return [Neon.crimson, Neon.magenta]
             case .paranoia: return [Neon.violet, Neon.rose]
             case .charades: return [Neon.orange, Neon.rose]
+            case .impostor: return [Neon.crimson, Neon.violet]
+            case .forehead: return [Neon.amber, Neon.rose]
+            case .thermometer: return [Neon.violet, Neon.crimson]
             default: return [Neon.crimson, Neon.violet]
             }
         }
@@ -151,6 +169,9 @@ enum GameKind: String, CaseIterable, Identifiable, Codable, Sendable {
         case .wouldRather: return [Neon.cyan, Neon.magenta]
         case .paranoia: return [Neon.magenta, Neon.violet]
         case .charades: return [Neon.amber, Neon.magenta]
+        case .impostor: return [Neon.lime, Neon.violet]
+        case .forehead: return [Neon.amber, Neon.cyan]
+        case .thermometer: return [Neon.cyan, Neon.orange]
         }
     }
 }
@@ -174,6 +195,12 @@ enum PromptDecks {
         case (.paranoia, _): CardBank.paranoiaNormal
         case (.charades, .hot): CardBank.charadesHot
         case (.charades, _): CardBank.charadesNormal
+        case (.impostor, .hot): CardBank.impostorHot
+        case (.impostor, _): CardBank.impostorNormal
+        case (.forehead, .hot): CardBank.foreheadHot
+        case (.forehead, _): CardBank.foreheadNormal
+        case (.thermometer, .hot): CardBank.spectrumHot
+        case (.thermometer, _): CardBank.spectrumNormal
         default: []
         }
     }
@@ -189,6 +216,9 @@ enum PromptDecks {
         case .duels: 2
         case .wouldRather: 1
         case .paranoia, .charades: 2
+        case .impostor: ImpostorRound.impostorPenalty
+        case .forehead: 2
+        case .thermometer: 1
         default: 1
         }
     }

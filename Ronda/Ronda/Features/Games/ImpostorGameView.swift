@@ -1,0 +1,335 @@
+import SwiftUI
+
+/// «El Impostor»: the phone goes round the table, everyone sees the secret word except the impostor, who only gets
+/// the category. One word each, then the table points at who they think it is.
+struct ImpostorGameView: View {
+    let mode: PartyMode
+
+    @Environment(PartySession.self) private var session
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private enum Phase: Equatable {
+        /// The phone is with the k-th player of this round's dealing order.
+        case deal(Int)
+        case clues
+        case vote
+        /// The table caught the impostor: last chance to name the word.
+        case caught
+        case result(ImpostorRound.Outcome)
+    }
+
+    /// UI tests always deal the same roles and show them, so the screenshots are stable.
+    private static let revealForTests = LaunchOptions.isUITesting && ProcessInfo.processInfo.arguments.contains("-revealAnswers")
+
+    @State private var deck = CardDeck()
+    @State private var round: ImpostorRound?
+    @State private var phase: Phase = .deal(0)
+    /// First player to see their role this round (index in table order).
+    @State private var firstSeat = 0
+    @State private var peeking = ImpostorGameView.revealForTests
+    @State private var hasPeeked = ImpostorGameView.revealForTests
+    @State private var accused: Set<UUID> = []
+    @State private var dealt = 0
+    @State private var generator = SeededGenerator(seed: LaunchOptions.isUITesting ? 7 : UInt64.random(in: 0...UInt64.max))
+
+    private var colors: [Color] { GameKind.impostor.gradient(for: mode) }
+    private var lexicon: Lexicon { session.lexicon }
+    private var players: [Player] { session.players }
+
+    var body: some View {
+        GameScaffold(game: .impostor, mode: mode) {
+            VStack(spacing: 18) {
+                Spacer(minLength: 8)
+                Group {
+                    switch phase {
+                    case .deal(let step):
+                        roleCard(step: step)
+                    case .clues:
+                        infoCard(eyebrow: "Ronda de pistas", title: "Empieza \(name(round?.starter))",
+                                 detail: "Por turnos hacia la izquierda, cada uno dice UNA palabra sobre la palabra secreta. Ni muy obvia (el impostor la pillaría) ni muy rara (pareceríais el impostor). Dad dos vueltas.",
+                                 symbol: "bubble.left.and.bubble.right.fill")
+                    case .vote:
+                        infoCard(eyebrow: "¿Quién es?", title: "A la de 3, señalad al impostor",
+                                 detail: "Todos a la vez. Marca abajo a quien haya recibido más dedos.",
+                                 symbol: "hand.point.up.left.fill")
+                    case .caught:
+                        infoCard(eyebrow: "¡Pillado!", title: "\(name(round?.impostor)) era el impostor",
+                                 detail: "Última oportunidad: que diga en voz alta cuál cree que es la palabra secreta.",
+                                 symbol: "theatermasks.fill")
+                    case .result(let outcome):
+                        resultCard(outcome)
+                    }
+                }
+                .id("\(dealt)-\(phase)")
+                .transition(.deal(reduceMotion: reduceMotion))
+                Spacer(minLength: 8)
+            }
+            .animation(.spring(duration: 0.42, bounce: 0.16), value: phase)
+        } controls: {
+            controls
+        }
+        .onAppear {
+            guard round == nil else { return }
+            deck = CardDeck(PromptDecks.prompts(for: .impostor, mode: mode, intensity: session.intensity),
+                            key: DeckKey.of("impostor", mode: mode.rawValue, intensity: session.intensity.rawValue))
+            newRound()
+            Haptics.prepare()
+        }
+    }
+
+    // MARK: - Cards
+
+    private func seat(for step: Int) -> Int {
+        players.isEmpty ? 0 : (firstSeat + step) % players.count
+    }
+
+    private func name(_ index: Int?) -> String {
+        guard let index, players.indices.contains(index) else { return "alguien" }
+        return players[index].name
+    }
+
+    /// The player's role hides under a cover until they press and hold.
+    private func roleCard(step: Int) -> some View {
+        let seat = seat(for: step)
+        let isImpostor = round?.isImpostor(seat) ?? false
+        return VStack(spacing: 14) {
+            Text("Jugador \(step + 1) de \(players.count)".uppercased())
+                .font(.footnote.weight(.heavy))
+                .tracking(1.2)
+                .gradientText(colors)
+            Text("Pasa el móvil a \(name(seat))")
+                .font(.system(.title2, design: .rounded, weight: .bold))
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.6)
+            ZStack {
+                if peeking {
+                    VStack(spacing: 8) {
+                        if isImpostor {
+                            Image(systemName: "theatermasks.fill")
+                                .font(.system(size: 40, weight: .bold))
+                                .foregroundStyle(Neon.crimson)
+                            Text("Eres el impostor")
+                                .font(.system(size: 32, weight: .black, design: .rounded))
+                            Text("Categoría: \(round?.category ?? "")")
+                                .font(.headline)
+                                .foregroundStyle(.secondary)
+                            Text("Escucha, disimula y adivina la palabra.")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        } else {
+                            Text("La palabra es")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                            Text(round?.word ?? "")
+                                .font(.system(size: 38, weight: .black, design: .rounded))
+                                .multilineTextAlignment(.center)
+                                .minimumScaleFactor(0.5)
+                            Text("Categoría: \(round?.category ?? "")")
+                                .font(.headline)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                    .accessibilityIdentifier("impostor.role")
+                } else {
+                    VStack(spacing: 10) {
+                        Image(systemName: "hand.tap.fill")
+                            .font(.system(size: 34, weight: .bold))
+                            .gradientText(colors)
+                            .symbolEffect(.pulse, options: .repeating, isActive: !reduceMotion && !LaunchOptions.isUITesting)
+                        Text("Mantén pulsado para ver tu papel")
+                            .font(.headline)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    .transition(.opacity)
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 170)
+            Text("Que nadie más mire la pantalla.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .neonCard(colors, padding: 24)
+        .contentShape(Rectangle())
+        .onLongPressGesture(minimumDuration: 0.12, perform: {}, onPressingChanged: { pressing in
+            withAnimation(.snappy(duration: 0.18)) { peeking = pressing || Self.revealForTests }
+            if pressing {
+                hasPeeked = true
+                Haptics.select()
+            }
+        })
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("impostor.card")
+        .accessibilityHint("Mantén pulsado para ver tu papel")
+    }
+
+    private func infoCard(eyebrow: String, title: String, detail: String, symbol: String) -> some View {
+        VStack(spacing: 14) {
+            Text(eyebrow.uppercased())
+                .font(.footnote.weight(.heavy))
+                .tracking(1.2)
+                .gradientText(colors)
+            Image(systemName: symbol)
+                .font(.system(size: 50, weight: .bold))
+                .gradientText(colors)
+                .symbolEffect(.bounce, value: phase)
+            Text(title)
+                .font(.system(.title, design: .rounded, weight: .bold))
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.6)
+            Text(detail)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, minHeight: 240)
+        .neonCard(colors, padding: 24)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("impostor.info")
+    }
+
+    private func resultCard(_ outcome: ImpostorRound.Outcome) -> some View {
+        let impostor = name(round?.impostor)
+        let title: String
+        let detail: String
+        let symbol: String
+        switch outcome {
+        case .caught:
+            title = "¡Cazado!"
+            detail = "\(impostor) no ha adivinado la palabra: \(lexicon.drink(ImpostorRound.impostorPenalty))."
+            symbol = "checkmark.seal.fill"
+        case .caughtButGuessed:
+            title = "¡Qué crack!"
+            detail = "Os ha pillado, pero \(impostor) ha adivinado la palabra. Todos los demás \(others(ImpostorRound.tablePenalty))."
+            symbol = "crown.fill"
+        case .escaped:
+            title = "¡Se ha escapado!"
+            detail = "Habéis acusado a \(accusedName), que era inocente. El impostor era \(impostor): todos los demás \(others(ImpostorRound.escapePenalty))."
+            symbol = "figure.run"
+        }
+        return VStack(spacing: 14) {
+            Image(systemName: symbol)
+                .font(.system(size: 56, weight: .bold))
+                .gradientText(colors)
+                .symbolEffect(.bounce, value: phase)
+            Text(title)
+                .font(.system(.largeTitle, design: .rounded, weight: .black))
+            Text(detail)
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("La palabra era «\(round?.word ?? "")»")
+                .font(.headline)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .glassEffect(.regular.tint((colors.first ?? Neon.violet).opacity(0.2)), in: .capsule)
+        }
+        .frame(maxWidth: .infinity, minHeight: 260)
+        .neonCard(colors, padding: 24)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("impostor.result")
+    }
+
+    private var accusedName: String {
+        players.first { accused.contains($0.id) }?.name ?? "alguien"
+    }
+
+    /// «beben 2» / «suman 2 puntos»
+    private func others(_ count: Int) -> String {
+        lexicon.soberMode ? "suman \(lexicon.sips(count))" : "beben \(lexicon.sips(count))"
+    }
+
+    // MARK: - Controls
+
+    @ViewBuilder
+    private var controls: some View {
+        let tint = colors.first ?? Neon.violet
+        switch phase {
+        case .deal(let step):
+            let last = step + 1 >= players.count
+            BigButton(title: last ? "Todos lo han visto" : "Visto. Pasa a \(name(seat(for: step + 1)))",
+                      symbol: last ? "checkmark" : "arrow.right", tint: tint, identifier: "impostor.seen") {
+                Haptics.tap(.medium)
+                peeking = Self.revealForTests
+                hasPeeked = Self.revealForTests
+                withAnimation { phase = last ? .clues : .deal(step + 1) }
+            }
+            .disabled(!hasPeeked)
+        case .clues:
+            BigButton(title: "¡A votar!", symbol: "hand.point.up.left.fill", tint: tint, identifier: "impostor.vote") {
+                Haptics.tap(.medium)
+                withAnimation { phase = .vote }
+            }
+        case .vote:
+            VStack(spacing: 12) {
+                PlayerPicker(players: players, selection: $accused, single: true, accent: tint)
+                BigButton(title: "Acusar", symbol: "exclamationmark.bubble.fill", tint: tint, identifier: "impostor.accuse") {
+                    accuse()
+                }
+                .disabled(accused.isEmpty)
+            }
+        case .caught:
+            HStack(spacing: 10) {
+                BigButton(title: "No la sabe", tint: tint, prominent: false, identifier: "impostor.missed") {
+                    finish(ImpostorRound.outcome(accusedImpostor: true, impostorGuessedWord: false))
+                }
+                BigButton(title: "¡La ha dicho!", symbol: "sparkles", tint: tint, identifier: "impostor.guessed") {
+                    finish(ImpostorRound.outcome(accusedImpostor: true, impostorGuessedWord: true))
+                }
+            }
+        case .result:
+            BigButton(title: "Otra ronda", symbol: "arrow.clockwise", tint: tint, identifier: "impostor.next") {
+                session.nextTurn()
+                newRound()
+            }
+        }
+    }
+
+    // MARK: - Rules
+
+    private func newRound() {
+        accused = []
+        peeking = Self.revealForTests
+        hasPeeked = Self.revealForTests
+        firstSeat = players.firstIndex { $0.id == session.currentPlayer?.id } ?? 0
+        var tries = 0
+        repeat {
+            round = deck.draw().flatMap { ImpostorRound(card: $0, playerCount: players.count, using: &generator) }
+            tries += 1
+        } while round == nil && tries < 3
+        dealt += 1
+        withAnimation { phase = .deal(0) }
+    }
+
+    private func accuse() {
+        guard let round, let seat = players.firstIndex(where: { accused.contains($0.id) }) else { return }
+        if round.isImpostor(seat) {
+            Haptics.success()
+            withAnimation { phase = .caught }
+        } else {
+            finish(.escaped)
+        }
+    }
+
+    private func finish(_ outcome: ImpostorRound.Outcome) {
+        guard let round, players.indices.contains(round.impostor) else { return }
+        let impostor = players[round.impostor]
+        let everyoneElse = players.filter { $0.id != impostor.id }.map(\.id)
+        switch outcome {
+        case .caught:
+            session.give(ImpostorRound.impostorPenalty, to: impostor)
+            Haptics.success()
+        case .caughtButGuessed:
+            session.give(ImpostorRound.tablePenalty, to: everyoneElse)
+            Haptics.boom()
+        case .escaped:
+            session.give(ImpostorRound.escapePenalty, to: everyoneElse)
+            Haptics.boom()
+        }
+        withAnimation { phase = .result(outcome) }
+    }
+}

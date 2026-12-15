@@ -24,8 +24,10 @@ final class RondaUITests: XCTestCase {
     @MainActor
     private func open(_ id: String, in app: XCUIApplication) {
         let tile = app.buttons[id]
-        if !tile.waitForExistence(timeout: 3) {
+        var swipes = 0
+        while !(tile.waitForExistence(timeout: 2) && tile.isHittable) && swipes < 4 {
             app.swipeUp()
+            swipes += 1
         }
         XCTAssertTrue(tile.waitForExistence(timeout: 5), "Missing \(id)")
         tile.tap()
@@ -166,6 +168,80 @@ final class RondaUITests: XCTestCase {
         close(app)
         open("game.hot.charades", in: app)
         snapshot("26-charades-hot", app)
+        close(app)
+    }
+
+    @MainActor
+    func testImpostorForeheadAndThermometer() {
+        let app = launch(["-revealAnswers"])
+        XCTAssertTrue(app.buttons["game.normal.impostor"].waitForExistence(timeout: 8))
+
+        // El Impostor: four players see their role, clues, vote, result.
+        open("game.normal.impostor", in: app)
+        snapshot("40-impostor-role", app)
+        for _ in 0..<4 {
+            XCTAssertTrue(app.buttons["impostor.seen"].waitForExistence(timeout: 4))
+            app.buttons["impostor.seen"].tap()
+        }
+        XCTAssertTrue(app.buttons["impostor.vote"].waitForExistence(timeout: 4))
+        snapshot("41-impostor-clues", app)
+        app.buttons["impostor.vote"].tap()
+        XCTAssertTrue(app.buttons["pick.Ana"].waitForExistence(timeout: 4))
+        app.buttons["pick.Ana"].tap()
+        app.buttons["impostor.accuse"].tap()
+        if app.buttons["impostor.missed"].waitForExistence(timeout: 3) {
+            app.buttons["impostor.missed"].tap()
+        }
+        XCTAssertTrue(app.buttons["impostor.next"].waitForExistence(timeout: 4))
+        snapshot("42-impostor-result", app)
+        close(app)
+
+        // En la frente: the rules, then a minute of words (answered with the buttons).
+        open("game.normal.forehead", in: app)
+        snapshot("43-forehead-ready", app)
+        app.buttons["forehead.start"].tap()
+        XCTAssertTrue(app.buttons["forehead.correct"].waitForExistence(timeout: 6))
+        app.buttons["forehead.correct"].tap()
+        sleep(1)
+        app.buttons["forehead.pass"].tap()
+        sleep(1)
+        app.buttons["forehead.correct"].tap()
+        sleep(1)
+        snapshot("44-forehead-playing", app)
+        close(app)
+
+        // Termómetro: the secret point, the guess, the reveal.
+        open("game.normal.thermometer", in: app)
+        snapshot("45-thermometer-handover", app)
+        app.buttons["thermo.peek"].tap()
+        XCTAssertTrue(app.buttons["thermo.clue"].waitForExistence(timeout: 4))
+        snapshot("46-thermometer-target", app)
+        app.buttons["thermo.clue"].tap()
+        XCTAssertTrue(app.buttons["thermo.lock"].waitForExistence(timeout: 4))
+        let dial = app.descendants(matching: .any)["thermo.dial"]
+        if dial.waitForExistence(timeout: 2) {
+            dial.coordinate(withNormalizedOffset: CGVector(dx: 0.78, dy: 0.35)).tap()
+        }
+        snapshot("47-thermometer-guess", app)
+        app.buttons["thermo.lock"].tap()
+        XCTAssertTrue(app.buttons["thermo.next"].waitForExistence(timeout: 4))
+        snapshot("48-thermometer-reveal", app)
+        close(app)
+
+        // Hot versions.
+        app.buttons["mode.hot"].tap()
+        XCTAssertTrue(app.buttons["hot.accept"].waitForExistence(timeout: 5))
+        app.buttons["hot.accept"].tap()
+        open("game.hot.impostor", in: app)
+        snapshot("49-impostor-hot", app)
+        close(app)
+        open("game.hot.thermometer", in: app)
+        app.buttons["thermo.peek"].tap()
+        XCTAssertTrue(app.buttons["thermo.clue"].waitForExistence(timeout: 4))
+        snapshot("50-thermometer-hot", app)
+        close(app)
+        open("game.hot.forehead", in: app)
+        snapshot("51-forehead-hot", app)
         close(app)
     }
 

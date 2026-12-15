@@ -1,0 +1,329 @@
+import SwiftUI
+import UIKit
+
+/// «En la frente»: the phone goes on the player's forehead, screen to the table. The others give clues;
+/// tilting down means «got it», tilting up means «pass». One minute per player.
+struct ForeheadGameView: View {
+    let mode: PartyMode
+
+    @Environment(PartySession.self) private var session
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private enum Phase: Equatable {
+        case ready
+        case countdown(Int)
+        case playing
+        case done
+    }
+
+    private struct Answer: Identifiable, Equatable {
+        let id = UUID()
+        let word: String
+        let correct: Bool
+    }
+
+    @State private var deck = CardDeck()
+    @State private var word = ""
+    @State private var phase: Phase = .ready
+    @State private var answers: [Answer] = []
+    /// Brief full-card colour after each answer; new answers wait until it fades.
+    @State private var flash: Forehead.Tilt?
+    @State private var start = Date.now
+    @State private var clockTask: Task<Void, Never>?
+    @State private var sensor = TiltSensor()
+
+    private var colors: [Color] { GameKind.forehead.gradient(for: mode) }
+    private var lexicon: Lexicon { session.lexicon }
+    private var player: String { session.currentPlayer?.name ?? "quien tenga el turno" }
+    private var correctCount: Int { answers.filter(\.correct).count }
+
+    var body: some View {
+        GameScaffold(game: .forehead, mode: mode) {
+            VStack(spacing: 18) {
+                Spacer(minLength: 4)
+                switch phase {
+                case .ready:
+                    readyCard
+                        .transition(.deal(reduceMotion: reduceMotion))
+                case .countdown(let value):
+                    countdownCard(value)
+                        .transition(.scale(scale: 0.92).combined(with: .opacity))
+                case .playing:
+                    clock
+                    wordCard
+                        .transition(.scale(scale: 0.92).combined(with: .opacity))
+                case .done:
+                    summary
+                        .transition(.deal(reduceMotion: reduceMotion))
+                }
+                Spacer(minLength: 4)
+            }
+            .animation(.spring(duration: 0.4, bounce: 0.18), value: phase)
+        } controls: {
+            controls
+        }
+        .onAppear {
+            guard word.isEmpty else { return }
+            deck = CardDeck(PromptDecks.prompts(for: .forehead, mode: mode, intensity: session.intensity),
+                            key: DeckKey.of("forehead", mode: mode.rawValue, intensity: session.intensity.rawValue))
+            word = deck.draw() ?? ""
+            sensor.onTilt = { tilt in answer(tilt) }
+            Haptics.prepare()
+        }
+        .onDisappear { stop() }
+    }
+
+    // MARK: - Cards
+
+    private var readyCard: some View {
+        VStack(spacing: 16) {
+            Text("Le toca a \(player)".uppercased())
+                .font(.footnote.weight(.heavy))
+                .tracking(1.2)
+                .gradientText(colors)
+            Image(systemName: "brain.head.profile.fill")
+                .font(.system(size: 54, weight: .bold))
+                .gradientText(colors)
+            Text("Ponte el móvil en la frente")
+                .font(.system(.title, design: .rounded, weight: .bold))
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.6)
+            VStack(alignment: .leading, spacing: 10) {
+                rule("rectangle.portrait.and.arrow.forward", "Pantalla hacia los demás: ellos te dan pistas.")
+                rule("arrow.down.circle.fill", "Inclina hacia abajo si la aciertas.")
+                rule("arrow.up.circle.fill", "Inclina hacia arriba para pasar.")
+                rule("timer", "60 segundos. Con 6 aciertos repartes; con menos de 3, bebes.")
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .neonCard(colors, padding: 24)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("forehead.ready")
+    }
+
+    private func rule(_ symbol: String, _ text: String) -> some View {
+        Label {
+            Text(lexicon.adapt(text)).font(.subheadline)
+        } icon: {
+            Image(systemName: symbol).foregroundStyle((colors.first ?? Neon.amber).ink)
+        }
+    }
+
+    private func countdownCard(_ value: Int) -> some View {
+        VStack(spacing: 10) {
+            Text("\(value)")
+                .font(.system(size: 120, weight: .black, design: .rounded))
+                .gradientText(colors)
+                .contentTransition(.numericText(countsDown: true))
+            Text("¡A la frente!")
+                .font(.title2.weight(.bold))
+        }
+        .frame(maxWidth: .infinity, minHeight: 300)
+        .neonCard(colors, padding: 24)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("forehead.countdown")
+    }
+
+    /// The word, huge, for the table to read. The whole card lights up green or orange after each answer.
+    private var wordCard: some View {
+        let flashColor: Color? = switch flash {
+        case .correct?: Neon.lime
+        case .pass?: Neon.orange
+        case nil: nil
+        }
+        return ZStack {
+            Text(word)
+                .font(.system(size: 54, weight: .black, design: .rounded))
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.4)
+                .lineLimit(3)
+                .opacity(flash == nil ? 1 : 0)
+                .contentTransition(.opacity)
+                .accessibilityIdentifier("forehead.word")
+            if let flash {
+                Label(flash == .correct ? "¡Sí!" : "Paso", systemImage: flash == .correct ? "checkmark.circle.fill" : "arrow.uturn.right.circle.fill")
+                    .font(.system(size: 48, weight: .black, design: .rounded))
+                    .foregroundStyle(.black.opacity(0.85))
+                    .transition(.scale(scale: 0.8).combined(with: .opacity))
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 300)
+        .background {
+            if let flashColor {
+                RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
+                    .fill(flashColor)
+                    .transition(.opacity)
+            }
+        }
+        .neonCard(colors, padding: 24)
+        .animation(.snappy(duration: 0.2), value: flash)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("forehead.card")
+    }
+
+    private var clock: some View {
+        TimelineView(.animation(paused: phase != .playing)) { context in
+            let elapsed = context.date.timeIntervalSince(start)
+            let hurry = Forehead.isHurry(elapsed: elapsed)
+            HStack(spacing: 12) {
+                ZStack {
+                    Circle().stroke(Neon.hairline, lineWidth: 7)
+                    Circle()
+                        .trim(from: 0, to: 1 - Forehead.progress(elapsed: elapsed))
+                        .stroke(hurry ? Neon.crimson : (colors.first ?? Neon.amber), style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                    Text("\(Forehead.remaining(elapsed: elapsed))")
+                        .font(.system(size: 22, weight: .black, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(hurry ? Neon.crimson : .primary)
+                }
+                .frame(width: 62, height: 62)
+                Label("\(correctCount)", systemImage: "checkmark.circle.fill")
+                    .font(.title2.weight(.black))
+                    .contentTransition(.numericText())
+                    .foregroundStyle(Neon.lime.ink)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .glassEffect(.regular.tint(Neon.lime.opacity(0.18)), in: .capsule)
+            }
+        }
+        .accessibilityIdentifier("forehead.clock")
+    }
+
+    private var summary: some View {
+        let verdict = Forehead.verdict(correct: correctCount)
+        let detail: String = switch verdict {
+        case .star(let give): "¡Máquina! \(player) reparte \(lexicon.sips(give))."
+        case .fine: "Ni bien ni mal: nadie bebe."
+        case .flop(let drink): "\(player) \(lexicon.drink(drink))."
+        }
+        return VStack(spacing: 14) {
+            Text("\(correctCount) \(correctCount == 1 ? "acierto" : "aciertos")")
+                .font(.system(.largeTitle, design: .rounded, weight: .black))
+                .contentTransition(.numericText())
+            Text(detail)
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            ScrollView {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 8)], spacing: 8) {
+                    ForEach(answers) { answer in
+                        Label(answer.word, systemImage: answer.correct ? "checkmark" : "xmark")
+                            .font(.footnote.weight(.semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .foregroundStyle(answer.correct ? Neon.lime.ink : Color.secondary)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 8)
+                            .padding(.horizontal, 6)
+                            .glassEffect(.regular.tint((answer.correct ? Neon.lime : Color.gray).opacity(0.14)), in: .capsule)
+                    }
+                }
+                .padding(2)
+            }
+            .frame(maxHeight: 210)
+            .scrollIndicators(.hidden)
+        }
+        .frame(maxWidth: .infinity)
+        .neonCard(colors, padding: 22)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("forehead.summary")
+    }
+
+    // MARK: - Controls
+
+    @ViewBuilder
+    private var controls: some View {
+        let tint = colors.first ?? Neon.amber
+        switch phase {
+        case .ready:
+            VStack(spacing: 10) {
+                BigButton(title: "¡Empezar!", symbol: "play.fill", tint: tint, identifier: "forehead.start") {
+                    begin()
+                }
+                if !sensor.isAvailable && !LaunchOptions.isUITesting {
+                    Text("Este móvil no tiene sensor de movimiento: usad los botones.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        case .countdown:
+            Color.clear.frame(height: 52)
+        case .playing:
+            HStack(spacing: 10) {
+                BigButton(title: "Pasar", symbol: "arrow.uturn.right", tint: Neon.orange, prominent: false, identifier: "forehead.pass", cooldown: 0.2) {
+                    answer(.pass)
+                }
+                BigButton(title: "¡Acertada!", symbol: "checkmark", tint: Neon.lime, identifier: "forehead.correct", cooldown: 0.2) {
+                    answer(.correct)
+                }
+            }
+        case .done:
+            BigButton(title: "Siguiente jugador", symbol: "arrow.right", tint: tint, identifier: "forehead.next") {
+                session.nextTurn()
+                answers = []
+                word = deck.draw() ?? word
+                withAnimation { phase = .ready }
+            }
+        }
+    }
+
+    // MARK: - Round
+
+    private func begin() {
+        Haptics.tap(.heavy)
+        answers = []
+        clockTask?.cancel()
+        clockTask = Task {
+            // 3, 2, 1 while the player lifts the phone to their forehead.
+            for value in stride(from: 3, through: 1, by: -1) {
+                withAnimation { phase = .countdown(value) }
+                Haptics.tap(.medium)
+                try? await Task.sleep(for: .milliseconds(LaunchOptions.isUITesting ? 300 : 900))
+                if Task.isCancelled { return }
+            }
+            start = .now
+            Haptics.success()
+            UIApplication.shared.isIdleTimerDisabled = true
+            sensor.start()
+            withAnimation { phase = .playing }
+            while !Task.isCancelled {
+                let elapsed = Date.now.timeIntervalSince(start)
+                if elapsed >= Forehead.seconds { break }
+                if Forehead.isHurry(elapsed: elapsed) { Haptics.tick(intensity: 0.8) }
+                try? await Task.sleep(for: .seconds(1))
+            }
+            guard !Task.isCancelled else { return }
+            finish()
+        }
+    }
+
+    private func answer(_ tilt: Forehead.Tilt) {
+        guard phase == .playing, flash == nil else { return }
+        answers.append(Answer(word: word, correct: tilt == .correct))
+        if tilt == .correct { Haptics.success() } else { Haptics.warning() }
+        withAnimation(.snappy(duration: 0.2)) { flash = tilt }
+        Task {
+            try? await Task.sleep(for: .milliseconds(550))
+            word = deck.draw() ?? word
+            withAnimation(.snappy(duration: 0.2)) { flash = nil }
+        }
+    }
+
+    private func finish() {
+        stop()
+        guard phase == .playing else { return }
+        Haptics.boom()
+        switch Forehead.verdict(correct: correctCount) {
+        case .flop(let drink): session.give(drink, to: session.currentPlayer)
+        case .star, .fine: break
+        }
+        withAnimation { phase = .done }
+    }
+
+    private func stop() {
+        clockTask?.cancel()
+        sensor.stop()
+        UIApplication.shared.isIdleTimerDisabled = false
+    }
+}

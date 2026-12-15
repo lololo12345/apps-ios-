@@ -1,0 +1,332 @@
+import SwiftUI
+
+/// «Termómetro»: a scale between two ends and a secret point only the clue giver sees. They say something that
+/// sits right there; the table moves the needle together.
+struct ThermometerGameView: View {
+    let mode: PartyMode
+
+    @Environment(PartySession.self) private var session
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private enum Phase: Equatable {
+        case handover
+        case target
+        case guess
+        case reveal(Thermometer.Score)
+    }
+
+    @State private var deck = CardDeck()
+    @State private var spectrum: Spectrum?
+    @State private var target = 50
+    @State private var needle = 50.0
+    @State private var phase: Phase = .handover
+    @State private var dealt = 0
+    @State private var generator = SeededGenerator(seed: LaunchOptions.isUITesting ? 11 : UInt64.random(in: 0...UInt64.max))
+
+    private var colors: [Color] { GameKind.thermometer.gradient(for: mode) }
+    private var lexicon: Lexicon { session.lexicon }
+    private var giver: String { session.currentPlayer?.name ?? "quien tenga el turno" }
+
+    var body: some View {
+        GameScaffold(game: .thermometer, mode: mode) {
+            VStack(spacing: 18) {
+                Spacer(minLength: 4)
+                Group {
+                    switch phase {
+                    case .handover:
+                        handoverCard
+                    case .target, .guess, .reveal:
+                        dialCard
+                    }
+                }
+                .id("\(dealt)-\(phase == .handover)")
+                .transition(.deal(reduceMotion: reduceMotion))
+                Spacer(minLength: 4)
+            }
+            .animation(.spring(duration: 0.42, bounce: 0.16), value: phase)
+        } controls: {
+            controls
+        }
+        .onAppear {
+            guard spectrum == nil else { return }
+            deck = CardDeck(PromptDecks.prompts(for: .thermometer, mode: mode, intensity: session.intensity),
+                            key: DeckKey.of("thermometer", mode: mode.rawValue, intensity: session.intensity.rawValue))
+            newRound()
+            Haptics.prepare()
+        }
+    }
+
+    // MARK: - Cards
+
+    private var handoverCard: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "thermometer.medium")
+                .font(.system(size: 54, weight: .bold))
+                .gradientText(colors)
+                .symbolEffect(.pulse, options: .repeating, isActive: !reduceMotion && !LaunchOptions.isUITesting)
+            Text("Pasa el móvil a \(giver)")
+                .font(.system(.title, design: .rounded, weight: .bold))
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.6)
+            Text("Va a ver dónde está el punto secreto. Que nadie más mire.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            if let spectrum {
+                scaleLabels(spectrum)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 260)
+        .neonCard(colors, padding: 24)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("thermo.handover")
+    }
+
+    private var dialCard: some View {
+        VStack(spacing: 14) {
+            Text(eyebrow.uppercased())
+                .font(.footnote.weight(.heavy))
+                .tracking(1.2)
+                .gradientText(colors)
+            ThermoDial(colors: dialColors, target: showsTarget ? target : nil, needle: $needle,
+                       showsNeedle: phase != .target, interactive: phase == .guess)
+                .frame(maxWidth: 340)
+            if let spectrum {
+                scaleLabels(spectrum)
+            }
+            Text(instruction)
+                .font(.callout.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .contentTransition(.opacity)
+                .accessibilityIdentifier("thermo.instruction")
+        }
+        .frame(maxWidth: .infinity)
+        .neonCard(colors, padding: 20)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("thermo.card")
+    }
+
+    /// The dial always runs cold → hot: blue on the left, red on the right.
+    private var dialColors: [Color] { mode == .hot ? [Neon.violet, Neon.magenta, Neon.crimson] : [Neon.cyan, Neon.amber, Neon.crimson] }
+
+    private var showsTarget: Bool {
+        switch phase {
+        case .target, .reveal: true
+        default: false
+        }
+    }
+
+    private var eyebrow: String {
+        switch phase {
+        case .target: "Solo \(giver)"
+        case .guess: "Pista de \(giver)"
+        case .reveal(let score): title(for: score)
+        case .handover: ""
+        }
+    }
+
+    private var instruction: String {
+        switch phase {
+        case .target: "Di en voz alta algo que, para ti, esté justo en la zona blanca. Luego pulsa el botón para esconderla."
+        case .guess: "Entre todos, arrastrad la aguja hasta donde creáis que está el punto."
+        case .reveal(let score): detail(for: score)
+        case .handover: ""
+        }
+    }
+
+    private func title(for score: Thermometer.Score) -> String {
+        switch score {
+        case .bullseye: "¡En el centro!"
+        case .close: "¡Muy cerca!"
+        case .near: "Por poco"
+        case .far: "¡Lejísimos!"
+        }
+    }
+
+    private func detail(for score: Thermometer.Score) -> String {
+        switch score {
+        case .bullseye, .close: "\(giver) reparte \(lexicon.sips(Thermometer.reward(for: score))) a quien quiera."
+        case .near: "Ni para ti ni para mí: nadie bebe."
+        case .far: lexicon.soberMode ? "Toda la mesa suma 1 punto." : "Toda la mesa bebe 1 sorbo."
+        }
+    }
+
+    private func scaleLabels(_ spectrum: Spectrum) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            label(spectrum.left, systemImage: "arrow.left", color: dialColors.first ?? Neon.cyan, alignment: .leading)
+            Spacer(minLength: 8)
+            label(spectrum.right, systemImage: "arrow.right", color: dialColors.last ?? Neon.crimson, alignment: .trailing)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("thermo.scale")
+    }
+
+    private func label(_ text: String, systemImage: String, color: Color, alignment: HorizontalAlignment) -> some View {
+        VStack(alignment: alignment, spacing: 4) {
+            Image(systemName: systemImage)
+                .font(.caption.weight(.black))
+                .foregroundStyle(color.ink)
+            Text(text)
+                .font(.headline)
+                .multilineTextAlignment(alignment == .leading ? .leading : .trailing)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: alignment == .leading ? .leading : .trailing)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .glassEffect(.regular.tint(color.opacity(0.16)), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+
+    // MARK: - Controls
+
+    @ViewBuilder
+    private var controls: some View {
+        let tint = colors.first ?? Neon.cyan
+        switch phase {
+        case .handover:
+            VStack(spacing: 10) {
+                BigButton(title: "Soy \(giver): ver el punto", symbol: "eye.fill", tint: tint, identifier: "thermo.peek") {
+                    Haptics.tap(.medium)
+                    withAnimation { phase = .target }
+                }
+                BigButton(title: "Otra escala", symbol: "shuffle", tint: tint, prominent: false, identifier: "thermo.skip") {
+                    Haptics.select()
+                    drawSpectrum()
+                }
+            }
+        case .target:
+            BigButton(title: "Ya he dado la pista", symbol: "eye.slash.fill", tint: tint, identifier: "thermo.clue") {
+                Haptics.tap(.medium)
+                needle = 50
+                withAnimation { phase = .guess }
+            }
+        case .guess:
+            BigButton(title: "¡Aquí!", symbol: "scope", tint: tint, identifier: "thermo.lock") {
+                lock()
+            }
+        case .reveal:
+            BigButton(title: "Siguiente: pasa el móvil", symbol: "arrow.right", tint: tint, identifier: "thermo.next") {
+                session.nextTurn()
+                newRound()
+            }
+        }
+    }
+
+    // MARK: - Round
+
+    private func drawSpectrum() {
+        var tries = 0
+        repeat {
+            spectrum = deck.draw().flatMap(Spectrum.init)
+            tries += 1
+        } while spectrum == nil && tries < 3
+    }
+
+    private func newRound() {
+        drawSpectrum()
+        target = Thermometer.target(using: &generator)
+        needle = 50
+        dealt += 1
+        withAnimation { phase = .handover }
+    }
+
+    private func lock() {
+        let score = Thermometer.score(target: target, guess: Int(needle.rounded()))
+        switch score {
+        case .bullseye, .close: Haptics.success()
+        case .near: Haptics.warning()
+        case .far:
+            Haptics.boom()
+            session.everyone(1)
+        }
+        withAnimation(.spring(duration: 0.5, bounce: 0.2)) { phase = .reveal(score) }
+    }
+}
+
+/// Half dial from one end of the scale to the other. Shows the target bands, the needle, or both.
+/// Only the needle moves while dragging (a rotation), so it follows the finger at the display's full rate.
+struct ThermoDial: View {
+    let colors: [Color]
+    var target: Int?
+    @Binding var needle: Double
+    var showsNeedle: Bool
+    var interactive: Bool
+
+    @State private var lastTick = 10
+    private let track: CGFloat = 34
+
+    var body: some View {
+        GeometryReader { proxy in
+            let width = proxy.size.width
+            let radius = width / 2
+            ZStack {
+                arc(0, 100)
+                    .stroke(AngularGradient(colors: colors, center: .center, startAngle: .degrees(180), endAngle: .degrees(360)),
+                            style: StrokeStyle(lineWidth: track, lineCap: .butt))
+                    .opacity(target == nil ? 1 : 0.55)
+                if let target {
+                    band(target, Thermometer.near, opacity: 0.35)
+                    band(target, Thermometer.close, opacity: 0.6)
+                    band(target, Thermometer.bullseye, opacity: 1)
+                        .accessibilityIdentifier("thermo.target")
+                }
+                if showsNeedle {
+                    Capsule()
+                        .fill(.primary)
+                        .frame(width: 6, height: radius - 22)
+                        .offset(y: -(radius - 22) / 2)
+                        .rotationEffect(.degrees(-90 + 1.8 * needle))
+                        .transition(.opacity)
+                }
+                Circle()
+                    .fill(.primary)
+                    .frame(width: 22, height: 22)
+                    .overlay { Circle().fill(colors.last ?? Neon.crimson).padding(6) }
+            }
+            .frame(width: width, height: width)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        guard interactive else { return }
+                        needle = Thermometer.position(dx: value.location.x - radius, dy: value.location.y - radius)
+                        let tick = Int(needle / 5)
+                        if tick != lastTick {
+                            lastTick = tick
+                            Haptics.tick(intensity: 0.4)
+                        }
+                    },
+                including: interactive ? .all : .subviews
+            )
+            .frame(height: radius, alignment: .top)
+            .clipped()
+        }
+        .aspectRatio(2, contentMode: .fit)
+        .accessibilityElement()
+        .accessibilityLabel("Termómetro")
+        .accessibilityValue(showsNeedle ? "Aguja en \(Int(needle.rounded())) de 100" : "Punto secreto en \(target ?? 0) de 100")
+        .accessibilityAdjustableAction { direction in
+            guard interactive else { return }
+            switch direction {
+            case .increment: needle = min(100, needle + 5)
+            case .decrement: needle = max(0, needle - 5)
+            @unknown default: break
+            }
+        }
+        .accessibilityIdentifier("thermo.dial")
+    }
+
+    /// The upper half of a circle, from `from` to `to` on the 0–100 scale (0 = left end).
+    private func arc(_ from: Double, _ to: Double) -> some Shape {
+        Circle()
+            .inset(by: track / 2)
+            .trim(from: 0.5 + max(0, from) / 200, to: 0.5 + min(100, to) / 200)
+    }
+
+    private func band(_ center: Int, _ halfWidth: Int, opacity: Double) -> some View {
+        arc(Double(center - halfWidth), Double(center + halfWidth))
+            .stroke(Color.primary.opacity(opacity), style: StrokeStyle(lineWidth: track, lineCap: .butt))
+    }
+}

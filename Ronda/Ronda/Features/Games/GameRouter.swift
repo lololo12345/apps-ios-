@@ -24,6 +24,12 @@ struct GameRouter: View {
             ParanoiaGameView(mode: game.mode)
         case .charades:
             CharadesGameView(mode: game.mode)
+        case .impostor:
+            ImpostorGameView(mode: game.mode)
+        case .forehead:
+            ForeheadGameView(mode: game.mode)
+        case .thermometer:
+            ThermometerGameView(mode: game.mode)
         }
     }
 }

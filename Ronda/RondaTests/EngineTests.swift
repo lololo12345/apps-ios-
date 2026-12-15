@@ -356,6 +356,77 @@ struct ContentTests {
         }
     }
 
+    @Test func impostorThermometerAndForeheadCardsAreWellFormed() {
+        for card in CardBank.impostorNormal + CardBank.impostorHot {
+            #expect(ImpostorRound.parse(card) != nil, "\(card)")
+        }
+        for card in CardBank.spectrumNormal + CardBank.spectrumHot {
+            #expect(Spectrum(card) != nil, "\(card)")
+        }
+        for word in CardBank.foreheadNormal + CardBank.foreheadHot {
+            #expect(!word.contains("|") && word.split(separator: " ").count <= 7, "\(word)")
+        }
+        #expect(CardBank.impostorNormal.count >= 250 && CardBank.impostorHot.count >= 110)
+        #expect(CardBank.foreheadNormal.count >= 200 && CardBank.foreheadHot.count >= 110)
+        #expect(CardBank.spectrumNormal.count >= 120 && CardBank.spectrumHot.count >= 80)
+        for mode in PartyMode.allCases {
+            for game in [GameKind.impostor, .forehead, .thermometer] {
+                #expect(GameKind.games(for: mode).contains(game))
+                #expect(!PromptDecks.prompts(for: game, mode: mode, intensity: .soft).isEmpty)
+            }
+        }
+    }
+
+    @Test func impostorRules() {
+        var generator = SeededGenerator(seed: 3)
+        for players in 3...10 {
+            for _ in 0..<50 {
+                let round = ImpostorRound(card: "Lugares|Playa", playerCount: players, using: &generator)
+                #expect(round != nil)
+                if let round {
+                    #expect((0..<players).contains(round.impostor) && (0..<players).contains(round.starter))
+                    #expect(round.starter != round.impostor)
+                    #expect(round.category == "Lugares" && round.word == "Playa")
+                }
+            }
+        }
+        #expect(ImpostorRound(card: "Lugares|Playa", playerCount: 2, using: &generator) == nil)
+        #expect(ImpostorRound.parse("Playa") == nil && ImpostorRound.parse("A|A") == nil)
+        #expect(ImpostorRound.outcome(accusedImpostor: false, impostorGuessedWord: true) == .escaped)
+        #expect(ImpostorRound.outcome(accusedImpostor: true, impostorGuessedWord: false) == .caught)
+        #expect(ImpostorRound.outcome(accusedImpostor: true, impostorGuessedWord: true) == .caughtButGuessed)
+    }
+
+    @Test func foreheadTiltsCountOnceUntilThePhoneIsUprightAgain() {
+        var detector = Forehead.TiltDetector()
+        #expect(detector.feed(z: 0.1) == nil)
+        #expect(detector.feed(z: 0.9) == .correct)
+        #expect(detector.feed(z: 0.95) == nil)
+        #expect(detector.feed(z: -0.9) == nil) // not upright in between: ignored
+        #expect(detector.feed(z: 0.2) == nil)
+        #expect(detector.feed(z: -0.8) == .pass)
+        #expect(Forehead.verdict(correct: 7) == .star(give: 3))
+        #expect(Forehead.verdict(correct: 4) == .fine)
+        #expect(Forehead.verdict(correct: 1) == .flop(drink: 2))
+        #expect(Forehead.remaining(elapsed: 0) == 60 && Forehead.remaining(elapsed: 61) == 0)
+    }
+
+    @Test func thermometerScoresAndDial() {
+        #expect(Thermometer.score(target: 50, guess: 53) == .bullseye)
+        #expect(Thermometer.score(target: 50, guess: 41) == .close)
+        #expect(Thermometer.score(target: 50, guess: 66) == .near)
+        #expect(Thermometer.score(target: 50, guess: 90) == .far)
+        #expect(Thermometer.reward(for: .bullseye) > Thermometer.reward(for: .close))
+        #expect(Thermometer.value(dx: -100, dy: 0) == 0)
+        #expect(Thermometer.value(dx: 0, dy: -100) == 50)
+        #expect(Thermometer.value(dx: 100, dy: 0) == 100)
+        #expect(Thermometer.value(dx: 100, dy: 30) == 100) // below the dial: snaps to the end
+        #expect(Thermometer.value(dx: -100, dy: 30) == 0)
+        var generator = SeededGenerator(seed: 9)
+        for _ in 0..<200 { #expect(Thermometer.targetRange.contains(Thermometer.target(using: &generator))) }
+        #expect(Spectrum("Frío|Caliente") == Spectrum(" Frío | Caliente "))
+    }
+
     @Test func nightGameRules() {
         #expect(Dilemma("A|B") == Dilemma("A | B"))
         #expect(Dilemma("A|A") == nil && Dilemma("A") == nil && Dilemma("A|B|C") == nil && Dilemma("|B") == nil)
@@ -376,7 +447,7 @@ struct ContentTests {
     }
 
     @Test func hotDecksAreHuge() {
-        #expect(CardBank.allCards.count >= 4700)
+        #expect(CardBank.allCards.count >= 5600)
         #expect(CardBank.neverHot.count >= 700 && CardBank.mostLikelyHot.count >= 440 && CardBank.truthHot.count >= 470)
         #expect(CardBank.daresHot.count >= 450 && CardBank.wouldRatherHot.count >= 210 && CardBank.paranoiaHot.count >= 175)
         #expect(CardBank.charadesHot.count >= 185)
