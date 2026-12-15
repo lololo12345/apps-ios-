@@ -29,7 +29,7 @@ struct CircleGameView: View {
                     .accessibilityIdentifier("circle.player")
                 if let game {
                     HStack(spacing: 14) {
-                        Label("\(game.cardsLeft) cartas", systemImage: "rectangle.stack.fill")
+                        Label(game.cardsLeft == 1 ? "1 carta" : "\(game.cardsLeft) cartas", systemImage: "rectangle.stack.fill")
                         Label("Reyes: \(game.kingsDrawn)/4", systemImage: "crown.fill")
                             .foregroundStyle(game.kingsDrawn >= 3 ? Neon.crimson : .secondary)
                     }

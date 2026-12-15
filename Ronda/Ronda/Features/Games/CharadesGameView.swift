@@ -121,7 +121,7 @@ struct CharadesGameView: View {
         }
         .frame(width: 150, height: 150)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(secondsLeft) segundos")
+        .accessibilityLabel(secondsLeft == 1 ? "1 segundo" : "\(secondsLeft) segundos")
         .accessibilityIdentifier("charades.clock")
     }
 

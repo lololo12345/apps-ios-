@@ -279,6 +279,13 @@ struct CustomCardsView: View {
                 HStack {
                     TextField(placeholder, text: $draft, axis: .vertical)
                         .lineLimit(1...4)
+                        .submitLabel(.done)
+                        .onChange(of: draft) { _, text in
+                            // The return key adds the card instead of starting a new line.
+                            guard text.contains("\n") else { return }
+                            draft = text.replacingOccurrences(of: "\n", with: "")
+                            add()
+                        }
                         .accessibilityIdentifier("custom.field")
                     Button("Añadir") { add() }
                         .disabled(CustomCardRules.normalize(draft, for: game) == nil)
@@ -290,7 +297,11 @@ struct CustomCardsView: View {
                      : "Tus cartas se mezclan con las de la app. Ideal para bromas internas del grupo.")
             }
 
-            Section("\(filtered.count) cartas tuyas") {
+            Section(filtered.count == 1 ? "1 carta tuya" : "\(filtered.count) cartas tuyas") {
+                if filtered.isEmpty {
+                    Text("Aún no has escrito ninguna para este juego.")
+                        .foregroundStyle(.secondary)
+                }
                 ForEach(filtered) { card in
                     Text(card.text)
                 }

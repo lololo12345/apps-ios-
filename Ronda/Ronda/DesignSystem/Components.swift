@@ -78,7 +78,7 @@ struct GameScaffold<Content: View, Controls: View>: View {
         .tint((colors.first ?? Neon.violet).ink)
         .sheet(isPresented: $showRules) {
             RulesSheet(game: game, colors: colors, lexicon: session.lexicon, roundSeconds: session.roundLength.rawValue)
-                .presentationDetents([.medium])
+                .presentationDetents([.medium, .large])
         }
         // Ajustes → Pantalla siempre encendida: the phone never locks in the middle of a round.
         .onAppear { UIApplication.shared.isIdleTimerDisabled = session.keepAwake }
@@ -93,6 +93,17 @@ struct RulesSheet: View {
     var roundSeconds = 60
 
     var body: some View {
+        // Scrolls when the rules are long (El Impostor) or the text is big, instead of being cut at half height.
+        ScrollView {
+            content
+                .padding(24)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .presentationDragIndicator(.visible)
+        .presentationBackground(Neon.surface)
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 16) {
             Label(game.title, systemImage: game.symbol)
                 .font(.title2.weight(.bold))
@@ -109,10 +120,8 @@ struct RulesSheet: View {
             Label("Siempre puedes pasar: nadie está obligado a nada.", systemImage: "hand.raised.fill")
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.secondary)
-            Spacer()
         }
-        .padding(24)
-        .presentationBackground(Neon.surface)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
