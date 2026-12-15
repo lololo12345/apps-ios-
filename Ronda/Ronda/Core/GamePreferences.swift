@@ -52,7 +52,8 @@ enum PenaltyLevel: String, CaseIterable, Identifiable, Codable, Sendable {
     /// Rewrites the amounts written in a card («bebe 2», «3 sorbos», «reparte 4») for this level, keeping the
     /// noun in agreement («1 sorbo» → «2 sorbos»). Numbers that are not penalties («60 segundos») stay as they are.
     func scaleAmounts(in text: String) -> String {
-        guard self != .normal, let regex = Self.pattern else { return text }
+        // Only texts with a digit can hold an amount: the rest skip the regular expression.
+        guard self != .normal, text.utf8.contains(where: { $0 >= 48 && $0 <= 57 }), let regex = Self.pattern else { return text }
         let source = text as NSString
         var result = text
         let matches = regex.matches(in: text, range: NSRange(location: 0, length: source.length))

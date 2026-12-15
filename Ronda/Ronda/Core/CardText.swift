@@ -56,7 +56,8 @@ struct Lexicon: Sendable {
     /// Also scales the amounts written in the text to the penalty level.
     func adapt(_ text: String) -> String {
         var result = text
-        if soberMode {
+        // Fast path: most texts contain none of the words that change (every key has one of these fragments).
+        if soberMode, Self.soberHints.contains(where: { text.contains($0) }) {
             for (from, to) in Self.soberReplacements {
                 result = result.replacingOccurrences(of: from, with: to)
             }
@@ -65,6 +66,8 @@ struct Lexicon: Sendable {
         }
         return level.scaleAmounts(in: result)
     }
+
+    private static let soberHints = ["eb", "sorbo", "Reparte", "toca"]
 
     private static let soberReplacements: [(String, String)] = [
         ("nadie bebe.", "nadie suma."), ("ha bebido", "ha sumado"), ("te bebes el bote", "te apuntas el bote"),

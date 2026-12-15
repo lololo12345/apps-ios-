@@ -11,13 +11,22 @@ struct BombGameView: View {
         case ready
         case burning
         case exploded
+
+        var drawing: BombDrawing.Phase {
+            switch self {
+            case .ready: .ready
+            case .burning: .burning
+            case .exploded: .exploded
+            }
+        }
     }
 
     @State private var categories = CardDeck()
     @State private var category = ""
     @State private var phase: Phase = .ready
-    @State private var ticks = 0
-    @State private var heat: Double = 0
+    /// Ticks and heat live in their own observable object, read only by the bomb drawing: the fuse ticking up to
+    /// ten times a second redraws the bomb, not the category card, the texts and the buttons around it.
+    @State private var fuse = FuseState()
     @State private var holder: Set<UUID> = []
     @State private var fuseTask: Task<Void, Never>?
     @State private var shakes: CGFloat = 0
@@ -46,7 +55,7 @@ struct BombGameView: View {
                 .frame(maxWidth: .infinity)
                 .neonCard(colors)
 
-                bomb
+                BombDrawing(fuse: fuse, phase: phase.drawing, reduceMotion: reduceMotion)
                     .frame(height: 230)
 
                 Text(statusText)
@@ -84,22 +93,6 @@ struct BombGameView: View {
         }
     }
 
-    private var bomb: some View {
-        ZStack {
-            Circle()
-                .fill(RadialGradient(colors: [Neon.orange.opacity(0.2 + heat * 0.6), Neon.crimson.opacity(heat * 0.25), .clear], center: .center, startRadius: 10, endRadius: 170))
-                .scaleEffect(0.9 + heat * 0.3)
-                .animation(.easeInOut(duration: 0.4), value: heat)
-            Text(phase == .exploded ? "💥" : "💣")
-                .font(.system(size: phase == .exploded ? 150 : 120))
-                .scaleEffect(phase == .burning && ticks.isMultiple(of: 2) && !reduceMotion ? 1.12 : 1)
-                .rotationEffect(.degrees(phase == .burning && !reduceMotion ? (ticks.isMultiple(of: 2) ? -4 : 4) : 0))
-                .animation(.spring(duration: 0.18, bounce: 0.5), value: ticks)
-                .animation(.spring(duration: 0.4, bounce: 0.4), value: phase)
-                .accessibilityLabel(phase == .exploded ? "La bomba ha explotado" : "Bomba")
-        }
-    }
-
     @ViewBuilder
     private var controls: some View {
         switch phase {
@@ -130,7 +123,7 @@ struct BombGameView: View {
                     holder = []
                     withAnimation(.smooth) {
                         phase = .ready
-                        heat = 0
+                        fuse.heat = 0
                         category = categories.draw() ?? category
                     }
                 }
@@ -141,32 +134,66 @@ struct BombGameView: View {
 
     private func light() {
         var generator = SystemRandomNumberGenerator()
-        let fuse = BombFuse(using: &generator, range: session.fuseLength.range)
+        let timing = BombFuse(using: &generator, range: session.fuseLength.range)
         phase = .burning
-        ticks = 0
+        fuse.ticks = 0
         Haptics.tap(.heavy)
         fuseTask?.cancel()
         fuseTask = Task {
             let start = Date.now
             while !Task.isCancelled {
                 let elapsed = Date.now.timeIntervalSince(start)
-                if fuse.hasExploded(elapsed: elapsed) { break }
-                ticks += 1
-                heat = min(1, elapsed / fuse.duration)
-                if heat > 0.7 { Haptics.tap(.heavy) } else { Haptics.tick(intensity: min(1, 0.4 + heat)) }
-                try? await Task.sleep(for: .seconds(fuse.tickInterval(elapsed: elapsed)))
+                if timing.hasExploded(elapsed: elapsed) { break }
+                fuse.ticks += 1
+                fuse.heat = min(1, elapsed / timing.duration)
+                if fuse.heat > 0.7 { Haptics.tap(.heavy) } else { Haptics.tick(intensity: min(1, 0.4 + fuse.heat)) }
+                try? await Task.sleep(for: .seconds(timing.tickInterval(elapsed: elapsed)))
             }
             guard !Task.isCancelled else { return }
             Haptics.boom()
             withAnimation(.spring(duration: 0.4, bounce: 0.5)) {
                 phase = .exploded
-                heat = 1
+                fuse.heat = 1
             }
             guard !reduceMotion else { return }
             withAnimation(.linear(duration: 0.55)) { shakes += 1 }
             flash = true
             try? await Task.sleep(for: .milliseconds(40))
             withAnimation(.easeOut(duration: 0.6)) { flash = false }
+        }
+    }
+}
+
+@MainActor
+@Observable
+final class FuseState {
+    var ticks = 0
+    var heat: Double = 0
+}
+
+/// The bomb itself: glows hotter and shakes with every tick of the fuse.
+private struct BombDrawing: View {
+    enum Phase: Equatable { case ready, burning, exploded }
+
+    let fuse: FuseState
+    let phase: Phase
+    let reduceMotion: Bool
+
+    var body: some View {
+        let heat = fuse.heat
+        let ticks = fuse.ticks
+        ZStack {
+            Circle()
+                .fill(RadialGradient(colors: [Neon.orange.opacity(0.2 + heat * 0.6), Neon.crimson.opacity(heat * 0.25), .clear], center: .center, startRadius: 10, endRadius: 170))
+                .scaleEffect(0.9 + heat * 0.3)
+                .animation(.easeInOut(duration: 0.4), value: heat)
+            Text(phase == .exploded ? "💥" : "💣")
+                .font(.system(size: phase == .exploded ? 150 : 120))
+                .scaleEffect(phase == .burning && ticks.isMultiple(of: 2) && !reduceMotion ? 1.12 : 1)
+                .rotationEffect(.degrees(phase == .burning && !reduceMotion ? (ticks.isMultiple(of: 2) ? -4 : 4) : 0))
+                .animation(.spring(duration: 0.18, bounce: 0.5), value: ticks)
+                .animation(.spring(duration: 0.4, bounce: 0.4), value: phase)
+                .accessibilityLabel(phase == .exploded ? "La bomba ha explotado" : "Bomba")
         }
     }
 }
