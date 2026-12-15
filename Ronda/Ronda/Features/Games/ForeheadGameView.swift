@@ -88,7 +88,7 @@ struct ForeheadGameView: View {
                 .font(.system(.title, design: .rounded, weight: .bold))
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.6)
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 8) {
                 rule("rectangle.portrait.and.arrow.forward", "Pantalla hacia los demás: ellos te dan pistas.")
                 rule("arrow.down.circle.fill", "Inclina hacia abajo si la aciertas.")
                 rule("arrow.up.circle.fill", "Inclina hacia arriba para pasar.")
@@ -104,7 +104,9 @@ struct ForeheadGameView: View {
 
     private func rule(_ symbol: String, _ text: String) -> some View {
         Label {
-            Text(lexicon.adapt(text)).font(.subheadline)
+            Text(lexicon.adapt(text))
+                .font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
         } icon: {
             Image(systemName: symbol).foregroundStyle((colors.first ?? Neon.amber).ink)
         }
