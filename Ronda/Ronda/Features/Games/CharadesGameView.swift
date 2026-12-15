@@ -25,6 +25,8 @@ struct CharadesGameView: View {
     @GestureState private var pressing = false
     private var peeking: Bool { pressing || Self.revealForTests }
     @State private var start = Date.now
+    /// The whole seconds on the clock: it changes once per second, so only the number redraws.
+    @State private var secondsLeft = 60
     @State private var clockTask: Task<Void, Never>?
 
     private var colors: [Color] { GameKind.charades.gradient(for: mode) }
@@ -108,25 +110,24 @@ struct CharadesGameView: View {
     }
 
     private var clock: some View {
-        TimelineView(.animation(paused: phase != .acting)) { context in
-            let elapsed = context.date.timeIntervalSince(start)
-            let hurry = Charades.isHurry(elapsed: elapsed, total: total)
-            ZStack {
-                Circle().stroke(Neon.hairline, lineWidth: 12)
-                Circle()
-                    .trim(from: 0, to: 1 - Charades.progress(elapsed: elapsed, total: total))
-                    .stroke(AngularGradient(colors: hurry ? [Neon.crimson, Neon.orange, Neon.crimson] : colors + [colors[0]], center: .center),
-                            style: StrokeStyle(lineWidth: 12, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                Text("\(Charades.remaining(elapsed: elapsed, total: total))")
-                    .font(.system(size: 52, weight: .black, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(hurry ? Neon.crimson : .primary)
-                    .contentTransition(.numericText(countsDown: true))
-                    .scaleEffect(hurry && !reduceMotion ? 1.08 : 1)
-            }
-            .frame(width: 150, height: 150)
+        let hurry = secondsLeft <= 10
+        return ZStack {
+            Circle().stroke(Neon.hairline, lineWidth: 12)
+            // The ring empties by itself; nothing else on screen is recalculated while it moves.
+            TimedRing(start: start, end: start.addingTimeInterval(total), lineWidth: 12,
+                      style: AngularGradient(colors: hurry ? [Neon.crimson, Neon.orange, Neon.crimson] : colors + [colors[0]], center: .center))
+                .id(start)
+            Text("\(secondsLeft)")
+                .font(.system(size: 52, weight: .black, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(hurry ? Neon.crimson : .primary)
+                .contentTransition(.numericText(countsDown: true))
+                .scaleEffect(hurry && !reduceMotion ? 1.08 : 1)
+                .animation(.snappy(duration: 0.3), value: secondsLeft)
         }
+        .frame(width: 150, height: 150)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(secondsLeft) segundos")
         .accessibilityIdentifier("charades.clock")
     }
 
@@ -183,15 +184,23 @@ struct CharadesGameView: View {
 
     private func begin() {
         start = .now
+        secondsLeft = Charades.remaining(elapsed: 0, total: total)
         Haptics.tap(.heavy)
         withAnimation { phase = .acting }
         clockTask?.cancel()
         clockTask = Task {
+            // Wakes up on each whole second left, so the number changes exactly when the ring crosses it
+            // and the round ends when the clock shows 0.
             while !Task.isCancelled {
                 let elapsed = Date.now.timeIntervalSince(start)
-                if elapsed >= total { break }
-                if Charades.isHurry(elapsed: elapsed, total: total) { Haptics.tick(intensity: 0.8) }
-                try? await Task.sleep(for: .seconds(1))
+                let left = total - elapsed
+                if left <= 0.02 { break }
+                let shown = Charades.remaining(elapsed: elapsed, total: total)
+                if shown != secondsLeft {
+                    secondsLeft = shown
+                    if Charades.isHurry(elapsed: elapsed, total: total) { Haptics.tick(intensity: 0.8) }
+                }
+                try? await Task.sleep(for: .seconds(max(0.05, left - Double(shown - 1))))
             }
             guard !Task.isCancelled else { return }
             finish(guessed: false)

@@ -103,11 +103,8 @@ struct FingerGameView: View {
                 .allowsHitTesting(false)
                 .transition(.opacity)
             }
-            TimelineView(.animation(paused: result != nil || fingerIDs.count < FingerPick.minimumFingers)) { context in
-                let progress = FingerPick.progress(stillFor: context.date.timeIntervalSince(stillSince))
-                FingerMarks(board: board, frozen: result == nil ? nil : frozen) { id in
-                    fingerMark(id: id, progress: fingerIDs.count >= FingerPick.minimumFingers ? progress : 0)
-                }
+            FingerMarks(board: board, frozen: result == nil ? nil : frozen) { id in
+                fingerMark(id: id)
             }
             .allowsHitTesting(false)
             MultiTouchSurface { points in
@@ -132,7 +129,7 @@ struct FingerGameView: View {
         return Self.palette[(id - 1) % Self.palette.count]
     }
 
-    private func fingerMark(id: Int, progress: Double) -> some View {
+    private func fingerMark(id: Int) -> some View {
         let tint = color(for: id)
         let chosen: Bool? = if case .one(let winner) = result { winner == id } else { nil }
         let scale: CGFloat = switch chosen {
@@ -148,12 +145,14 @@ struct FingerGameView: View {
             Circle()
                 .fill(tint.opacity(0.9))
                 .frame(width: 78, height: 78)
-            Circle()
-                .trim(from: 0, to: progress)
-                .stroke(.white, style: StrokeStyle(lineWidth: 5, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .frame(width: 100, height: 100)
-                .opacity(result == nil ? 1 : 0)
+            // Fills by itself while nobody moves; a finger coming or going starts it over (new id).
+            if fingerIDs.count >= FingerPick.minimumFingers || result != nil {
+                TimedRing(start: stillSince, end: stillSince.addingTimeInterval(FingerPick.settle), draining: false,
+                          lineWidth: 5, style: Color.white)
+                    .id(stillSince)
+                    .frame(width: 100, height: 100)
+                    .opacity(result == nil ? 1 : 0)
+            }
             if chosen == true {
                 Image(systemName: "star.fill")
                     .font(.system(size: 30, weight: .black))

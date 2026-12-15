@@ -45,6 +45,9 @@ final class PartySession {
     }
 
     @ObservationIgnored private let defaults: UserDefaults
+    /// Players and the scoreboard are encoded and stored on a background queue, in order: giving sips never waits
+    /// for the disk.
+    private nonisolated static let writer = DispatchQueue(label: "ronda.session", qos: .utility)
 
     var players: [Player] { didSet { persistPlayers(); turn = TurnOrder(count: players.count, start: turn.current) } }
     private(set) var ledger: SipLedger { didSet { persist(ledger, key: Key.ledger) } }
@@ -102,6 +105,8 @@ final class PartySession {
             rememberHot = false
             lightEffects = false
         } else {
+            // Anything still being written lands first.
+            Self.writer.sync {}
             initialPlayers = Self.decode([Player].self, from: defaults, key: Key.players) ?? []
             ledger = Self.decode(SipLedger.self, from: defaults, key: Key.ledger) ?? SipLedger()
             ageStatus = defaults.string(forKey: Key.age).flatMap(AgeStatus.init(rawValue:))
@@ -218,9 +223,13 @@ final class PartySession {
         persist(players, key: Key.players)
     }
 
-    private func persist(_ value: some Encodable, key: String) {
-        guard !LaunchOptions.isUITesting, let data = try? JSONEncoder().encode(value) else { return }
-        defaults.set(data, forKey: key)
+    private func persist<Value: Encodable & Sendable>(_ value: Value, key: String) {
+        guard !LaunchOptions.isUITesting else { return }
+        nonisolated(unsafe) let target = defaults
+        Self.writer.async {
+            guard let data = try? JSONEncoder().encode(value) else { return }
+            target.set(data, forKey: key)
+        }
     }
 
     private static func decode<T: Decodable>(_ type: T.Type, from defaults: UserDefaults, key: String) -> T? {

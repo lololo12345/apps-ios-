@@ -30,6 +30,8 @@ struct ForeheadGameView: View {
     /// Brief full-card colour after each answer; new answers wait until it fades.
     @State private var flash: Forehead.Tilt?
     @State private var start = Date.now
+    /// The whole seconds on the clock: it changes once per second, so only the number redraws.
+    @State private var secondsLeft = 60
     @State private var clockTask: Task<Void, Never>?
     @State private var sensor = TiltSensor()
 
@@ -168,22 +170,20 @@ struct ForeheadGameView: View {
     }
 
     private var clock: some View {
-        HStack(spacing: 12) {
-            // Only the ring redraws every frame; the glass score next to it is left alone.
-            TimelineView(.animation(paused: phase != .playing)) { context in
-                let elapsed = context.date.timeIntervalSince(start)
-                let hurry = Forehead.isHurry(elapsed: elapsed, total: total)
-                ZStack {
-                    Circle().stroke(Neon.hairline, lineWidth: 7)
-                    Circle()
-                        .trim(from: 0, to: 1 - Forehead.progress(elapsed: elapsed, total: total))
-                        .stroke(hurry ? Neon.crimson : (colors.first ?? Neon.amber), style: StrokeStyle(lineWidth: 7, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                    Text("\(Forehead.remaining(elapsed: elapsed, total: total))")
-                        .font(.system(size: 22, weight: .black, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundStyle(hurry ? Neon.crimson : .primary)
-                }
+        let hurry = secondsLeft <= 10
+        return HStack(spacing: 12) {
+            // The ring empties by itself; the number changes once per second and nothing else is recalculated.
+            ZStack {
+                Circle().stroke(Neon.hairline, lineWidth: 7)
+                TimedRing(start: start, end: start.addingTimeInterval(total), lineWidth: 7,
+                          style: hurry ? Neon.crimson : (colors.first ?? Neon.amber))
+                    .id(start)
+                Text("\(secondsLeft)")
+                    .font(.system(size: 22, weight: .black, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(hurry ? Neon.crimson : .primary)
+                    .contentTransition(.numericText(countsDown: true))
+                    .animation(.snappy(duration: 0.3), value: secondsLeft)
             }
             .frame(width: 62, height: 62)
             Label("\(correctCount)", systemImage: "checkmark.circle.fill")
@@ -291,17 +291,22 @@ struct ForeheadGameView: View {
                 if Task.isCancelled { return }
             }
             start = .now
+            secondsLeft = Forehead.remaining(elapsed: 0, total: total)
             Haptics.success()
             UIApplication.shared.isIdleTimerDisabled = true
             sensor.start()
             withAnimation { phase = .playing }
             // Wakes up on each whole second left, so the round ends exactly when the clock shows 0.
             while !Task.isCancelled {
-                let left = total - Date.now.timeIntervalSince(start)
+                let elapsed = Date.now.timeIntervalSince(start)
+                let left = total - elapsed
                 if left <= 0.02 { break }
-                if left <= 10.02 { Haptics.tick(intensity: 0.8) }
-                let untilNextSecond = left - (left.rounded(.up) - 1)
-                try? await Task.sleep(for: .seconds(max(0.05, untilNextSecond)))
+                let shown = Forehead.remaining(elapsed: elapsed, total: total)
+                if shown != secondsLeft {
+                    secondsLeft = shown
+                    if Forehead.isHurry(elapsed: elapsed, total: total) { Haptics.tick(intensity: 0.8) }
+                }
+                try? await Task.sleep(for: .seconds(max(0.05, left - Double(shown - 1))))
             }
             guard !Task.isCancelled else { return }
             finish()

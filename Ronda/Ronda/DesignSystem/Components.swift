@@ -18,41 +18,45 @@ struct GameScaffold<Content: View, Controls: View>: View {
         ZStack {
             NightBackground(colors: colors)
             VStack(spacing: 0) {
-                HStack(spacing: 12) {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Image(systemName: "xmark").font(.headline).frame(width: 24, height: 24)
-                    }
-                    .buttonStyle(.glass)
-                    .buttonBorderShape(.circle)
-                    .accessibilityLabel("Salir del juego")
-                    .accessibilityIdentifier("game.close")
-
-                    Spacer()
-                    HStack(spacing: 8) {
-                        Image(systemName: game.symbol)
-                        Text(game.title)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                        if mode == .hot {
-                            Image(systemName: "flame.fill").foregroundStyle(Neon.crimson)
+                // One container: the three pieces of glass are drawn in a single pass. Its spacing is smaller than
+                // the gap between them, so they never melt into each other.
+                GlassEffectContainer(spacing: 6) {
+                    HStack(spacing: 12) {
+                        Button {
+                            dismiss()
+                        } label: {
+                            Image(systemName: "xmark").font(.headline).frame(width: 24, height: 24)
                         }
-                    }
-                    .font(.headline)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 9)
-                    .glassEffect(.regular, in: .capsule)
-                    Spacer()
+                        .buttonStyle(.glass)
+                        .buttonBorderShape(.circle)
+                        .accessibilityLabel("Salir del juego")
+                        .accessibilityIdentifier("game.close")
 
-                    Button {
-                        showRules = true
-                    } label: {
-                        Image(systemName: "questionmark").font(.headline).frame(width: 24, height: 24)
+                        Spacer()
+                        HStack(spacing: 8) {
+                            Image(systemName: game.symbol)
+                            Text(game.title)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                            if mode == .hot {
+                                Image(systemName: "flame.fill").foregroundStyle(Neon.crimson)
+                            }
+                        }
+                        .font(.headline)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 9)
+                        .glassEffect(.regular, in: .capsule)
+                        Spacer()
+
+                        Button {
+                            showRules = true
+                        } label: {
+                            Image(systemName: "questionmark").font(.headline).frame(width: 24, height: 24)
+                        }
+                        .buttonStyle(.glass)
+                        .buttonBorderShape(.circle)
+                        .accessibilityLabel("Cómo se juega")
                     }
-                    .buttonStyle(.glass)
-                    .buttonBorderShape(.circle)
-                    .accessibilityLabel("Cómo se juega")
                 }
                 .padding(.horizontal, Metrics.gutter)
                 .padding(.top, 8)

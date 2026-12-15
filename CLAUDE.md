@@ -63,7 +63,9 @@
 - Lo que se mueve sin parar (bordes que giran, brillos) se anima con una transformación (`rotationEffect` +
   `repeatForever`), no redibujándolo en un `TimelineView`. Si hace falta `TimelineView`, que envuelva solo lo que
   cambia (el anillo del reloj, no la tarjeta de cristal de al lado). Cuentas atrás: guarda la hora de fin y dibuja
-  el tiempo desde ella, nunca un estado que cambie cada 100 ms. Las capas fijas del fondo, con `.drawingGroup()`.
+  el tiempo desde ella, nunca un estado que cambie cada 100 ms. Los anillos de cuenta atrás, con una sola animación
+  lineal hasta la hora de fin (`TimedRing` en Ronda) y el número en un estado que cambia una vez por segundo.
+  Las capas fijas del fondo, con `.drawingGroup()`.
 - Nada de guardar en disco en el hilo principal en cada toque (UserDefaults de mazos, historiales): en segundo plano.
 - Toques rápidos o de varios a la vez (carreras, reflejos): una vista UIKit con `touchesBegan`, no `onTapGesture`
   (que salta al levantar el dedo y sigue un solo toque).
