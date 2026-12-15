@@ -64,6 +64,14 @@ enum GameKind: String, CaseIterable, Identifiable, Codable, Sendable {
         }
     }
 
+    /// The name in a game's top bar, between the close and help buttons: short enough to never be cut.
+    var barTitle: String {
+        switch self {
+        case .mostLikely: "Más probable"
+        default: title
+        }
+    }
+
     var tagline: String {
         switch self {
         case .neverHave: "Bebe quien sí lo haya hecho"

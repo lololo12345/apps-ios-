@@ -35,7 +35,7 @@ struct GameScaffold<Content: View, Controls: View>: View {
                         Spacer()
                         HStack(spacing: 8) {
                             Image(systemName: game.symbol)
-                            Text(game.title)
+                            Text(game.barTitle)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.7)
                             if mode == .hot {
@@ -46,6 +46,10 @@ struct GameScaffold<Content: View, Controls: View>: View {
                         .padding(.horizontal, 14)
                         .padding(.vertical, 9)
                         .glassEffect(.regular, in: .capsule)
+                        // VoiceOver reads the full name, even where the bar shows a shorter one.
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(mode == .hot ? "\(game.title), modo Hot" : game.title)
+                        .accessibilityAddTraits(.isHeader)
                         Spacer()
 
                         Button {

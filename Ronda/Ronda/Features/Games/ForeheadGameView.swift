@@ -97,8 +97,9 @@ struct ForeheadGameView: View {
                 rule("rectangle.portrait.and.arrow.forward", "Pantalla hacia los demás: ellos te dan pistas.")
                 rule("arrow.down.circle.fill", "Inclina hacia abajo si la aciertas.")
                 rule("arrow.up.circle.fill", "Inclina hacia arriba para pasar.")
-                rule("timer", lexicon.soberMode ? "\(session.roundLength.rawValue) segundos. Con 6 aciertos repartes puntos; con menos de 3, sumas \(lexicon.amount(2))."
-                                                : "\(session.roundLength.rawValue) segundos. Con 6 aciertos repartes; con menos de 3, bebes \(lexicon.amount(2)).")
+                // The amount is written as it is in the rules: `rule` scales it to Ajustes → Castigos once.
+                rule("timer", lexicon.soberMode ? "\(session.roundLength.rawValue) segundos. Con 6 aciertos repartes puntos; con menos de 3, sumas 2."
+                                                : "\(session.roundLength.rawValue) segundos. Con 6 aciertos repartes; con menos de 3, bebes 2.")
             }
         }
         .frame(maxWidth: .infinity)
@@ -108,12 +109,15 @@ struct ForeheadGameView: View {
     }
 
     private func rule(_ symbol: String, _ text: String) -> some View {
-        Label {
+        // Icons in a fixed column, so every line of text starts at the same place.
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: symbol)
+                .foregroundStyle((colors.first ?? Neon.amber).ink)
+                .frame(width: 22)
             Text(lexicon.adapt(text))
                 .font(.subheadline)
                 .fixedSize(horizontal: false, vertical: true)
-        } icon: {
-            Image(systemName: symbol).foregroundStyle((colors.first ?? Neon.amber).ink)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 

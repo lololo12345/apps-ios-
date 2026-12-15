@@ -53,7 +53,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Castigos y turnos")
                 } footer: {
-                    Text("\(session.penaltyLevel.detail) \(session.randomTurns ? "Le toca a alguien al azar, sin repetir hasta que hayáis jugado todos." : "Los turnos siguen el orden en que estáis sentados.")")
+                    Text("\(session.lexicon.adapt(session.penaltyLevel.detail)) \(session.randomTurns ? "Le toca a alguien al azar, sin repetir hasta que hayáis jugado todos." : "Los turnos siguen el orden en que estáis sentados.")")
                 }
 
                 Section {

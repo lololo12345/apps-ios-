@@ -293,10 +293,15 @@ struct HotConsentCard: View {
     }
 
     private func consentLine(_ symbol: String, _ text: String) -> some View {
-        Label {
-            Text(text).font(.callout)
-        } icon: {
-            Image(systemName: symbol).foregroundStyle(Neon.rose)
+        // Icons in a fixed column, so every line of text starts at the same place.
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: symbol)
+                .foregroundStyle(Neon.rose)
+                .frame(width: 24)
+            Text(text)
+                .font(.callout)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

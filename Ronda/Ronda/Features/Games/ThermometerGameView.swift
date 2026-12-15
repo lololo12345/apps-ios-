@@ -159,6 +159,8 @@ struct ThermometerGameView: View {
             Spacer(minLength: 8)
             label(spectrum.right, systemImage: "arrow.right", color: dialColors.last ?? Neon.crimson, alignment: .trailing)
         }
+        // Both ends as tall as the longer one, even when only one of them needs two lines.
+        .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("thermo.scale")
     }
@@ -173,7 +175,7 @@ struct ThermometerGameView: View {
                 .multilineTextAlignment(alignment == .leading ? .leading : .trailing)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, alignment: alignment == .leading ? .leading : .trailing)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment == .leading ? .topLeading : .topTrailing)
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .glassEffect(.regular.tint(color.opacity(0.16)), in: RoundedRectangle(cornerRadius: 16, style: .continuous))

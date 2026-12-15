@@ -167,6 +167,17 @@ struct CardTextTests {
         let normal = Lexicon(soberMode: false)
         #expect(normal.sips(1) == "1 sorbo")
         #expect(normal.adapt("bebe 2") == "bebe 2")
+        // En la frente's rule: the written 2 is scaled once, never twice.
+        #expect(strong.adapt("60 segundos. Con 6 aciertos repartes; con menos de 3, bebes 2.")
+                == "60 segundos. Con 6 aciertos repartes; con menos de 3, bebes 4.")
+        // Ajustes → Castigos explains itself in points when there is no alcohol.
+        #expect(Lexicon(soberMode: true).adapt(PenaltyLevel.normal.detail) == "Los puntos de siempre.")
+    }
+
+    @Test func gameBarTitlesFitBetweenTheButtons() {
+        for game in GameKind.allCases {
+            #expect(game.barTitle.count <= 15, "\(game.barTitle)")
+        }
     }
 }
 
