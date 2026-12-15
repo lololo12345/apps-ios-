@@ -371,7 +371,13 @@ struct NeonBadge: View {
         Image(systemName: symbol)
             .font(.system(size: size * 0.44, weight: .bold))
             .foregroundStyle(.white)
-            .shadow(color: .black.opacity(0.2), radius: 1, y: 1)
+            // A dark copy one point lower instead of a shadow: same look, no blur pass while tiles scroll and scale.
+            .background {
+                Image(systemName: symbol)
+                    .font(.system(size: size * 0.44, weight: .bold))
+                    .foregroundStyle(.black.opacity(0.2))
+                    .offset(y: 1)
+            }
             .frame(width: size, height: size)
             .background {
                 ZStack {

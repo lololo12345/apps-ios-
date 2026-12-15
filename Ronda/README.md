@@ -46,19 +46,23 @@ Sin internet, sin cuentas y sin anuncios.
 | ¿Qué prefieres? | Dos opciones, cuenta atrás y todos votáis a la vez con la mano. La minoría bebe; con empate, nadie. |
 | Paranoia | Quien tiene el móvil lee una pregunta en secreto y solo dice un nombre. El nombrado bebe 2 si quiere saber la pregunta. |
 | Mímica | Mira la palabra a escondidas (mantén pulsada la carta) y represéntala en 60 segundos sin hablar. Si nadie acierta, bebes 2. |
+| El Impostor | El móvil pasa por la mesa: todos ven la palabra secreta menos uno, que solo sabe la categoría. Una palabra cada uno, y a la de 3 señaláis al impostor. Si le pilláis y no adivina la palabra, bebe 3. |
+| En la frente | Móvil en la frente y pantalla hacia la mesa: te dan pistas e inclinas hacia abajo para acertar o hacia arriba para pasar. 60 segundos. |
+| Termómetro | Una escala (de «Frío» a «Caliente») y un punto secreto. Quien tiene el turno da una pista y entre todos movéis la aguja: cuanto más cerca, más reparte. |
 
 **Hot 🔥** (solo para mayores de edad y con el acuerdo de todo el grupo)
 Yo nunca, ¿Quién es más probable?, Verdad o trago, **Retos** (retos atrevidos entre dos jugadores),
-¿Qué prefieres?, Paranoia, Mímica, La Bomba, La Ruleta y El Círculo, todos con contenido picante propio. Sugerente, nunca explícito,
+¿Qué prefieres?, Paranoia, Mímica, El Impostor, En la frente, Termómetro, La Bomba, La Ruleta y El Círculo, todos con contenido picante propio. Sugerente, nunca explícito,
 y **siempre se puede pasar** bebiendo.
 
 ## Para toda la noche
 - **Marcador** de sorbos por jugador con podio y reinicio. La app apunta sola lo que puede saber
   (quién falla en Mayor o menor, quién pierde un duelo, las normas del Círculo y la Ruleta…).
 - **Orden en la mesa:** los jugadores se apuntan en el orden en que estáis sentados, así funcionan «izquierda» y «derecha».
-- **Casi 4.800 cartas:** Yo nunca (208 Suave, 239 Fiesta, 726 Hot), ¿Quién es más probable? (157 / 184 / 448),
+- **Más de 5.700 cartas:** Yo nunca (208 Suave, 239 Fiesta, 726 Hot), ¿Quién es más probable? (157 / 184 / 448),
   Verdad o trago (161 / 186 / 482), 455 retos Hot, ¿Qué prefieres? (150 / 219 Hot), Paranoia (130 / 181 Hot),
-  Mímica (255 / 189 Hot), 402 categorías para La Bomba (177 Hot) y 15 casillas en la Ruleta Hot.
+  Mímica (255 / 189 Hot), El Impostor (270 palabras / 120 Hot), En la frente (210 / 119 Hot), Termómetro (133 escalas / 84 Hot),
+  402 categorías para La Bomba (177 Hot) y 15 casillas en la Ruleta Hot.
   El apartado Hot es muy atrevido (solo adultos que estén de acuerdo); nunca gráfico y siempre se puede pasar bebiendo.
 - **Sin repeticiones:** Ronda recuerda qué cartas han salido, aunque cierres la app, y no repite ninguna hasta que
   salgan todas las de ese juego. En Ajustes se puede empezar desde cero.
@@ -68,7 +72,7 @@ y **siempre se puede pasar** bebiendo.
   en modo sin alcohol y el apartado Hot queda bloqueado.
 
 ## Tecnología
-SwiftUI (iOS 26, Liquid Glass), SwiftData (cartas propias), Observation, vibraciones con UIKit feedback.
+SwiftUI (iOS 26, Liquid Glass), SwiftData (cartas propias), Observation, Core Motion (En la frente), vibraciones con UIKit feedback.
 Swift 6 con concurrencia estricta. La lógica de los juegos (barajas, Mayor o menor, Círculo, bomba,
 duelos, ruleta con pesos, marcador) está separada de la interfaz y tiene tests.
 
