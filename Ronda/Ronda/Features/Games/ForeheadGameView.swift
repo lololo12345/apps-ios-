@@ -92,7 +92,8 @@ struct ForeheadGameView: View {
                 rule("rectangle.portrait.and.arrow.forward", "Pantalla hacia los demás: ellos te dan pistas.")
                 rule("arrow.down.circle.fill", "Inclina hacia abajo si la aciertas.")
                 rule("arrow.up.circle.fill", "Inclina hacia arriba para pasar.")
-                rule("timer", "60 segundos. Con 6 aciertos repartes; con menos de 3, bebes.")
+                rule("timer", lexicon.soberMode ? "60 segundos. Con 6 aciertos repartes puntos; con menos de 3, sumas 2."
+                                                : "60 segundos. Con 6 aciertos repartes; con menos de 3, bebes.")
             }
         }
         .frame(maxWidth: .infinity)
@@ -287,11 +288,13 @@ struct ForeheadGameView: View {
             UIApplication.shared.isIdleTimerDisabled = true
             sensor.start()
             withAnimation { phase = .playing }
+            // Wakes up on each whole second left, so the round ends exactly when the clock shows 0.
             while !Task.isCancelled {
-                let elapsed = Date.now.timeIntervalSince(start)
-                if elapsed >= Forehead.seconds { break }
-                if Forehead.isHurry(elapsed: elapsed) { Haptics.tick(intensity: 0.8) }
-                try? await Task.sleep(for: .seconds(1))
+                let left = Forehead.seconds - Date.now.timeIntervalSince(start)
+                if left <= 0.02 { break }
+                if left <= 10.02 { Haptics.tick(intensity: 0.8) }
+                let untilNextSecond = left - (left.rounded(.up) - 1)
+                try? await Task.sleep(for: .seconds(max(0.05, untilNextSecond)))
             }
             guard !Task.isCancelled else { return }
             finish()

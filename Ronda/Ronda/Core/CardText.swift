@@ -61,7 +61,9 @@ struct Lexicon: Sendable {
         ("beberá contigo", "sumará contigo"), ("bebe también", "suma también"), ("cada vez que bebas", "cada vez que sumes"),
         ("o bebe ", "o suma "), ("Bebe ", "Suma "), ("bebe ", "suma "), ("bebe.", "suma un punto."),
         ("Te tocan 2. Salud.", "Te tocan 2 puntos."), ("te toca 5 de golpe", "te tocan 5 puntos de golpe"),
-        ("Bebes ", "Sumas "), ("Reparte ", "Reparte puntos: "),
+        ("Bebes ", "Sumas "), ("bebes ", "sumas "), ("Reparte ", "Reparte puntos: "),
+        ("bebéis ", "sumáis "), ("bebed ", "sumad "), ("beben ", "suman "), ("o beber ", "o sumar "),
+        ("o beba ", "o sume "), ("cuando bebas", "cuando sumes"),
     ]
 
     var unitTitle: String { soberMode ? "Puntos" : "Sorbos" }

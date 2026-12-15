@@ -52,7 +52,7 @@ struct ConfessionsGameView: View {
                         confessionCard(index: index, verdict: verdict)
                     }
                 }
-                .id("\(dealt)-\(phase)")
+                .id(cardID)
                 .transition(.deal(reduceMotion: reduceMotion))
                 Spacer(minLength: 6)
             }
@@ -66,6 +66,14 @@ struct ConfessionsGameView: View {
                             key: DeckKey.of("confessions", mode: mode.rawValue, intensity: session.intensity.rawValue))
             newRound()
             Haptics.prepare()
+        }
+    }
+
+    /// Revealing the author keeps the same card on screen (the verdict pops in); every other step deals a new one.
+    private var cardID: String {
+        switch phase {
+        case .reading(let index), .revealed(let index, _): "\(dealt)-read-\(index)"
+        default: "\(dealt)-\(phase)"
         }
     }
 
@@ -193,7 +201,8 @@ struct ConfessionsGameView: View {
                 }
                 BigButton(title: "Otra pregunta", symbol: "shuffle", tint: tint, prominent: false, identifier: "confess.skip") {
                     Haptics.select()
-                    withAnimation { prompt = deck.draw() ?? prompt }
+                    prompt = deck.draw() ?? prompt
+                    withAnimation { dealt += 1 }
                 }
             }
         case .handover(let step):

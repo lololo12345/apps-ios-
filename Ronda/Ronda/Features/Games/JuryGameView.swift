@@ -130,13 +130,20 @@ struct JuryGameView: View {
             Text(verdictDetail(names))
                 .font(.callout.weight(.semibold))
                 .multilineTextAlignment(.center)
-            VStack(spacing: 8) {
-                ForEach(Array(order.enumerated()), id: \.element) { index, id in
-                    if let player = players.first(where: { $0.id == id }) {
-                        bar(for: player, votes: tally.count(for: id), maxVotes: maxVotes, winner: verdict.contains(id), index: index)
+            // Big groups scroll inside the card instead of pushing the button off screen.
+            ScrollView {
+                VStack(spacing: 8) {
+                    ForEach(Array(order.enumerated()), id: \.element) { index, id in
+                        if let player = players.first(where: { $0.id == id }) {
+                            bar(for: player, votes: tally.count(for: id), maxVotes: maxVotes, winner: verdict.contains(id), index: index)
+                        }
                     }
                 }
+                .padding(.vertical, 2)
             }
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicators(players.count > 7 ? .visible : .hidden)
+            .frame(maxHeight: CGFloat(min(players.count, 7)) * 30)
         }
         .frame(maxWidth: .infinity)
         .neonCard(colors, padding: 22)
@@ -199,7 +206,8 @@ struct JuryGameView: View {
                 }
                 BigButton(title: "Otra pregunta", symbol: "shuffle", tint: tint, prominent: false, identifier: "jury.skip") {
                     Haptics.select()
-                    withAnimation { question = deck.draw() ?? question }
+                    question = deck.draw() ?? question
+                    withAnimation { dealt += 1 }
                 }
             }
         case .handover(let step):

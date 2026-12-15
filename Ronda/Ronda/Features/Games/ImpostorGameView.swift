@@ -26,7 +26,9 @@ struct ImpostorGameView: View {
     @State private var phase: Phase = .deal(0)
     /// First player to see their role this round (index in table order).
     @State private var firstSeat = 0
-    @State private var peeking = ImpostorGameView.revealForTests
+    /// True while a finger is on the role card. A gesture state resets by itself when the touch ends or is
+    /// cancelled, so the role can never stay uncovered by accident.
+    @GestureState private var pressing = false
     @State private var hasPeeked = ImpostorGameView.revealForTests
     @State private var accused: Set<UUID> = []
     @State private var dealt = 0
@@ -89,6 +91,8 @@ struct ImpostorGameView: View {
     }
 
     /// The player's role hides under a cover until they press and hold.
+    private var peeking: Bool { pressing || Self.revealForTests }
+
     private func roleCard(step: Int) -> some View {
         let seat = seat(for: step)
         let isImpostor = round?.isImpostor(seat) ?? false
@@ -153,13 +157,16 @@ struct ImpostorGameView: View {
         .frame(maxWidth: .infinity)
         .neonCard(colors, padding: 24)
         .contentShape(Rectangle())
-        .onLongPressGesture(minimumDuration: 0.12, perform: {}, onPressingChanged: { pressing in
-            withAnimation(.snappy(duration: 0.18)) { peeking = pressing || Self.revealForTests }
-            if pressing {
-                hasPeeked = true
-                Haptics.select()
-            }
-        })
+        .animation(.snappy(duration: 0.18), value: pressing)
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .updating($pressing) { _, state, _ in state = true }
+        )
+        .onChange(of: pressing) { _, isPressing in
+            guard isPressing else { return }
+            hasPeeked = true
+            Haptics.select()
+        }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("impostor.card")
         .accessibilityHint("Mantén pulsado para ver tu papel")
@@ -254,7 +261,6 @@ struct ImpostorGameView: View {
             BigButton(title: last ? "Todos lo han visto" : "Visto. Pasa a \(name(seat(for: step + 1)))",
                       symbol: last ? "checkmark" : "arrow.right", tint: tint, identifier: "impostor.seen") {
                 Haptics.tap(.medium)
-                peeking = Self.revealForTests
                 hasPeeked = Self.revealForTests
                 withAnimation { phase = last ? .clues : .deal(step + 1) }
             }
@@ -293,7 +299,6 @@ struct ImpostorGameView: View {
 
     private func newRound() {
         accused = []
-        peeking = Self.revealForTests
         hasPeeked = Self.revealForTests
         firstSeat = players.firstIndex { $0.id == session.currentPlayer?.id } ?? 0
         var tries = 0

@@ -62,10 +62,10 @@ y **siempre se puede pasar** bebiendo.
 - **Marcador** de sorbos por jugador con podio y reinicio. La app apunta sola lo que puede saber
   (quién falla en Mayor o menor, quién pierde un duelo, las normas del Círculo y la Ruleta…).
 - **Orden en la mesa:** los jugadores se apuntan en el orden en que estáis sentados, así funcionan «izquierda» y «derecha».
-- **Más de 6.200 cartas:** Yo nunca (208 Suave, 239 Fiesta, 726 Hot), ¿Quién es más probable? (157 / 184 / 448),
+- **Más de 8.000 cartas:** Yo nunca (208 Suave, 239 Fiesta, 726 Hot), ¿Quién es más probable? (157 / 184 / 448),
   Verdad o trago (161 / 186 / 482), 455 retos Hot, ¿Qué prefieres? (150 / 219 Hot), Paranoia (130 / 181 Hot),
-  Mímica (255 / 189 Hot), El Impostor (270 palabras / 120 Hot), En la frente (210 / 119 Hot), Termómetro (133 escalas / 84 Hot),
-  Jurado secreto (145 / 108 Hot), Confesiones (100 / 95 Hot), El Dedo (40 / 40 Hot),
+  Mímica (255 / 189 Hot), El Impostor (749 palabras / 255 Hot), En la frente (469 / 257 Hot), Termómetro (268 escalas / 148 Hot),
+  Jurado secreto (331 / 218 Hot), Confesiones (197 / 174 Hot), El Dedo (115 / 106 Hot),
   402 categorías para La Bomba (177 Hot) y 15 casillas en la Ruleta Hot.
   El apartado Hot es muy atrevido (solo adultos que estén de acuerdo); nunca gráfico y siempre se puede pasar bebiendo.
 - **Sin repeticiones:** Ronda recuerda qué cartas han salido, aunque cierres la app, y no repite ninguna hasta que

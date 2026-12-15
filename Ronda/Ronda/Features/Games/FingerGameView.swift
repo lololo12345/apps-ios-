@@ -16,7 +16,10 @@ struct FingerGameView: View {
     @State private var deck = CardDeck()
     @State private var task = ""
     @State private var pickMode: FingerPick.Mode = .one
-    @State private var fingers: [Int: CGPoint] = [:]
+    /// Where the fingers are. Only the circles read it, so a finger sliding a little redraws them and nothing else.
+    @State private var board = FingerBoard()
+    /// Which fingers are down: the rest of the screen only changes when a finger comes or goes.
+    @State private var fingerIDs: Set<Int> = []
     /// Fingers as they were when the phone chose, so the result stays on screen after everyone lets go.
     @State private var frozen: [Int: CGPoint] = [:]
     @State private var result: Result?
@@ -80,12 +83,12 @@ struct FingerGameView: View {
 
     /// The big touch area. Circles follow the fingers; a ring around each one fills while they stay still.
     private var surface: some View {
-        let shown = result == nil ? fingers : frozen
+        let empty = result == nil ? fingerIDs.isEmpty : frozen.isEmpty
         return ZStack {
             RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
                 .fill(.clear)
                 .neonCard(colors, padding: 0, glow: 0.18)
-            if shown.isEmpty {
+            if empty {
                 VStack(spacing: 12) {
                     Image(systemName: "hand.point.up.fill")
                         .font(.system(size: 56, weight: .bold))
@@ -100,15 +103,10 @@ struct FingerGameView: View {
                 .allowsHitTesting(false)
                 .transition(.opacity)
             }
-            TimelineView(.animation(paused: result != nil || fingers.count < FingerPick.minimumFingers)) { context in
+            TimelineView(.animation(paused: result != nil || fingerIDs.count < FingerPick.minimumFingers)) { context in
                 let progress = FingerPick.progress(stillFor: context.date.timeIntervalSince(stillSince))
-                ZStack {
-                    ForEach(shown.keys.sorted(), id: \.self) { id in
-                        if let point = shown[id] {
-                            fingerMark(id: id, progress: fingers.count >= FingerPick.minimumFingers ? progress : 0)
-                                .position(point)
-                        }
-                    }
+                FingerMarks(board: board, frozen: result == nil ? nil : frozen) { id in
+                    fingerMark(id: id, progress: fingerIDs.count >= FingerPick.minimumFingers ? progress : 0)
                 }
             }
             .allowsHitTesting(false)
@@ -209,7 +207,7 @@ struct FingerGameView: View {
                          3: CGPoint(x: size.width * 0.32, y: size.height * 0.7), 4: CGPoint(x: size.width * 0.7, y: size.height * 0.72)])
             }
         } else {
-            Text(fingers.count < FingerPick.minimumFingers ? "Hacen falta al menos 2 dedos." : "Quietos…")
+            Text(fingerIDs.count < FingerPick.minimumFingers ? "Hacen falta al menos 2 dedos." : "Quietos…")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.secondary)
                 .frame(height: 52)
@@ -221,25 +219,25 @@ struct FingerGameView: View {
 
     private func touched(_ points: [Int: CGPoint]) {
         guard result == nil else { return }
-        let changed = Set(points.keys) != Set(fingers.keys)
-        fingers = points
-        guard changed else { return }
+        board.points = points
+        let ids = Set(points.keys)
+        guard ids != fingerIDs else { return }
         // A finger came or went: the suspense starts over.
-        if points.count > 0 { Haptics.tick(intensity: 0.5) }
+        if ids.count > fingerIDs.count { Haptics.tick(intensity: 0.5) }
+        fingerIDs = ids
         stillSince = .now
         countdown?.cancel()
-        guard points.count >= FingerPick.minimumFingers else { return }
-        let ids = Set(points.keys)
+        guard ids.count >= FingerPick.minimumFingers else { return }
         countdown = Task {
             try? await Task.sleep(for: .seconds(FingerPick.settle))
-            guard !Task.isCancelled, Set(fingers.keys) == ids else { return }
+            guard !Task.isCancelled, fingerIDs == ids else { return }
             choose()
         }
     }
 
     private func choose() {
-        frozen = fingers
-        let ids = fingers.keys.sorted()
+        frozen = board.points
+        let ids = frozen.keys.sorted()
         switch pickMode {
         case .one:
             guard let winner = FingerPick.chooseOne(ids, using: &generator) else { return }
@@ -257,7 +255,33 @@ struct FingerGameView: View {
         countdown?.cancel()
         task = deck.draw() ?? task
         frozen = [:]
-        fingers = [:]
+        // Fingers still on the glass carry on: the next round starts as soon as they move or someone else joins.
+        fingerIDs = []
+        board.points = [:]
         withAnimation { result = nil }
+    }
+}
+
+/// Finger positions for «El Dedo», kept apart from the view's state so moving fingers only redraw the circles.
+@MainActor @Observable
+final class FingerBoard {
+    var points: [Int: CGPoint] = [:]
+}
+
+/// The circles under the fingers (live) or as they were when the phone chose (frozen).
+private struct FingerMarks<Mark: View>: View {
+    let board: FingerBoard
+    let frozen: [Int: CGPoint]?
+    @ViewBuilder let mark: (Int) -> Mark
+
+    var body: some View {
+        let shown = frozen ?? board.points
+        ZStack {
+            ForEach(shown.keys.sorted(), id: \.self) { id in
+                if let point = shown[id] {
+                    mark(id).position(point)
+                }
+            }
+        }
     }
 }

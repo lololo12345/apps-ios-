@@ -136,6 +136,19 @@ struct CardTextTests {
         #expect(sober.drink(2) == "suma 2 puntos")
         #expect(sober.adapt("Cuenta tu último ligue o bebe 3.") == "Cuenta tu último ligue o suma 3.")
         #expect(!sober.adapt("Brindis general: bebe toda la mesa.").contains("bebe"))
+        #expect(sober.adapt("Elige a alguien: os quitáis una prenda, o bebéis 3 cada uno.") == "Elige a alguien: os quitáis una prenda, o sumáis 3 cada uno.")
+        #expect(sober.adapt("Todos los demás beben 1 a tu salud.") == "Todos los demás suman 1 a tu salud.")
+        // In alcohol-free mode no card ever tells anyone to drink a number of sips.
+        let drinkOrders = ["bebe ", "Bebe ", "bebes ", "Bebes ", "bebéis ", "bebed ", "beben ", "o beber ", "o beba "]
+        for card in CardBank.allCards {
+            let text = sober.adapt(card)
+            for order in drinkOrders {
+                if let range = text.range(of: order) {
+                    let next = text[range.upperBound...].first
+                    #expect(next.map { !$0.isNumber } ?? true, "\(text)")
+                }
+            }
+        }
         let normal = Lexicon(soberMode: false)
         #expect(normal.sips(1) == "1 sorbo")
         #expect(normal.adapt("bebe 2") == "bebe 2")
@@ -366,9 +379,14 @@ struct ContentTests {
         for word in CardBank.foreheadNormal + CardBank.foreheadHot {
             #expect(!word.contains("|") && word.split(separator: " ").count <= 7, "\(word)")
         }
-        #expect(CardBank.impostorNormal.count >= 250 && CardBank.impostorHot.count >= 110)
-        #expect(CardBank.foreheadNormal.count >= 200 && CardBank.foreheadHot.count >= 110)
-        #expect(CardBank.spectrumNormal.count >= 120 && CardBank.spectrumHot.count >= 80)
+        #expect(CardBank.impostorNormal.count >= 700 && CardBank.impostorHot.count >= 240)
+        #expect(CardBank.foreheadNormal.count >= 450 && CardBank.foreheadHot.count >= 240)
+        #expect(CardBank.spectrumNormal.count >= 250 && CardBank.spectrumHot.count >= 140)
+        // The secret word is never repeated inside a deck, whatever its category.
+        for deck in [CardBank.impostorNormal, CardBank.impostorHot] {
+            let words = deck.compactMap { ImpostorRound.parse($0)?.word.lowercased() }
+            #expect(Set(words).count == words.count)
+        }
         for mode in PartyMode.allCases {
             for game in [GameKind.impostor, .forehead, .thermometer] {
                 #expect(GameKind.games(for: mode).contains(game))
@@ -434,9 +452,9 @@ struct ContentTests {
         for card in CardBank.fingerNormal + CardBank.fingerHot + CardBank.confessionsNormal + CardBank.confessionsHot {
             #expect(card.hasSuffix(".") && !card.contains("|"), "\(card)")
         }
-        #expect(CardBank.juryNormal.count >= 140 && CardBank.juryHot.count >= 100)
-        #expect(CardBank.fingerNormal.count >= 40 && CardBank.fingerHot.count >= 40)
-        #expect(CardBank.confessionsNormal.count >= 95 && CardBank.confessionsHot.count >= 90)
+        #expect(CardBank.juryNormal.count >= 320 && CardBank.juryHot.count >= 210)
+        #expect(CardBank.fingerNormal.count >= 110 && CardBank.fingerHot.count >= 100)
+        #expect(CardBank.confessionsNormal.count >= 190 && CardBank.confessionsHot.count >= 170)
         for mode in PartyMode.allCases {
             for game in [GameKind.jury, .finger, .confessions] {
                 #expect(GameKind.games(for: mode).contains(game))
@@ -508,7 +526,7 @@ struct ContentTests {
     }
 
     @Test func hotDecksAreHuge() {
-        #expect(CardBank.allCards.count >= 6200)
+        #expect(CardBank.allCards.count >= 8000)
         #expect(CardBank.neverHot.count >= 700 && CardBank.mostLikelyHot.count >= 440 && CardBank.truthHot.count >= 470)
         #expect(CardBank.daresHot.count >= 450 && CardBank.wouldRatherHot.count >= 210 && CardBank.paranoiaHot.count >= 175)
         #expect(CardBank.charadesHot.count >= 185)
