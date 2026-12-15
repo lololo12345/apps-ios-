@@ -332,6 +332,8 @@ struct ForeheadGameView: View {
     private func finish() {
         stop()
         guard phase == .playing else { return }
+        // Back to Ajustes → Pantalla siempre encendida.
+        UIApplication.shared.isIdleTimerDisabled = session.keepAwake
         Haptics.boom()
         switch Forehead.verdict(correct: correctCount) {
         case .flop(let drink): session.give(drink, to: session.currentPlayer)
@@ -340,10 +342,9 @@ struct ForeheadGameView: View {
         withAnimation { phase = .done }
     }
 
+    /// Also runs when the game closes: the screen lock is then left to GameScaffold, which turns it back on.
     private func stop() {
         clockTask?.cancel()
         sensor.stop()
-        // Back to Ajustes → Pantalla siempre encendida.
-        UIApplication.shared.isIdleTimerDisabled = session.keepAwake
     }
 }

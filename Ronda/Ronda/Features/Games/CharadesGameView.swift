@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// «Mímica»: the actor peeks at a word and acts it out in silence for a minute.
 struct CharadesGameView: View {
@@ -179,6 +180,8 @@ struct CharadesGameView: View {
     private func begin() {
         start = .now
         secondsLeft = Charades.remaining(elapsed: 0, total: total)
+        // The phone never locks in the middle of a round, even with Pantalla siempre encendida off.
+        UIApplication.shared.isIdleTimerDisabled = true
         Haptics.tap(.heavy)
         withAnimation { phase = .acting }
         clockTask?.cancel()
@@ -204,6 +207,7 @@ struct CharadesGameView: View {
     private func finish(guessed: Bool) {
         clockTask?.cancel()
         guard phase == .acting else { return }
+        UIApplication.shared.isIdleTimerDisabled = session.keepAwake
         if guessed {
             Haptics.success()
         } else {

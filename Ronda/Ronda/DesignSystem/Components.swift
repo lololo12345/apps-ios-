@@ -113,15 +113,23 @@ struct RulesSheet: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             if lexicon.soberMode {
-                Label("Modo sin alcohol: cada sorbo es un punto en el marcador.", systemImage: "star.fill")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                note("star.fill", "Modo sin alcohol: cada sorbo es un punto en el marcador.")
             }
-            Label("Siempre puedes pasar: nadie está obligado a nada.", systemImage: "hand.raised.fill")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.secondary)
+            note("hand.raised.fill", "Siempre puedes pasar: nadie está obligado a nada.")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Icons in a fixed column, so both notes start at the same place.
+    private func note(_ symbol: String, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: symbol)
+                .frame(width: 20)
+            Text(text)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .font(.footnote.weight(.semibold))
+        .foregroundStyle(.secondary)
     }
 }
 

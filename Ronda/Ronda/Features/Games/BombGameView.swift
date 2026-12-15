@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Hot potato with categories: the phone ticks faster and faster and explodes at a random moment.
 struct BombGameView: View {
@@ -138,6 +139,8 @@ struct BombGameView: View {
         phase = .burning
         fuse.ticks = 0
         Haptics.tap(.heavy)
+        // The phone never locks while the bomb is ticking, even with Pantalla siempre encendida off.
+        UIApplication.shared.isIdleTimerDisabled = true
         fuseTask?.cancel()
         fuseTask = Task {
             let start = Date.now
@@ -150,6 +153,7 @@ struct BombGameView: View {
                 try? await Task.sleep(for: .seconds(timing.tickInterval(elapsed: elapsed)))
             }
             guard !Task.isCancelled else { return }
+            UIApplication.shared.isIdleTimerDisabled = session.keepAwake
             Haptics.boom()
             withAnimation(.spring(duration: 0.4, bounce: 0.5)) {
                 phase = .exploded
