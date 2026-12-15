@@ -174,6 +174,12 @@ struct CardTextTests {
         #expect(Lexicon(soberMode: true).adapt(PenaltyLevel.normal.detail) == "Los puntos de siempre.")
     }
 
+    @Test func namesAreListedInSpanish() {
+        #expect(["Ana", "Leo", "Sara"].spanishList == "Ana, Leo y Sara")
+        #expect(["Ana", "Leo"].spanishList == "Ana y Leo")
+        #expect(["Ana"].spanishList == "Ana")
+    }
+
     @Test func gameBarTitlesFitBetweenTheButtons() {
         for game in GameKind.allCases {
             #expect(game.barTitle.count <= 15, "\(game.barTitle)")

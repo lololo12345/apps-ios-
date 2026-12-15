@@ -188,7 +188,7 @@ struct JuryGameView: View {
         if names.count == 1 {
             return "\(names[0]) \(lexicon.drink(penalty))."
         }
-        let list = ListFormatter.localizedString(byJoining: names)
+        let list = names.spanishList
         return lexicon.soberMode ? "\(list) suman \(lexicon.sips(penalty))." : "\(list) beben \(lexicon.sips(penalty))."
     }
 

@@ -101,7 +101,9 @@ struct ScoreboardView: View {
                 .font(.subheadline.weight(.heavy).monospacedDigit())
                 .frame(width: 26)
                 .foregroundStyle(.secondary)
-            Text(standing.player.name).font(.headline)
+            Text(standing.player.name)
+                .font(.headline)
+                .lineLimit(1)
             Spacer()
             // The bar grows as a transform (no layout pass per frame while it animates).
             Capsule()
@@ -132,11 +134,14 @@ struct ScoreboardView: View {
     }
 
     private func summary(_ standings: [SipLedger.Standing]) -> String {
-        let unit = session.lexicon.unitTitle.lowercased()
+        let total = session.ledger.total(for: session.players)
+        // The tally already holds what was played: no Ajustes → Castigos scaling here, only the right noun.
+        let unit = total == 1 ? (session.lexicon.soberMode ? "punto" : "sorbo") : session.lexicon.unitTitle.lowercased()
         let free = standings.filter { $0.sips == 0 }.map(\.player.name)
-        var text = "Total de la noche: \(session.ledger.total(for: session.players)) \(unit)."
+        var text = "Total de la noche: \(total) \(unit)."
         if !free.isEmpty {
-            text += " Se han librado: \(free.joined(separator: ", "))."
+            let names = free.spanishList
+            text += free.count == 1 ? " Se ha librado \(names)." : " Se han librado \(names)."
         }
         return text
     }

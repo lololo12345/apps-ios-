@@ -84,3 +84,8 @@ struct Lexicon: Sendable {
     var drinkVerb: String { soberMode ? "Suma" : "Bebe" }
     var drinkSymbol: String { soberMode ? "star.fill" : "wineglass.fill" }
 }
+
+extension Array where Element == String {
+    /// «Ana, Leo y Sara», always in Spanish, whatever language the iPhone is in.
+    var spanishList: String { formatted(.list(type: .and).locale(Locale(identifier: "es_ES"))) }
+}

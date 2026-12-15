@@ -330,7 +330,11 @@ struct BigButton: View {
             action()
         } label: {
             Label {
+                // One line always: a long name («Soy Maximiliano: ver el punto») shrinks a little instead of
+                // making one button taller than its neighbour.
                 Text(title)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             } icon: {
                 if let symbol { Image(systemName: symbol) }
             }
