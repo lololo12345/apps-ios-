@@ -379,9 +379,9 @@ struct ContentTests {
         for word in CardBank.foreheadNormal + CardBank.foreheadHot {
             #expect(!word.contains("|") && word.split(separator: " ").count <= 7, "\(word)")
         }
-        #expect(CardBank.impostorNormal.count >= 700 && CardBank.impostorHot.count >= 370)
-        #expect(CardBank.foreheadNormal.count >= 450 && CardBank.foreheadHot.count >= 320)
-        #expect(CardBank.spectrumNormal.count >= 250 && CardBank.spectrumHot.count >= 185)
+        #expect(CardBank.impostorNormal.count >= 700 && CardBank.impostorHot.count >= 515)
+        #expect(CardBank.foreheadNormal.count >= 450 && CardBank.foreheadHot.count >= 440)
+        #expect(CardBank.spectrumNormal.count >= 250 && CardBank.spectrumHot.count >= 265)
         // The secret word is never repeated inside a deck, whatever its category.
         for deck in [CardBank.impostorNormal, CardBank.impostorHot] {
             let words = deck.compactMap { ImpostorRound.parse($0)?.word.lowercased() }
@@ -452,9 +452,9 @@ struct ContentTests {
         for card in CardBank.fingerNormal + CardBank.fingerHot + CardBank.confessionsNormal + CardBank.confessionsHot {
             #expect(card.hasSuffix(".") && !card.contains("|"), "\(card)")
         }
-        #expect(CardBank.juryNormal.count >= 320 && CardBank.juryHot.count >= 300)
-        #expect(CardBank.fingerNormal.count >= 110 && CardBank.fingerHot.count >= 160)
-        #expect(CardBank.confessionsNormal.count >= 190 && CardBank.confessionsHot.count >= 230)
+        #expect(CardBank.juryNormal.count >= 320 && CardBank.juryHot.count >= 450)
+        #expect(CardBank.fingerNormal.count >= 110 && CardBank.fingerHot.count >= 240)
+        #expect(CardBank.confessionsNormal.count >= 190 && CardBank.confessionsHot.count >= 340)
         for mode in PartyMode.allCases {
             for game in [GameKind.jury, .finger, .confessions] {
                 #expect(GameKind.games(for: mode).contains(game))
@@ -526,10 +526,10 @@ struct ContentTests {
     }
 
     @Test func hotDecksAreHuge() {
-        #expect(CardBank.allCards.count >= 9200)
+        #expect(CardBank.allCards.count >= 10400)
         #expect(CardBank.neverHot.count >= 930 && CardBank.mostLikelyHot.count >= 560 && CardBank.truthHot.count >= 600)
-        #expect(CardBank.daresHot.count >= 575 && CardBank.wouldRatherHot.count >= 300 && CardBank.paranoiaHot.count >= 240)
-        #expect(CardBank.charadesHot.count >= 225 && CardBank.bombHot.count >= 200)
+        #expect(CardBank.daresHot.count >= 575 && CardBank.wouldRatherHot.count >= 430 && CardBank.paranoiaHot.count >= 365)
+        #expect(CardBank.charadesHot.count >= 350 && CardBank.bombHot.count >= 285)
         for dare in CardBank.daresHotPlus + CardBank.daresHotMax { #expect(CardText.requiredPlayers(dare) >= 1, "\(dare)") }
         for card in CardBank.wouldRatherHotPlus + CardBank.wouldRatherHotMax { #expect(Dilemma(card) != nil, "\(card)") }
     }
