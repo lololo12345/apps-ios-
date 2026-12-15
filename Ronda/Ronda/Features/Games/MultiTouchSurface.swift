@@ -51,3 +51,29 @@ struct MultiTouchSurface: UIViewRepresentable {
         }
     }
 }
+
+/// Calls `onTouchDown` the moment each finger lands, for every finger at once (tap races in «Duelos»).
+/// A SwiftUI tap fires when the finger lifts and follows a single touch.
+struct TouchDownSurface: UIViewRepresentable {
+    var onTouchDown: () -> Void
+
+    func makeUIView(context: Context) -> TouchView {
+        let view = TouchView()
+        view.isMultipleTouchEnabled = true
+        view.backgroundColor = .clear
+        view.onTouchDown = onTouchDown
+        return view
+    }
+
+    func updateUIView(_ view: TouchView, context: Context) {
+        view.onTouchDown = onTouchDown
+    }
+
+    final class TouchView: UIView {
+        var onTouchDown: (() -> Void)?
+
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+            for _ in touches { onTouchDown?() }
+        }
+    }
+}

@@ -171,21 +171,31 @@ struct DeckStack: View {
     }
 }
 
-/// A band of neon light that slowly runs around the card's edge (a stroke with a turning gradient: no blur, so it
-/// costs almost nothing and runs at the display's full rate).
+/// A band of neon light that slowly runs around the card's edge. The conic gradient is drawn once and only its
+/// rotation is animated (a transform, no per-frame redraw), masked to a 2 pt rim: no blur and no body updates, so
+/// it costs almost nothing and runs at the display's full rate.
 private struct LivingRim: View {
     let colors: [Color]
     let paused: Bool
+    @State private var turned = false
 
     var body: some View {
-        TimelineView(.animation(paused: paused)) { context in
-            let t = context.date.timeIntervalSinceReferenceDate
-            let angle = Angle.degrees(paused ? 30 : (t * 36).truncatingRemainder(dividingBy: 360))
-            let light = colors.first ?? Neon.violet
-            RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
-                .strokeBorder(AngularGradient(colors: [.clear, .clear, light.opacity(0.7), .white.opacity(0.55), (colors.last ?? light).opacity(0.7), .clear, .clear],
-                                              center: .center, angle: angle), lineWidth: 2)
+        let light = colors.first ?? Neon.violet
+        GeometryReader { proxy in
+            let side = (proxy.size.width * proxy.size.width + proxy.size.height * proxy.size.height).squareRoot()
+            Circle()
+                .fill(AngularGradient(colors: [.clear, .clear, light.opacity(0.7), .white.opacity(0.55), (colors.last ?? light).opacity(0.7), .clear, .clear],
+                                      center: .center))
+                .frame(width: side, height: side)
+                .rotationEffect(.degrees(turned ? 390 : 30))
+                .animation(turned ? .linear(duration: 10).repeatForever(autoreverses: false) : nil, value: turned)
+                .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
         }
+        .mask {
+            RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous).strokeBorder(lineWidth: 2)
+        }
+        .onAppear { turned = !paused }
+        .onChange(of: paused) { _, paused in turned = !paused }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }

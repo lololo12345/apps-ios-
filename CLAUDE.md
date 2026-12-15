@@ -60,6 +60,13 @@
   `SpriteView(…, preferredFramesPerSecond: 120)`. `TimelineView(.animation)` sin `minimumInterval` para lo que se
   mueve. Android: modo de pantalla con la frecuencia más alta (la plantilla ya lo pide).
 - Fondos con gradientes radiales, nunca `blur` a pantalla completa (mantiene los 120 Hz).
+- Lo que se mueve sin parar (bordes que giran, brillos) se anima con una transformación (`rotationEffect` +
+  `repeatForever`), no redibujándolo en un `TimelineView`. Si hace falta `TimelineView`, que envuelva solo lo que
+  cambia (el anillo del reloj, no la tarjeta de cristal de al lado). Cuentas atrás: guarda la hora de fin y dibuja
+  el tiempo desde ella, nunca un estado que cambie cada 100 ms. Las capas fijas del fondo, con `.drawingGroup()`.
+- Nada de guardar en disco en el hilo principal en cada toque (UserDefaults de mazos, historiales): en segundo plano.
+- Toques rápidos o de varios a la vez (carreras, reflejos): una vista UIKit con `touchesBegan`, no `onTapGesture`
+  (que salta al levantar el dedo y sigue un solo toque).
 - Animaciones con `.smooth`/`.snappy`/`.spring`, `contentTransition(.numericText())` en números, `symbolEffect` en iconos
   y `sensoryFeedback` (con opción de desactivarlo en Ajustes).
 - Fechas en español: `sentenceCased`, nunca `.capitalized` («Domingo, 15 De Noviembre» está mal).

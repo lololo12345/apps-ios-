@@ -98,6 +98,9 @@ struct NightBackground: View {
                 // Third, fainter light in between: more colour for the glass to refract.
                 glow(Neon.magenta, dark ? 0.15 : 0.12, UnitPoint(x: 0.95, y: 0.35), longest * 0.45)
             }
+            // The four full-screen layers are flattened into a single texture: the screen composites one layer
+            // under the glass instead of four translucent ones on every frame.
+            .drawingGroup()
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)

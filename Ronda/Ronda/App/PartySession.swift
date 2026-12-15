@@ -7,7 +7,8 @@ enum AgeStatus: String, Codable, Sendable {
 }
 
 enum LaunchOptions {
-    static var isUITesting: Bool { ProcessInfo.processInfo.arguments.contains("-uiTesting") }
+    /// Read once: the launch arguments never change, and this is checked from many view bodies.
+    static let isUITesting = ProcessInfo.processInfo.arguments.contains("-uiTesting")
 
     /// `-flag value` pairs passed by the UI tests, e.g. `-appearance light`.
     static func value(after flag: String) -> String? {
@@ -126,11 +127,14 @@ final class PartySession {
     }
 
     func give(_ sips: Int, to ids: some Sequence<UUID>) {
+        let ids = Array(ids)
+        // Nobody picked: nothing changes, so nothing is saved and no screen redraws.
+        guard sips > 0, !ids.isEmpty else { return }
         ledger.add(sips, to: ids)
     }
 
     func give(_ sips: Int, to player: Player?) {
-        guard let player else { return }
+        guard sips > 0, let player else { return }
         ledger.add(sips, to: player.id)
     }
 

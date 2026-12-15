@@ -165,10 +165,11 @@ struct ForeheadGameView: View {
     }
 
     private var clock: some View {
-        TimelineView(.animation(paused: phase != .playing)) { context in
-            let elapsed = context.date.timeIntervalSince(start)
-            let hurry = Forehead.isHurry(elapsed: elapsed)
-            HStack(spacing: 12) {
+        HStack(spacing: 12) {
+            // Only the ring redraws every frame; the glass score next to it is left alone.
+            TimelineView(.animation(paused: phase != .playing)) { context in
+                let elapsed = context.date.timeIntervalSince(start)
+                let hurry = Forehead.isHurry(elapsed: elapsed)
                 ZStack {
                     Circle().stroke(Neon.hairline, lineWidth: 7)
                     Circle()
@@ -180,16 +181,17 @@ struct ForeheadGameView: View {
                         .monospacedDigit()
                         .foregroundStyle(hurry ? Neon.crimson : .primary)
                 }
-                .frame(width: 62, height: 62)
-                Label("\(correctCount)", systemImage: "checkmark.circle.fill")
-                    .font(.title2.weight(.black))
-                    .contentTransition(.numericText())
-                    .foregroundStyle(Neon.lime.ink)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
-                    .glassEffect(.regular.tint(Neon.lime.opacity(0.18)), in: .capsule)
             }
+            .frame(width: 62, height: 62)
+            Label("\(correctCount)", systemImage: "checkmark.circle.fill")
+                .font(.title2.weight(.black))
+                .contentTransition(.numericText())
+                .foregroundStyle(Neon.lime.ink)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .glassEffect(.regular.tint(Neon.lime.opacity(0.18)), in: .capsule)
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("forehead.clock")
     }
 

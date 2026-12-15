@@ -40,7 +40,13 @@ struct RouletteGameView: View {
                     Image(systemName: "arrowtriangle.down.fill")
                         .font(.system(size: 30))
                         .foregroundStyle(.white)
-                        .shadow(radius: 4)
+                        // A dark copy below instead of a blurred shadow.
+                        .background {
+                            Image(systemName: "arrowtriangle.down.fill")
+                                .font(.system(size: 30))
+                                .foregroundStyle(.black.opacity(0.35))
+                                .offset(y: 2)
+                        }
                         .offset(y: -14)
                         .accessibilityHidden(true)
                 }

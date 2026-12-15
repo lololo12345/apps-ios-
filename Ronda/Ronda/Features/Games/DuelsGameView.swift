@@ -127,7 +127,8 @@ struct DuelArena: View {
     @State private var rounds: [Duel.ColorRound] = []
     @State private var roundIndex = 0
     @State private var task: Task<Void, Never>?
-    @State private var tapsRemaining: Double = Duel.tapDuration
+    /// When the tap race ends; the countdown under each score is drawn from it (no state ticking every 100 ms).
+    @State private var tapsEnd = Date.now
 
     var body: some View {
         ZStack {
@@ -176,10 +177,12 @@ struct DuelArena: View {
             .padding()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .contentShape(Rectangle())
-        .onTapGesture { tapped(side) }
+        // Counts the instant a finger lands (not when it lifts), and both players can hammer their halves at the
+        // same time: every finger on every half counts.
+        .overlay { TouchDownSurface { tapped(side) } }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
+        .accessibilityAction { tapped(side) }
         .accessibilityIdentifier("duel.half.\(side == .top ? "top" : "bottom")")
     }
 
@@ -222,7 +225,11 @@ struct DuelArena: View {
                         .font(.system(size: 72, weight: .black, design: .rounded).monospacedDigit())
                         .contentTransition(.numericText())
                         .animation(.snappy(duration: 0.15), value: count)
-                    Text(String(format: "%.1f s", tapsRemaining)).font(.headline.monospacedDigit()).foregroundStyle(.secondary)
+                    TimelineView(.periodic(from: .now, by: 0.1)) { context in
+                        Text(String(format: "%.1f s", max(0, tapsEnd.timeIntervalSince(context.date))))
+                            .font(.headline.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
                 }
             case .colors:
                 if rounds.indices.contains(roundIndex) {
@@ -257,7 +264,6 @@ struct DuelArena: View {
         task?.cancel()
         taps = (0, 0)
         roundIndex = 0
-        tapsRemaining = Duel.tapDuration
         withAnimation(.smooth(duration: 0.25)) { phase = .countdown(3) }
         begin()
     }
@@ -281,14 +287,9 @@ struct DuelArena: View {
                 phase = .live
                 Haptics.tap(.heavy)
             case .taps:
+                tapsEnd = Date.now.addingTimeInterval(Duel.tapDuration)
                 phase = .live
-                let start = Date.now
-                while !Task.isCancelled {
-                    let remaining = Duel.tapDuration - Date.now.timeIntervalSince(start)
-                    if remaining <= 0 { break }
-                    tapsRemaining = remaining
-                    try? await Task.sleep(for: .milliseconds(100))
-                }
+                try? await Task.sleep(for: .seconds(Duel.tapDuration))
                 if Task.isCancelled { return }
                 finish(Duel.resolveTaps(top: taps.top, bottom: taps.bottom))
             case .colors:

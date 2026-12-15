@@ -66,9 +66,14 @@ struct DeckMemory: @unchecked Sendable {
         self.defaults = defaults
     }
 
+    private static let uiTesting = ProcessInfo.processInfo.arguments.contains("-uiTesting")
+
     static var standard: DeckMemory {
-        DeckMemory(defaults: ProcessInfo.processInfo.arguments.contains("-uiTesting") ? nil : .standard)
+        DeckMemory(defaults: uiTesting ? nil : .standard)
     }
+
+    /// Writes go to a background queue (in order): dealing a card never waits for the played list to be stored.
+    private static let writer = DispatchQueue(label: "ronda.deck-memory", qos: .utility)
 
     static func fingerprint(_ card: String) -> String {
         var hash: UInt64 = 0xCBF2_9CE4_8422_2325
@@ -79,12 +84,19 @@ struct DeckMemory: @unchecked Sendable {
     private func storageKey(_ deck: String) -> String { "deck.seen." + deck }
 
     func seen(in deck: String) -> Set<String> {
-        Set(defaults?.stringArray(forKey: storageKey(deck)) ?? [])
+        guard let defaults else { return [] }
+        // Any write still queued lands first: what was just dealt always counts as played.
+        Self.writer.sync {}
+        return Set(defaults.stringArray(forKey: storageKey(deck)) ?? [])
     }
 
     /// A deck for `cards` that starts with the cards not played yet.
     func deck(_ cards: [String], key: String) -> ShuffledDeck<String> {
-        let played = seen(in: key)
+        deck(cards, played: seen(in: key))
+    }
+
+    /// Same, with the played set already read.
+    func deck(_ cards: [String], played: Set<String>) -> ShuffledDeck<String> {
         var generator = SystemRandomNumberGenerator()
         return ShuffledDeck(cards, played: { played.contains(Self.fingerprint($0)) }, using: &generator)
     }
@@ -100,11 +112,15 @@ struct DeckMemory: @unchecked Sendable {
         guard let defaults else { return }
         played.insert(Self.fingerprint(card))
         if played.count >= deckSize { played = [] }
-        defaults.set(Array(played), forKey: storageKey(key))
+        let list = Array(played), storage = storageKey(key)
+        nonisolated(unsafe) let target = defaults
+        Self.writer.async { target.set(list, forKey: storage) }
     }
 
     func forgetAll() {
         guard let defaults else { return }
+        // Pending writes land first, so nothing reappears after the reset.
+        Self.writer.sync {}
         for key in defaults.dictionaryRepresentation().keys where key.hasPrefix("deck.seen.") {
             defaults.removeObject(forKey: key)
         }
@@ -129,8 +145,9 @@ struct CardDeck {
     init(_ cards: [String], key: String, memory: DeckMemory = .standard) {
         self.key = key
         self.memory = memory
-        deck = memory.deck(cards, key: key)
-        played = memory.seen(in: key)
+        let seen = memory.seen(in: key)
+        deck = memory.deck(cards, played: seen)
+        played = seen
     }
 
     var count: Int { deck.items.count }

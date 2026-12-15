@@ -29,7 +29,7 @@ struct HomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     header
-                    stats.appearAnimation(order: 1)
+                    HomeStats().appearAnimation(order: 1)
                     modePicker.appearAnimation(order: 2)
                     if mode == .normal {
                         intensityPicker
@@ -99,25 +99,6 @@ struct HomeView: View {
             }
         }
         .padding(.top, 8)
-    }
-
-    /// Players, the tally and whose turn it is, in three small neon tiles.
-    private var stats: some View {
-        let total = session.ledger.total(for: session.players)
-        return GlassEffectContainer(spacing: 0) {
-            HStack(spacing: 10) {
-                // One family of colours per section: cool neons in Normal, warm ones in Hot.
-                let hot = session.mode == .hot
-                StatTile(value: "\(session.players.count)", label: "Jugadores", symbol: "person.2.fill",
-                         colors: hot ? [Neon.rose, Neon.crimson] : [Neon.cyan, Neon.violet])
-                StatTile(value: "\(total)", label: session.lexicon.unitTitle, symbol: session.soberMode ? "star.fill" : "drop.fill",
-                         colors: hot ? [Neon.magenta, Neon.rose] : [Neon.violet, Neon.magenta])
-                StatTile(value: session.currentPlayer?.name ?? "—", label: "Le toca", symbol: "sparkles",
-                         colors: hot ? [Neon.orange, Neon.magenta] : [Neon.magenta, Neon.cyan])
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("home.stats")
     }
 
     private func headerButton(_ symbol: String, label: String, id: String, action: @escaping () -> Void) -> some View {
@@ -191,11 +172,10 @@ struct HomeView: View {
                 .buttonStyle(PressableStyle())
                 .disabled(!enabled)
                 .accessibilityIdentifier("game.\(mode.rawValue).\(kind.rawValue)")
-                // Tiles settle in as they scroll onto the screen (only scale and opacity: cheap at 120 Hz).
+                // Tiles settle in as they scroll onto the screen. Scale only: a transform is free, while fading a glass
+                // tile would force an extra off-screen pass for every tile at the edges on every frame of the scroll.
                 .scrollTransition(.interactive, axis: .vertical) { content, phase in
-                    content
-                        .scaleEffect(phase.isIdentity || reduceMotion ? 1 : 0.93)
-                        .opacity(phase.isIdentity ? 1 : 0.55)
+                    content.scaleEffect(phase.isIdentity || reduceMotion ? 1 : 0.94)
                 }
                 // Staggered entrance the first time the home appears.
                 .opacity(tilesVisible ? 1 : 0)
@@ -217,6 +197,31 @@ struct HomeView: View {
         }
         .frame(maxWidth: .infinity)
         .neonCard([Neon.crimson, Neon.magenta])
+    }
+}
+
+/// Players, the tally and whose turn it is, in three small neon tiles. A view of its own: a sip given during a game
+/// redraws these three tiles, not the whole home screen waiting under the game.
+private struct HomeStats: View {
+    @Environment(PartySession.self) private var session
+
+    /// Players, the tally and whose turn it is, in three small neon tiles.
+    var body: some View {
+        let total = session.ledger.total(for: session.players)
+        return GlassEffectContainer(spacing: 0) {
+            HStack(spacing: 10) {
+                // One family of colours per section: cool neons in Normal, warm ones in Hot.
+                let hot = session.mode == .hot
+                StatTile(value: "\(session.players.count)", label: "Jugadores", symbol: "person.2.fill",
+                         colors: hot ? [Neon.rose, Neon.crimson] : [Neon.cyan, Neon.violet])
+                StatTile(value: "\(total)", label: session.lexicon.unitTitle, symbol: session.soberMode ? "star.fill" : "drop.fill",
+                         colors: hot ? [Neon.magenta, Neon.rose] : [Neon.violet, Neon.magenta])
+                StatTile(value: session.currentPlayer?.name ?? "—", label: "Le toca", symbol: "sparkles",
+                         colors: hot ? [Neon.orange, Neon.magenta] : [Neon.magenta, Neon.cyan])
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("home.stats")
     }
 }
 
