@@ -33,6 +33,8 @@ struct PlayersView: View {
                             .submitLabel(.next)
                             .focused($fieldFocused)
                             .onSubmit { add() }
+                            // The warning goes away as soon as the name is being fixed.
+                            .onChange(of: draft) { if rejected { withAnimation(.snappy) { rejected = false } } }
                             .padding(.vertical, 12)
                             .padding(.leading, 16)
                             .accessibilityIdentifier("players.field")
@@ -55,7 +57,9 @@ struct PlayersView: View {
                     .listRowInsets(EdgeInsets(top: 8, leading: Metrics.gutter, bottom: 8, trailing: Metrics.gutter))
 
                     if rejected {
-                        Text("Ese nombre ya está o no es válido.")
+                        Text(session.players.count >= PlayerRules.maxPlayers
+                             ? "Ya sois \(PlayerRules.maxPlayers): es el máximo de jugadores."
+                             : "Ese nombre ya está o no es válido.")
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(Neon.orange.ink)
                             .listRowBackground(Color.clear)
@@ -73,6 +77,7 @@ struct PlayersView: View {
                                 .background(Circle().fill(Neon.lime))
                             Text(player.name)
                                 .font(.headline)
+                                .lineLimit(1)
                             Spacer()
                         }
                         .padding(.vertical, 4)
@@ -110,12 +115,13 @@ struct PlayersView: View {
     }
 
     private func add() {
-        if session.addPlayer(named: draft) {
+        // The new name slides into the list instead of popping in.
+        if withAnimation(.snappy, { session.addPlayer(named: draft) }) {
             draft = ""
             rejected = false
             Haptics.tap()
         } else if !draft.trimmingCharacters(in: .whitespaces).isEmpty {
-            rejected = true
+            withAnimation(.snappy) { rejected = true }
             Haptics.warning()
         }
         fieldFocused = true
