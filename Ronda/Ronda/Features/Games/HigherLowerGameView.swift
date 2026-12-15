@@ -37,7 +37,7 @@ struct HigherLowerGameView: View {
                         if game.streak > 0 {
                             Label(game.streak == 1 ? "1 acierto" : "\(game.streak) aciertos seguidos", systemImage: "flame.fill")
                                 .font(.subheadline.weight(.bold))
-                                .foregroundStyle(Neon.amber)
+                                .foregroundStyle(Neon.amber.ink)
                         }
                     }
                     .accessibilityIdentifier("hl.pot")
@@ -46,7 +46,7 @@ struct HigherLowerGameView: View {
                 if let message {
                     Text(message.text)
                         .font(.headline)
-                        .foregroundStyle(message.good ? Neon.lime : Neon.orange)
+                        .foregroundStyle(message.good ? Neon.lime.ink : Neon.orange.ink)
                         .multilineTextAlignment(.center)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                         .id(message.text)

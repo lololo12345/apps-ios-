@@ -148,7 +148,7 @@ struct ThermometerGameView: View {
     private func detail(for score: Thermometer.Score) -> String {
         switch score {
         case .bullseye, .close: "\(giver) reparte \(lexicon.sips(Thermometer.reward(for: score))) a quien quiera."
-        case .near: "Ni para ti ni para mí: nadie bebe."
+        case .near: lexicon.soberMode ? "Ni para ti ni para mí: nadie suma." : "Ni para ti ni para mí: nadie bebe."
         case .far: lexicon.soberMode ? "Toda la mesa suma 1 punto." : "Toda la mesa bebe 1 sorbo."
         }
     }

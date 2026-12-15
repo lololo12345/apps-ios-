@@ -72,7 +72,8 @@ enum Forehead {
     struct TiltDetector: Sendable {
         static let trigger = 0.72
         static let rearm = 0.38
-        private(set) var armed = true
+        /// Starts disarmed: the phone must first be upright on the forehead, so lifting it off the table never counts.
+        private(set) var armed = false
 
         /// `z` is `CMDeviceMotion.gravity.z`: +1 with the screen facing down, −1 facing up, 0 upright.
         mutating func feed(z: Double) -> Tilt? {

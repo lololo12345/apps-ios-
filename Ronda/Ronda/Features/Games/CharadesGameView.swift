@@ -19,7 +19,10 @@ struct CharadesGameView: View {
     @State private var phase: Phase = .ready
     /// UI tests show the word so the screenshots have something to look at.
     private static let revealForTests = LaunchOptions.isUITesting && ProcessInfo.processInfo.arguments.contains("-revealAnswers")
-    @State private var peeking = CharadesGameView.revealForTests
+    /// True only while a finger is on the card. A gesture state resets by itself when the touch ends or is cancelled,
+    /// so the word can never stay uncovered by accident.
+    @GestureState private var pressing = false
+    private var peeking: Bool { pressing || Self.revealForTests }
     @State private var start = Date.now
     @State private var clockTask: Task<Void, Never>?
 
@@ -88,10 +91,14 @@ struct CharadesGameView: View {
         .frame(maxWidth: .infinity, minHeight: 220)
         .neonCard(colors, padding: 24)
         .contentShape(Rectangle())
-        .onLongPressGesture(minimumDuration: 0.15, perform: {}, onPressingChanged: { pressing in
-            withAnimation(.snappy(duration: 0.18)) { peeking = pressing || Self.revealForTests }
-            if pressing { Haptics.select() }
-        })
+        .animation(.snappy(duration: 0.18), value: pressing)
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .updating($pressing) { _, state, _ in state = true }
+        )
+        .onChange(of: pressing) { _, isPressing in
+            if isPressing { Haptics.select() }
+        }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("charades.card")
         .accessibilityHint("Mantén pulsado para ver la palabra")
@@ -166,14 +173,12 @@ struct CharadesGameView: View {
             BigButton(title: "Siguiente actor", symbol: "arrow.right", tint: colors[0], identifier: "charades.next") {
                 session.nextTurn()
                 word = deck.draw() ?? word
-                peeking = Self.revealForTests
                 withAnimation { phase = .ready }
             }
         }
     }
 
     private func begin() {
-        peeking = Self.revealForTests
         start = .now
         Haptics.tap(.heavy)
         withAnimation { phase = .acting }

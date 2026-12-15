@@ -166,7 +166,7 @@ struct HomeView: View {
                     Haptics.tap(.medium)
                     activeGame = game
                 } label: {
-                    GameTile(kind: kind, mode: mode, enabled: enabled)
+                    GameTile(kind: kind, mode: mode, enabled: enabled, lexicon: session.lexicon)
                         .matchedTransitionSource(id: game.id, in: zoom)
                 }
                 .buttonStyle(PressableStyle())
@@ -229,6 +229,7 @@ struct GameTile: View {
     let kind: GameKind
     let mode: PartyMode
     let enabled: Bool
+    var lexicon = Lexicon(soberMode: false)
 
     var body: some View {
         let colors = kind.gradient(for: mode)
@@ -241,7 +242,7 @@ struct GameTile: View {
                 .multilineTextAlignment(.leading)
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
-            Text(enabled ? kind.tagline : "Mínimo \(kind.minimumPlayers) jugadores")
+            Text(enabled ? lexicon.adapt(kind.tagline) : "Mínimo \(kind.minimumPlayers) jugadores")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.leading)
@@ -265,16 +266,17 @@ struct GameTile: View {
 
 struct HotConsentCard: View {
     let onAccept: () -> Void
+    @Environment(PartySession.self) private var session
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Label("Antes de entrar", systemImage: "flame.fill")
                 .font(.title3.weight(.bold))
-                .foregroundStyle(Neon.rose)
+                .foregroundStyle(Neon.rose.ink)
             VStack(alignment: .leading, spacing: 10) {
                 consentLine("person.badge.shield.checkmark.fill", "Todos los que jugáis sois mayores de edad.")
                 consentLine("hand.thumbsup.fill", "Todo el grupo quiere jugar al modo Hot.")
-                consentLine("hand.raised.fill", "Cualquiera puede pasar de un reto o pregunta: bebe y listo, sin dar explicaciones.")
+                consentLine("hand.raised.fill", session.lexicon.adapt("Cualquiera puede pasar de un reto o pregunta: bebe y listo, sin dar explicaciones."))
             }
             BigButton(title: "Todos estamos de acuerdo", symbol: "flame.fill", tint: Neon.crimson, identifier: "hot.accept", action: onAccept)
         }

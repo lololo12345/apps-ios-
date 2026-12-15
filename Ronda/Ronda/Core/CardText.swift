@@ -53,10 +53,13 @@ struct Lexicon: Sendable {
         for (from, to) in Self.soberReplacements {
             result = result.replacingOccurrences(of: from, with: to)
         }
+        // Short labels that end in the verb («La minoría bebe»).
+        if result.hasSuffix(" bebe") { result = String(result.dropLast(4)) + "suma" }
         return result
     }
 
     private static let soberReplacements: [(String, String)] = [
+        ("nadie bebe.", "nadie suma."), ("ha bebido", "ha sumado"), ("te bebes el bote", "te apuntas el bote"),
         ("sorbos", "puntos"), ("sorbo", "punto"), ("Bebe toda la mesa", "Suma 1 punto toda la mesa"),
         ("beberá contigo", "sumará contigo"), ("bebe también", "suma también"), ("cada vez que bebas", "cada vez que sumes"),
         ("o bebe ", "o suma "), ("Bebe ", "Suma "), ("bebe ", "suma "), ("bebe.", "suma un punto."),

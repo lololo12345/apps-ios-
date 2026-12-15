@@ -48,7 +48,8 @@ struct PlayersView: View {
                         .accessibilityLabel("Añadir jugador")
                         .accessibilityIdentifier("players.add")
                     }
-                    .glassEffect(.regular.interactive(), in: .capsule)
+                    // Plain glass: an interactive one would swallow taps on the + button inside it.
+                    .glassEffect(.regular, in: .capsule)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets(top: 8, leading: Metrics.gutter, bottom: 8, trailing: Metrics.gutter))
@@ -56,7 +57,7 @@ struct PlayersView: View {
                     if rejected {
                         Text("Ese nombre ya está o no es válido.")
                             .font(.footnote.weight(.semibold))
-                            .foregroundStyle(Neon.orange)
+                            .foregroundStyle(Neon.orange.ink)
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
                     }

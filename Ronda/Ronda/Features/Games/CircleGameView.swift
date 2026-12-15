@@ -56,7 +56,7 @@ struct CircleGameView: View {
                         if let autoNote {
                             Text(autoNote)
                                 .font(.footnote.weight(.semibold))
-                                .foregroundStyle(Neon.amber)
+                                .foregroundStyle(Neon.amber.ink)
                         }
                     }
                     .frame(maxWidth: .infinity)

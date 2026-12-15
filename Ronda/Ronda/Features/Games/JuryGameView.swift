@@ -174,7 +174,7 @@ struct JuryGameView: View {
                 .font(.headline.monospacedDigit())
                 .frame(width: 24, alignment: .trailing)
             Image(systemName: "crown.fill")
-                .foregroundStyle(Neon.amber)
+                .foregroundStyle(Neon.amber.ink)
                 .opacity(winner ? 1 : 0)
                 .accessibilityHidden(!winner)
         }

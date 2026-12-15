@@ -38,7 +38,7 @@ struct DuelsGameView: View {
                                 }
                                 Spacer()
                                 Image(systemName: kind == item ? "checkmark.circle.fill" : "circle")
-                                    .foregroundStyle(kind == item ? (colors.first ?? .white) : .secondary)
+                                    .foregroundStyle(kind == item ? (colors.first ?? .white).ink : .secondary)
                             }
                             .neonCard(kind == item ? colors : [Neon.hairline, Neon.hairline], radius: 18, padding: 14)
                         }
@@ -49,7 +49,7 @@ struct DuelsGameView: View {
                     if let lastResult {
                         Label(lastResult, systemImage: "trophy.fill")
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Neon.amber)
+                            .foregroundStyle(Neon.amber.ink)
                             .id(lastResult)
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                     }

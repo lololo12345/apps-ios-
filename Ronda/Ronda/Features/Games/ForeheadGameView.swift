@@ -199,7 +199,7 @@ struct ForeheadGameView: View {
         let verdict = Forehead.verdict(correct: correctCount)
         let detail: String = switch verdict {
         case .star(let give): "¡Máquina! \(player) reparte \(lexicon.sips(give))."
-        case .fine: "Ni bien ni mal: nadie bebe."
+        case .fine: lexicon.soberMode ? "Ni bien ni mal: nadie suma." : "Ni bien ni mal: nadie bebe."
         case .flop(let drink): "\(player) \(lexicon.drink(drink))."
         }
         return VStack(spacing: 14) {

@@ -68,7 +68,7 @@ struct GameScaffold<Content: View, Controls: View>: View {
         // Close and help buttons take the game's own colour instead of the app's violet.
         .tint((colors.first ?? Neon.violet).ink)
         .sheet(isPresented: $showRules) {
-            RulesSheet(game: game, colors: colors)
+            RulesSheet(game: game, colors: colors, lexicon: session.lexicon)
                 .presentationDetents([.medium])
         }
     }
@@ -77,16 +77,22 @@ struct GameScaffold<Content: View, Controls: View>: View {
 struct RulesSheet: View {
     let game: GameKind
     let colors: [Color]
+    let lexicon: Lexicon
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Label(game.title, systemImage: game.symbol)
                 .font(.title2.weight(.bold))
                 .gradientText(colors)
-            Text(game.howToPlay)
+            Text(lexicon.adapt(game.howToPlay))
                 .font(.body)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            if lexicon.soberMode {
+                Label("Modo sin alcohol: cada sorbo es un punto en el marcador.", systemImage: "star.fill")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
             Label("Siempre puedes pasar: nadie está obligado a nada.", systemImage: "hand.raised.fill")
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.secondary)

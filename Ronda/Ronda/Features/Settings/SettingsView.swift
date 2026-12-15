@@ -66,7 +66,10 @@ struct SettingsView: View {
                     } label: {
                         Label("Cambiar la confirmación de edad", systemImage: "person.badge.shield.checkmark")
                     }
-                    Label("Bebe con responsabilidad. Si vas a conducir, no bebas. Nadie está obligado a beber ni a hacer ningún reto.", systemImage: "heart.fill")
+                    Label(session.ageStatus == .minor
+                          ? "Nadie está obligado a hacer ningún reto ni a contestar ninguna pregunta."
+                          : "Bebe con responsabilidad. Si vas a conducir, no bebas. Nadie está obligado a beber ni a hacer ningún reto.",
+                          systemImage: "heart.fill")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 } header: {

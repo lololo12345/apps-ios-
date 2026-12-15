@@ -149,6 +149,13 @@ struct CardTextTests {
                 }
             }
         }
+        // Rules and home tiles never tell anyone to drink in alcohol-free mode either.
+        #expect(sober.adapt("La minoría bebe") == "La minoría suma")
+        for game in GameKind.allCases {
+            for text in [sober.adapt(game.tagline), sober.adapt(game.howToPlay)] {
+                #expect(!text.contains("bebe") && !text.contains("beben") && !text.contains("bebéis"), "\(text)")
+            }
+        }
         let normal = Lexicon(soberMode: false)
         #expect(normal.sips(1) == "1 sorbo")
         #expect(normal.adapt("bebe 2") == "bebe 2")
