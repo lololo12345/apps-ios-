@@ -6,7 +6,7 @@ struct ParanoiaGameView: View {
     let mode: PartyMode
 
     @Environment(PartySession.self) private var session
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.calmMotion) private var reduceMotion
 
     private enum Phase: Equatable {
         /// The phone goes to the reader; the question stays hidden.
@@ -113,7 +113,7 @@ struct ParanoiaGameView: View {
                         Haptics.select()
                         next()
                     }
-                    BigButton(title: lexicon.soberMode ? "Saberla: +\(penalty)" : "Saberla: bebe \(penalty)", symbol: "eye.fill", tint: colors[0], identifier: "paranoia.reveal") {
+                    BigButton(title: lexicon.soberMode ? "Saberla: +\(lexicon.amount(penalty))" : "Saberla: bebe \(lexicon.amount(penalty))", symbol: "eye.fill", tint: colors[0], identifier: "paranoia.reveal") {
                         session.give(penalty, to: named)
                         Haptics.success()
                         withAnimation { phase = .revealed }

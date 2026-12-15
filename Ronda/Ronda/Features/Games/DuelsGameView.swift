@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct DuelsGameView: View {
     @Environment(PartySession.self) private var session
@@ -67,9 +68,9 @@ struct DuelsGameView: View {
         }
         .fullScreenCover(isPresented: Binding(get: { fighters != nil }, set: { if !$0 { fighters = nil } })) {
             if let fighters {
-                DuelArena(kind: kind, top: fighters.top, bottom: fighters.bottom) { result in
+                DuelArena(kind: kind, top: fighters.top, bottom: fighters.bottom, onResult: { result in
                     finish(result, top: fighters.top, bottom: fighters.bottom)
-                }
+                }, keepAwake: session.keepAwake)
             }
         }
     }
@@ -101,7 +102,7 @@ struct DuelsGameView: View {
             lastResult = "Ganó \(winner.name). \(loser.name) \(session.lexicon.drink(penalty))."
         case .tie:
             session.give(1, to: [top.id, bottom.id])
-            lastResult = "Empate: \(top.name) y \(bottom.name) \(session.lexicon.soberMode ? "suman 1" : "beben 1")."
+            lastResult = "Empate: \(top.name) y \(bottom.name) \(session.lexicon.soberMode ? "suman" : "beben") \(session.lexicon.amount(1))."
         }
     }
 }
@@ -112,6 +113,7 @@ struct DuelArena: View {
     let top: Player
     let bottom: Player
     let onResult: (Duel.Result) -> Void
+    var keepAwake = true
 
     @Environment(\.dismiss) private var dismiss
 
@@ -159,7 +161,10 @@ struct DuelArena: View {
         .statusBarHidden()
         // The duel arena is always dark: two players face each other over full-screen colour flashes.
         .environment(\.colorScheme, .dark)
-        .onAppear(perform: begin)
+        .onAppear {
+            UIApplication.shared.isIdleTimerDisabled = keepAwake
+            begin()
+        }
         .onDisappear { task?.cancel() }
     }
 

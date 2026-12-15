@@ -7,6 +7,8 @@ struct SettingsView: View {
     @AppStorage("haptics") private var haptics = true
     @State private var confirmAgeReset = false
     @State private var cardsReset = 0
+    @State private var confirmNewNight = false
+    @State private var nightsStarted = 0
     private static let cardCount = CardBank.allCards.count
 
     var body: some View {
@@ -36,6 +38,80 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Picker(selection: $session.penaltyLevel) {
+                        ForEach(PenaltyLevel.allCases) { Text($0.title).tag($0) }
+                    } label: {
+                        Label("Castigos", systemImage: "flame.fill")
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("settings.penalty")
+                    Toggle(isOn: $session.randomTurns) {
+                        Label("Turnos al azar", systemImage: "shuffle")
+                    }
+                    .accessibilityIdentifier("settings.randomTurns")
+                } header: {
+                    Text("Castigos y turnos")
+                } footer: {
+                    Text("\(session.penaltyLevel.detail) \(session.randomTurns ? "Le toca a alguien al azar, sin repetir hasta que hayáis jugado todos." : "Los turnos siguen el orden en que estáis sentados.")")
+                }
+
+                Section {
+                    LabeledContent {
+                        Picker("Tiempo de las rondas", selection: $session.roundLength) {
+                            ForEach(RoundLength.allCases) { Text($0.title).tag($0) }
+                        }
+                        .pickerStyle(.segmented)
+                        .frame(maxWidth: 190)
+                        .accessibilityIdentifier("settings.roundLength")
+                    } label: {
+                        Label("Rondas", systemImage: "timer")
+                    }
+                    LabeledContent {
+                        Picker("Mecha de la Bomba", selection: $session.fuseLength) {
+                            ForEach(FuseLength.allCases) { Text($0.title).tag($0) }
+                        }
+                        .pickerStyle(.segmented)
+                        .frame(maxWidth: 190)
+                        .accessibilityIdentifier("settings.fuse")
+                    } label: {
+                        Label("Mecha", systemImage: "burst.fill")
+                    }
+                } header: {
+                    Text("Tiempos")
+                } footer: {
+                    Text("Rondas: lo que dura cada turno de Mímica y En la frente. Mecha: cuánto puede tardar en explotar La Bomba.")
+                }
+
+                Section {
+                    Toggle(isOn: $session.keepAwake) {
+                        Label("Pantalla siempre encendida", systemImage: "sun.max.fill")
+                    }
+                    .accessibilityIdentifier("settings.keepAwake")
+                    Toggle(isOn: $session.largeCards) {
+                        Label("Letra grande en las cartas", systemImage: "textformat.size")
+                    }
+                    .accessibilityIdentifier("settings.largeCards")
+                    Toggle(isOn: $session.lightEffects) {
+                        Label("Efectos ligeros", systemImage: "leaf.fill")
+                    }
+                    .accessibilityIdentifier("settings.lightEffects")
+                } header: {
+                    Text("Pantalla")
+                } footer: {
+                    Text("Efectos ligeros quita las luces que se mueven, los brillos y las animaciones de las cartas: va mejor en iPhones antiguos y gasta menos batería.")
+                }
+
+                Section {
+                    NavigationLink {
+                        GameVisibilityView()
+                    } label: {
+                        LabeledContent {
+                            Text(session.hiddenGames.isEmpty ? "Todos" : "\(GameKind.allCases.count - session.hiddenGames.count) de \(GameKind.allCases.count)")
+                        } label: {
+                            Label("Juegos visibles", systemImage: "square.grid.2x2.fill")
+                        }
+                    }
+                    .accessibilityIdentifier("settings.visibleGames")
                     NavigationLink {
                         CustomCardsView()
                     } label: {
@@ -53,11 +129,33 @@ struct SettingsView: View {
                     }
                     .accessibilityIdentifier("settings.resetCards")
                     .sensoryFeedback(.success, trigger: cardsReset)
+                    Button {
+                        confirmNewNight = true
+                    } label: {
+                        Label("Nueva noche", systemImage: "moon.stars.fill")
+                    }
+                    .accessibilityIdentifier("settings.newNight")
+                    .sensoryFeedback(.success, trigger: nightsStarted)
                 } header: {
                     Text("Contenido")
                 } footer: {
                     Text("\(Self.cardCount.formatted(.number.locale(Locale(identifier: "es_ES")))) cartas en la app. Ronda recuerda las que ya han salido, aunque cierres la app: no se repite ninguna hasta que salgan todas las de ese juego.")
                         .accessibilityIdentifier("settings.cardCount")
+                }
+
+                if session.canUseHot {
+                    Section {
+                        Toggle(isOn: $session.rememberHot) {
+                            Label("Recordar la confirmación Hot", systemImage: "flame")
+                        }
+                        .accessibilityIdentifier("settings.rememberHot")
+                    } header: {
+                        Text("Modo Hot")
+                    } footer: {
+                        Text(session.rememberHot
+                             ? "El aviso del modo Hot solo sale la primera vez."
+                             : "El aviso del modo Hot sale cada vez que abres la app.")
+                    }
                 }
 
                 Section {
@@ -68,12 +166,12 @@ struct SettingsView: View {
                     }
                     Label(session.ageStatus == .minor
                           ? "Nadie está obligado a hacer ningún reto ni a contestar ninguna pregunta."
-                          : "Nadie está obligado a beber ni a hacer ningún reto.",
+                          : "Bebe con responsabilidad. Si vas a conducir, no bebas. Nadie está obligado a beber ni a hacer ningún reto.",
                           systemImage: "heart.fill")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 } header: {
-                    Text("Edad")
+                    Text("Responsabilidad")
                 }
             }
             .scrollContentBackground(.hidden)
@@ -84,6 +182,14 @@ struct SettingsView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Listo") { dismiss() }
                 }
+            }
+            .confirmationDialog("¿Empezar una noche nueva?", isPresented: $confirmNewNight, titleVisibility: .visible) {
+                Button("Nueva noche", role: .destructive) {
+                    session.newNight()
+                    nightsStarted += 1
+                }
+            } message: {
+                Text("El marcador vuelve a cero, empieza el primer jugador y todas las cartas vuelven a estar sin estrenar. Los jugadores se quedan.")
             }
             .confirmationDialog("¿Volver a preguntar la edad?", isPresented: $confirmAgeReset, titleVisibility: .visible) {
                 Button("Volver a preguntar") {
@@ -97,6 +203,48 @@ struct SettingsView: View {
         // A sheet already on screen does not pick up the app's new colour scheme by itself: switching
         // Apariencia here must repaint the sheet too, not only the screen behind it.
         .preferredColorScheme(session.appearance.colorScheme)
+    }
+}
+
+/// Ajustes → Juegos visibles: hide the games the group never plays.
+struct GameVisibilityView: View {
+    @Environment(PartySession.self) private var session
+
+    var body: some View {
+        List {
+            Section {
+                ForEach(GameKind.allCases) { kind in
+                    Toggle(isOn: binding(for: kind)) {
+                        Label {
+                            Text(kind.title)
+                        } icon: {
+                            Image(systemName: kind.symbol)
+                                .gradientText(kind.gradient(for: .normal))
+                        }
+                    }
+                    .disabled(isLastVisible(kind))
+                    .accessibilityIdentifier("visible.\(kind.rawValue)")
+                }
+            } footer: {
+                Text("Los juegos ocultos no salen en el inicio. Siempre queda al menos uno a la vista.")
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(NightBackground(colors: [Neon.cyan, Neon.violet]))
+        .navigationTitle("Juegos visibles")
+    }
+
+    private func binding(for kind: GameKind) -> Binding<Bool> {
+        Binding {
+            !session.hiddenGames.contains(kind)
+        } set: { visible in
+            if visible { session.hiddenGames.remove(kind) } else { session.hiddenGames.insert(kind) }
+        }
+    }
+
+    /// The last game still showing cannot be hidden.
+    private func isLastVisible(_ kind: GameKind) -> Bool {
+        !session.hiddenGames.contains(kind) && session.hiddenGames.count >= GameKind.allCases.count - 1
     }
 }
 

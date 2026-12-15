@@ -71,6 +71,11 @@ y **siempre se puede pasar** bebiendo.
 - **Sin repeticiones:** Ronda recuerda qué cartas han salido, aunque cierres la app, y no repite ninguna hasta que
   salgan todas las de ese juego. En Ajustes se puede empezar desde cero.
 - **Mis cartas:** añade tus propias cartas a Yo nunca, ¿Quién es más probable?, Verdad o trago y Retos.
+- **Ajustes a vuestra medida:** castigos suaves, normales o a tope (el doble de sorbos, también los escritos
+  en las cartas; los chupitos nunca se multiplican), turnos al azar sin repetir, rondas de 30/60/90 s en Mímica
+  y En la frente, mecha corta/normal/larga en La Bomba, juegos visibles en el inicio, pantalla siempre encendida,
+  letra grande en las cartas, efectos ligeros para iPhones antiguos, recordar la confirmación Hot y «Nueva noche»
+  (marcador, turnos y cartas a cero sin borrar a los jugadores).
 - **Responsable:** confirmación de edad, todo se cuenta en sorbos y hay un
   **modo sin alcohol** en el que los sorbos se convierten en puntos. Si eres menor, la app solo funciona
   en modo sin alcohol y el apartado Hot queda bloqueado.

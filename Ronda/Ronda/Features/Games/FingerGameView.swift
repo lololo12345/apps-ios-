@@ -6,7 +6,7 @@ struct FingerGameView: View {
     let mode: PartyMode
 
     @Environment(PartySession.self) private var session
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.calmMotion) private var reduceMotion
 
     private enum Result: Equatable {
         case one(Int)

@@ -26,10 +26,10 @@ enum Charades {
     static let seconds: Double = 60
 
     /// 0 at the start, 1 when time is up.
-    static func progress(elapsed: Double) -> Double { min(1, max(0, elapsed / seconds)) }
+    static func progress(elapsed: Double, total: Double = seconds) -> Double { min(1, max(0, elapsed / total)) }
 
-    static func remaining(elapsed: Double) -> Int { max(0, Int((seconds - elapsed).rounded(.up))) }
+    static func remaining(elapsed: Double, total: Double = seconds) -> Int { max(0, Int((total - elapsed).rounded(.up))) }
 
     /// The last ten seconds tick on the phone.
-    static func isHurry(elapsed: Double) -> Bool { seconds - elapsed <= 10 }
+    static func isHurry(elapsed: Double, total: Double = seconds) -> Bool { total - elapsed <= 10 }
 }

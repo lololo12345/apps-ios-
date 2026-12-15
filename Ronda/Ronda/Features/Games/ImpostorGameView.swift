@@ -6,7 +6,8 @@ struct ImpostorGameView: View {
     let mode: PartyMode
 
     @Environment(PartySession.self) private var session
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.calmMotion) private var reduceMotion
+    @Environment(\.largeCards) private var largeCards
 
     private enum Phase: Equatable {
         /// The phone is with the k-th player of this round's dealing order.
@@ -125,7 +126,7 @@ struct ImpostorGameView: View {
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(.secondary)
                             Text(round?.word ?? "")
-                                .font(.system(size: 38, weight: .black, design: .rounded))
+                                .font(.system(size: largeCards ? 46 : 38, weight: .black, design: .rounded))
                                 .multilineTextAlignment(.center)
                                 .minimumScaleFactor(0.5)
                             Text("Categoría: \(round?.category ?? "")")

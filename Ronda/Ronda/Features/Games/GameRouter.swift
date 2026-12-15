@@ -3,8 +3,16 @@ import SwiftUI
 
 struct GameRouter: View {
     let game: ActiveGame
+    @Environment(PartySession.self) private var session
 
     var body: some View {
+        content
+            // Set again at the root of the full-screen cover, so every game gets the display settings.
+            .displaySettings(session)
+    }
+
+    @ViewBuilder
+    private var content: some View {
         switch game.kind {
         case .neverHave, .mostLikely, .truthOrDrink, .dares:
             PromptGameView(kind: game.kind, mode: game.mode)

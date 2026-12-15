@@ -32,6 +32,16 @@ final class PartySession {
         static let setup = "setupDone"
         static let turn = "turn"
         static let appearance = "appearance"
+        static let penalty = "penaltyLevel"
+        static let round = "roundLength"
+        static let fuse = "fuseLength"
+        static let hidden = "hiddenGames"
+        static let randomTurns = "randomTurns"
+        static let keepAwake = "keepAwake"
+        static let largeCards = "largeCards"
+        static let rememberHot = "rememberHot"
+        static let hotAccepted = "hotAccepted"
+        static let lightEffects = "lightEffects"
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -46,9 +56,26 @@ final class PartySession {
     /// Set when the group finishes the first-run player list.
     var setupDone: Bool { didSet { defaults.set(setupDone, forKey: Key.setup) } }
 
+    // MARK: Ajustes
+    /// Suave / Normal / A tope: scales every penalty in the app.
+    var penaltyLevel: PenaltyLevel { didSet { save(penaltyLevel.rawValue, Key.penalty) } }
+    /// Seconds of a round of Mímica and En la frente.
+    var roundLength: RoundLength { didSet { save(roundLength.rawValue, Key.round) } }
+    var fuseLength: FuseLength { didSet { save(fuseLength.rawValue, Key.fuse) } }
+    /// Games the group has hidden from the home screen.
+    var hiddenGames: Set<GameKind> { didSet { save(hiddenGames.map(\.rawValue).sorted(), Key.hidden) } }
+    var randomTurns: Bool { didSet { save(randomTurns, Key.randomTurns) } }
+    /// The screen never dims while a game is open.
+    var keepAwake: Bool { didSet { save(keepAwake, Key.keepAwake) } }
+    var largeCards: Bool { didSet { save(largeCards, Key.largeCards) } }
+    /// Ask for the Hot consent only the first time (off: every launch).
+    var rememberHot: Bool { didSet { save(rememberHot, Key.rememberHot) } }
+    /// No moving lights, glows or cascades: lighter for older iPhones and the battery.
+    var lightEffects: Bool { didSet { save(lightEffects, Key.lightEffects) } }
+
     var mode: PartyMode = .normal
-    /// Group consent for the Hot section; asked again every time the app is launched.
-    var hotUnlocked = false
+    /// Group consent for the Hot section: asked every launch, or once if «rememberHot» is on.
+    var hotUnlocked = false { didSet { save(hotUnlocked, Key.hotAccepted) } }
     private(set) var turn: TurnOrder
 
 
@@ -65,6 +92,15 @@ final class PartySession {
             intensity = .party
             setupDone = !fresh
             appearance = LaunchOptions.value(after: "-appearance").flatMap(Appearance.init(rawValue:)) ?? .standard
+            penaltyLevel = .normal
+            roundLength = .normal
+            fuseLength = .normal
+            hiddenGames = []
+            randomTurns = false
+            keepAwake = true
+            largeCards = false
+            rememberHot = false
+            lightEffects = false
         } else {
             initialPlayers = Self.decode([Player].self, from: defaults, key: Key.players) ?? []
             ledger = Self.decode(SipLedger.self, from: defaults, key: Key.ledger) ?? SipLedger()
@@ -73,9 +109,20 @@ final class PartySession {
             intensity = defaults.string(forKey: Key.intensity).flatMap(Intensity.init(rawValue:)) ?? .party
             setupDone = defaults.bool(forKey: Key.setup)
             appearance = defaults.string(forKey: Key.appearance).flatMap(Appearance.init(rawValue:)) ?? .standard
+            penaltyLevel = defaults.string(forKey: Key.penalty).flatMap(PenaltyLevel.init(rawValue:)) ?? .normal
+            roundLength = RoundLength(rawValue: defaults.integer(forKey: Key.round)) ?? .normal
+            fuseLength = defaults.string(forKey: Key.fuse).flatMap(FuseLength.init(rawValue:)) ?? .normal
+            hiddenGames = Set((defaults.stringArray(forKey: Key.hidden) ?? []).compactMap(GameKind.init(rawValue:)))
+            randomTurns = defaults.bool(forKey: Key.randomTurns)
+            keepAwake = defaults.object(forKey: Key.keepAwake) as? Bool ?? true
+            largeCards = defaults.bool(forKey: Key.largeCards)
+            rememberHot = defaults.bool(forKey: Key.rememberHot)
+            lightEffects = defaults.bool(forKey: Key.lightEffects)
         }
         players = initialPlayers
         turn = TurnOrder(count: initialPlayers.count, start: uiTesting ? 0 : defaults.integer(forKey: Key.turn))
+        // Stored-property observers do not run in init: the remembered consent is read here.
+        hotUnlocked = !uiTesting && rememberHot && defaults.bool(forKey: Key.hotAccepted)
     }
 
     // MARK: Derived
@@ -83,7 +130,7 @@ final class PartySession {
     /// Minors can use the app only in alcohol-free mode and never see the Hot section.
     var soberMode: Bool { soberPreference || ageStatus == .minor }
     var canUseHot: Bool { ageStatus == .adult }
-    var lexicon: Lexicon { Lexicon(soberMode: soberMode) }
+    var lexicon: Lexicon { Lexicon(soberMode: soberMode, level: penaltyLevel) }
     var currentPlayer: Player? { players.indices.contains(turn.current) ? players[turn.current] : nil }
 
     func player(leftOf player: Player) -> Player? {
@@ -117,7 +164,12 @@ final class PartySession {
     // MARK: Turns & sips
 
     func nextTurn() {
-        turn.advance()
+        if randomTurns {
+            var generator = SystemRandomNumberGenerator()
+            turn.advanceRandomly(using: &generator)
+        } else {
+            turn.advance()
+        }
         if !LaunchOptions.isUITesting { defaults.set(turn.current, forKey: Key.turn) }
     }
 
@@ -130,16 +182,25 @@ final class PartySession {
         let ids = Array(ids)
         // Nobody picked: nothing changes, so nothing is saved and no screen redraws.
         guard sips > 0, !ids.isEmpty else { return }
-        ledger.add(sips, to: ids)
+        ledger.add(penaltyLevel.apply(sips), to: ids)
     }
 
     func give(_ sips: Int, to player: Player?) {
         guard sips > 0, let player else { return }
-        ledger.add(sips, to: player.id)
+        ledger.add(penaltyLevel.apply(sips), to: player.id)
     }
 
     func everyone(_ sips: Int) {
-        ledger.add(sips, to: players.map(\.id))
+        guard sips > 0 else { return }
+        ledger.add(penaltyLevel.apply(sips), to: players.map(\.id))
+    }
+
+    /// Ajustes → Nueva noche: clean scoreboard, first player's turn and every deck from the start. Players stay.
+    func newNight() {
+        ledger.reset()
+        turn = TurnOrder(count: players.count, start: 0)
+        if !LaunchOptions.isUITesting { defaults.set(0, forKey: Key.turn) }
+        DeckMemory.standard.forgetAll()
     }
 
     func resetLedger() {
@@ -147,6 +208,11 @@ final class PartySession {
     }
 
     // MARK: Persistence
+
+    private func save(_ value: Any, _ key: String) {
+        guard !LaunchOptions.isUITesting else { return }
+        defaults.set(value, forKey: key)
+    }
 
     private func persistPlayers() {
         persist(players, key: Key.players)

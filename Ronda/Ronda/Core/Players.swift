@@ -36,9 +36,25 @@ struct TurnOrder: Sendable {
         current = count > 0 ? ((start % count) + count) % count : 0
     }
 
+    /// Seats that have already had their turn in the current random cycle.
+    private var used: Set<Int> = []
+
     mutating func advance() {
         guard count > 0 else { return }
         current = (current + 1) % count
+    }
+
+    /// Ajustes → Turnos al azar: a random player, never twice until everyone at the table has had a turn.
+    mutating func advanceRandomly(using generator: inout some RandomNumberGenerator) {
+        guard count > 1 else { return }
+        used.insert(current)
+        var candidates = (0..<count).filter { !used.contains($0) }
+        if candidates.isEmpty {
+            // New cycle: everyone again, but never the same player twice in a row.
+            used = []
+            candidates = (0..<count).filter { $0 != current }
+        }
+        current = candidates.randomElement(using: &generator) ?? current
     }
 
     func left(of index: Int) -> Int {

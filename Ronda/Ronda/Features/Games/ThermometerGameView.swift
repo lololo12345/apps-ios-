@@ -6,7 +6,7 @@ struct ThermometerGameView: View {
     let mode: PartyMode
 
     @Environment(PartySession.self) private var session
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.calmMotion) private var reduceMotion
 
     private enum Phase: Equatable {
         case handover
@@ -149,7 +149,7 @@ struct ThermometerGameView: View {
         switch score {
         case .bullseye, .close: "\(giver) reparte \(lexicon.sips(Thermometer.reward(for: score))) a quien quiera."
         case .near: lexicon.soberMode ? "Ni para ti ni para mí: nadie suma." : "Ni para ti ni para mí: nadie bebe."
-        case .far: lexicon.soberMode ? "Toda la mesa suma 1 punto." : "Toda la mesa bebe 1 sorbo."
+        case .far: "Toda la mesa \(lexicon.drink(1))."
         }
     }
 

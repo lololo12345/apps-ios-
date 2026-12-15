@@ -6,7 +6,7 @@ struct JuryGameView: View {
     let mode: PartyMode
 
     @Environment(PartySession.self) private var session
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.calmMotion) private var reduceMotion
 
     private enum Phase: Equatable {
         case question

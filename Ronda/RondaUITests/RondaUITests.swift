@@ -353,6 +353,13 @@ final class RondaUITests: XCTestCase {
         app.buttons["appearance.light"].tap()
         Thread.sleep(forTimeInterval: 0.5)
         snapshot("33-settings-light", app)
+        // The new options further down: penalties, turns, times, screen.
+        app.swipeUp()
+        Thread.sleep(forTimeInterval: 0.5)
+        snapshot("35-settings-options", app)
+        app.swipeUp()
+        Thread.sleep(forTimeInterval: 0.5)
+        snapshot("36-settings-more", app)
         app.buttons["Listo"].tap()
 
         XCTAssertTrue(app.buttons["home.settings"].waitForExistence(timeout: 5))

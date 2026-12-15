@@ -34,9 +34,15 @@ enum CardText {
 /// Words that change in alcohol-free mode, so every screen stays consistent.
 struct Lexicon: Sendable {
     let soberMode: Bool
+    /// Ajustes → Castigos: every amount shown goes through it.
+    var level: PenaltyLevel = .normal
+
+    /// The amount that is really played for a written penalty.
+    func amount(_ count: Int) -> Int { level.apply(count) }
 
     func sips(_ count: Int) -> String {
-        soberMode
+        let count = amount(count)
+        return soberMode
             ? (count == 1 ? "1 punto" : "\(count) puntos")
             : (count == 1 ? "1 sorbo" : "\(count) sorbos")
     }
@@ -47,15 +53,17 @@ struct Lexicon: Sendable {
     }
 
     /// Rewrites built-in card text for alcohol-free mode ("bebe 2" → "suma 2 puntos").
+    /// Also scales the amounts written in the text to the penalty level.
     func adapt(_ text: String) -> String {
-        guard soberMode else { return text }
         var result = text
-        for (from, to) in Self.soberReplacements {
-            result = result.replacingOccurrences(of: from, with: to)
+        if soberMode {
+            for (from, to) in Self.soberReplacements {
+                result = result.replacingOccurrences(of: from, with: to)
+            }
+            // Short labels that end in the verb («La minoría bebe»).
+            if result.hasSuffix(" bebe") { result = String(result.dropLast(4)) + "suma" }
         }
-        // Short labels that end in the verb («La minoría bebe»).
-        if result.hasSuffix(" bebe") { result = String(result.dropLast(4)) + "suma" }
-        return result
+        return level.scaleAmounts(in: result)
     }
 
     private static let soberReplacements: [(String, String)] = [

@@ -7,7 +7,8 @@ struct ForeheadGameView: View {
     let mode: PartyMode
 
     @Environment(PartySession.self) private var session
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.calmMotion) private var reduceMotion
+    @Environment(\.largeCards) private var largeCards
 
     private enum Phase: Equatable {
         case ready
@@ -34,6 +35,8 @@ struct ForeheadGameView: View {
 
     private var colors: [Color] { GameKind.forehead.gradient(for: mode) }
     private var lexicon: Lexicon { session.lexicon }
+    /// Ajustes → Tiempo de las rondas.
+    private var total: Double { session.roundLength.seconds }
     private var player: String { session.currentPlayer?.name ?? "quien tenga el turno" }
     private var correctCount: Int { answers.filter(\.correct).count }
 
@@ -92,8 +95,8 @@ struct ForeheadGameView: View {
                 rule("rectangle.portrait.and.arrow.forward", "Pantalla hacia los demás: ellos te dan pistas.")
                 rule("arrow.down.circle.fill", "Inclina hacia abajo si la aciertas.")
                 rule("arrow.up.circle.fill", "Inclina hacia arriba para pasar.")
-                rule("timer", lexicon.soberMode ? "60 segundos. Con 6 aciertos repartes puntos; con menos de 3, sumas 2."
-                                                : "60 segundos. Con 6 aciertos repartes; con menos de 3, bebes.")
+                rule("timer", lexicon.soberMode ? "\(session.roundLength.rawValue) segundos. Con 6 aciertos repartes puntos; con menos de 3, sumas \(lexicon.amount(2))."
+                                                : "\(session.roundLength.rawValue) segundos. Con 6 aciertos repartes; con menos de 3, bebes \(lexicon.amount(2)).")
             }
         }
         .frame(maxWidth: .infinity)
@@ -136,7 +139,7 @@ struct ForeheadGameView: View {
         }
         return ZStack {
             Text(word)
-                .font(.system(size: 54, weight: .black, design: .rounded))
+                .font(.system(size: largeCards ? 64 : 54, weight: .black, design: .rounded))
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.4)
                 .lineLimit(3)
@@ -169,14 +172,14 @@ struct ForeheadGameView: View {
             // Only the ring redraws every frame; the glass score next to it is left alone.
             TimelineView(.animation(paused: phase != .playing)) { context in
                 let elapsed = context.date.timeIntervalSince(start)
-                let hurry = Forehead.isHurry(elapsed: elapsed)
+                let hurry = Forehead.isHurry(elapsed: elapsed, total: total)
                 ZStack {
                     Circle().stroke(Neon.hairline, lineWidth: 7)
                     Circle()
-                        .trim(from: 0, to: 1 - Forehead.progress(elapsed: elapsed))
+                        .trim(from: 0, to: 1 - Forehead.progress(elapsed: elapsed, total: total))
                         .stroke(hurry ? Neon.crimson : (colors.first ?? Neon.amber), style: StrokeStyle(lineWidth: 7, lineCap: .round))
                         .rotationEffect(.degrees(-90))
-                    Text("\(Forehead.remaining(elapsed: elapsed))")
+                    Text("\(Forehead.remaining(elapsed: elapsed, total: total))")
                         .font(.system(size: 22, weight: .black, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(hurry ? Neon.crimson : .primary)
@@ -294,7 +297,7 @@ struct ForeheadGameView: View {
             withAnimation { phase = .playing }
             // Wakes up on each whole second left, so the round ends exactly when the clock shows 0.
             while !Task.isCancelled {
-                let left = Forehead.seconds - Date.now.timeIntervalSince(start)
+                let left = total - Date.now.timeIntervalSince(start)
                 if left <= 0.02 { break }
                 if left <= 10.02 { Haptics.tick(intensity: 0.8) }
                 let untilNextSecond = left - (left.rounded(.up) - 1)
@@ -331,6 +334,7 @@ struct ForeheadGameView: View {
     private func stop() {
         clockTask?.cancel()
         sensor.stop()
-        UIApplication.shared.isIdleTimerDisabled = false
+        // Back to Ajustes → Pantalla siempre encendida.
+        UIApplication.shared.isIdleTimerDisabled = session.keepAwake
     }
 }

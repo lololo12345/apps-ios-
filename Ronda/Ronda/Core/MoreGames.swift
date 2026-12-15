@@ -56,9 +56,9 @@ struct ImpostorRound: Equatable, Sendable {
 enum Forehead {
     static let seconds: Double = 60
 
-    static func progress(elapsed: Double) -> Double { min(1, max(0, elapsed / seconds)) }
-    static func remaining(elapsed: Double) -> Int { max(0, Int((seconds - elapsed).rounded(.up))) }
-    static func isHurry(elapsed: Double) -> Bool { seconds - elapsed <= 10 }
+    static func progress(elapsed: Double, total: Double = seconds) -> Double { min(1, max(0, elapsed / total)) }
+    static func remaining(elapsed: Double, total: Double = seconds) -> Int { max(0, Int((total - elapsed).rounded(.up))) }
+    static func isHurry(elapsed: Double, total: Double = seconds) -> Bool { total - elapsed <= 10 }
 
     enum Tilt: Equatable, Sendable {
         /// Screen towards the floor: got it.

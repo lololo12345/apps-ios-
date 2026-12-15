@@ -5,7 +5,8 @@ struct CharadesGameView: View {
     let mode: PartyMode
 
     @Environment(PartySession.self) private var session
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.calmMotion) private var reduceMotion
+    @Environment(\.largeCards) private var largeCards
 
     private enum Phase: Equatable {
         case ready
@@ -29,6 +30,8 @@ struct CharadesGameView: View {
     private var colors: [Color] { GameKind.charades.gradient(for: mode) }
     private var penalty: Int { PromptDecks.penalty(for: .charades, mode: mode) }
     private var lexicon: Lexicon { session.lexicon }
+    /// Ajustes → Tiempo de las rondas.
+    private var total: Double { session.roundLength.seconds }
     private var actor: String { session.currentPlayer?.name ?? "quien tenga el turno" }
 
     var body: some View {
@@ -70,7 +73,7 @@ struct CharadesGameView: View {
                 .gradientText(colors)
             ZStack {
                 Text(word)
-                    .font(.system(size: 40, weight: .black, design: .rounded))
+                    .font(.system(size: largeCards ? 50 : 40, weight: .black, design: .rounded))
                     .multilineTextAlignment(.center)
                     .minimumScaleFactor(0.5)
                     .opacity(peeking ? 1 : 0)
@@ -107,15 +110,15 @@ struct CharadesGameView: View {
     private var clock: some View {
         TimelineView(.animation(paused: phase != .acting)) { context in
             let elapsed = context.date.timeIntervalSince(start)
-            let hurry = Charades.isHurry(elapsed: elapsed)
+            let hurry = Charades.isHurry(elapsed: elapsed, total: total)
             ZStack {
                 Circle().stroke(Neon.hairline, lineWidth: 12)
                 Circle()
-                    .trim(from: 0, to: 1 - Charades.progress(elapsed: elapsed))
+                    .trim(from: 0, to: 1 - Charades.progress(elapsed: elapsed, total: total))
                     .stroke(AngularGradient(colors: hurry ? [Neon.crimson, Neon.orange, Neon.crimson] : colors + [colors[0]], center: .center),
                             style: StrokeStyle(lineWidth: 12, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                Text("\(Charades.remaining(elapsed: elapsed))")
+                Text("\(Charades.remaining(elapsed: elapsed, total: total))")
                     .font(.system(size: 52, weight: .black, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(hurry ? Neon.crimson : .primary)
@@ -152,7 +155,7 @@ struct CharadesGameView: View {
         switch phase {
         case .ready:
             VStack(spacing: 10) {
-                BigButton(title: "¡Empezar! 60 segundos", symbol: "play.fill", tint: colors[0], identifier: "charades.start") {
+                BigButton(title: "¡Empezar! \(session.roundLength.rawValue) segundos", symbol: "play.fill", tint: colors[0], identifier: "charades.start") {
                     begin()
                 }
                 BigButton(title: "Otra palabra", symbol: "shuffle", tint: colors[0], prominent: false, identifier: "charades.skip") {
@@ -186,8 +189,8 @@ struct CharadesGameView: View {
         clockTask = Task {
             while !Task.isCancelled {
                 let elapsed = Date.now.timeIntervalSince(start)
-                if elapsed >= Charades.seconds { break }
-                if Charades.isHurry(elapsed: elapsed) { Haptics.tick(intensity: 0.8) }
+                if elapsed >= total { break }
+                if Charades.isHurry(elapsed: elapsed, total: total) { Haptics.tick(intensity: 0.8) }
                 try? await Task.sleep(for: .seconds(1))
             }
             guard !Task.isCancelled else { return }

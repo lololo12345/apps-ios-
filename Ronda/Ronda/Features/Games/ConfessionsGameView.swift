@@ -6,7 +6,8 @@ struct ConfessionsGameView: View {
     let mode: PartyMode
 
     @Environment(PartySession.self) private var session
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.calmMotion) private var reduceMotion
+    @Environment(\.largeCards) private var largeCards
 
     private enum Phase: Equatable {
         case prompt
@@ -160,7 +161,7 @@ struct ConfessionsGameView: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
             Text("«\(confession?.text ?? "")»")
-                .font(.system(.title, design: .rounded, weight: .bold))
+                .font(.system(largeCards ? .largeTitle : .title, design: .rounded, weight: .bold))
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.5)
                 .accessibilityIdentifier("confess.text")
@@ -213,7 +214,7 @@ struct ConfessionsGameView: View {
             }
         case .writing(let step):
             HStack(spacing: 10) {
-                BigButton(title: lexicon.soberMode ? "Paso: +\(Confession.penalty)" : "Paso: bebo \(Confession.penalty)", tint: tint, prominent: false, identifier: "confess.pass") {
+                BigButton(title: lexicon.soberMode ? "Paso: +\(lexicon.amount(Confession.penalty))" : "Paso: bebo \(lexicon.amount(Confession.penalty))", tint: tint, prominent: false, identifier: "confess.pass") {
                     session.give(Confession.penalty, to: writer(step))
                     advance(after: step)
                 }

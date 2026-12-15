@@ -4,7 +4,7 @@ struct CircleGameView: View {
     let mode: PartyMode
 
     @Environment(PartySession.self) private var session
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.calmMotion) private var reduceMotion
 
     @State private var game: CircleGame?
     @State private var drawn: (card: SpanishCard, rule: CircleGame.Rule, drawer: Player?, finalKing: Bool)?
@@ -108,18 +108,18 @@ struct CircleGameView: View {
         var notes: [String] = []
         if rule.drawerSips > 0, let drawer {
             session.give(rule.drawerSips, to: drawer)
-            notes.append("\(drawer.name): +\(rule.drawerSips)")
+            notes.append("\(drawer.name): +\(session.lexicon.amount(rule.drawerSips))")
         }
         if rule.everyoneSips > 0 {
             session.everyone(rule.everyoneSips)
-            notes.append("Todos: +\(rule.everyoneSips)")
+            notes.append("Todos: +\(session.lexicon.amount(rule.everyoneSips))")
         }
         // In the normal deck, 4 and 5 send a sip to the neighbours automatically.
         if mode == .normal, let drawer, result.card.rank == 4 || result.card.rank == 5 {
             let target = result.card.rank == 4 ? session.player(leftOf: drawer) : session.player(rightOf: drawer)
             if let target {
                 session.give(1, to: target)
-                notes.append("\(target.name): +1")
+                notes.append("\(target.name): +\(session.lexicon.amount(1))")
             }
         }
         autoNote = notes.isEmpty ? nil : "Apuntado en el marcador · " + notes.joined(separator: " · ")

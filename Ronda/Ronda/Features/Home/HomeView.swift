@@ -8,7 +8,7 @@ struct ActiveGame: Identifiable, Hashable {
 
 struct HomeView: View {
     @Environment(PartySession.self) private var session
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.calmMotion) private var reduceMotion
     @Namespace private var zoom
     @Namespace private var modeSpace
     @State private var tilesVisible = false
@@ -159,7 +159,7 @@ struct HomeView: View {
 
     private func grid(for mode: PartyMode) -> some View {
         LazyVGrid(columns: columns, spacing: 12) {
-            ForEach(Array(GameKind.games(for: mode).enumerated()), id: \.element) { index, kind in
+            ForEach(Array(visibleGames(for: mode).enumerated()), id: \.element) { index, kind in
                 let enabled = session.players.count >= kind.minimumPlayers
                 let game = ActiveGame(kind: kind, mode: mode)
                 Button {
@@ -186,6 +186,12 @@ struct HomeView: View {
         // Normal ⇄ Hot swaps the whole grid with a cross-fade instead of recolouring tiles in place.
         .id(mode)
         .transition(.opacity.combined(with: .scale(scale: 0.98)))
+    }
+
+    /// Ajustes → Juegos visibles. If every game were hidden, the home would show them all rather than nothing.
+    private func visibleGames(for mode: PartyMode) -> [GameKind] {
+        let shown = GameKind.games(for: mode).filter { !session.hiddenGames.contains($0) }
+        return shown.isEmpty ? GameKind.games(for: mode) : shown
     }
 
     private var lockedHot: some View {

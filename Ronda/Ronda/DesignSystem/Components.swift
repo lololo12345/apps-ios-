@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Frame shared by every game: glowing background, glass top bar (close, title, how to play)
 /// and a bottom area for the controls.
@@ -68,9 +69,12 @@ struct GameScaffold<Content: View, Controls: View>: View {
         // Close and help buttons take the game's own colour instead of the app's violet.
         .tint((colors.first ?? Neon.violet).ink)
         .sheet(isPresented: $showRules) {
-            RulesSheet(game: game, colors: colors, lexicon: session.lexicon)
+            RulesSheet(game: game, colors: colors, lexicon: session.lexicon, roundSeconds: session.roundLength.rawValue)
                 .presentationDetents([.medium])
         }
+        // Ajustes → Pantalla siempre encendida: the phone never locks in the middle of a round.
+        .onAppear { UIApplication.shared.isIdleTimerDisabled = session.keepAwake }
+        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
     }
 }
 
@@ -78,13 +82,14 @@ struct RulesSheet: View {
     let game: GameKind
     let colors: [Color]
     let lexicon: Lexicon
+    var roundSeconds = 60
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Label(game.title, systemImage: game.symbol)
                 .font(.title2.weight(.bold))
                 .gradientText(colors)
-            Text(lexicon.adapt(game.howToPlay))
+            Text(lexicon.adapt(game.howToPlay).replacingOccurrences(of: "60 segundos", with: "\(roundSeconds) segundos"))
                 .font(.body)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -111,7 +116,8 @@ struct PromptCardView: View {
     /// The game's symbol, drawn big and faint in the corner of the card.
     var symbol: String?
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.calmMotion) private var reduceMotion
+    @Environment(\.largeCards) private var largeCards
 
     var body: some View {
         VStack(spacing: 16) {
@@ -122,7 +128,7 @@ struct PromptCardView: View {
                     .gradientText(colors)
             }
             Text(text)
-                .font(.system(.title, design: .rounded, weight: .bold))
+                .font(.system(largeCards ? .largeTitle : .title, design: .rounded, weight: .bold))
                 .lineSpacing(3)
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.5)

@@ -5,7 +5,8 @@ struct WouldRatherGameView: View {
     let mode: PartyMode
 
     @Environment(PartySession.self) private var session
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.calmMotion) private var reduceMotion
+    @Environment(\.largeCards) private var largeCards
 
     private enum Phase: Equatable {
         case question
@@ -88,7 +89,7 @@ struct WouldRatherGameView: View {
             .frame(width: 52, height: 64)
             .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(tint.gradient))
             Text(text)
-                .font(.system(.title3, design: .rounded, weight: .bold))
+                .font(.system(largeCards ? .title : .title3, design: .rounded, weight: .bold))
                 .multilineTextAlignment(.leading)
                 .minimumScaleFactor(0.6)
                 .frame(maxWidth: .infinity, alignment: .leading)

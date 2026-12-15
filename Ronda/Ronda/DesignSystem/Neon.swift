@@ -75,6 +75,35 @@ extension Color {
     }
 }
 
+extension EnvironmentValues {
+    /// System Reduce Motion, or Ajustes → Efectos ligeros: cards fade instead of flying, no moving lights.
+    @Entry var calmMotion = false
+    /// Ajustes → Efectos ligeros: also no glows under the cards.
+    @Entry var lightEffects = false
+    /// Ajustes → Letra grande en las cartas.
+    @Entry var largeCards = false
+}
+
+/// Passes the display settings down from a root view: the app itself and every full-screen game.
+struct DisplaySettings: ViewModifier {
+    let lightEffects: Bool
+    let largeCards: Bool
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.calmMotion, systemReduceMotion || lightEffects)
+            .environment(\.lightEffects, lightEffects)
+            .environment(\.largeCards, largeCards)
+    }
+}
+
+extension View {
+    func displaySettings(_ session: PartySession) -> some View {
+        modifier(DisplaySettings(lightEffects: session.lightEffects, largeCards: session.largeCards))
+    }
+}
+
 enum Metrics {
     static let gutter: CGFloat = 16
     static let radius: CGFloat = 26
@@ -123,6 +152,7 @@ struct NeonCard: ViewModifier {
     var glow: Double = 0.26
 
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.lightEffects) private var lightEffects
 
     func body(content: Content) -> some View {
         let dark = scheme == .dark
@@ -154,7 +184,7 @@ struct NeonCard: ViewModifier {
             // The gradient fades to nothing exactly at its own edge (elliptical, sized to the card), so the light has no
             // visible border, whatever the card's size.
             .background {
-                if glow > 0 {
+                if glow > 0 && !lightEffects {
                     Rectangle()
                         .fill(EllipticalGradient(colors: [first.opacity(glow), last.opacity(glow * 0.35), .clear],
                                                  center: UnitPoint(x: 0.5, y: 0.58), startRadiusFraction: 0, endRadiusFraction: 0.5))
@@ -194,7 +224,7 @@ private struct GradientText: ViewModifier {
 
 private struct AppearAnimation: ViewModifier {
     let delay: Double
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.calmMotion) private var reduceMotion
     @State private var shown = false
 
     func body(content: Content) -> some View {

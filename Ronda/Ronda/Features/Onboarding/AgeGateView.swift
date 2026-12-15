@@ -46,6 +46,9 @@ struct AgeGateView: View {
                         session.ageStatus = .minor
                     }
                 }
+                Text("Bebe con responsabilidad. Si vas a conducir, no bebas.")
+                    .font(.footnote)
+                    .foregroundStyle(.tertiary)
             }
             .padding(.horizontal, 24)
             .padding(.bottom, 12)

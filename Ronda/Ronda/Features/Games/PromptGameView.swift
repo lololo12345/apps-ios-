@@ -7,7 +7,7 @@ struct PromptGameView: View {
     let mode: PartyMode
 
     @Environment(PartySession.self) private var session
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.calmMotion) private var reduceMotion
     @Query(sort: \CustomCard.createdAt) private var customCards: [CustomCard]
 
     @State private var deck = CardDeck()
@@ -130,7 +130,7 @@ struct PromptGameView: View {
         case .truthOrDrink, .dares:
             let target = card?.involved.first ?? session.currentPlayer
             HStack(spacing: 10) {
-                BigButton(title: lexicon.soberMode ? "Pasa: +\(penalty)" : "Pasa: bebe \(penalty)", tint: Neon.amber, prominent: false, identifier: "prompt.pass") {
+                BigButton(title: lexicon.soberMode ? "Pasa: +\(lexicon.amount(penalty))" : "Pasa: bebe \(lexicon.amount(penalty))", tint: Neon.amber, prominent: false, identifier: "prompt.pass") {
                     session.give(penalty, to: target)
                     Haptics.tap(.medium)
                     next(advanceTurn: true)

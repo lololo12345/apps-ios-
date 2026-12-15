@@ -5,7 +5,7 @@ struct BombGameView: View {
     let mode: PartyMode
 
     @Environment(PartySession.self) private var session
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.calmMotion) private var reduceMotion
 
     private enum Phase: Equatable {
         case ready
@@ -141,7 +141,7 @@ struct BombGameView: View {
 
     private func light() {
         var generator = SystemRandomNumberGenerator()
-        let fuse = BombFuse(using: &generator)
+        let fuse = BombFuse(using: &generator, range: session.fuseLength.range)
         phase = .burning
         ticks = 0
         Haptics.tap(.heavy)

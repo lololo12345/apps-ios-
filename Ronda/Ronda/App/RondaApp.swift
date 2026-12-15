@@ -21,6 +21,7 @@ struct RondaApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                .displaySettings(session)
                 .environment(session)
                 // Ajustes → Apariencia: dark by default, light, or follow the iPhone (nil).
                 .preferredColorScheme(session.appearance.colorScheme)

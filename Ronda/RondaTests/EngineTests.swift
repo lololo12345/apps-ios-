@@ -156,6 +156,14 @@ struct CardTextTests {
                 #expect(!text.contains("bebe") && !text.contains("beben") && !text.contains("bebéis"), "\(text)")
             }
         }
+        // Ajustes → Castigos: what the card says is what is played, and shots are never multiplied.
+        let strong = Lexicon(soberMode: false, level: .strong)
+        let soft = Lexicon(soberMode: false, level: .soft)
+        #expect(strong.adapt("Bebe 1 sorbo y reparte 3.") == "Bebe 2 sorbos y reparte 6.")
+        #expect(soft.adapt("Bebe 2 sorbos o cuenta un secreto.") == "Bebe 1 sorbo o cuenta un secreto.")
+        #expect(strong.adapt("Tómate 1 chupito en 60 segundos.") == "Tómate 1 chupito en 60 segundos.")
+        #expect(strong.sips(3) == "6 sorbos" && soft.sips(1) == "1 sorbo" && soft.amount(3) == 2)
+        #expect(Lexicon(soberMode: true, level: .strong).adapt("o bebe 2.") == "o suma 4.")
         let normal = Lexicon(soberMode: false)
         #expect(normal.sips(1) == "1 sorbo")
         #expect(normal.adapt("bebe 2") == "bebe 2")
@@ -564,5 +572,43 @@ struct ContentTests {
         #expect(CustomCardRules.normalize("Yo nunca he cantado", for: .neverHave) == "Yo nunca he cantado")
         #expect(CustomCardRules.normalize("se duerma primero", for: .mostLikely) == "¿Quién es más probable que se duerma primero?")
         #expect(CustomCardRules.normalize("  ", for: .truthOrDrink) == nil)
+    }
+}
+
+@Suite("Ajustes")
+struct SettingsLogicTests {
+    @Test func randomTurnsVisitEveryoneBeforeRepeating() {
+        var turns = TurnOrder(count: 5, start: 2)
+        var generator = SeededGenerator(seed: 9)
+        var seen = [turns.current]
+        for _ in 0..<4 {
+            turns.advanceRandomly(using: &generator)
+            seen.append(turns.current)
+        }
+        #expect(Set(seen).count == 5)
+        for _ in 0..<40 {
+            let before = turns.current
+            turns.advanceRandomly(using: &generator)
+            #expect(turns.current != before)
+        }
+    }
+
+    @Test func penaltyLevelsAndTimes() {
+        #expect(PenaltyLevel.soft.apply(1) == 1 && PenaltyLevel.soft.apply(4) == 2)
+        #expect(PenaltyLevel.normal.apply(3) == 3 && PenaltyLevel.strong.apply(3) == 6)
+        #expect(Charades.remaining(elapsed: 0, total: RoundLength.short.seconds) == 30)
+        #expect(Forehead.isHurry(elapsed: 81, total: RoundLength.long.seconds))
+        #expect(FuseLength.short.range.upperBound < FuseLength.long.range.lowerBound)
+    }
+
+    @MainActor @Test func penaltiesLandScaledOnTheScoreboard() throws {
+        let defaults = try #require(UserDefaults(suiteName: "ronda.tests.settings"))
+        let session = PartySession(defaults: defaults, uiTesting: true)
+        session.penaltyLevel = .strong
+        let first = try #require(session.players.first)
+        session.give(2, to: first)
+        #expect(session.ledger.count(for: first.id) == 4)
+        session.newNight()
+        #expect(session.ledger.total(for: session.players) == 0)
     }
 }

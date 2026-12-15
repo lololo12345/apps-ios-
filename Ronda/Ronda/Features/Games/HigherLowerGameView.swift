@@ -2,7 +2,7 @@ import SwiftUI
 
 struct HigherLowerGameView: View {
     @Environment(PartySession.self) private var session
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.calmMotion) private var reduceMotion
 
     /// Built up front so the first frame (during the zoom-in) already shows a card.
     @State private var game: HigherLowerGame?
@@ -88,7 +88,7 @@ struct HigherLowerGameView: View {
         switch result.outcome {
         case .hit(let pot):
             Haptics.success()
-            message = ("¡Acierto! \(result.card.fullName). El bote sube a \(pot).", true)
+            message = ("¡Acierto! \(result.card.fullName). El bote sube a \(session.lexicon.sips(pot)).", true)
         case .miss(let drinks):
             Haptics.warning()
             session.give(drinks, to: player)
@@ -109,6 +109,6 @@ struct HigherLowerGameView: View {
         game = current
         session.nextTurn()
         Haptics.tap(.medium)
-        message = ("\(name) se planta. El bote de \(current.pot) pasa a \(session.currentPlayer?.name ?? "el siguiente").", true)
+        message = ("\(name) se planta. El bote de \(session.lexicon.sips(max(1, current.pot))) pasa a \(session.currentPlayer?.name ?? "el siguiente").", true)
     }
 }
