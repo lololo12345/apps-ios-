@@ -7,6 +7,11 @@
 2. Espera a que el usuario la acepte explícitamente. Si pide cambios, ajusta la propuesta y vuelve a presentarla.
 3. Solo después de la aceptación, empieza a desarrollar.
 
+## Mejorar una app ya hecha
+- Antes de añadir juegos, pantallas o funciones nuevas a una app existente, presenta las ideas (qué es y cómo
+  funciona cada una, en pocas líneas) y espera a que el usuario diga cuáles quiere. Solo entonces desarróllalas.
+  Pulir, arreglar fallos, optimizar o añadir contenido a lo que ya existe no necesita esa aprobación.
+
 ## Plataformas
 - Cuando el usuario pida una app nueva, pregúntale SIEMPRE para qué plataforma la quiere: iPhone, Android o las dos.
   Hazlo antes de presentar la propuesta, y que la propuesta refleje la elección.
