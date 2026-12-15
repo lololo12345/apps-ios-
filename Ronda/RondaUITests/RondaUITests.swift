@@ -246,6 +246,79 @@ final class RondaUITests: XCTestCase {
     }
 
     @MainActor
+    func testJuryFingerAndConfessions() {
+        let app = launch(["-revealAnswers"])
+        XCTAssertTrue(app.buttons["game.normal.jury"].waitForExistence(timeout: 8))
+
+        // Jurado secreto: four secret votes, then the results.
+        open("game.normal.jury", in: app)
+        snapshot("52-jury-question", app)
+        app.buttons["jury.start"].tap()
+        for voter in ["Ana", "Leo", "Sara", "Dani"] {
+            XCTAssertTrue(app.buttons["jury.open"].waitForExistence(timeout: 4))
+            app.buttons["jury.open"].tap()
+            let choice = voter == "Leo" ? "pick.Ana" : "pick.Leo"
+            XCTAssertTrue(app.buttons[choice].waitForExistence(timeout: 4))
+            if voter == "Leo" { snapshot("53-jury-ballot", app) }
+            app.buttons[choice].tap()
+            app.buttons["jury.cast"].tap()
+        }
+        XCTAssertTrue(app.buttons["jury.next"].waitForExistence(timeout: 4))
+        sleep(1)
+        snapshot("54-jury-results", app)
+        close(app)
+
+        // El Dedo: four simulated fingers, then the phone picks one.
+        open("game.normal.finger", in: app)
+        snapshot("55-finger-empty", app)
+        app.buttons["finger.simulate"].tap()
+        sleep(1)
+        snapshot("56-finger-waiting", app)
+        XCTAssertTrue(app.buttons["finger.again"].waitForExistence(timeout: 6))
+        snapshot("57-finger-chosen", app)
+        app.buttons["finger.again"].tap()
+        app.buttons["finger.mode.teams"].tap()
+        app.buttons["finger.simulate"].tap()
+        XCTAssertTrue(app.buttons["finger.again"].waitForExistence(timeout: 6))
+        snapshot("58-finger-teams", app)
+        close(app)
+
+        // Confesiones: everyone writes, then the table guesses.
+        open("game.normal.confessions", in: app)
+        snapshot("59-confessions-prompt", app)
+        app.buttons["confess.start"].tap()
+        let answers = ["Me dormí en un concierto", "Lloré con un anuncio", "Fingí estar enfermo", "Me caí en una boda"]
+        for (index, answer) in answers.enumerated() {
+            XCTAssertTrue(app.buttons["confess.open"].waitForExistence(timeout: 4))
+            app.buttons["confess.open"].tap()
+            let field = app.textFields["confess.field"]
+            XCTAssertTrue(field.waitForExistence(timeout: 4))
+            field.tap()
+            field.typeText(answer)
+            if index == 0 { snapshot("60-confessions-writing", app) }
+            app.buttons["confess.send"].tap()
+        }
+        XCTAssertTrue(app.buttons["confess.reveal"].waitForExistence(timeout: 4))
+        snapshot("61-confessions-reading", app)
+        app.buttons["pick.Sara"].tap()
+        app.buttons["confess.reveal"].tap()
+        XCTAssertTrue(app.buttons["confess.next"].waitForExistence(timeout: 4))
+        snapshot("62-confessions-revealed", app)
+        close(app)
+
+        // Hot versions.
+        app.buttons["mode.hot"].tap()
+        XCTAssertTrue(app.buttons["hot.accept"].waitForExistence(timeout: 5))
+        app.buttons["hot.accept"].tap()
+        open("game.hot.jury", in: app)
+        snapshot("63-jury-hot", app)
+        close(app)
+        open("game.hot.confessions", in: app)
+        snapshot("64-confessions-hot", app)
+        close(app)
+    }
+
+    @MainActor
     func testHotSection() {
         let app = launch()
         XCTAssertTrue(app.buttons["mode.hot"].waitForExistence(timeout: 8))

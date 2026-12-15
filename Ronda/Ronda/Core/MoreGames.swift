@@ -168,3 +168,108 @@ enum Thermometer {
         Int(position(dx: dx, dy: dy).rounded())
     }
 }
+
+// MARK: - Jurado secreto
+
+/// «Jurado secreto»: everyone votes in secret for a player; nobody ever sees who voted for whom.
+struct JuryTally: Equatable, Sendable {
+    private(set) var votes: [UUID: Int] = [:]
+    private(set) var ballots = 0
+
+    mutating func vote(for player: UUID) {
+        votes[player, default: 0] += 1
+        ballots += 1
+    }
+
+    func count(for player: UUID) -> Int { votes[player] ?? 0 }
+
+    /// The most voted player (all of them on a tie). Empty if nobody voted.
+    var verdict: Set<UUID> {
+        guard let top = votes.values.max(), top > 0 else { return [] }
+        return Set(votes.filter { $0.value == top }.keys)
+    }
+
+    /// Players ordered for the results: most votes first, then table order.
+    func ranking(of players: [UUID]) -> [UUID] {
+        players.enumerated()
+            .sorted { lhs, rhs in
+                let (a, b) = (count(for: lhs.element), count(for: rhs.element))
+                return a != b ? a > b : lhs.offset < rhs.offset
+            }
+            .map(\.element)
+    }
+
+    static let penalty = 2
+}
+
+// MARK: - El Dedo
+
+/// «El Dedo»: everyone keeps a finger on the screen; after a few still seconds the phone picks.
+enum FingerPick {
+    /// Seconds the fingers have to stay put before the phone chooses.
+    static let settle: Double = 2.4
+    static let minimumFingers = 2
+
+    enum Mode: String, CaseIterable, Identifiable, Sendable {
+        case one
+        case teams
+
+        var id: String { rawValue }
+        var title: String { self == .one ? "Elige a uno" : "Dos equipos" }
+        var symbol: String { self == .one ? "hand.point.up.fill" : "person.2.fill" }
+    }
+
+    static func ready(fingers: Int, stillFor seconds: Double) -> Bool {
+        fingers >= minimumFingers && seconds >= settle
+    }
+
+    /// Progress of the suspense ring, 0…1.
+    static func progress(stillFor seconds: Double) -> Double { min(1, max(0, seconds / settle)) }
+
+    static func chooseOne<T>(_ fingers: [T], using generator: inout some RandomNumberGenerator) -> T? {
+        fingers.randomElement(using: &generator)
+    }
+
+    /// Splits the fingers into two teams whose sizes differ by one at most.
+    static func teams<T>(_ fingers: [T], using generator: inout some RandomNumberGenerator) -> (first: [T], second: [T]) {
+        let shuffled = fingers.shuffled(using: &generator)
+        let half = (shuffled.count + 1) / 2
+        return (Array(shuffled[..<half]), Array(shuffled[half...]))
+    }
+}
+
+// MARK: - Confesiones anónimas
+
+/// «Confesiones anónimas»: everyone answers the same question in secret; the answers are read out shuffled and the
+/// table guesses who wrote each one.
+struct Confession: Identifiable, Equatable, Sendable {
+    let id = UUID()
+    let author: UUID
+    let text: String
+
+    static let maxLength = 140
+
+    /// Trimmed, single-spaced, at most `maxLength` characters; nil if empty.
+    static func clean(_ raw: String) -> String? {
+        let words = raw.split(whereSeparator: \.isWhitespace)
+        guard !words.isEmpty else { return nil }
+        return String(words.joined(separator: " ").prefix(maxLength))
+    }
+
+    enum Verdict: Equatable, Sendable {
+        /// The table got the author: the author drinks.
+        case caught
+        /// Wrong guess: the author gets away and hands out sips.
+        case hidden
+    }
+
+    static func verdict(guess: UUID, author: UUID) -> Verdict {
+        guess == author ? .caught : .hidden
+    }
+
+    static let penalty = 2
+
+    static func shuffled(_ confessions: [Confession], using generator: inout some RandomNumberGenerator) -> [Confession] {
+        confessions.shuffled(using: &generator)
+    }
+}

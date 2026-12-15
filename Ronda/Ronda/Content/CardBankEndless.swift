@@ -1539,5 +1539,6 @@ extension CardBank {
         neverSoft + neverParty + neverHot + mostLikelySoft + mostLikelyParty + mostLikelyHot + truthSoft + truthParty + truthHot
             + daresHot + bombNormal + bombHot + wouldRatherNormal + wouldRatherHot + paranoiaNormal + paranoiaHot
             + charadesNormal + charadesHot + impostorNormal + impostorHot + foreheadNormal + foreheadHot + spectrumNormal + spectrumHot
+            + juryNormal + juryHot + fingerNormal + fingerHot + confessionsNormal + confessionsHot
     }
 }

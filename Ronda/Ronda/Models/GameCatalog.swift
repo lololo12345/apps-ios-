@@ -35,6 +35,9 @@ enum GameKind: String, CaseIterable, Identifiable, Codable, Sendable {
     case impostor
     case forehead
     case thermometer
+    case jury
+    case finger
+    case confessions
 
     var id: String { rawValue }
 
@@ -55,6 +58,9 @@ enum GameKind: String, CaseIterable, Identifiable, Codable, Sendable {
         case .impostor: "El Impostor"
         case .forehead: "En la frente"
         case .thermometer: "Termómetro"
+        case .jury: "Jurado secreto"
+        case .finger: "El Dedo"
+        case .confessions: "Confesiones"
         }
     }
 
@@ -75,6 +81,9 @@ enum GameKind: String, CaseIterable, Identifiable, Codable, Sendable {
         case .impostor: "Todos saben la palabra menos uno"
         case .forehead: "Adivina lo que llevas en la frente"
         case .thermometer: "Una pista y una aguja"
+        case .jury: "Votáis en secreto, bebe el elegido"
+        case .finger: "Todos un dedo: el móvil decide"
+        case .confessions: "Escribe en secreto y adivinad de quién es"
         }
     }
 
@@ -95,12 +104,15 @@ enum GameKind: String, CaseIterable, Identifiable, Codable, Sendable {
         case .impostor: "person.fill.questionmark"
         case .forehead: "brain.head.profile.fill"
         case .thermometer: "thermometer.medium"
+        case .jury: "checklist"
+        case .finger: "hand.point.up.fill"
+        case .confessions: "envelope.open.fill"
         }
     }
 
     var minimumPlayers: Int {
         switch self {
-        case .mostLikely, .paranoia, .charades, .wouldRather, .impostor: 3
+        case .mostLikely, .paranoia, .charades, .wouldRather, .impostor, .jury, .confessions: 3
         case .dares, .duels: 2
         default: 2
         }
@@ -122,6 +134,9 @@ enum GameKind: String, CaseIterable, Identifiable, Codable, Sendable {
         case .charades: "Quien tenga el turno mira la palabra a escondidas y la representa sin hablar ni hacer sonidos. Si alguien la adivina en 60 segundos, el actor reparte 2. Si no, el actor bebe 2."
         case .impostor: "Pasad el móvil: todos ven la palabra secreta menos uno, el impostor, que solo sabe la categoría. Por turnos, cada uno dice UNA palabra relacionada sin ponérselo fácil al impostor. Después, a la de 3, señalad a quien creáis que es. Si le pilláis y no adivina la palabra, bebe 3; si la adivina, bebéis 1 todos los demás. Si acusáis a un inocente, el impostor se escapa: bebéis 2 todos los demás."
         case .forehead: "Ponte el móvil en la frente con la pantalla hacia los demás. Te dan pistas sin decir la palabra. Si aciertas, inclina el móvil hacia abajo; para pasar, hacia arriba (o toca los botones). Tienes 60 segundos: con 6 aciertos o más repartes 3; con menos de 3, bebes 2."
+        case .jury: "Leed la pregunta en voz alta. El móvil pasa de mano en mano y cada uno vota en secreto a alguien de la mesa (no vale votarse). Al final salen los votos, nunca quién votó a quién: el más votado bebe 2 (con empate, todos los empatados)."
+        case .finger: "Todos ponéis un dedo en la pantalla a la vez (hasta 5 en un iPhone). Quietos unos segundos y el móvil elige: a uno, que tendrá que cumplir lo que salga, o dos equipos. Si alguien levanta el dedo antes, vuelve a empezar la cuenta."
+        case .confessions: "Sale una pregunta y cada uno escribe su respuesta en secreto. Después se leen mezcladas y la mesa intenta adivinar de quién es cada una. Si aciertan, el autor bebe 2; si no, el autor reparte 2."
         case .thermometer: "Sale una escala con dos extremos y un punto secreto que solo ve quien tiene el turno. Esa persona dice en voz alta algo que, para ella, está justo ahí. Entre todos, moved la aguja. En el centro exacto reparte 4; muy cerca, 2; si os vais lejísimos, bebe toda la mesa."
         }
     }
@@ -129,8 +144,8 @@ enum GameKind: String, CaseIterable, Identifiable, Codable, Sendable {
     /// Games whose content changes between sections, and which games belong to each section.
     static func games(for mode: PartyMode) -> [GameKind] {
         switch mode {
-        case .normal: [.neverHave, .mostLikely, .truthOrDrink, .impostor, .forehead, .thermometer, .wouldRather, .paranoia, .charades, .bomb, .higherLower, .circle, .duels, .roulette]
-        case .hot: [.neverHave, .mostLikely, .truthOrDrink, .dares, .impostor, .forehead, .thermometer, .wouldRather, .paranoia, .charades, .bomb, .roulette, .circle]
+        case .normal: [.neverHave, .mostLikely, .truthOrDrink, .impostor, .jury, .confessions, .forehead, .thermometer, .finger, .wouldRather, .paranoia, .charades, .bomb, .higherLower, .circle, .duels, .roulette]
+        case .hot: [.neverHave, .mostLikely, .truthOrDrink, .dares, .impostor, .jury, .confessions, .forehead, .thermometer, .finger, .wouldRather, .paranoia, .charades, .bomb, .roulette, .circle]
         }
     }
 
@@ -153,6 +168,9 @@ enum GameKind: String, CaseIterable, Identifiable, Codable, Sendable {
             case .impostor: return [Neon.crimson, Neon.violet]
             case .forehead: return [Neon.amber, Neon.rose]
             case .thermometer: return [Neon.violet, Neon.crimson]
+            case .jury: return [Neon.magenta, Neon.orange]
+            case .finger: return [Neon.rose, Neon.orange]
+            case .confessions: return [Neon.crimson, Neon.rose]
             default: return [Neon.crimson, Neon.violet]
             }
         }
@@ -172,6 +190,9 @@ enum GameKind: String, CaseIterable, Identifiable, Codable, Sendable {
         case .impostor: return [Neon.lime, Neon.violet]
         case .forehead: return [Neon.amber, Neon.cyan]
         case .thermometer: return [Neon.cyan, Neon.orange]
+        case .jury: return [Neon.violet, Neon.amber]
+        case .finger: return [Neon.lime, Neon.magenta]
+        case .confessions: return [Neon.rose, Neon.cyan]
         }
     }
 }
@@ -201,6 +222,12 @@ enum PromptDecks {
         case (.forehead, _): CardBank.foreheadNormal
         case (.thermometer, .hot): CardBank.spectrumHot
         case (.thermometer, _): CardBank.spectrumNormal
+        case (.jury, .hot): CardBank.juryHot
+        case (.jury, _): CardBank.juryNormal
+        case (.finger, .hot): CardBank.fingerHot
+        case (.finger, _): CardBank.fingerNormal
+        case (.confessions, .hot): CardBank.confessionsHot
+        case (.confessions, _): CardBank.confessionsNormal
         default: []
         }
     }
@@ -219,6 +246,9 @@ enum PromptDecks {
         case .impostor: ImpostorRound.impostorPenalty
         case .forehead: 2
         case .thermometer: 1
+        case .jury: JuryTally.penalty
+        case .finger: 2
+        case .confessions: Confession.penalty
         default: 1
         }
     }

@@ -1,0 +1,290 @@
+import SwiftUI
+
+/// «Confesiones anónimas»: one question, everyone writes an answer in secret, then the answers are read out
+/// shuffled and the table guesses who wrote each one.
+struct ConfessionsGameView: View {
+    let mode: PartyMode
+
+    @Environment(PartySession.self) private var session
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private enum Phase: Equatable {
+        case prompt
+        /// The phone goes to the k-th writer.
+        case handover(Int)
+        case writing(Int)
+        /// Reading the i-th confession; the table guesses.
+        case reading(Int)
+        case revealed(Int, Confession.Verdict)
+    }
+
+    @State private var deck = CardDeck()
+    @State private var prompt = ""
+    @State private var phase: Phase = .prompt
+    @State private var draft = ""
+    @State private var written: [Confession] = []
+    @State private var shuffled: [Confession] = []
+    @State private var guess: Set<UUID> = []
+    @State private var firstSeat = 0
+    @State private var dealt = 0
+    @State private var generator = SeededGenerator(seed: LaunchOptions.isUITesting ? 21 : UInt64.random(in: 0...UInt64.max))
+    @FocusState private var typing: Bool
+
+    private var colors: [Color] { GameKind.confessions.gradient(for: mode) }
+    private var lexicon: Lexicon { session.lexicon }
+    private var players: [Player] { session.players }
+
+    var body: some View {
+        GameScaffold(game: .confessions, mode: mode) {
+            VStack(spacing: 16) {
+                Spacer(minLength: 6)
+                Group {
+                    switch phase {
+                    case .prompt:
+                        PromptCardView(text: lexicon.adapt(prompt), colors: colors, eyebrow: "Todos contestáis en secreto", symbol: GameKind.confessions.symbol)
+                    case .handover(let step):
+                        handoverCard(step: step)
+                    case .writing(let step):
+                        writingCard(step: step)
+                    case .reading(let index):
+                        confessionCard(index: index, verdict: nil)
+                    case .revealed(let index, let verdict):
+                        confessionCard(index: index, verdict: verdict)
+                    }
+                }
+                .id("\(dealt)-\(phase)")
+                .transition(.deal(reduceMotion: reduceMotion))
+                Spacer(minLength: 6)
+            }
+            .animation(.spring(duration: 0.42, bounce: 0.16), value: phase)
+        } controls: {
+            controls
+        }
+        .onAppear {
+            guard prompt.isEmpty else { return }
+            deck = CardDeck(PromptDecks.prompts(for: .confessions, mode: mode, intensity: session.intensity),
+                            key: DeckKey.of("confessions", mode: mode.rawValue, intensity: session.intensity.rawValue))
+            newRound()
+            Haptics.prepare()
+        }
+    }
+
+    // MARK: - Cards
+
+    private func writer(_ step: Int) -> Player? {
+        guard !players.isEmpty else { return nil }
+        return players[(firstSeat + step) % players.count]
+    }
+
+    private func handoverCard(step: Int) -> some View {
+        VStack(spacing: 16) {
+            Text("Confesión \(step + 1) de \(players.count)".uppercased())
+                .font(.footnote.weight(.heavy))
+                .tracking(1.2)
+                .gradientText(colors)
+            Image(systemName: "envelope.fill")
+                .font(.system(size: 50, weight: .bold))
+                .gradientText(colors)
+                .symbolEffect(.bounce, value: step)
+            Text("Pasa el móvil a \(writer(step)?.name ?? "alguien")")
+                .font(.system(.title, design: .rounded, weight: .bold))
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.6)
+            Text("Que nadie lea lo que escribe.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, minHeight: 240)
+        .neonCard(colors, padding: 24)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("confess.handover")
+    }
+
+    private func writingCard(step: Int) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Escribe \(writer(step)?.name ?? "")".uppercased())
+                .font(.footnote.weight(.heavy))
+                .tracking(1.2)
+                .gradientText(colors)
+            Text(lexicon.adapt(prompt))
+                .font(.system(.title3, design: .rounded, weight: .bold))
+                .fixedSize(horizontal: false, vertical: true)
+            TextField("Tu respuesta, en secreto…", text: $draft, axis: .vertical)
+                .lineLimit(2...4)
+                .font(.title3)
+                .padding(14)
+                .glassEffect(.regular.tint((colors.first ?? Neon.rose).opacity(0.12)), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .focused($typing)
+                .submitLabel(.send)
+                .onSubmit { send(step: step) }
+                .onChange(of: draft) { _, text in
+                    // A return key in the vertical field sends the answer instead of adding a line.
+                    if text.contains("\n") {
+                        draft = text.replacingOccurrences(of: "\n", with: "")
+                        send(step: step)
+                    } else if text.count > Confession.maxLength {
+                        draft = String(text.prefix(Confession.maxLength))
+                    }
+                }
+                .accessibilityIdentifier("confess.field")
+            Text("\(draft.count)/\(Confession.maxLength) · Nadie sabrá que es tuya… si no te pillan.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .neonCard(colors, padding: 22)
+        .onAppear { typing = true }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("confess.writing")
+    }
+
+    private func confessionCard(index: Int, verdict: Confession.Verdict?) -> some View {
+        let confession = shuffled.indices.contains(index) ? shuffled[index] : nil
+        let author = players.first { $0.id == confession?.author }?.name ?? "alguien"
+        return VStack(spacing: 14) {
+            Text("Confesión \(index + 1) de \(shuffled.count)".uppercased())
+                .font(.footnote.weight(.heavy))
+                .tracking(1.2)
+                .gradientText(colors)
+            Text(lexicon.adapt(prompt))
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            Text("«\(confession?.text ?? "")»")
+                .font(.system(.title, design: .rounded, weight: .bold))
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.5)
+                .accessibilityIdentifier("confess.text")
+            if let verdict {
+                VStack(spacing: 6) {
+                    Text(verdict == .caught ? "¡Pillado! Era de \(author)" : "¡Fallo! Era de \(author)")
+                        .font(.title3.weight(.black))
+                        .gradientText(colors)
+                    Text(verdict == .caught ? "\(author) \(lexicon.drink(Confession.penalty))." : "\(author) reparte \(lexicon.sips(Confession.penalty)) a quien quiera.")
+                        .font(.headline)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .glassEffect(.regular.tint((colors.first ?? Neon.rose).opacity(0.18)), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .transition(.scale(scale: 0.9).combined(with: .opacity))
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("confess.verdict")
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 240)
+        .neonCard(colors, padding: 22)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("confess.card")
+    }
+
+    // MARK: - Controls
+
+    @ViewBuilder
+    private var controls: some View {
+        let tint = colors.first ?? Neon.rose
+        switch phase {
+        case .prompt:
+            VStack(spacing: 10) {
+                BigButton(title: "Empezar a escribir", symbol: "pencil", tint: tint, identifier: "confess.start") {
+                    Haptics.tap(.medium)
+                    withAnimation { phase = .handover(0) }
+                }
+                BigButton(title: "Otra pregunta", symbol: "shuffle", tint: tint, prominent: false, identifier: "confess.skip") {
+                    Haptics.select()
+                    withAnimation { prompt = deck.draw() ?? prompt }
+                }
+            }
+        case .handover(let step):
+            BigButton(title: "Soy \(writer(step)?.name ?? ""): escribir", symbol: "pencil.line", tint: tint, identifier: "confess.open") {
+                Haptics.tap(.medium)
+                draft = ""
+                withAnimation { phase = .writing(step) }
+            }
+        case .writing(let step):
+            HStack(spacing: 10) {
+                BigButton(title: lexicon.soberMode ? "Paso: +\(Confession.penalty)" : "Paso: bebo \(Confession.penalty)", tint: tint, prominent: false, identifier: "confess.pass") {
+                    session.give(Confession.penalty, to: writer(step))
+                    advance(after: step)
+                }
+                BigButton(title: "Enviar", symbol: "paperplane.fill", tint: tint, identifier: "confess.send") {
+                    send(step: step)
+                }
+                .disabled(Confession.clean(draft) == nil)
+            }
+        case .reading(let index):
+            VStack(spacing: 12) {
+                Text("¿De quién es?")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                PlayerPicker(players: players, selection: $guess, single: true, accent: tint)
+                BigButton(title: "Revelar", symbol: "eye.fill", tint: tint, identifier: "confess.reveal") {
+                    reveal(index)
+                }
+                .disabled(guess.isEmpty)
+            }
+        case .revealed(let index, _):
+            let last = index + 1 >= shuffled.count
+            BigButton(title: last ? "Otra pregunta" : "Siguiente confesión", symbol: "arrow.right", tint: tint, identifier: "confess.next") {
+                if last {
+                    session.nextTurn()
+                    newRound()
+                } else {
+                    guess = []
+                    withAnimation { phase = .reading(index + 1) }
+                }
+            }
+        }
+    }
+
+    // MARK: - Round
+
+    private func newRound() {
+        written = []
+        shuffled = []
+        guess = []
+        draft = ""
+        firstSeat = players.firstIndex { $0.id == session.currentPlayer?.id } ?? 0
+        prompt = deck.draw() ?? prompt
+        dealt += 1
+        withAnimation { phase = .prompt }
+    }
+
+    private func send(step: Int) {
+        guard case .writing(let current) = phase, current == step,
+              let text = Confession.clean(draft), let author = writer(step) else { return }
+        written.append(Confession(author: author.id, text: text))
+        Haptics.success()
+        advance(after: step)
+    }
+
+    private func advance(after step: Int) {
+        draft = ""
+        typing = false
+        if step + 1 < players.count {
+            withAnimation { phase = .handover(step + 1) }
+        } else if written.isEmpty {
+            // Everybody passed: next question.
+            session.nextTurn()
+            newRound()
+        } else {
+            shuffled = Confession.shuffled(written, using: &generator)
+            guess = []
+            withAnimation { phase = .reading(0) }
+        }
+    }
+
+    private func reveal(_ index: Int) {
+        guard shuffled.indices.contains(index), let pick = guess.first else { return }
+        let confession = shuffled[index]
+        let verdict = Confession.verdict(guess: pick, author: confession.author)
+        if verdict == .caught {
+            session.give(Confession.penalty, to: [confession.author])
+            Haptics.boom()
+        } else {
+            Haptics.success()
+        }
+        withAnimation(.spring(duration: 0.45, bounce: 0.25)) { phase = .revealed(index, verdict) }
+    }
+}

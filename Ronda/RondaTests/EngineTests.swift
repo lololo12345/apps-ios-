@@ -427,6 +427,67 @@ struct ContentTests {
         #expect(Spectrum("Frío|Caliente") == Spectrum(" Frío | Caliente "))
     }
 
+    @Test func juryFingerAndConfessionCards() {
+        for card in CardBank.juryNormal + CardBank.juryHot {
+            #expect(card.hasPrefix("¿Quién") && card.hasSuffix("?"), "\(card)")
+        }
+        for card in CardBank.fingerNormal + CardBank.fingerHot + CardBank.confessionsNormal + CardBank.confessionsHot {
+            #expect(card.hasSuffix(".") && !card.contains("|"), "\(card)")
+        }
+        #expect(CardBank.juryNormal.count >= 140 && CardBank.juryHot.count >= 100)
+        #expect(CardBank.fingerNormal.count >= 40 && CardBank.fingerHot.count >= 40)
+        #expect(CardBank.confessionsNormal.count >= 95 && CardBank.confessionsHot.count >= 90)
+        for mode in PartyMode.allCases {
+            for game in [GameKind.jury, .finger, .confessions] {
+                #expect(GameKind.games(for: mode).contains(game))
+                #expect(!PromptDecks.prompts(for: game, mode: mode, intensity: .soft).isEmpty)
+            }
+        }
+    }
+
+    @Test func juryCountsVotesAndTies() {
+        let (a, b, c) = (UUID(), UUID(), UUID())
+        var tally = JuryTally()
+        #expect(tally.verdict.isEmpty)
+        tally.vote(for: a)
+        tally.vote(for: b)
+        tally.vote(for: a)
+        #expect(tally.verdict == [a] && tally.count(for: a) == 2 && tally.count(for: c) == 0 && tally.ballots == 3)
+        #expect(tally.ranking(of: [c, b, a]) == [a, b, c])
+        tally.vote(for: b)
+        #expect(tally.verdict == [a, b])
+        #expect(tally.ranking(of: [c, b, a]) == [b, a, c]) // ties keep table order
+    }
+
+    @Test func fingerPicksAndTeams() {
+        var generator = SeededGenerator(seed: 4)
+        #expect(!FingerPick.ready(fingers: 1, stillFor: 10))
+        #expect(!FingerPick.ready(fingers: 3, stillFor: 1))
+        #expect(FingerPick.ready(fingers: 3, stillFor: FingerPick.settle))
+        for count in 2...5 {
+            let fingers = Array(1...count)
+            let pick = FingerPick.chooseOne(fingers, using: &generator)
+            #expect(pick.map { fingers.contains($0) } == true)
+            let teams = FingerPick.teams(fingers, using: &generator)
+            #expect(abs(teams.first.count - teams.second.count) <= 1)
+            #expect(Set(teams.first + teams.second) == Set(fingers) && Set(teams.first).isDisjoint(with: teams.second))
+        }
+        #expect(FingerPick.chooseOne([Int](), using: &generator) == nil)
+    }
+
+    @Test func confessionsCleanAndJudge() {
+        #expect(Confession.clean("   ") == nil)
+        #expect(Confession.clean("  hola   que \n tal ") == "hola que tal")
+        #expect(Confession.clean(String(repeating: "a", count: 300))?.count == Confession.maxLength)
+        let (author, other) = (UUID(), UUID())
+        #expect(Confession.verdict(guess: author, author: author) == .caught)
+        #expect(Confession.verdict(guess: other, author: author) == .hidden)
+        var generator = SeededGenerator(seed: 2)
+        let list = (0..<6).map { Confession(author: UUID(), text: "\($0)") }
+        let mixed = Confession.shuffled(list, using: &generator)
+        #expect(Set(mixed.map(\.id)) == Set(list.map(\.id)))
+    }
+
     @Test func nightGameRules() {
         #expect(Dilemma("A|B") == Dilemma("A | B"))
         #expect(Dilemma("A|A") == nil && Dilemma("A") == nil && Dilemma("A|B|C") == nil && Dilemma("|B") == nil)
@@ -447,7 +508,7 @@ struct ContentTests {
     }
 
     @Test func hotDecksAreHuge() {
-        #expect(CardBank.allCards.count >= 5600)
+        #expect(CardBank.allCards.count >= 6200)
         #expect(CardBank.neverHot.count >= 700 && CardBank.mostLikelyHot.count >= 440 && CardBank.truthHot.count >= 470)
         #expect(CardBank.daresHot.count >= 450 && CardBank.wouldRatherHot.count >= 210 && CardBank.paranoiaHot.count >= 175)
         #expect(CardBank.charadesHot.count >= 185)

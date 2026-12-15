@@ -1,0 +1,252 @@
+import SwiftUI
+
+/// «Jurado secreto»: the question is read out loud, then the phone goes round and everyone votes in secret.
+/// The results show how many votes each player got, never who voted for whom.
+struct JuryGameView: View {
+    let mode: PartyMode
+
+    @Environment(PartySession.self) private var session
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private enum Phase: Equatable {
+        case question
+        /// The phone goes to the k-th voter; nothing is shown yet.
+        case handover(Int)
+        /// The k-th voter picks in secret.
+        case voting(Int)
+        case results
+    }
+
+    @State private var deck = CardDeck()
+    @State private var question = ""
+    @State private var phase: Phase = .question
+    @State private var tally = JuryTally()
+    @State private var pick: Set<UUID> = []
+    @State private var firstSeat = 0
+    @State private var barsShown = false
+    @State private var dealt = 0
+
+    private var colors: [Color] { GameKind.jury.gradient(for: mode) }
+    private var lexicon: Lexicon { session.lexicon }
+    private var players: [Player] { session.players }
+
+    var body: some View {
+        GameScaffold(game: .jury, mode: mode) {
+            VStack(spacing: 18) {
+                Spacer(minLength: 6)
+                Group {
+                    switch phase {
+                    case .question:
+                        PromptCardView(text: lexicon.adapt(question), colors: colors, eyebrow: "Leedla en voz alta", symbol: GameKind.jury.symbol)
+                    case .handover(let step):
+                        handoverCard(step: step)
+                    case .voting(let step):
+                        votingCard(step: step)
+                    case .results:
+                        resultsCard
+                    }
+                }
+                .id("\(dealt)-\(phase)")
+                .transition(.deal(reduceMotion: reduceMotion))
+                Spacer(minLength: 6)
+            }
+            .animation(.spring(duration: 0.42, bounce: 0.16), value: phase)
+        } controls: {
+            controls
+        }
+        .onAppear {
+            guard question.isEmpty else { return }
+            deck = CardDeck(PromptDecks.prompts(for: .jury, mode: mode, intensity: session.intensity),
+                            key: DeckKey.of("jury", mode: mode.rawValue, intensity: session.intensity.rawValue))
+            newRound()
+            Haptics.prepare()
+        }
+    }
+
+    // MARK: - Cards
+
+    private func voter(_ step: Int) -> Player? {
+        guard !players.isEmpty else { return nil }
+        return players[(firstSeat + step) % players.count]
+    }
+
+    private func handoverCard(step: Int) -> some View {
+        VStack(spacing: 16) {
+            Text("Voto \(step + 1) de \(players.count)".uppercased())
+                .font(.footnote.weight(.heavy))
+                .tracking(1.2)
+                .gradientText(colors)
+            Image(systemName: "lock.fill")
+                .font(.system(size: 50, weight: .bold))
+                .gradientText(colors)
+                .symbolEffect(.bounce, value: step)
+            Text("Pasa el móvil a \(voter(step)?.name ?? "alguien")")
+                .font(.system(.title, design: .rounded, weight: .bold))
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.6)
+            Text("Su voto es secreto: que nadie mire.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, minHeight: 240)
+        .neonCard(colors, padding: 24)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("jury.handover")
+    }
+
+    private func votingCard(step: Int) -> some View {
+        VStack(spacing: 14) {
+            Text("Vota \(voter(step)?.name ?? "")".uppercased())
+                .font(.footnote.weight(.heavy))
+                .tracking(1.2)
+                .gradientText(colors)
+            Text(lexicon.adapt(question))
+                .font(.system(.title2, design: .rounded, weight: .bold))
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.6)
+            Text("Toca a quien elijas. Nadie sabrá que has sido tú.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, minHeight: 180)
+        .neonCard(colors, padding: 22)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("jury.ballot")
+    }
+
+    private var resultsCard: some View {
+        let verdict = tally.verdict
+        let names = players.filter { verdict.contains($0.id) }.map(\.name)
+        let maxVotes = max(1, players.map { tally.count(for: $0.id) }.max() ?? 1)
+        let order = tally.ranking(of: players.map(\.id))
+        return VStack(spacing: 14) {
+            Text(lexicon.adapt(question))
+                .font(.headline)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.secondary)
+            Text(names.count == 1 ? "¡\(names[0])!" : "¡Empate!")
+                .font(.system(.largeTitle, design: .rounded, weight: .black))
+                .gradientText(colors)
+            Text(verdictDetail(names))
+                .font(.callout.weight(.semibold))
+                .multilineTextAlignment(.center)
+            VStack(spacing: 8) {
+                ForEach(Array(order.enumerated()), id: \.element) { index, id in
+                    if let player = players.first(where: { $0.id == id }) {
+                        bar(for: player, votes: tally.count(for: id), maxVotes: maxVotes, winner: verdict.contains(id), index: index)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .neonCard(colors, padding: 22)
+        .onAppear {
+            barsShown = false
+            withAnimation(reduceMotion ? nil : .spring(duration: 0.7, bounce: 0.2).delay(0.15)) { barsShown = true }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("jury.results")
+    }
+
+    /// One row of the results. The bar grows with a horizontal scale (a transform), not by changing its frame.
+    private func bar(for player: Player, votes: Int, maxVotes: Int, winner: Bool, index: Int) -> some View {
+        let fraction = Double(votes) / Double(maxVotes)
+        return HStack(spacing: 10) {
+            Text(player.name)
+                .font(.subheadline.weight(winner ? .heavy : .semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(width: 82, alignment: .leading)
+            Capsule()
+                .fill(winner ? AnyShapeStyle(LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing))
+                             : AnyShapeStyle(Neon.hairline))
+                .frame(height: 14)
+                .scaleEffect(x: barsShown ? max(0.04, fraction) : 0.04, anchor: .leading)
+                .animation(reduceMotion ? nil : .spring(duration: 0.6, bounce: 0.2).delay(Double(index) * 0.06), value: barsShown)
+            Text("\(votes)")
+                .font(.headline.monospacedDigit())
+                .frame(width: 24, alignment: .trailing)
+            Image(systemName: "crown.fill")
+                .foregroundStyle(Neon.amber)
+                .opacity(winner ? 1 : 0)
+                .accessibilityHidden(!winner)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(player.name), \(votes) \(votes == 1 ? "voto" : "votos")")
+    }
+
+    private func verdictDetail(_ names: [String]) -> String {
+        guard !names.isEmpty else { return "Nadie ha recibido votos." }
+        let penalty = JuryTally.penalty
+        if names.count == 1 {
+            return "\(names[0]) \(lexicon.drink(penalty))."
+        }
+        let list = ListFormatter.localizedString(byJoining: names)
+        return lexicon.soberMode ? "\(list) suman \(lexicon.sips(penalty))." : "\(list) beben \(lexicon.sips(penalty))."
+    }
+
+    // MARK: - Controls
+
+    @ViewBuilder
+    private var controls: some View {
+        let tint = colors.first ?? Neon.violet
+        switch phase {
+        case .question:
+            VStack(spacing: 10) {
+                BigButton(title: "Empezar la votación", symbol: "checklist", tint: tint, identifier: "jury.start") {
+                    Haptics.tap(.medium)
+                    withAnimation { phase = .handover(0) }
+                }
+                BigButton(title: "Otra pregunta", symbol: "shuffle", tint: tint, prominent: false, identifier: "jury.skip") {
+                    Haptics.select()
+                    withAnimation { question = deck.draw() ?? question }
+                }
+            }
+        case .handover(let step):
+            BigButton(title: "Soy \(voter(step)?.name ?? ""): votar", symbol: "lock.open.fill", tint: tint, identifier: "jury.open") {
+                Haptics.tap(.medium)
+                pick = []
+                withAnimation { phase = .voting(step) }
+            }
+        case .voting(let step):
+            VStack(spacing: 12) {
+                PlayerPicker(players: players.filter { $0.id != voter(step)?.id }, selection: $pick, single: true, accent: tint)
+                BigButton(title: "Votar en secreto", symbol: "checkmark.seal.fill", tint: tint, identifier: "jury.cast") {
+                    cast(step: step)
+                }
+                .disabled(pick.isEmpty)
+            }
+        case .results:
+            BigButton(title: "Siguiente pregunta", symbol: "arrow.right", tint: tint, identifier: "jury.next") {
+                session.nextTurn()
+                newRound()
+            }
+        }
+    }
+
+    // MARK: - Round
+
+    private func newRound() {
+        tally = JuryTally()
+        pick = []
+        barsShown = false
+        firstSeat = players.firstIndex { $0.id == session.currentPlayer?.id } ?? 0
+        question = deck.draw() ?? question
+        dealt += 1
+        withAnimation { phase = .question }
+    }
+
+    private func cast(step: Int) {
+        guard let choice = pick.first else { return }
+        tally.vote(for: choice)
+        pick = []
+        Haptics.success()
+        if step + 1 < players.count {
+            withAnimation { phase = .handover(step + 1) }
+        } else {
+            session.give(JuryTally.penalty, to: tally.verdict)
+            Haptics.boom()
+            withAnimation { phase = .results }
+        }
+    }
+}

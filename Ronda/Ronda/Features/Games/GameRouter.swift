@@ -30,6 +30,12 @@ struct GameRouter: View {
             ForeheadGameView(mode: game.mode)
         case .thermometer:
             ThermometerGameView(mode: game.mode)
+        case .jury:
+            JuryGameView(mode: game.mode)
+        case .finger:
+            FingerGameView(mode: game.mode)
+        case .confessions:
+            ConfessionsGameView(mode: game.mode)
         }
     }
 }

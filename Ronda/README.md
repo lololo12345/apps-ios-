@@ -49,19 +49,23 @@ Sin internet, sin cuentas y sin anuncios.
 | El Impostor | El móvil pasa por la mesa: todos ven la palabra secreta menos uno, que solo sabe la categoría. Una palabra cada uno, y a la de 3 señaláis al impostor. Si le pilláis y no adivina la palabra, bebe 3. |
 | En la frente | Móvil en la frente y pantalla hacia la mesa: te dan pistas e inclinas hacia abajo para acertar o hacia arriba para pasar. 60 segundos. |
 | Termómetro | Una escala (de «Frío» a «Caliente») y un punto secreto. Quien tiene el turno da una pista y entre todos movéis la aguja: cuanto más cerca, más reparte. |
+| Jurado secreto | Sale una pregunta («¿Quién besa mejor?») y el móvil pasa de mano en mano: cada uno vota en secreto. Se ven los votos con barras, nunca quién votó a quién. El más votado bebe 2. |
+| El Dedo | Todos ponéis un dedo en la pantalla; quietos unos segundos y el móvil elige a uno (que cumple lo que salga) o hace dos equipos. |
+| Confesiones | Una pregunta, cada uno escribe su respuesta en secreto y se leen mezcladas. Si la mesa adivina de quién es, el autor bebe 2; si no, reparte 2. |
 
 **Hot 🔥** (solo para mayores de edad y con el acuerdo de todo el grupo)
 Yo nunca, ¿Quién es más probable?, Verdad o trago, **Retos** (retos atrevidos entre dos jugadores),
-¿Qué prefieres?, Paranoia, Mímica, El Impostor, En la frente, Termómetro, La Bomba, La Ruleta y El Círculo, todos con contenido picante propio. Sugerente, nunca explícito,
+¿Qué prefieres?, Paranoia, Mímica, El Impostor, Jurado secreto, Confesiones, En la frente, Termómetro, El Dedo, La Bomba, La Ruleta y El Círculo, todos con contenido picante propio. Sugerente, nunca explícito,
 y **siempre se puede pasar** bebiendo.
 
 ## Para toda la noche
 - **Marcador** de sorbos por jugador con podio y reinicio. La app apunta sola lo que puede saber
   (quién falla en Mayor o menor, quién pierde un duelo, las normas del Círculo y la Ruleta…).
 - **Orden en la mesa:** los jugadores se apuntan en el orden en que estáis sentados, así funcionan «izquierda» y «derecha».
-- **Más de 5.700 cartas:** Yo nunca (208 Suave, 239 Fiesta, 726 Hot), ¿Quién es más probable? (157 / 184 / 448),
+- **Más de 6.200 cartas:** Yo nunca (208 Suave, 239 Fiesta, 726 Hot), ¿Quién es más probable? (157 / 184 / 448),
   Verdad o trago (161 / 186 / 482), 455 retos Hot, ¿Qué prefieres? (150 / 219 Hot), Paranoia (130 / 181 Hot),
   Mímica (255 / 189 Hot), El Impostor (270 palabras / 120 Hot), En la frente (210 / 119 Hot), Termómetro (133 escalas / 84 Hot),
+  Jurado secreto (145 / 108 Hot), Confesiones (100 / 95 Hot), El Dedo (40 / 40 Hot),
   402 categorías para La Bomba (177 Hot) y 15 casillas en la Ruleta Hot.
   El apartado Hot es muy atrevido (solo adultos que estén de acuerdo); nunca gráfico y siempre se puede pasar bebiendo.
 - **Sin repeticiones:** Ronda recuerda qué cartas han salido, aunque cierres la app, y no repite ninguna hasta que
