@@ -68,12 +68,12 @@ struct SettingsView: View {
                     }
                     Label(session.ageStatus == .minor
                           ? "Nadie está obligado a hacer ningún reto ni a contestar ninguna pregunta."
-                          : "Bebe con responsabilidad. Si vas a conducir, no bebas. Nadie está obligado a beber ni a hacer ningún reto.",
+                          : "Nadie está obligado a beber ni a hacer ningún reto.",
                           systemImage: "heart.fill")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 } header: {
-                    Text("Responsabilidad")
+                    Text("Edad")
                 }
             }
             .scrollContentBackground(.hidden)

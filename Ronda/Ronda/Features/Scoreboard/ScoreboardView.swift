@@ -140,9 +140,6 @@ struct ScoreboardView: View {
         if !free.isEmpty {
             text += " Se han librado: \(free.joined(separator: ", "))."
         }
-        if !session.soberMode {
-            text += "\nBebed agua y volved a casa con alguien de confianza. 💧"
-        }
         return text
     }
 }
