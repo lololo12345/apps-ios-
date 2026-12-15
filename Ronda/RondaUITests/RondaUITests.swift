@@ -24,9 +24,13 @@ final class RondaUITests: XCTestCase {
     @MainActor
     private func open(_ id: String, in app: XCUIApplication) {
         let tile = app.buttons[id]
+        // Let the previous game finish zooming back into its tile before scrolling.
+        Thread.sleep(forTimeInterval: 0.6)
         var swipes = 0
         while !(tile.waitForExistence(timeout: 2) && tile.isHittable) && swipes < 4 {
-            app.swipeUp()
+            app.swipeUp(velocity: .slow)
+            // Wait for the scroll to come to rest: a tap while it glides lands on the neighbour tile.
+            Thread.sleep(forTimeInterval: 0.8)
             swipes += 1
         }
         XCTAssertTrue(tile.waitForExistence(timeout: 5), "Missing \(id)")
