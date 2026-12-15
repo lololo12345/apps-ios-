@@ -20,10 +20,6 @@ struct CharadesGameView: View {
     @State private var phase: Phase = .ready
     /// UI tests show the word so the screenshots have something to look at.
     private static let revealForTests = LaunchOptions.isUITesting && ProcessInfo.processInfo.arguments.contains("-revealAnswers")
-    /// True only while a finger is on the card. A gesture state resets by itself when the touch ends or is cancelled,
-    /// so the word can never stay uncovered by accident.
-    @GestureState private var pressing = false
-    private var peeking: Bool { pressing || Self.revealForTests }
     @State private var start = Date.now
     /// The whole seconds on the clock: it changes once per second, so only the number redraws.
     @State private var secondsLeft = 60
@@ -68,6 +64,16 @@ struct CharadesGameView: View {
 
     /// The word hides under a frosted cover until the actor presses and holds.
     private func wordCard(eyebrow: String, hint: String) -> some View {
+        // The press lives in PressToPeek: a finger resting on the card only redraws the card.
+        PressToPeek(alwaysShown: Self.revealForTests, onPress: { Haptics.select() }) { peeking in
+            wordCardFace(eyebrow: eyebrow, hint: hint, peeking: peeking)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("charades.card")
+        .accessibilityHint("Mantén pulsado para ver la palabra")
+    }
+
+    private func wordCardFace(eyebrow: String, hint: String, peeking: Bool) -> some View {
         VStack(spacing: 14) {
             Text(eyebrow.uppercased())
                 .font(.footnote.weight(.heavy))
@@ -95,18 +101,6 @@ struct CharadesGameView: View {
         }
         .frame(maxWidth: .infinity, minHeight: 220)
         .neonCard(colors, padding: 24)
-        .contentShape(Rectangle())
-        .animation(.snappy(duration: 0.18), value: pressing)
-        .gesture(
-            DragGesture(minimumDistance: 0)
-                .updating($pressing) { _, state, _ in state = true }
-        )
-        .onChange(of: pressing) { _, isPressing in
-            if isPressing { Haptics.select() }
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("charades.card")
-        .accessibilityHint("Mantén pulsado para ver la palabra")
     }
 
     private var clock: some View {

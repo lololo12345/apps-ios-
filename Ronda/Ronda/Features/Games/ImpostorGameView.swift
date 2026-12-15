@@ -27,9 +27,6 @@ struct ImpostorGameView: View {
     @State private var phase: Phase = .deal(0)
     /// First player to see their role this round (index in table order).
     @State private var firstSeat = 0
-    /// True while a finger is on the role card. A gesture state resets by itself when the touch ends or is
-    /// cancelled, so the role can never stay uncovered by accident.
-    @GestureState private var pressing = false
     @State private var hasPeeked = ImpostorGameView.revealForTests
     @State private var accused: Set<UUID> = []
     @State private var dealt = 0
@@ -91,10 +88,21 @@ struct ImpostorGameView: View {
         return players[index].name
     }
 
-    /// The player's role hides under a cover until they press and hold.
-    private var peeking: Bool { pressing || Self.revealForTests }
-
+    /// The player's role hides under a cover until they press and hold. The press lives in PressToPeek: a finger
+    /// resting on the card only redraws the card.
     private func roleCard(step: Int) -> some View {
+        PressToPeek(alwaysShown: Self.revealForTests, onPress: {
+            hasPeeked = true
+            Haptics.select()
+        }) { peeking in
+            roleCardFace(step: step, peeking: peeking)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("impostor.card")
+        .accessibilityHint("Mantén pulsado para ver tu papel")
+    }
+
+    private func roleCardFace(step: Int, peeking: Bool) -> some View {
         let seat = seat(for: step)
         let isImpostor = round?.isImpostor(seat) ?? false
         return VStack(spacing: 14) {
@@ -157,20 +165,6 @@ struct ImpostorGameView: View {
         }
         .frame(maxWidth: .infinity)
         .neonCard(colors, padding: 24)
-        .contentShape(Rectangle())
-        .animation(.snappy(duration: 0.18), value: pressing)
-        .gesture(
-            DragGesture(minimumDistance: 0)
-                .updating($pressing) { _, state, _ in state = true }
-        )
-        .onChange(of: pressing) { _, isPressing in
-            guard isPressing else { return }
-            hasPeeked = true
-            Haptics.select()
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("impostor.card")
-        .accessibilityHint("Mantén pulsado para ver tu papel")
     }
 
     private func infoCard(eyebrow: String, title: String, detail: String, symbol: String) -> some View {
