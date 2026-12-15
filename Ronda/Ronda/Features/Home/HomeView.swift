@@ -16,12 +16,14 @@ struct HomeView: View {
     @State private var showPlayers = false
     @State private var showScoreboard = false
     @State private var showSettings = false
+    @AppStorage("haptics") private var haptics = true
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
     var body: some View {
         @Bindable var session = session
         let mode = session.mode
+        let vibrate = haptics
         ZStack {
             NightBackground(colors: mode == .hot ? [Neon.crimson, Neon.magenta] : [Neon.violet, Neon.cyan])
                 .animation(.smooth(duration: 0.5), value: mode)
@@ -74,7 +76,8 @@ struct HomeView: View {
         .sheet(isPresented: $showSettings) {
             SettingsView()
         }
-        .sensoryFeedback(.selection, trigger: mode)
+        // Respects Ajustes → Vibraciones like every other vibration in the app.
+        .sensoryFeedback(trigger: mode) { _, _ in vibrate ? .selection : nil }
     }
 
     // MARK: - Sections

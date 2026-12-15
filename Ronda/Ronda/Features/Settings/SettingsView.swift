@@ -13,6 +13,7 @@ struct SettingsView: View {
 
     var body: some View {
         @Bindable var session = session
+        let vibrate = haptics
         NavigationStack {
             Form {
                 Section {
@@ -121,6 +122,7 @@ struct SettingsView: View {
                     Toggle(isOn: $haptics) {
                         Label("Vibraciones", systemImage: "iphone.radiowaves.left.and.right")
                     }
+                    .onChange(of: haptics) { _, on in Haptics.enabled = on }
                     Button {
                         DeckMemory.standard.forgetAll()
                         cardsReset += 1
@@ -128,14 +130,14 @@ struct SettingsView: View {
                         Label("Empezar las cartas desde cero", systemImage: "arrow.counterclockwise")
                     }
                     .accessibilityIdentifier("settings.resetCards")
-                    .sensoryFeedback(.success, trigger: cardsReset)
+                    .sensoryFeedback(trigger: cardsReset) { _, _ in vibrate ? .success : nil }
                     Button {
                         confirmNewNight = true
                     } label: {
                         Label("Nueva noche", systemImage: "moon.stars.fill")
                     }
                     .accessibilityIdentifier("settings.newNight")
-                    .sensoryFeedback(.success, trigger: nightsStarted)
+                    .sensoryFeedback(trigger: nightsStarted) { _, _ in vibrate ? .success : nil }
                 } header: {
                     Text("Contenido")
                 } footer: {

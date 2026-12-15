@@ -281,7 +281,6 @@ struct PlayerPicker: View {
                 .accessibilityIdentifier("pick.\(player.name)")
             }
         }
-        .animation(.snappy(duration: 0.2), value: selection)
     }
 }
 

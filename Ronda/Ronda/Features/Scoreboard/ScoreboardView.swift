@@ -103,13 +103,11 @@ struct ScoreboardView: View {
                 .foregroundStyle(.secondary)
             Text(standing.player.name).font(.headline)
             Spacer()
-            GeometryReader { proxy in
-                Capsule()
-                    .fill(Neon.amber.gradient)
-                    .frame(width: max > 0 && grown ? proxy.size.width * CGFloat(standing.sips) / CGFloat(max) : 0)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-            }
-            .frame(width: 90, height: 8)
+            // The bar grows as a transform (no layout pass per frame while it animates).
+            Capsule()
+                .fill(Neon.amber.gradient)
+                .frame(width: 90, height: 8)
+                .scaleEffect(x: max > 0 && grown ? CGFloat(standing.sips) / CGFloat(max) : 0.001, anchor: .trailing)
             Text("\(standing.sips)")
                 .font(.headline.monospacedDigit())
                 .frame(minWidth: 30, alignment: .trailing)

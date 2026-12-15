@@ -125,7 +125,8 @@ struct DuelArena: View {
     }
 
     @State private var phase: Phase = .countdown(3)
-    @State private var taps = (top: 0, bottom: 0)
+    /// Tap counts live in their own observable object: a tap redraws only that player's number, not the arena.
+    @State private var taps = TapCounts()
     @State private var rounds: [Duel.ColorRound] = []
     @State private var roundIndex = 0
     @State private var task: Task<Void, Never>?
@@ -225,11 +226,7 @@ struct DuelArena: View {
                 Text("¡TOCA!").font(.system(size: 56, weight: .black, design: .rounded)).foregroundStyle(Neon.ink)
             case .taps:
                 VStack(spacing: 4) {
-                    let count = side == .top ? taps.top : taps.bottom
-                    Text("\(count)")
-                        .font(.system(size: 72, weight: .black, design: .rounded).monospacedDigit())
-                        .contentTransition(.numericText())
-                        .animation(.snappy(duration: 0.15), value: count)
+                    TapCountText(taps: taps, side: side)
                     TimelineView(.periodic(from: .now, by: 0.1)) { context in
                         Text(String(format: "%.1f s", max(0, tapsEnd.timeIntervalSince(context.date))))
                             .font(.headline.monospacedDigit())
@@ -267,7 +264,7 @@ struct DuelArena: View {
 
     private func rematch() {
         task?.cancel()
-        taps = (0, 0)
+        taps.reset()
         roundIndex = 0
         withAnimation(.smooth(duration: 0.25)) { phase = .countdown(3) }
         begin()
@@ -341,5 +338,31 @@ struct DuelArena: View {
     private var isFinished: Bool {
         if case .finished = phase { return true }
         return false
+    }
+}
+
+@MainActor
+@Observable
+final class TapCounts {
+    var top = 0
+    var bottom = 0
+
+    func reset() {
+        top = 0
+        bottom = 0
+    }
+}
+
+/// One player's tap count in the race.
+private struct TapCountText: View {
+    let taps: TapCounts
+    let side: Duel.Side
+
+    var body: some View {
+        let count = side == .top ? taps.top : taps.bottom
+        Text("\(count)")
+            .font(.system(size: 72, weight: .black, design: .rounded).monospacedDigit())
+            .contentTransition(.numericText())
+            .animation(.snappy(duration: 0.15), value: count)
     }
 }

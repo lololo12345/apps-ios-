@@ -45,16 +45,47 @@ private extension UIColor {
     }
 }
 
+/// Colours derived from the palette, worked out once. Views ask for `ink` and `isBright` in every body: the cache
+/// hands back the very same Color each time, so SwiftUI sees nothing changed and skips the redraw.
+private final class ColorCache: @unchecked Sendable {
+    static let shared = ColorCache()
+    private let lock = NSLock()
+    private var inks: [Color: Color] = [:]
+    private var brightness: [Color: Bool] = [:]
+
+    func ink(for color: Color, make: () -> Color) -> Color {
+        lock.lock(); defer { lock.unlock() }
+        if let cached = inks[color] { return cached }
+        let made = make()
+        inks[color] = made
+        return made
+    }
+
+    func isBright(_ color: Color, make: () -> Bool) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        if let cached = brightness[color] { return cached }
+        let made = make()
+        brightness[color] = made
+        return made
+    }
+}
+
 extension Color {
     /// Light colours (lime, cyan, amber…) need dark text on top to be comfortable to read.
     var isBright: Bool {
-        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-        guard UIColor(self).getRed(&r, green: &g, blue: &b, alpha: &a) else { return false }
-        return 0.299 * r + 0.587 * g + 0.114 * b > 0.62
+        ColorCache.shared.isBright(self) {
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            guard UIColor(self).getRed(&r, green: &g, blue: &b, alpha: &a) else { return false }
+            return 0.299 * r + 0.587 * g + 0.114 * b > 0.62
+        }
     }
 
     /// The tint as text on a light surface: bright neons get darker in light mode so they stay readable.
     var ink: Color {
+        ColorCache.shared.ink(for: self) { makeInk() }
+    }
+
+    private func makeInk() -> Color {
         Color(UIColor { traits in
             let base = UIColor(self)
             guard traits.userInterfaceStyle == .light else { return base }
@@ -255,7 +286,8 @@ struct PressableStyle: ButtonStyle {
 /// Feedback generators are created once and kept prepared, so every vibration fires with no latency.
 @MainActor
 enum Haptics {
-    static var enabled: Bool { UserDefaults.standard.object(forKey: "haptics") as? Bool ?? true }
+    /// Read once and kept in step by Ajustes → Vibraciones: the bomb and the roulette ask on every tick.
+    static var enabled = UserDefaults.standard.object(forKey: "haptics") as? Bool ?? true
 
     private static let light = UIImpactFeedbackGenerator(style: .light)
     private static let medium = UIImpactFeedbackGenerator(style: .medium)
