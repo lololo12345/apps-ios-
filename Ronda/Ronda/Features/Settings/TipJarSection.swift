@@ -11,8 +11,9 @@ struct TipJarSection: View {
     var body: some View {
         GlassSection(title: "Invítame a un café", footer: footer, tint: Neon.amber) {
             ForEach(Tip.allCases) { tip in
+                // Always tappable: it buys, asks the App Store again, or explains why it can't.
                 TipRow(tip: tip, price: jar.price(for: tip), open: jar.isOpen,
-                       enabled: jar.canBuy(tip), buying: jar.purchasing == tip) {
+                       enabled: jar.purchasing == nil, buying: jar.purchasing == tip) {
                     Task { await jar.buy(tip) { try await purchase($0) } }
                 }
             }
@@ -38,12 +39,26 @@ struct TipJarSection: View {
         .motion(.smooth, value: jar.status)
         // Normally already loaded at launch; this retries when Ajustes opens after a failed or empty answer.
         .task { await jar.load() }
+        .alert(jar.explanation?.title ?? "", isPresented: explaining, presenting: jar.explanation) { _ in
+            Button("Vale", role: .cancel) {}
+                .accessibilityIdentifier("tips.explanation.ok")
+        } message: { why in
+            Text(why.message)
+        }
+    }
+
+    private var explaining: Binding<Bool> {
+        Binding {
+            jar.explanation != nil
+        } set: { shown in
+            if !shown { jar.explanation = nil }
+        }
     }
 
     private var footer: String {
         switch jar.status {
         case .unavailable:
-            return "Las invitaciones funcionan en la versión de la App Store. Ronda es gratis y sin anuncios igualmente."
+            return "Las invitaciones se pagan con Apple y solo funcionan en Ronda descargada de la App Store. Ronda es gratis y sin anuncios igualmente."
         case .offline:
             return "No se ha podido conectar con la App Store. Ronda es gratis y sin anuncios igualmente."
         case .loading, .ready:
@@ -145,7 +160,7 @@ private struct TipRow: View {
             .frame(minWidth: 62)
         }
         .accessibilityLabel("\(tip.title), \(price)")
-        .accessibilityHint(open ? "Invitar con una compra de Apple" : "")
+        .accessibilityHint(open ? "Invitar con una compra de Apple" : "Explica por qué aún no se puede invitar")
         .accessibilityIdentifier("tip.\(tip.rawValue)")
     }
 }

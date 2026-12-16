@@ -569,29 +569,34 @@ final class RondaUITests: XCTestCase {
 
     @MainActor
     func testTipsWithoutStore() {
-        // What a copy installed outside the App Store shows: reference prices on clear glass, nothing to buy.
+        // What a copy installed outside the App Store shows: reference prices on clear glass.
         let app = launch(["-tips", "unavailable"])
         openTips(app)
-        XCTAssertFalse(app.buttons["tip.cafe"].isEnabled)
         XCTAssertFalse(app.buttons["tips.retry"].exists)
         snapshot("65-tips-unavailable", app)
+        // A tap never does nothing: it says why Apple can't charge here.
+        app.buttons["tip.cafe"].tap()
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        XCTAssertTrue(alert.staticTexts["Aún no se puede invitar desde aquí"].exists)
+        snapshot("75-tips-why", app)
+        alert.buttons["Vale"].tap()
+        let closed = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: alert)
+        wait(for: [closed], timeout: 3)
+        XCTAssertFalse(app.descendants(matching: .any)["tips.thanks"].exists)
         app.terminate()
 
-        // No connection: «Volver a intentarlo» asks again and the coloured prices come back.
+        // No connection: «Volver a intentarlo» is there, and tapping a tip asks the App Store again and buys it.
         let offline = launch(["-tips", "offline"])
         openTips(offline)
         let retry = offline.buttons["tips.retry"]
         XCTAssertTrue(retry.waitForExistence(timeout: 3))
-        XCTAssertFalse(offline.buttons["tip.cafe"].isEnabled)
         snapshot("66-tips-offline", offline)
-        retry.tap()
-        let coffee = offline.buttons["tip.cafe"]
-        let enabled = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: coffee)
+        offline.buttons["tip.cafe"].tap()
+        XCTAssertTrue(offline.descendants(matching: .any)["tips.thanks"].waitForExistence(timeout: 5))
         // The retry row fades out: waited for, not checked on the spot.
         let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: retry)
-        wait(for: [enabled, gone], timeout: 5)
-        coffee.tap()
-        XCTAssertTrue(offline.descendants(matching: .any)["tips.thanks"].waitForExistence(timeout: 3))
+        wait(for: [gone], timeout: 5)
         // A second tip: the thank-you row counts it.
         offline.buttons["tip.ronda"].tap()
         Thread.sleep(forTimeInterval: 0.8)

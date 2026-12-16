@@ -324,6 +324,33 @@ struct TipJarTests {
         #expect(defaults.integer(forKey: "tips.given") == 0)
     }
 
+    @Test func aTapOutsideTheAppStoreExplainsWhy() async {
+        let jar = TipJar(defaults: makeDefaults(), uiTesting: true, testStore: "unavailable")
+        await jar.load()
+        #expect(jar.status == .unavailable)
+        #expect(!jar.isOpen)
+        await jar.buy(.coffee) { _ in
+            Issue.record("Nothing to buy outside the App Store")
+            throw CancellationError()
+        }
+        #expect(jar.explanation == .notInStore)
+        #expect(jar.given == 0)
+        #expect(jar.purchasing == nil)
+    }
+
+    @Test func aTapAfterAFailedRequestAsksAgainAndBuys() async {
+        let jar = TipJar(defaults: makeDefaults(), uiTesting: true, testStore: "offline")
+        await jar.load()
+        #expect(jar.status == .offline)
+        await jar.buy(.churros) { _ in
+            Issue.record("Under -uiTesting a tip never reaches the App Store")
+            throw CancellationError()
+        }
+        #expect(jar.status == .ready)
+        #expect(jar.explanation == nil)
+        #expect(jar.given == 1)
+    }
+
     @Test func buysFinishesAndThanksOnce() async throws {
         guard let store = try await makeStore() else { return }
         let defaults = makeDefaults()

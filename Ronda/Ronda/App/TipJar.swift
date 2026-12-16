@@ -67,8 +67,9 @@ enum Tip: String, CaseIterable, Identifiable, Sendable {
 }
 
 /// The tip jar: loads the four products from the App Store, buys them and finishes every transaction.
-/// Builds installed outside the App Store (or before the products exist in App Store Connect) get no products: the
-/// section then says that invitations arrive with the App Store version instead of failing on tap.
+/// A tap always answers: if the store hasn't answered yet (or there was no connection) it asks again and buys; when
+/// Apple can't charge here — a copy installed outside the App Store, products not in App Store Connect yet, purchases
+/// off on the iPhone — it says why (`Explanation`) instead of doing nothing.
 @MainActor @Observable
 final class TipJar {
     enum Status: Equatable {
@@ -80,6 +81,37 @@ final class TipJar {
         case unavailable
         /// The request failed (no connection): Ajustes offers to try again.
         case offline
+    }
+
+    /// Why a tapped tip can't be bought here, shown in an alert.
+    enum Explanation: String, Identifiable, Sendable {
+        /// The App Store gives this copy no products: installed outside the App Store (Sideloadly, AltStore, Xcode),
+        /// or the products are not in App Store Connect yet.
+        case notInStore
+        case offline
+        /// Tiempo de uso → Restricciones: no purchases in apps on this iPhone.
+        case paymentsOff
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .notInStore: "Aún no se puede invitar desde aquí"
+            case .offline: "Sin conexión con la App Store"
+            case .paymentsOff: "Las compras están desactivadas"
+            }
+        }
+
+        var message: String {
+            switch self {
+            case .notInStore:
+                "Apple solo cobra las invitaciones en Ronda descargada de la App Store. Esta copia no la ofrece la App Store (por ejemplo, si se ha instalado con Sideloadly o AltStore), así que aquí no se puede pagar. Ronda es gratis igualmente: ¡gracias por querer invitar!"
+            case .offline:
+                "Comprueba la conexión a internet y vuelve a tocar la invitación."
+            case .paymentsOff:
+                "Este iPhone no permite compras dentro de las apps. Se cambia en Ajustes → Tiempo de uso → Restricciones de contenido y privacidad."
+            }
+        }
     }
 
     /// Buys a product. Ajustes passes SwiftUI's purchase action (Apple's sheet on the right window); tests, `purchase()`.
@@ -95,18 +127,26 @@ final class TipJar {
     private(set) var given: Int
     /// A pending purchase (Ask to Buy) or an error, shown under the tips.
     private(set) var notice: String?
+    /// A tip was tapped and can't be bought here: the alert that says why.
+    var explanation: Explanation?
 
     private var products: [Tip: Product] = [:]
     /// Transactions already thanked: one purchase is never counted twice (direct answer plus a replay).
     @ObservationIgnored private var thanked: Set<UInt64> = []
     @ObservationIgnored private var updates: Task<Void, Never>?
+    /// The request on its way: a tap while the products load waits for it instead of asking twice.
+    @ObservationIgnored private var request: Task<Void, Never>?
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let uiTesting: Bool
+    /// UI tests: `-tips unavailable` keeps the App Store away; `-tips offline` fails the first request.
+    @ObservationIgnored private let testStore: String?
     private static let givenKey = "tips.given"
 
-    init(defaults: UserDefaults = .standard, uiTesting: Bool = LaunchOptions.isUITesting) {
+    init(defaults: UserDefaults = .standard, uiTesting: Bool = LaunchOptions.isUITesting,
+         testStore: String? = LaunchOptions.value(after: "-tips")) {
         self.defaults = defaults
         self.uiTesting = uiTesting
+        self.testStore = testStore
         given = uiTesting ? 0 : defaults.integer(forKey: Self.givenKey)
     }
 
@@ -128,16 +168,27 @@ final class TipJar {
         await load()
     }
 
-    /// Asks the App Store for the products. Cheap to call every time Ajustes opens: once loaded, or while a request
-    /// is on its way, it does nothing. A retry keeps the current status until the answer (no flicker).
+    /// Asks the App Store for the products. Cheap to call every time Ajustes opens: once loaded it does nothing, and
+    /// while a request is on its way it waits for that one. A retry keeps the current status until the answer.
     func load() async {
-        guard status != .ready, !fetching else { return }
+        guard status != .ready else { return }
         if uiTesting {
             loadForUITests()
             return
         }
+        if let request {
+            await request.value
+            return
+        }
+        let request = Task { await fetch() }
+        self.request = request
         fetching = true
-        defer { fetching = false }
+        await request.value
+        fetching = false
+        self.request = nil
+    }
+
+    private func fetch() async {
         paymentsAllowed = AppStore.canMakePayments
         do {
             let found = try await Product.products(for: Tip.allCases.map(\.productID))
@@ -148,30 +199,47 @@ final class TipJar {
             products = loaded
             status = loaded.isEmpty ? .unavailable : .ready
         } catch {
-            status = products.isEmpty ? .offline : .ready
+            // Only a network failure is «sin conexión»: any other answer means Apple has nothing to sell here.
+            status = !products.isEmpty ? .ready : Self.isConnectionError(error) ? .offline : .unavailable
         }
+    }
+
+    private static func isConnectionError(_ error: any Error) -> Bool {
+        if let error = error as? StoreKitError, case .networkError = error { return true }
+        return error is URLError || (error as NSError).domain == NSURLErrorDomain
     }
 
     /// `-tips unavailable` keeps the App Store away; `-tips offline` fails the first request and lets the retry work.
     private func loadForUITests() {
-        switch (LaunchOptions.value(after: "-tips"), status) {
+        switch (testStore, status) {
         case ("unavailable", _): status = .unavailable
         case ("offline", .loading): status = .offline
         default: status = .ready
         }
     }
 
-    /// Buys a tip. Double taps are ignored: only one purchase at a time.
+    /// Buys a tip. Double taps are ignored: only one purchase at a time. Before the store has answered (or after a
+    /// failed request), it asks again first, with the spinner on the tapped tip; if Apple can't charge here, the
+    /// alert says why.
     func buy(_ tip: Tip, using purchase: Purchaser) async {
-        guard canBuy(tip) else { return }
+        guard purchasing == nil else { return }
         notice = nil
+        purchasing = tip
+        defer { purchasing = nil }
+        if status != .ready { await load() }
+        guard status == .ready, uiTesting || products[tip] != nil else {
+            explain(status == .offline ? .offline : .notInStore)
+            return
+        }
+        guard paymentsAllowed else {
+            explain(.paymentsOff)
+            return
+        }
         if uiTesting {
             thank(haptic: true)
             return
         }
         guard let product = products[tip] else { return }
-        purchasing = tip
-        defer { purchasing = nil }
         do {
             switch try await purchase(product) {
             case .success(let result):
@@ -214,6 +282,11 @@ final class TipJar {
                 await self?.settle(result, tapped: false)
             }
         }
+    }
+
+    private func explain(_ why: Explanation) {
+        Haptics.warning()
+        explanation = why
     }
 
     private func thank(haptic: Bool) {
