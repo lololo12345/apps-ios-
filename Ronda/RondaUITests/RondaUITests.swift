@@ -21,8 +21,10 @@ final class RondaUITests: XCTestCase {
         add(attachment)
     }
 
+    /// Opens a game from its tile. With `expecting`, also checks that it is the right game (a tap on a tile that is
+    /// still gliding can land on its neighbour): if that button is not there, the game is closed and opened again.
     @MainActor
-    private func open(_ id: String, in app: XCUIApplication) {
+    private func open(_ id: String, in app: XCUIApplication, expecting expected: String? = nil) {
         let tile = app.buttons[id]
         // Let the previous game finish zooming back into its tile before scrolling.
         Thread.sleep(forTimeInterval: 0.6)
@@ -40,6 +42,11 @@ final class RondaUITests: XCTestCase {
             tile.tap()
         }
         XCTAssertTrue(app.buttons["game.close"].waitForExistence(timeout: 5), "\(id) did not open")
+        if let expected, !app.buttons[expected].waitForExistence(timeout: 5), app.buttons["game.close"].exists {
+            close(app)
+            open(id, in: app)
+            XCTAssertTrue(app.buttons[expected].waitForExistence(timeout: 5), "\(id) opened without \(expected)")
+        }
     }
 
     @MainActor
@@ -91,7 +98,7 @@ final class RondaUITests: XCTestCase {
         close(app)
 
         // La Ruleta: spin and wait for the result.
-        open("game.normal.roulette", in: app)
+        open("game.normal.roulette", in: app, expecting: "roulette.spin")
         app.buttons["roulette.spin"].tap()
         sleep(4)
         snapshot("07-roulette", app)
@@ -581,7 +588,8 @@ final class RondaUITests: XCTestCase {
         XCTAssertTrue(alert.waitForExistence(timeout: 5))
         XCTAssertTrue(alert.staticTexts["Aún no se puede invitar desde aquí"].exists)
         snapshot("75-tips-why", app)
-        alert.buttons["Vale"].tap()
+        // The button and its label both carry the identifier: the first of them.
+        alert.buttons["Vale"].firstMatch.tap()
         let closed = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: alert)
         wait(for: [closed], timeout: 3)
         XCTAssertFalse(app.descendants(matching: .any)["tips.thanks"].exists)

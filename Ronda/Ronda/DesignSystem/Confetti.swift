@@ -6,8 +6,8 @@ import SwiftUI
 /// Each piece flies up and out, then falls, spins and fades. The arc is two offsets with their own curves added
 /// together (a quick burst up, a slow fall), so every property is a transform or an opacity with a single animation:
 /// nothing is redrawn per frame, and the screen keeps its full 120 Hz. It never takes a touch. Off with Efectos
-/// ligeros, Reduce Motion or Animaciones → Sin, and in UI tests (screenshots never catch it in the air) unless they
-/// ask for it with `-showConfetti`.
+/// ligeros, Reduce Motion or Animaciones → Sin, and in UI tests, unless they ask for it with `-showConfetti`: then it
+/// stays frozen in mid-air (a UI test waits for animations to end, so a moving burst would be gone by the screenshot).
 struct ConfettiBurst: View {
     let colors: [Color]
     var count = 36
@@ -37,7 +37,11 @@ private struct ConfettiPieces: View {
     var body: some View {
         ZStack {
             ForEach(pieces) { piece in
-                ConfettiPieceView(piece: piece, fired: fired)
+                if LaunchOptions.isUITesting {
+                    ConfettiPieceView.frozen(piece)
+                } else {
+                    ConfettiPieceView(piece: piece, fired: fired)
+                }
             }
         }
         .onAppear { fired = true }
@@ -78,14 +82,7 @@ private struct ConfettiPieceView: View {
     let fired: Bool
 
     var body: some View {
-        Group {
-            if piece.round {
-                Circle().fill(piece.color)
-            } else {
-                RoundedRectangle(cornerRadius: 1.5, style: .continuous).fill(piece.color)
-            }
-        }
-        .frame(width: piece.size.width, height: piece.size.height)
+        Self.shape(piece)
         // Each property with its own curve: they add up to a burst that arcs over and drifts down.
         .animation(.linear(duration: piece.life)) {
             $0.rotation3DEffect(.degrees(fired ? piece.flips * 360 : 0), axis: (x: 1, y: 0, z: 0))
@@ -101,5 +98,24 @@ private struct ConfettiPieceView: View {
             $0.offset(y: fired ? piece.fall : 0)
                 .opacity(fired ? 0 : 1)
         }
+    }
+
+    /// The piece about a third of the way through its flight, still: for UI test screenshots.
+    static func frozen(_ piece: ConfettiPiece) -> some View {
+        shape(piece)
+            .rotation3DEffect(.degrees(piece.flips * 120), axis: (x: 1, y: 0, z: 0))
+            .rotationEffect(.degrees(piece.spin * 0.35))
+            .offset(x: piece.drift * 0.7, y: -piece.rise * 0.85 + piece.fall * 0.12)
+    }
+
+    private static func shape(_ piece: ConfettiPiece) -> some View {
+        Group {
+            if piece.round {
+                Circle().fill(piece.color)
+            } else {
+                RoundedRectangle(cornerRadius: 1.5, style: .continuous).fill(piece.color)
+            }
+        }
+        .frame(width: piece.size.width, height: piece.size.height)
     }
 }
