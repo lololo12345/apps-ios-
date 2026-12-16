@@ -463,14 +463,12 @@ struct DeckDealModifier: ViewModifier {
     var offset: CGFloat = 0
     var lift: CGFloat = 0
     var rotation: Double = 0
-    /// Leaning back around its bottom edge, in degrees.
-    var tilt: Double = 0
     var scale: CGFloat = 1
     var opacity: Double = 1
 
+    // Flat transforms only: the cards are Liquid Glass, and glass is kept out of 3D perspective.
     func body(content: Content) -> some View {
         content
-            .rotation3DEffect(.degrees(tilt), axis: (x: 1, y: 0, z: 0), anchor: .bottom, perspective: 0.45)
             .scaleEffect(scale)
             .rotationEffect(.degrees(rotation), anchor: .bottom)
             .offset(x: offset, y: lift)
@@ -514,7 +512,7 @@ extension AnyTransition {
         guard !reduceMotion else { return .opacity }
         return .asymmetric(
             insertion: .modifier(
-                active: DeckDealModifier(lift: 30, tilt: 16, scale: 0.9, opacity: 0),
+                active: DeckDealModifier(lift: 34, rotation: 3, scale: 0.9, opacity: 0),
                 identity: DeckDealModifier()
             ),
             removal: .modifier(
