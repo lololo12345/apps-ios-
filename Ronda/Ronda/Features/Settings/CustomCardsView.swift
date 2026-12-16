@@ -276,8 +276,9 @@ struct PasteCardsSheet: View {
     @State private var text = ""
     /// What the text gives, worked out when the text, the game or the section change (not on every redraw).
     @State private var batch = CustomCardRules.Batch()
-    /// The cards already in the chosen game, read from the store once per game and section (not per keystroke).
-    @State private var existing: [String] = []
+    /// The cards already in the chosen game, read from the store and prepared for comparing once per game and
+    /// section (not on every keystroke).
+    @State private var known: Set<String> = []
     /// Splitting a very long text, off the main thread.
     @State private var parsing: Task<Void, Never>?
     /// The preview is out of date until that split comes back: nothing can be added meanwhile.
@@ -337,7 +338,7 @@ struct PasteCardsSheet: View {
         }
         .onChange(of: text) { old, new in
             // A list just pasted: the keyboard goes away so the preview below can be seen.
-            if new.count > old.count + 40, new.contains(where: \.isNewline) { focused = false }
+            if new.utf8.count > old.utf8.count + 40, new.contains(where: \.isNewline) { focused = false }
             refresh(guessing: true)
         }
         .onChange(of: game) { reload() }
@@ -427,7 +428,7 @@ struct PasteCardsSheet: View {
     }
 
     private func reload() {
-        existing = CustomCard.texts(for: game, mode: mode, in: context)
+        known = CustomCardRules.keys(of: CustomCard.texts(for: game, mode: mode, in: context))
         refresh()
     }
 
@@ -442,14 +443,14 @@ struct PasteCardsSheet: View {
         parsing?.cancel()
         let text = text
         let game = game
-        let existing = existing
+        let known = known
         let candidates = guessing && !gameChosen ? CustomCardsView.games(for: mode) : []
         let work: @Sendable () -> Parse = {
             if !candidates.isEmpty, let guess = CustomCardRules.guessGame(for: text), guess != game,
                candidates.contains(guess) {
                 return .game(guess)
             }
-            return .cards(CustomCardRules.batch(from: text, for: game, existing: existing))
+            return .cards(CustomCardRules.batch(from: text, for: game, known: known))
         }
         guard text.utf8.count > Self.inlineLimit else {
             parsing = nil

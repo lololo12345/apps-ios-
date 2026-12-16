@@ -58,14 +58,14 @@ enum CustomCardRules {
                 ? limited.trimmingCharacters(in: CharacterSet(charactersIn: "¿? "))
                 : limited
             guard body.count >= 3 else { return nil }
-            let plain = fold(body)
+            let plain = foldedStart(body)
             if plain.hasPrefix("yo nunca") { return uppercasedFirst(body) }
             // «Nunca he ido…» already says it: only «Yo» is missing (never «Yo nunca nunca…»).
             if plain.hasPrefix("nunca ") { return "Yo " + lowercasedFirst(body) }
             return "Yo nunca " + lowercasedFirst(body)
         case .mostLikely:
             let body = limited.trimmingCharacters(in: CharacterSet(charactersIn: "¿? "))
-            let plain = fold(body)
+            let plain = foldedStart(body)
             if plain.hasPrefix("quien") {
                 // Always a full Spanish question, «¿Quién…?», however it was typed («quien», «QUIEN», no marks).
                 return "¿Quién" + body.dropFirst(5) + "?"
@@ -94,8 +94,17 @@ enum CustomCardRules {
     /// A long text with many cards — one per line, a numbered or bulleted list, several questions one after
     /// another — split into cards for the game, in order and without repeats.
     static func batch(from raw: String, for game: GameKind, existing: [String] = []) -> Batch {
+        batch(from: raw, for: game, known: keys(of: existing))
+    }
+
+    /// The cards already in a game, the way `batch` compares them. Worked out once per game, not on every keystroke.
+    static func keys(of existing: [String]) -> Set<String> {
+        Set(existing.map(fold))
+    }
+
+    static func batch(from raw: String, for game: GameKind, known: Set<String>) -> Batch {
         var batch = Batch()
-        var seen = Set(existing.map(fold))
+        var seen = known
         for piece in pieces(of: raw, for: game) {
             guard let card = normalize(piece, for: game) else { continue }
             if seen.insert(fold(card)).inserted {
@@ -125,20 +134,22 @@ enum CustomCardRules {
     static func guessGame(for raw: String) -> GameKind? {
         let pieces = pieces(of: raw, for: .dares)
         guard pieces.count >= 3 else { return nil }
+        // Each start folded once for the three games.
+        let starts = pieces.map(start(of:))
         return [GameKind.neverHave, .mostLikely, .truthOrDrink].first { game in
-            pieces.count(where: { looksLike($0, game) }) * 10 >= pieces.count * 7
+            zip(pieces, starts).count(where: { looksLike($0, start: $1, game) }) * 10 >= pieces.count * 7
         }
     }
 
     /// The pieces of a pasted text, cleaned but not yet normalised.
     static func pieces(of raw: String, for game: GameKind) -> [String] {
-        let separators = inlineSeparators(for: game).compactMap { try? NSRegularExpression(pattern: $0) }
+        let separators = separators(for: game)
         var items: [(text: String, listed: Bool)] = []
         for line in raw.components(separatedBy: .newlines) {
             let listed = isListItem(line)
             var parts = [line]
             for separator in separators {
-                parts = parts.flatMap { split($0, at: separator) }
+                parts = parts.flatMap { separator.mayMatch($0) ? split($0, at: separator.expression) : [$0] }
             }
             for part in parts {
                 let text = cleaned(part)
@@ -172,29 +183,43 @@ enum CustomCardRules {
 
     /// A line that starts with a number or a bullet («1.», «2)», «-», «•», «🔥»), markdown aside.
     private static func isListItem(_ line: String) -> Bool {
-        let start = line.trimmingCharacters(in: CharacterSet(charactersIn: "*#_").union(.whitespaces))
+        let start = line.trimmingCharacters(in: markdownEdges)
         guard let first = start.first else { return false }
         return isBullet(first) || numberMark(in: start) != nil
     }
 
-    /// Where one line holds more than one card.
-    private static func inlineSeparators(for game: GameKind) -> [String] {
-        // «… 2. Yo nunca…», «… 3) ¿Quién…»: a numbered list written on a single line.
-        var patterns = [#"(?<=\S)\s+\(?\d{1,4}[.)]\s+(?=[¿¡"“«\p{Lu}])"#,
-                        // «¿Cuál…? ¿Con quién…?»
-                        #"(?<=\?)\s*(?=¿)"#]
-        switch game {
-        case .neverHave:
-            patterns.append(#"(?<=[.!?…;])\s+(?=(?i:yo\s+nunca\b)|Nunca\s)"#)
-        case .mostLikely:
-            patterns.append(#"(?<=[.!?…;])\s+(?=(?i:qui[eé]n\s|es\s+m[aá]s\s+probable))"#)
-        case .truthOrDrink:
-            // Questions typed without «¿»: «Cuál es tu miedo? Con quién te liarías?»
-            patterns.append(#"(?<=\?)\s+(?=\p{Lu})"#)
-        default:
-            break
+    /// Where one line holds more than one card. Compiled once (an NSRegularExpression is immutable and can be
+    /// shared between threads), and only tried on text that has the character it needs: most lines don't.
+    private struct Separator: @unchecked Sendable {
+        let expression: NSRegularExpression
+        let needs: @Sendable (Unicode.Scalar) -> Bool
+
+        init(_ pattern: String, needs: @escaping @Sendable (Unicode.Scalar) -> Bool) {
+            expression = try! NSRegularExpression(pattern: pattern)
+            self.needs = needs
         }
-        return patterns
+
+        func mayMatch(_ text: String) -> Bool {
+            text.unicodeScalars.contains(where: needs)
+        }
+    }
+
+    /// «… 2. Yo nunca…», «… 3) ¿Quién…»: a numbered list written on a single line.
+    private static let numberedRun = Separator(#"(?<=\S)\s+\(?\d{1,4}[.)]\s+(?=[¿¡"“«\p{Lu}])"#) { $0.properties.numericType == .decimal }
+    /// «¿Cuál…? ¿Con quién…?»
+    private static let questionRun = Separator(#"(?<=\?)\s*(?=¿)"#) { $0 == "¿" }
+    private static let neverHaveRun = Separator(#"(?<=[.!?…;])\s+(?=(?i:yo\s+nunca\b)|Nunca\s)"#) { ".!?…;".unicodeScalars.contains($0) }
+    private static let mostLikelyRun = Separator(#"(?<=[.!?…;])\s+(?=(?i:qui[eé]n\s|es\s+m[aá]s\s+probable))"#) { ".!?…;".unicodeScalars.contains($0) }
+    /// Questions typed without «¿»: «Cuál es tu miedo? Con quién te liarías?»
+    private static let truthRun = Separator(#"(?<=\?)\s+(?=\p{Lu})"#) { $0 == "?" }
+
+    private static func separators(for game: GameKind) -> [Separator] {
+        switch game {
+        case .neverHave: [numberedRun, questionRun, neverHaveRun]
+        case .mostLikely: [numberedRun, questionRun, mostLikelyRun]
+        case .truthOrDrink: [numberedRun, questionRun, truthRun]
+        default: [numberedRun, questionRun]
+        }
     }
 
     private static func split(_ text: String, at separator: NSRegularExpression) -> [String] {
@@ -211,13 +236,11 @@ enum CustomCardRules {
 
     /// Without what lists and chats put around a card: bullets, numbers, emoji in front, markdown, quotes.
     private static func cleaned(_ raw: String) -> String {
-        let edges = CharacterSet(charactersIn: "*#_>•·▪◦‣●○■□-–—+|").union(.whitespaces)
-        let quotes = CharacterSet(charactersIn: "\"“”«»").union(.whitespaces)
         var text = raw
         var previous: String
         repeat {
             previous = text
-            text = text.trimmingCharacters(in: edges)
+            text = text.trimmingCharacters(in: listEdges)
             // Emoji and symbols used as bullets («🔥 Yo nunca…»). Cards may start with «¿», «¡», «{1}» or a quote.
             while let first = text.first, isBullet(first) {
                 text.removeFirst()
@@ -228,9 +251,16 @@ enum CustomCardRules {
                 text = text.trimmingCharacters(in: .whitespaces)
             }
         } while text != previous
-        text = text.trimmingCharacters(in: quotes)
-        return text.trimmingCharacters(in: CharacterSet(charactersIn: ",;").union(.whitespaces))
+        text = text.trimmingCharacters(in: quoteEdges)
+        return text.trimmingCharacters(in: commaEdges)
     }
+
+    private static let markdownEdges = CharacterSet(charactersIn: "*#_").union(.whitespaces)
+    private static let listEdges = CharacterSet(charactersIn: "*#_>•·▪◦‣●○■□-–—+|").union(.whitespaces)
+    private static let quoteEdges = CharacterSet(charactersIn: "\"“”«»").union(.whitespaces)
+    private static let commaEdges = CharacterSet(charactersIn: ",;").union(.whitespaces)
+    private static let openingMarks = CharacterSet(charactersIn: "¿¡ ")
+    private static let questionMarks = CharacterSet(charactersIn: "¿?. ")
 
     /// Emoji and symbols put in front of a card, keycaps included («1️⃣»). A card may start with «¿», «¡», «{1}», «(» or a quote.
     private static func isBullet(_ character: Character) -> Bool {
@@ -240,13 +270,26 @@ enum CustomCardRules {
 
     /// Whether a piece reads like a card of the game.
     private static func looksLike(_ piece: String, _ game: GameKind) -> Bool {
-        let plain = fold(piece.trimmingCharacters(in: CharacterSet(charactersIn: "¿¡ ")))
         switch game {
-        case .neverHave: return plain.hasPrefix("yo nunca") || plain.hasPrefix("nunca ")
-        case .mostLikely: return plain.hasPrefix("quien") || plain.hasPrefix("es mas probable") || plain.hasPrefix("mas probable")
-        case .truthOrDrink: return isQuestion(piece)
-        default: return true
+        case .neverHave, .mostLikely: looksLike(piece, start: start(of: piece), game)
+        case .truthOrDrink: isQuestion(piece)
+        default: true
         }
+    }
+
+    /// The same, with the start of the piece already folded (`start(of:)`).
+    private static func looksLike(_ piece: String, start plain: String, _ game: GameKind) -> Bool {
+        switch game {
+        case .neverHave: plain.hasPrefix("yo nunca") || plain.hasPrefix("nunca ")
+        case .mostLikely: plain.hasPrefix("quien") || plain.hasPrefix("es mas probable") || plain.hasPrefix("mas probable")
+        case .truthOrDrink: isQuestion(piece)
+        default: true
+        }
+    }
+
+    /// How a piece starts, without «¿», «¡» or spaces, and without capitals or accents.
+    private static func start(of piece: String) -> String {
+        foldedStart(piece.trimmingCharacters(in: openingMarks))
     }
 
     /// The same card already written (ignoring capitals and accents): adding it twice would only repeat it.
@@ -269,8 +312,10 @@ enum CustomCardRules {
     }
 
     private static func isQuestion(_ text: String) -> Bool {
-        let body = text.trimmingCharacters(in: CharacterSet(charactersIn: "¿?. "))
-        return text.hasSuffix("?") || text.hasPrefix("¿") || questionWords.contains { fold(body).hasPrefix($0) }
+        if text.hasSuffix("?") || text.hasPrefix("¿") { return true }
+        // Folded once, not once per word: this runs for every line of a pasted list.
+        let plain = foldedStart(text.trimmingCharacters(in: questionMarks))
+        return questionWords.contains { plain.hasPrefix($0) }
     }
 
     /// How many characters a list number takes at the start: «1.», «2)», «(3)», «4 -», «1000:». Checked by hand:
@@ -299,6 +344,12 @@ enum CustomCardRules {
 
     private static func fold(_ text: String) -> String {
         text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: spanish)
+    }
+
+    /// The first characters folded: enough for every start that is compared («es mas probable que »), and much
+    /// quicker than folding a whole card.
+    private static func foldedStart(_ text: String) -> String {
+        fold(String(text.prefix(32)))
     }
 
     private static func lowercasedFirst(_ text: String) -> String {
