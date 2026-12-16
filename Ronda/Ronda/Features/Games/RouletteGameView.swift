@@ -29,6 +29,19 @@ struct RouletteGameView: View {
                         .equatable()
                         .rotationEffect(.degrees(rotation))
                         .frame(width: 300, height: 300)
+                        // A still lens of Liquid Glass on the hub: the colours of the wheel swirl under it as it spins.
+                        .overlay {
+                            Image(systemName: "sparkles")
+                                .font(.system(size: 24, weight: .bold))
+                                .foregroundStyle(.white)
+                                .frame(width: 74, height: 74)
+                                .glassEffect(.regular.tint((colors.first ?? Neon.violet).opacity(0.3)), in: .circle)
+                                .overlay {
+                                    Circle().strokeBorder(LinearGradient(colors: [.white.opacity(0.75), .white.opacity(0.1)], startPoint: .top, endPoint: .bottom),
+                                                          lineWidth: 1.2)
+                                }
+                                .accessibilityHidden(true)
+                        }
                         // Static glow behind the wheel (a background never affects layout, and unlike a
                         // shadow on the rotating wheel it is not recomputed on every frame of the spin).
                         .background {
