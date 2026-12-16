@@ -77,13 +77,20 @@ struct ScoreboardView: View {
                         .font(.headline)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(LinearGradient(colors: [Neon.amber, Neon.magenta], startPoint: .top, endPoint: .bottom).opacity(1 - Double(rank) * 0.25))
+                    // Each step is a block of tinted Liquid Glass: gold, orange and magenta, with a magenta glow at its foot.
+                    let tint = [Neon.amber, Neon.orange, Neon.magenta][rank]
+                    let step = RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    step
+                        .fill(LinearGradient(colors: [.white.opacity(0.28), .clear, Neon.magenta.opacity(0.45)], startPoint: .top, endPoint: .bottom))
                         .frame(height: height)
+                        .glassEffect(.regular.tint(tint.opacity(0.85)), in: step)
+                        .overlay {
+                            step.strokeBorder(LinearGradient(colors: [.white.opacity(0.7), .white.opacity(0.1)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
+                        }
                         .overlay(alignment: .top) {
                             Text("\(standing.sips)")
                                 .font(.title.weight(.black).monospacedDigit())
-                                .foregroundStyle(Neon.ink)
+                                .foregroundStyle(tint.isBright ? Neon.ink : Color.white)
                                 .padding(.top, 10)
                                 .opacity(grown ? 1 : 0)
                         }
@@ -130,7 +137,13 @@ struct ScoreboardView: View {
         }
         .padding(.vertical, 10)
         .padding(.horizontal, 14)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Neon.surface.opacity(0.9)))
+        .glassEffect(.regular.tint(Neon.amber.opacity(standing.position == 1 ? 0.16 : 0.06)), in: .rect(cornerRadius: 18, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(LinearGradient(colors: [Neon.amber.opacity(standing.position == 1 ? 0.6 : 0.25), .white.opacity(0.1)],
+                                             startPoint: .leading, endPoint: .trailing), lineWidth: 0.8)
+                .allowsHitTesting(false)
+        }
     }
 
     private func summary(_ standings: [SipLedger.Standing]) -> String {

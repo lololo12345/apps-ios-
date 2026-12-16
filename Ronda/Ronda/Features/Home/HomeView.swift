@@ -10,20 +10,17 @@ struct HomeView: View {
     @Environment(PartySession.self) private var session
     @Environment(\.calmMotion) private var reduceMotion
     @Namespace private var zoom
-    @Namespace private var modeSpace
     @State private var tilesVisible = false
     @State private var activeGame: ActiveGame?
     @State private var showPlayers = false
     @State private var showScoreboard = false
     @State private var showSettings = false
-    @AppStorage("haptics") private var haptics = true
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
     var body: some View {
         @Bindable var session = session
         let mode = session.mode
-        let vibrate = haptics
         ZStack {
             NightBackground(colors: mode == .hot ? [Neon.crimson, Neon.magenta] : [Neon.violet, Neon.cyan])
                 .animation(.smooth(duration: 0.5), value: mode)
@@ -76,8 +73,6 @@ struct HomeView: View {
         .sheet(isPresented: $showSettings) {
             SettingsView()
         }
-        // Respects Ajustes → Vibraciones like every other vibration in the app.
-        .sensoryFeedback(trigger: mode) { _, _ in vibrate ? .selection : nil }
     }
 
     // MARK: - Sections
@@ -117,47 +112,23 @@ struct HomeView: View {
         .accessibilityIdentifier(id)
     }
 
+    /// Normal ⇄ Hot on Liquid Glass: the tinted lens glides to the chosen section and takes its colours.
     private var modePicker: some View {
-        HStack(spacing: 6) {
-            ForEach(PartyMode.allCases) { item in
-                let selected = session.mode == item
-                Button {
-                    withAnimation(.smooth(duration: 0.3)) { session.mode = item }
-                } label: {
-                    Label(item.title, systemImage: item.symbol)
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                        .foregroundStyle(selected ? Color.white : Color.secondary)
-                        .background {
-                            if selected {
-                                Capsule().fill(LinearGradient(
-                                    colors: item == .hot ? [Neon.crimson, Neon.magenta] : [Neon.violet, Neon.cyan],
-                                    startPoint: .leading, endPoint: .trailing
-                                ))
-                                // The pill slides from one side to the other instead of blinking.
-                                .matchedGeometryEffect(id: "modePill", in: modeSpace)
-                            }
-                        }
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(selected ? .isSelected : [])
-                .accessibilityIdentifier("mode.\(item.rawValue)")
-            }
-        }
-        .padding(5)
-        .glassEffect(.regular, in: .capsule)
+        @Bindable var session = session
+        return GlassSegmented(options: PartyMode.allCases, selection: $session.mode,
+                              title: \.title, symbol: { $0.symbol },
+                              colors: { $0 == .hot ? [Neon.crimson, Neon.magenta] : [Neon.violet, Neon.cyan] },
+                              identifier: { "mode.\($0.rawValue)" })
     }
 
     private var intensityPicker: some View {
         @Bindable var session = session
-        return Picker("Nivel", selection: $session.intensity) {
-            ForEach(Intensity.allCases) { level in
-                Text(level.title).tag(level)
-            }
-        }
-        .pickerStyle(.segmented)
-        .accessibilityIdentifier("home.intensity")
+        return GlassSegmented(options: Intensity.allCases, selection: $session.intensity, compact: true,
+                              title: \.title, symbol: { $0.symbol },
+                              colors: { $0 == .soft ? [Neon.cyan, Neon.violet] : [Neon.magenta, Neon.violet] },
+                              identifier: { "intensity.\($0.rawValue)" })
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("home.intensity")
     }
 
     private func grid(for mode: PartyMode) -> some View {

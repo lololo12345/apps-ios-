@@ -17,6 +17,7 @@ enum Intensity: String, CaseIterable, Identifiable, Codable, Sendable {
 
     var id: String { rawValue }
     var title: String { self == .soft ? "Suave" : "Fiesta" }
+    var symbol: String { self == .soft ? "leaf.fill" : "music.note" }
 }
 
 enum GameKind: String, CaseIterable, Identifiable, Codable, Sendable {

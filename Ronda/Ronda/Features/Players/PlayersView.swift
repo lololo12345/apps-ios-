@@ -69,19 +69,33 @@ struct PlayersView: View {
 
                 Section {
                     ForEach(Array(session.players.enumerated()), id: \.element.id) { index, player in
+                        // Each player on a capsule of glass tinted with their seat's colour.
+                        let tint = Self.seatColors[index % Self.seatColors.count]
                         HStack(spacing: 12) {
                             Text("\(index + 1)")
                                 .font(.subheadline.weight(.heavy).monospacedDigit())
-                                .foregroundStyle(.black)
-                                .frame(width: 28, height: 28)
-                                .background(Circle().fill(Neon.lime))
+                                .foregroundStyle(tint.isBright ? Neon.ink : Color.white)
+                                .frame(width: 30, height: 30)
+                                .background {
+                                    Circle().fill(LinearGradient(colors: [tint, tint.mix(with: .white, by: 0.25)], startPoint: .bottom, endPoint: .top))
+                                }
+                                .overlay(Circle().strokeBorder(.white.opacity(0.35), lineWidth: 0.8))
+                                .contentTransition(.numericText())
                             Text(player.name)
                                 .font(.headline)
                                 .lineLimit(1)
-                            Spacer()
+                            Spacer(minLength: 0)
                         }
-                        .padding(.vertical, 4)
-                        .listRowBackground(Neon.surface.opacity(0.85))
+                        .padding(.vertical, 9)
+                        .padding(.horizontal, 10)
+                        .glassEffect(.regular.tint(tint.opacity(0.12)), in: .capsule)
+                        .overlay {
+                            Capsule().strokeBorder(LinearGradient(colors: [tint.opacity(0.55), .white.opacity(0.15)], startPoint: .leading, endPoint: .trailing), lineWidth: 0.8)
+                                .allowsHitTesting(false)
+                        }
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                        .listRowInsets(EdgeInsets(top: 4, leading: Metrics.gutter, bottom: 4, trailing: Metrics.gutter))
                     }
                     .onDelete { offsets in
                         for index in offsets { session.removePlayer(session.players[index]) }
@@ -113,6 +127,9 @@ struct PlayersView: View {
         }
         .onAppear { fieldFocused = session.players.isEmpty }
     }
+
+    /// One neon per seat around the table, repeating after seven.
+    private static let seatColors: [Color] = [Neon.cyan, Neon.magenta, Neon.lime, Neon.amber, Neon.violet, Neon.orange, Neon.rose]
 
     private func add() {
         // The new name slides into the list instead of popping in.

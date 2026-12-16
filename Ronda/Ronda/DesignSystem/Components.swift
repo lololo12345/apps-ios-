@@ -45,7 +45,8 @@ struct GameScaffold<Content: View, Controls: View>: View {
                         .font(.headline)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 9)
-                        .glassEffect(.regular, in: .capsule)
+                        // Glass tinted with the game's own colour.
+                        .glassEffect(.regular.tint((colors.first ?? Neon.violet).opacity(0.18)), in: .capsule)
                         // VoiceOver reads the full name, even where the bar shows a shorter one.
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(mode == .hot ? "\(game.title), modo Hot" : game.title)

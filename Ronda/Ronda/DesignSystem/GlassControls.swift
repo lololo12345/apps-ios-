@@ -1,0 +1,212 @@
+import SwiftUI
+
+/// Liquid Glass segmented control: a clear glass track and a tinted glass lens that glides, with a little bounce,
+/// to the chosen option. Used for Normal ⇄ Hot, Suave ⇄ Fiesta and the choices in Ajustes.
+struct GlassSegmented<Value: Hashable & Identifiable>: View {
+    let options: [Value]
+    @Binding var selection: Value
+    var compact = false
+    let title: (Value) -> String
+    var symbol: (Value) -> String? = { _ in nil }
+    /// The lens takes the colours of the option it sits on.
+    let colors: (Value) -> [Color]
+    let identifier: (Value) -> String
+
+    @Namespace private var lensSpace
+    @Environment(\.calmMotion) private var calmMotion
+
+    var body: some View {
+        HStack(spacing: compact ? 2 : 4) {
+            ForEach(options) { option in
+                segment(option)
+            }
+        }
+        .padding(compact ? 3 : 5)
+        .glassEffect(.regular, in: .capsule)
+    }
+
+    private func segment(_ option: Value) -> some View {
+        let selected = option == selection
+        let tint = colors(option).first ?? Neon.violet
+        return Button {
+            guard !selected else { return }
+            Haptics.select()
+            withAnimation(calmMotion ? .smooth(duration: 0.2) : .bouncy(duration: 0.42, extraBounce: 0.12)) {
+                selection = option
+            }
+        } label: {
+            HStack(spacing: 6) {
+                if let symbol = symbol(option) {
+                    Image(systemName: symbol)
+                        .symbolEffect(.bounce, value: selected)
+                }
+                Text(title(option))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            .font(compact ? .subheadline.weight(.semibold) : .headline)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, compact ? 7 : 12)
+            .padding(.horizontal, compact ? 8 : 6)
+            // Dark text on a light lens (cyan, lime, amber), white on the deep ones.
+            .foregroundStyle(selected ? (tint.isBright ? Neon.ink : Color.white) : Color.secondary)
+            .background {
+                if selected {
+                    GlassLens(colors: colors(option))
+                        .matchedGeometryEffect(id: "lens", in: lensSpace)
+                }
+            }
+            .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier(identifier(option))
+    }
+}
+
+/// The moving part of `GlassSegmented`: tinted Liquid Glass with a wash of the second colour and a bright top rim.
+private struct GlassLens: View {
+    let colors: [Color]
+
+    var body: some View {
+        let first = colors.first ?? Neon.violet
+        let last = colors.last ?? first
+        Capsule()
+            .fill(LinearGradient(colors: [first.opacity(0.15), last.opacity(0.6)], startPoint: .leading, endPoint: .trailing))
+            .glassEffect(.regular.tint(first.opacity(0.85)), in: .capsule)
+            .overlay {
+                Capsule()
+                    .strokeBorder(LinearGradient(colors: [.white.opacity(0.7), .white.opacity(0.08)], startPoint: .top, endPoint: .bottom),
+                                  lineWidth: 1)
+            }
+            .allowsHitTesting(false)
+    }
+}
+
+/// A group of settings on a pane of tinted Liquid Glass, with a small title above and an optional note below.
+/// Rows are separated by hairlines automatically.
+struct GlassSection<Content: View>: View {
+    let title: String
+    var footer: String?
+    var tint: Color = Neon.violet
+    @ViewBuilder let content: Content
+
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title.uppercased())
+                .font(.footnote.weight(.heavy))
+                .tracking(0.8)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 8)
+                .accessibilityAddTraits(.isHeader)
+            VStack(spacing: 0) {
+                Group(subviews: content) { rows in
+                    ForEach(rows) { row in
+                        if row.id != rows.first?.id {
+                            Rectangle()
+                                .fill(Neon.hairline)
+                                .frame(height: 0.5)
+                                .padding(.leading, 44)
+                        }
+                        row.padding(.vertical, 11)
+                    }
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 3)
+            .glassEffect(.regular.tint(tint.opacity(scheme == .dark ? 0.10 : 0.06)), in: shape)
+            .overlay {
+                shape.strokeBorder(LinearGradient(colors: [tint.opacity(0.45), .white.opacity(scheme == .dark ? 0.12 : 0.45), tint.opacity(0.2)],
+                                                  startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
+                    .allowsHitTesting(false)
+            }
+            if let footer {
+                Text(footer)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 8)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Settings row title with its icon on a small glossy neon tile, like the iPhone's own Ajustes.
+struct RowLabel: View {
+    let title: String
+    let symbol: String
+    var colors: [Color] = [Neon.violet, Neon.magenta]
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol)
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle((colors.first ?? Neon.violet).isBright ? Neon.ink : Color.white)
+                .frame(width: 30, height: 30)
+                .background {
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .fill(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                .fill(LinearGradient(colors: [.white.opacity(0.35), .clear], startPoint: .top, endPoint: .center))
+                        }
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(.white.opacity(0.3), lineWidth: 0.8)
+                        }
+                }
+                .accessibilityHidden(true)
+            Text(title)
+                .foregroundStyle(.primary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// A settings row that opens another screen: title, current value and a chevron.
+struct LinkRow<Destination: View>: View {
+    let title: String
+    let symbol: String
+    var colors: [Color] = [Neon.violet, Neon.magenta]
+    var value: String?
+    @ViewBuilder let destination: () -> Destination
+
+    var body: some View {
+        NavigationLink(destination: destination) {
+            HStack(spacing: 8) {
+                RowLabel(title: title, symbol: symbol, colors: colors)
+                Spacer(minLength: 8)
+                if let value {
+                    Text(value).foregroundStyle(.secondary)
+                }
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(.tertiary)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// A settings row that does something right away («Nueva noche»): the whole row is the button.
+struct ActionRow: View {
+    let title: String
+    let symbol: String
+    var colors: [Color] = [Neon.violet, Neon.magenta]
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack {
+                RowLabel(title: title, symbol: symbol, colors: colors)
+                Spacer(minLength: 0)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(PressableStyle())
+    }
+}

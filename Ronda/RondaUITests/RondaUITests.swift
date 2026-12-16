@@ -350,7 +350,14 @@ final class RondaUITests: XCTestCase {
         app.buttons["home.settings"].tap()
         XCTAssertTrue(app.switches["settings.sober"].waitForExistence(timeout: 5))
         snapshot("30-settings", app)
-        app.switches["settings.sober"].switches.firstMatch.tap()
+        // The switch itself, wherever it is reported: inside the row, or as the row (then its right edge).
+        let sober = app.switches["settings.sober"]
+        let knob = sober.switches.firstMatch
+        if knob.exists {
+            knob.tap()
+        } else {
+            sober.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
+        }
 
         // Switch to light mode: the rest of this run (game, home, players) is in light.
         XCTAssertTrue(app.buttons["appearance.light"].waitForExistence(timeout: 5))
@@ -364,6 +371,17 @@ final class RondaUITests: XCTestCase {
         app.swipeUp()
         Thread.sleep(forTimeInterval: 0.5)
         snapshot("36-settings-more", app)
+        // The two screens inside Ajustes, on their glass panes too.
+        for (row, name) in [("settings.visibleGames", "37-visible-games"), ("settings.customCards", "38-custom-cards")] {
+            let link = app.buttons[row]
+            guard link.waitForExistence(timeout: 3), link.isHittable else { continue }
+            link.tap()
+            Thread.sleep(forTimeInterval: 0.8)
+            snapshot(name, app)
+            let back = app.navigationBars.buttons.element(boundBy: 0)
+            if back.waitForExistence(timeout: 3) { back.tap() }
+            Thread.sleep(forTimeInterval: 0.6)
+        }
         app.buttons["Listo"].tap()
 
         XCTAssertTrue(app.buttons["home.settings"].waitForExistence(timeout: 5))

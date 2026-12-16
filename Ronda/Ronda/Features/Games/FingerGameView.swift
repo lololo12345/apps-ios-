@@ -59,26 +59,11 @@ struct FingerGameView: View {
     // MARK: - Pieces
 
     private var modePicker: some View {
-        HStack(spacing: 6) {
-            ForEach(FingerPick.Mode.allCases) { item in
-                let selected = pickMode == item
-                Button {
-                    guard result == nil else { return }
-                    Haptics.select()
-                    withAnimation(.snappy(duration: 0.25)) { pickMode = item }
-                } label: {
-                    Label(item.title, systemImage: item.symbol)
-                        .font(.subheadline.weight(.bold))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
-                        .foregroundStyle(selected ? Color.black : Color.primary)
-                        .glassEffect(selected ? .regular.tint(colors.first ?? Neon.lime) : .regular, in: .capsule)
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(selected ? .isSelected : [])
-                .accessibilityIdentifier("finger.mode.\(item.rawValue)")
-            }
-        }
+        GlassSegmented(options: FingerPick.Mode.allCases, selection: $pickMode, compact: true,
+                       title: \.title, symbol: { $0.symbol }, colors: { _ in colors },
+                       identifier: { "finger.mode.\($0.rawValue)" })
+            // Fixed once the fingers have been picked.
+            .allowsHitTesting(result == nil)
     }
 
     /// The big touch area. Circles follow the fingers; a ring around each one fills while they stay still.
