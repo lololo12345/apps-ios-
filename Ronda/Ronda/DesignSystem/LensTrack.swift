@@ -88,13 +88,15 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
                     .allowsHitTesting(false)
             }
         }
-        .coordinateSpace(.named(lensTrackSpace))
         .contentShape(.rect)
         // Simultaneous, so a drag that starts here can still scroll the screen.
         .simultaneousGesture(gesture, including: isEnabled ? .all : .subviews)
         .onChange(of: current) {
             if touch?.sliding == true { Haptics.select() }
         }
+        // Outermost, so the options and the gesture both find it above them: the same origin for the frames and
+        // the finger.
+        .coordinateSpace(.named(lensTrackSpace))
     }
 
     private var gesture: some Gesture {
