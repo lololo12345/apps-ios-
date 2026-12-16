@@ -80,19 +80,42 @@ y **siempre se puede pasar** bebiendo.
   **modo sin alcohol** en el que los sorbos se convierten en puntos. Si eres menor, la app solo funciona
   en modo sin alcohol y el apartado Hot queda bloqueado.
 
+## Invítame a un café
+Ronda es gratis y sin anuncios. En Ajustes hay un apartado para dejar una propina con compras dentro de la app de
+Apple: lo cobra Apple como cualquier compra (quien invita no ve los datos del desarrollador ni al revés), se puede
+repetir y no desbloquea nada.
+
+| Propina | Precio | Product ID (consumible) |
+|---|---|---|
+| ☕ Un café | 0,99 € | `app.ronda.party.tip.cafe` |
+| 🥐 Café con churros | 2,99 € | `app.ronda.party.tip.churros` |
+| 🎉 Invita a la ronda | 4,99 € | `app.ronda.party.tip.ronda` |
+| 👑 Eres un crack | 9,99 € | `app.ronda.party.tip.crack` |
+
+Para activarlas al publicar en la App Store:
+1. Apple Developer Program y, en App Store Connect → *Acuerdos, impuestos y banca*, el acuerdo de
+   **apps de pago** firmado con los datos bancarios y fiscales (sin él las compras no cargan).
+2. En la app → *Monetización → Compras dentro de la app*, crea cuatro **consumibles** con esos Product ID exactos,
+   su precio, un nombre y una descripción en español, y una captura del apartado (la pide la revisión).
+3. Añádelas a la versión que envías a revisión (la primera compra dentro de la app tiene que ir con una versión).
+
+Mientras tanto, o en una copia instalada fuera de la App Store, el apartado muestra los precios de referencia y
+avisa de que las invitaciones funcionan en la versión de la App Store. Las compras se terminan siempre
+(`Transaction.finish`), también las que llegan más tarde (compra aprobada por la familia).
+
 ## Tecnología
-SwiftUI (iOS 26, Liquid Glass), SwiftData (cartas propias), Observation, Core Motion (En la frente), vibraciones con UIKit feedback.
+SwiftUI (iOS 26, Liquid Glass), SwiftData (cartas propias), Observation, StoreKit 2 (propinas), Core Motion (En la frente), vibraciones con UIKit feedback.
 Swift 6 con concurrencia estricta. La lógica de los juegos (barajas, Mayor o menor, Círculo, bomba,
 duelos, ruleta con pesos, marcador) está separada de la interfaz y tiene tests.
 
-La app es solo en modo oscuro a propósito: se juega de noche y una pantalla blanca en mitad de la mesa
-rompería el ambiente.
+Empieza en modo oscuro (se juega de noche y una pantalla blanca en mitad de la mesa rompería el ambiente),
+pero en Ajustes → Apariencia se puede pasar a claro o a automático.
 
 ## Tests
 | Suite | Qué cubre |
 |---|---|
-| `RondaTests` | Barajas sin repetición, nombres y orden en la mesa, marcador con empates, textos con jugadores, modo sin alcohol, Mayor o menor, El Círculo (el cuarto Rey), mecha de la bomba, duelos, ruleta (cae donde debe y respeta los pesos), contenido suficiente y sin duplicados, cartas propias y persistencia de la sesión. |
-| `RondaUITests` | Primer arranque (edad), los juegos del apartado Normal con el marcador, ¿Qué prefieres?, Paranoia y Mímica (Normal y Hot), el apartado Hot con el consentimiento, los ajustes con el modo sin alcohol y la lista de jugadores. |
+| `RondaTests` | Barajas sin repetición, nombres y orden en la mesa, marcador con empates, textos con jugadores, modo sin alcohol, Mayor o menor, El Círculo (el cuarto Rey), mecha de la bomba, duelos, ruleta (cae donde debe y respeta los pesos), contenido suficiente y sin duplicados, cartas propias, persistencia de la sesión y los productos de las propinas. |
+| `RondaUITests` | Primer arranque (edad), los juegos del apartado Normal con el marcador, ¿Qué prefieres?, Paranoia y Mímica (Normal y Hot), el apartado Hot con el consentimiento, los ajustes con el modo sin alcohol y las propinas, y la lista de jugadores. |
 
 ## Ejecutar
 Abre `Ronda.xcodeproj`, elige tu equipo y un *Bundle Identifier* propio en *Signing & Capabilities* y pulsa ⌘R.

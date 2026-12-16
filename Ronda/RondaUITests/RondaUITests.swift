@@ -383,6 +383,20 @@ final class RondaUITests: XCTestCase {
             if back.waitForExistence(timeout: 3) { back.tap() }
             Thread.sleep(forTimeInterval: 0.6)
         }
+        // Invítame a un café: under -uiTesting a tip is thanked straight away (no App Store in a test run).
+        let coffee = app.buttons["tip.cafe"]
+        var swipes = 0
+        while !(coffee.exists && coffee.isHittable) && swipes < 4 {
+            app.swipeUp(velocity: .slow)
+            Thread.sleep(forTimeInterval: 0.6)
+            swipes += 1
+        }
+        XCTAssertTrue(coffee.waitForExistence(timeout: 3))
+        coffee.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["tips.thanks"].waitForExistence(timeout: 3))
+        app.swipeUp(velocity: .slow)
+        Thread.sleep(forTimeInterval: 0.8)
+        snapshot("39-tips-thanks", app)
         app.buttons["Listo"].tap()
 
         XCTAssertTrue(app.buttons["home.settings"].waitForExistence(timeout: 5))

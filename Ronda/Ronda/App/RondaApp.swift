@@ -4,6 +4,7 @@ import SwiftUI
 @main
 struct RondaApp: App {
     @State private var session = PartySession()
+    @State private var tipJar = TipJar()
     private let container: ModelContainer
 
     init() {
@@ -23,6 +24,9 @@ struct RondaApp: App {
             RootView()
                 .displaySettings(session)
                 .environment(session)
+                .environment(tipJar)
+                // Finishes tips that arrive outside a tap (an approved Ask to Buy, an interrupted purchase).
+                .task { tipJar.listen() }
                 // Ajustes → Apariencia: dark by default, light, or follow the iPhone (nil).
                 .preferredColorScheme(session.appearance.colorScheme)
                 .tint(Neon.violet)

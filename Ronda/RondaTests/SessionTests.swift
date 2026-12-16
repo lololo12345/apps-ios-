@@ -73,3 +73,28 @@ struct SessionTests {
         #expect(second.currentPlayer?.name == "Leo")
     }
 }
+
+@MainActor
+@Suite("TipJar")
+struct TipJarTests {
+    @Test func productIDsAreUniqueAndRoundTrip() {
+        let ids = Tip.allCases.map(\.productID)
+        #expect(Set(ids).count == Tip.allCases.count)
+        #expect(ids.allSatisfy { $0.hasPrefix("app.ronda.party.tip.") })
+        for tip in Tip.allCases {
+            #expect(Tip(productID: tip.productID) == tip)
+        }
+        #expect(Tip(productID: "app.ronda.party.tip.otro") == nil)
+        #expect(Set(Tip.allCases.map(\.referencePrice)).count == Tip.allCases.count)
+    }
+
+    @Test func uiTestingThanksWithoutTheStore() async {
+        let defaults = UserDefaults(suiteName: "ronda.tests.tips.\(UUID().uuidString)")!
+        let jar = TipJar(defaults: defaults, uiTesting: true)
+        #expect(jar.given == 0)
+        await jar.load()
+        #expect(jar.status == .ready)
+        #expect(jar.canBuy(.coffee))
+        #expect(jar.price(for: .legend) == "9,99 €")
+    }
+}

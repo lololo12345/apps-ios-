@@ -145,6 +145,8 @@ struct SettingsView: View {
                         }
                     }
 
+                    TipJarSection()
+
                     GlassSection(title: "Responsabilidad", tint: Neon.rose) {
                         ActionRow(title: "Cambiar la confirmación de edad", symbol: "person.badge.shield.checkmark", colors: [Neon.rose, Neon.magenta]) {
                             confirmAgeReset = true

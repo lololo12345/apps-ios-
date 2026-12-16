@@ -140,6 +140,8 @@ struct RowLabel: View {
     let title: String
     let symbol: String
     var colors: [Color] = [Neon.violet, Neon.magenta]
+    /// Optional second line under the title.
+    var detail: String? = nil
 
     var body: some View {
         HStack(spacing: 12) {
@@ -159,9 +161,16 @@ struct RowLabel: View {
                         }
                 }
                 .accessibilityHidden(true)
-            Text(title)
-                .foregroundStyle(.primary)
-                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
+                    .foregroundStyle(.primary)
+                if let detail {
+                    Text(detail)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
