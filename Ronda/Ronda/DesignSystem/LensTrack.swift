@@ -25,10 +25,10 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
 
     /// Where each option is, measured in the track.
     @State private var frames: [Int: CGRect] = [:]
-    /// Where the finger is while it slides the lens sideways; nil otherwise.
-    @State private var slideX: CGFloat?
-    /// The lens is travelling to an option that was tapped: lifted on the way.
-    @State private var gliding = false
+    /// The finger while it slides the lens. In an object of its own so that only the lens layers, which read the
+    /// finger's position, redraw on every move (120 times a second): the options and the track only change when the
+    /// finger crosses into another option.
+    @State private var drag = LensDrag()
     @State private var glideTask: Task<Void, Never>?
     @Environment(\.calmMotion) private var calmMotion
     @Environment(\.isEnabled) private var isEnabled
@@ -61,13 +61,10 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
 
     var body: some View {
         let chosen = options.firstIndex(of: selection) ?? 0
-        let sliding = slideX != nil
-        let current = slideX.map { nearest(to: $0) } ?? chosen
+        let current = drag.index ?? chosen
         // With calm motion the lens only slides, tinted: no bubble.
-        let lifted = (sliding || gliding) && !calmMotion || LaunchOptions.liftsLenses
-        let settle: Animation = calmMotion ? .smooth(duration: 0.2) : .bouncy(duration: 0.4, extraBounce: 0.1)
-        let follow: Animation = sliding ? .interactiveSpring(response: 0.2, dampingFraction: 0.86) : settle
-        let rect = lensRect(chosen: chosen)
+        let lifted = (drag.index != nil || drag.gliding) && !calmMotion || LaunchOptions.liftsLenses
+        let place = LensPlacement(drag: drag, frames: frames, chosen: chosen, count: options.count, calm: calmMotion)
         HStack(spacing: spacing) {
             ForEach(Array(options.enumerated()), id: \.offset) { index, option in
                 segment(option, index == current, lifted)
@@ -85,56 +82,51 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
         }
         // The tinted lens, under the options. Lifted, it swells with the bubble and almost clears.
         .background(alignment: .topLeading) {
-            if let rect {
+            LensLayer(place: place, lifted: lifted, grow: liftScale, resizes: false) {
                 lens(options[current], lifted)
-                    .frame(width: rect.width, height: rect.height)
-                    .scaleEffect(lifted ? liftScale : CGSize(width: 1, height: 1))
-                    .offset(x: rect.minX, y: rect.minY)
-                    // Close behind the finger while sliding; a little bounce when it settles (it wins when the lens
-                    // moves and lands at once, so the drop back into the track wobbles like a drop of liquid).
-                    .motion(follow, value: rect)
-                    .motion(.snappy(duration: 0.24), value: lifted)
-                    .allowsHitTesting(false)
             }
         }
         // The bubble, over the options: clear glass that bends the label under it at its rim.
         .overlay(alignment: .topLeading) {
-            if let rect {
-                ZStack {
-                    if lifted {
-                        LensBubble(shape: bubbleShape)
-                            .transition(.scale(scale: 0.7).combined(with: .opacity))
-                    }
+            LensLayer(place: place, lifted: lifted, grow: liftScale, resizes: true) {
+                if lifted {
+                    LensBubble(shape: bubbleShape)
+                        .transition(.scale(scale: 0.7).combined(with: .opacity))
                 }
-                .frame(width: rect.width, height: rect.height)
-                .scaleEffect(liftScale)
-                .offset(x: rect.minX, y: rect.minY)
-                .motion(follow, value: rect)
-                .motion(.snappy(duration: 0.24), value: lifted)
-                .allowsHitTesting(false)
             }
         }
         .contentShape(.rect)
         // Taps and sideways drags only: neither keeps the screen from scrolling when a drag starts here.
         .onTapGesture { location in
             guard isEnabled else { return }
-            choose(options[nearest(to: location.x)], glide: true)
+            choose(options[LensPlacement.nearest(to: location.x, in: frames, count: options.count)], glide: true)
         }
         .gesture(SidewaysPan.Representable(enabled: isEnabled) { x in
-            if slideX == nil { glideTask?.cancel(); gliding = false }
-            slideX = x
+            slide(to: x, chosen: chosen)
         } ended: { x in
-            slideX = nil
+            drag.x = nil
+            drag.index = nil
             // Each option already ticked under the finger.
-            if let x { choose(options[nearest(to: x)], haptic: false) }
+            if let x { choose(options[LensPlacement.nearest(to: x, in: frames, count: options.count)], haptic: false) }
         })
-        .onChange(of: current) {
-            if slideX != nil { Haptics.select() }
-        }
         .onDisappear { glideTask?.cancel() }
         // Outermost, so the options and the gesture both find it above them: the same origin for the frames and
         // the finger.
         .coordinateSpace(.named(lensTrackSpace))
+    }
+
+    /// The finger moved: the lens layers follow it; the options only hear about it when it crosses into another one.
+    private func slide(to x: CGFloat, chosen: Int) {
+        if drag.index == nil, drag.gliding {
+            glideTask?.cancel()
+            drag.gliding = false
+        }
+        drag.x = x
+        let near = LensPlacement.nearest(to: x, in: frames, count: options.count)
+        if near != drag.index {
+            if near != (drag.index ?? chosen) { Haptics.select() }
+            drag.index = near
+        }
     }
 
     private func choose(_ option: Value, haptic: Bool = true, glide: Bool = false) {
@@ -143,30 +135,58 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
         // A tapped option: the lens lifts as a bubble for the trip and drops in when it arrives. (Never in UI tests:
         // a screenshot must not catch it in the air.)
         if glide && !calmMotion && !LaunchOptions.isUITesting {
-            gliding = true
+            drag.gliding = true
             glideTask?.cancel()
-            glideTask = Task {
+            glideTask = Task { [drag] in
                 try? await Task.sleep(for: .milliseconds(300))
                 guard !Task.isCancelled else { return }
-                gliding = false
+                drag.gliding = false
             }
         }
         select(option)
     }
+}
 
-    /// Under the chosen option, or under the finger while sliding (the size of the option it's over).
-    private func lensRect(chosen: Int) -> CGRect? {
-        guard let slideX else { return frames[chosen] }
-        guard let target = frames[nearest(to: slideX)], let first = frames[0],
-              let last = frames[options.count - 1] else { return frames[chosen] }
-        let x = Self.rubberBand(slideX, from: first.midX, to: last.midX)
-        return CGRect(x: x - target.width / 2, y: target.minY, width: target.width, height: target.height)
+/// The finger on a lens track while it slides.
+@MainActor
+@Observable
+private final class LensDrag {
+    /// Where the finger is, in the track; nil when it isn't sliding. Read only by the lens layers.
+    var x: CGFloat?
+    /// The option under the finger while sliding; nil otherwise. Changes only when the finger crosses an option.
+    var index: Int?
+    /// The lens is on its way to a tapped option, lifted.
+    var gliding = false
+}
+
+/// Where the lens goes: under the chosen option, or under the finger while it slides.
+@MainActor
+private struct LensPlacement {
+    let drag: LensDrag
+    let frames: [Int: CGRect]
+    let chosen: Int
+    let count: Int
+    let calm: Bool
+
+    /// Read from inside a lens layer's body, so the finger's moves redraw that layer alone.
+    func rect() -> CGRect? {
+        guard let x = drag.x else { return frames[chosen] }
+        guard let target = frames[Self.nearest(to: x, in: frames, count: count)], let first = frames[0],
+              let last = frames[count - 1] else { return frames[chosen] }
+        let centre = Self.rubberBand(x, from: first.midX, to: last.midX)
+        return CGRect(x: centre - target.width / 2, y: target.minY, width: target.width, height: target.height)
     }
 
-    private func nearest(to x: CGFloat) -> Int {
+    /// Glued to the finger while sliding (a hint of smoothing, no lag you can feel); a springy landing otherwise.
+    var animation: Animation {
+        if drag.x != nil { return .interactiveSpring(response: 0.16, dampingFraction: 0.86) }
+        return calm ? .smooth(duration: 0.2) : .bouncy(duration: 0.42, extraBounce: 0.12)
+    }
+
+    static func nearest(to x: CGFloat, in frames: [Int: CGRect], count: Int) -> Int {
         var best = 0
         var distance = CGFloat.infinity
-        for (index, frame) in frames where index < options.count && abs(frame.midX - x) < distance {
+        for (index, frame) in frames where index < count && abs(frame.midX - x) < distance {
             best = index
             distance = abs(frame.midX - x)
         }
@@ -182,6 +202,35 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
         if x < lower { return lower - eased(lower - x) }
         if x > upper { return upper + eased(x - upper) }
         return x
+    }
+}
+
+/// One layer of the lens (the tinted glass under the options, or the bubble over them), placed by `LensPlacement`.
+/// Moving it is an offset, a transform: nothing around it is laid out again while the finger slides.
+private struct LensLayer<Content: View>: View {
+    let place: LensPlacement
+    let lifted: Bool
+    let grow: CGSize
+    /// The bubble grows by its frame, so a capsule stays a true capsule (a stretched one would have oval ends);
+    /// the tinted lens under it by a cheaper scale.
+    let resizes: Bool
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        if let rect = place.rect() {
+            let width = resizes ? rect.width * grow.width : rect.width
+            let height = resizes ? rect.height * grow.height : rect.height
+            let scale = !resizes && lifted ? grow : CGSize(width: 1, height: 1)
+            ZStack { content }
+                .frame(width: width, height: height)
+                .scaleEffect(scale)
+                .offset(x: rect.midX - width / 2, y: rect.midY - height / 2)
+                // When the lens moves and lands at once, the springy landing wins, so the drop back into the track
+                // wobbles like a drop of liquid.
+                .motion(place.animation, value: rect)
+                .motion(.snappy(duration: 0.24), value: lifted)
+                .allowsHitTesting(false)
+        }
     }
 }
 
