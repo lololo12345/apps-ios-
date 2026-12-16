@@ -1,4 +1,6 @@
 import Foundation
+import StoreKit
+import StoreKitTest
 import Testing
 @testable import Ronda
 
@@ -75,8 +77,39 @@ struct SessionTests {
 }
 
 @MainActor
-@Suite("TipJar")
+@Suite("TipJar", .serialized)
 struct TipJarTests {
+    private func makeDefaults() -> UserDefaults {
+        let name = "ronda.tests.tips.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        return defaults
+    }
+
+    /// The local App Store of the tests (RondaTests/Tips.storekit): same product ids as App Store Connect.
+    private func makeStore() throws -> SKTestSession {
+        let store = try SKTestSession(configurationFileNamed: "Tips")
+        store.resetToDefaultState()
+        store.disableDialogs = true
+        store.askToBuyEnabled = false
+        store.storefront = "ESP"
+        store.locale = Locale(identifier: "es_ES")
+        store.clearTransactions()
+        return store
+    }
+
+    private func waitUntil(_ condition: () -> Bool) async throws {
+        for _ in 0..<60 where !condition() {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+    }
+
+    private func unfinishedCount() async -> Int {
+        var count = 0
+        for await _ in StoreKit.Transaction.unfinished { count += 1 }
+        return count
+    }
+
     @Test func productIDsAreUniqueAndRoundTrip() {
         let ids = Tip.allCases.map(\.productID)
         #expect(Set(ids).count == Tip.allCases.count)
@@ -86,15 +119,86 @@ struct TipJarTests {
         }
         #expect(Tip(productID: "app.ronda.party.tip.otro") == nil)
         #expect(Set(Tip.allCases.map(\.referencePrice)).count == Tip.allCases.count)
+        #expect(Set(Tip.allCases.map(\.title)).count == Tip.allCases.count)
     }
 
     @Test func uiTestingThanksWithoutTheStore() async {
-        let defaults = UserDefaults(suiteName: "ronda.tests.tips.\(UUID().uuidString)")!
+        let defaults = makeDefaults()
         let jar = TipJar(defaults: defaults, uiTesting: true)
         #expect(jar.given == 0)
         await jar.load()
         #expect(jar.status == .ready)
         #expect(jar.canBuy(.coffee))
         #expect(jar.price(for: .legend) == "9,99 €")
+        await jar.buy(.coffee) { _ in
+            Issue.record("Under -uiTesting a tip never reaches the App Store")
+            throw CancellationError()
+        }
+        #expect(jar.given == 1)
+        // UI tests never write to the real defaults.
+        #expect(defaults.integer(forKey: "tips.given") == 0)
+    }
+
+    @Test func buysFinishesAndThanksOnce() async throws {
+        let store = try makeStore()
+        let defaults = makeDefaults()
+        let jar = TipJar(defaults: defaults, uiTesting: false)
+        await jar.start()
+        #expect(jar.status == .ready)
+        #expect(Tip.allCases.allSatisfy { jar.canBuy($0) })
+        #expect(jar.price(for: .coffee).contains("99"))
+
+        await jar.buy(.coffee) { try await $0.purchase() }
+        #expect(jar.given == 1)
+        #expect(jar.notice == nil)
+        #expect(jar.purchasing == nil)
+        #expect(defaults.integer(forKey: "tips.given") == 1)
+        #expect(store.allTransactions().count == 1)
+        #expect(await unfinishedCount() == 0)
+
+        // A refund comes back through Transaction.updates: finished, never thanked.
+        let bought = try #require(store.allTransactions().first)
+        try store.refundTransaction(identifier: bought.identifier)
+        try await Task.sleep(for: .seconds(1))
+        #expect(jar.given == 1)
+
+        // Consumable: the same tip can be given again.
+        await jar.buy(.coffee) { try await $0.purchase() }
+        #expect(jar.given == 2)
+        #expect(await unfinishedCount() == 0)
+
+        // A new jar (next launch) remembers the count.
+        #expect(TipJar(defaults: defaults, uiTesting: false).given == 2)
+    }
+
+    @Test func askToBuyArrivesLater() async throws {
+        let store = try makeStore()
+        store.askToBuyEnabled = true
+        let jar = TipJar(defaults: makeDefaults(), uiTesting: false)
+        await jar.start()
+        await jar.buy(.churros) { try await $0.purchase() }
+        #expect(jar.given == 0)
+        #expect(jar.notice?.contains("pendiente") == true)
+
+        let pending = try #require(store.allTransactions().first(where: { $0.pendingAskToBuyConfirmation }))
+        try store.approveAskToBuyTransaction(identifier: pending.identifier)
+        try await waitUntil { jar.given == 1 }
+        #expect(jar.given == 1)
+        #expect(jar.notice == nil)
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(await unfinishedCount() == 0)
+    }
+
+    @Test func failedPurchaseExplainsAndCountsNothing() async throws {
+        let store = try makeStore()
+        store.failTransactionsEnabled = true
+        store.failureError = .unknown
+        defer { store.failTransactionsEnabled = false }
+        let jar = TipJar(defaults: makeDefaults(), uiTesting: false)
+        await jar.start()
+        await jar.buy(.legend) { try await $0.purchase() }
+        #expect(jar.given == 0)
+        #expect(jar.notice != nil)
+        #expect(jar.purchasing == nil)
     }
 }

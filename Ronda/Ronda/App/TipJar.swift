@@ -71,16 +71,34 @@ enum Tip: String, CaseIterable, Identifiable, Sendable {
 /// section then says that invitations arrive with the App Store version instead of failing on tap.
 @MainActor @Observable
 final class TipJar {
-    enum Status: Equatable { case loading, ready, unavailable }
+    enum Status: Equatable {
+        /// First request still on its way.
+        case loading
+        /// Products loaded: the buttons show Apple's price for the buyer's country.
+        case ready
+        /// The App Store answered without products: a build from outside the App Store, or products not created yet.
+        case unavailable
+        /// The request failed (no connection): Ajustes offers to try again.
+        case offline
+    }
+
+    /// Buys a product. Ajustes passes SwiftUI's purchase action (Apple's sheet on the right window); tests, `purchase()`.
+    typealias Purchaser = @MainActor (Product) async throws -> Product.PurchaseResult
 
     private(set) var status: Status = .loading
+    /// A request is on its way (the first one, or «Volver a intentarlo»).
+    private(set) var fetching = false
+    /// Off with Tiempo de uso → Compras dentro de apps: the buttons stay off and the footer says why.
+    private(set) var paymentsAllowed = true
     private(set) var purchasing: Tip?
     /// Tips given from this iPhone, for the thank-you row.
     private(set) var given: Int
     /// A pending purchase (Ask to Buy) or an error, shown under the tips.
-    var notice: String?
+    private(set) var notice: String?
 
     private var products: [Tip: Product] = [:]
+    /// Transactions already thanked: one purchase is never counted twice (direct answer plus a replay).
+    @ObservationIgnored private var thanked: Set<UInt64> = []
     @ObservationIgnored private var updates: Task<Void, Never>?
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let uiTesting: Bool
@@ -96,35 +114,59 @@ final class TipJar {
         products[tip]?.displayPrice ?? tip.referencePrice
     }
 
+    /// The store is open: products loaded and purchases allowed (the buttons wear their colour).
+    var isOpen: Bool { status == .ready && paymentsAllowed }
+
     func canBuy(_ tip: Tip) -> Bool {
-        purchasing == nil && (uiTesting || products[tip] != nil)
+        isOpen && purchasing == nil && (uiTesting || products[tip] != nil)
     }
 
-    /// Asks the App Store for the products. Cheap to call every time Ajustes opens: once loaded it does nothing.
+    /// At launch: listens for transactions and loads the products in the background, so Ajustes opens with them.
+    func start() async {
+        guard !uiTesting else { return }
+        listen()
+        await load()
+    }
+
+    /// Asks the App Store for the products. Cheap to call every time Ajustes opens: once loaded, or while a request
+    /// is on its way, it does nothing. A retry keeps the current status until the answer (no flicker).
     func load() async {
-        guard status != .ready else { return }
+        guard status != .ready, !fetching else { return }
         if uiTesting {
-            status = .ready
+            loadForUITests()
             return
         }
-        status = .loading
+        fetching = true
+        defer { fetching = false }
+        paymentsAllowed = AppStore.canMakePayments
         do {
             let found = try await Product.products(for: Tip.allCases.map(\.productID))
+            var loaded: [Tip: Product] = [:]
             for product in found {
-                if let tip = Tip(productID: product.id) { products[tip] = product }
+                if let tip = Tip(productID: product.id) { loaded[tip] = product }
             }
+            products = loaded
+            status = loaded.isEmpty ? .unavailable : .ready
         } catch {
-            products = [:]
+            status = products.isEmpty ? .offline : .ready
         }
-        status = products.isEmpty ? .unavailable : .ready
     }
 
-    /// Buys a tip through SwiftUI's purchase action (it shows Apple's sheet on the right window).
-    func buy(_ tip: Tip, with purchase: PurchaseAction) async {
-        guard purchasing == nil else { return }
+    /// `-tips unavailable` keeps the App Store away; `-tips offline` fails the first request and lets the retry work.
+    private func loadForUITests() {
+        switch (LaunchOptions.value(after: "-tips"), status) {
+        case ("unavailable", _): status = .unavailable
+        case ("offline", .loading): status = .offline
+        default: status = .ready
+        }
+    }
+
+    /// Buys a tip. Double taps are ignored: only one purchase at a time.
+    func buy(_ tip: Tip, using purchase: Purchaser) async {
+        guard canBuy(tip) else { return }
         notice = nil
         if uiTesting {
-            thank()
+            thank(haptic: true)
             return
         }
         guard let product = products[tip] else { return }
@@ -132,15 +174,8 @@ final class TipJar {
         defer { purchasing = nil }
         do {
             switch try await purchase(product) {
-            case .success(let verification):
-                switch verification {
-                case .verified(let transaction):
-                    await transaction.finish()
-                    thank()
-                case .unverified(let transaction, _):
-                    await transaction.finish()
-                    notice = "Apple no ha podido confirmar la invitación."
-                }
+            case .success(let result):
+                await settle(result, tapped: true)
             case .pending:
                 notice = "La invitación está pendiente de aprobación. Cuando se apruebe, llegará sola."
             case .userCancelled:
@@ -149,35 +184,63 @@ final class TipJar {
                 break
             }
         } catch {
-            notice = "No se ha podido completar. Inténtalo de nuevo en un rato."
+            notice = Self.message(for: error)
         }
     }
 
-    /// Finishes transactions that arrive outside a tap: an approved Ask to Buy, or one interrupted by closing the app.
-    /// Started once at launch; StoreKit also replays any unfinished transaction here.
-    func listen() {
-        guard !uiTesting, updates == nil else { return }
-        // Off the main thread: it waits for the whole life of the app.
+    /// Finishes every tip transaction and thanks each one once. Refunds and unverified ones are finished too (a tip
+    /// unlocks nothing), so StoreKit never replays them, but they are never counted.
+    func settle(_ result: VerificationResult<StoreKit.Transaction>, tapped: Bool) async {
+        switch result {
+        case .verified(let transaction):
+            await transaction.finish()
+            guard Tip(productID: transaction.productID) != nil, transaction.revocationDate == nil,
+                  thanked.insert(transaction.id).inserted else { return }
+            if notice != nil { notice = nil }
+            thank(haptic: tapped)
+        case .unverified(let transaction, _):
+            await transaction.finish()
+            if tapped { notice = "Apple no ha podido confirmar la invitación. Si se ha cobrado, te llegará el recibo." }
+        }
+    }
+
+    /// Transactions that arrive outside a tap: an approved Ask to Buy, or a purchase interrupted by closing the app
+    /// (StoreKit replays unfinished ones here right after launch).
+    private func listen() {
+        guard updates == nil else { return }
+        // Off the main thread: it waits for the whole life of the app, and only hops over to settle a transaction.
         updates = Task.detached(priority: .utility) { [weak self] in
-            for await result in Transaction.updates {
-                guard case .verified(let transaction) = result else { continue }
-                await transaction.finish()
-                if Tip(productID: transaction.productID) != nil {
-                    await self?.received()
-                }
+            for await result in StoreKit.Transaction.updates {
+                await self?.settle(result, tapped: false)
             }
         }
     }
 
-    private func received() {
-        notice = nil
-        thank()
-    }
-
-    private func thank() {
+    private func thank(haptic: Bool) {
         given += 1
-        Haptics.success()
+        // No buzz in the middle of a game for an Ask to Buy approved later.
+        if haptic { Haptics.success() }
         // One small number after a purchase, never on a game tap: fine on the main thread.
         if !uiTesting { defaults.set(given, forKey: Self.givenKey) }
+    }
+
+    func retry() async {
+        notice = nil
+        await load()
+    }
+
+    private static func message(for error: any Error) -> String? {
+        if let error = error as? StoreKitError {
+            switch error {
+            case .userCancelled: return nil
+            case .networkError: return "Sin conexión con la App Store. Prueba otra vez cuando tengas internet."
+            case .notAvailableInStorefront: return "Las invitaciones no están disponibles en la App Store de tu país."
+            default: break
+            }
+        }
+        if let error = error as? Product.PurchaseError, case .purchaseNotAllowed = error {
+            return "Las compras están desactivadas en este iPhone (Ajustes → Tiempo de uso)."
+        }
+        return "No se ha podido completar. Inténtalo de nuevo en un rato."
     }
 }

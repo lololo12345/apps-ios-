@@ -412,6 +412,54 @@ final class RondaUITests: XCTestCase {
         snapshot("32-players", app)
     }
 
+    /// Opens Ajustes and scrolls until the four tips are on screen (disabled buttons included).
+    @MainActor
+    private func openTips(_ app: XCUIApplication) {
+        XCTAssertTrue(app.buttons["home.settings"].waitForExistence(timeout: 8))
+        app.buttons["home.settings"].tap()
+        XCTAssertTrue(app.switches["settings.sober"].waitForExistence(timeout: 5))
+        let last = app.buttons["tip.crack"]
+        let screen = app.windows.firstMatch.frame
+        var swipes = 0
+        while !(last.exists && screen.contains(last.frame)) && swipes < 6 {
+            app.swipeUp(velocity: .slow)
+            Thread.sleep(forTimeInterval: 0.6)
+            swipes += 1
+        }
+        XCTAssertTrue(last.exists)
+        Thread.sleep(forTimeInterval: 0.6)
+    }
+
+    @MainActor
+    func testTipsWithoutStore() {
+        // What a copy installed outside the App Store shows: reference prices on clear glass, nothing to buy.
+        let app = launch(["-tips", "unavailable"])
+        openTips(app)
+        XCTAssertFalse(app.buttons["tip.cafe"].isEnabled)
+        XCTAssertFalse(app.buttons["tips.retry"].exists)
+        snapshot("40-tips-unavailable", app)
+        app.terminate()
+
+        // No connection: «Volver a intentarlo» asks again and the coloured prices come back.
+        let offline = launch(["-tips", "offline"])
+        openTips(offline)
+        let retry = offline.buttons["tips.retry"]
+        XCTAssertTrue(retry.waitForExistence(timeout: 3))
+        XCTAssertFalse(offline.buttons["tip.cafe"].isEnabled)
+        snapshot("41-tips-offline", offline)
+        retry.tap()
+        let coffee = offline.buttons["tip.cafe"]
+        let enabled = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: coffee)
+        wait(for: [enabled], timeout: 5)
+        XCTAssertFalse(retry.exists)
+        coffee.tap()
+        XCTAssertTrue(offline.descendants(matching: .any)["tips.thanks"].waitForExistence(timeout: 3))
+        // A second tip: the thank-you row counts it.
+        offline.buttons["tip.ronda"].tap()
+        Thread.sleep(forTimeInterval: 0.8)
+        snapshot("42-tips-twice", offline)
+    }
+
     @MainActor
     func testFirstRunFlow() {
         let app = launch(["-freshInstall"])

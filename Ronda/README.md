@@ -99,9 +99,14 @@ Para activarlas al publicar en la App Store:
    su precio, un nombre y una descripción en español, y una captura del apartado (la pide la revisión).
 3. Añádelas a la versión que envías a revisión (la primera compra dentro de la app tiene que ir con una versión).
 
-Mientras tanto, o en una copia instalada fuera de la App Store, el apartado muestra los precios de referencia y
-avisa de que las invitaciones funcionan en la versión de la App Store. Las compras se terminan siempre
-(`Transaction.finish`), también las que llegan más tarde (compra aprobada por la familia).
+Mientras tanto, o en una copia instalada fuera de la App Store, el apartado muestra los precios de referencia sobre
+cristal sin color y avisa de que las invitaciones funcionan en la versión de la App Store. Sin conexión ofrece
+«Volver a intentarlo», y si las compras están desactivadas (Tiempo de uso) lo dice.
+
+Los precios se cargan al abrir la app, así Ajustes los enseña al momento. Todas las compras se terminan
+(`Transaction.finish`), también las que llegan más tarde (una compra aprobada por la familia o una que se cortó al
+cerrar la app), y cada una se agradece una sola vez: los reembolsos y las repeticiones no cuentan.
+`RondaTests/Tips.storekit` es la tienda local con la que los tests compran de verdad (StoreKit Test).
 
 ## Tecnología
 SwiftUI (iOS 26, Liquid Glass), SwiftData (cartas propias), Observation, StoreKit 2 (propinas), Core Motion (En la frente), vibraciones con UIKit feedback.
@@ -114,8 +119,8 @@ pero en Ajustes → Apariencia se puede pasar a claro o a automático.
 ## Tests
 | Suite | Qué cubre |
 |---|---|
-| `RondaTests` | Barajas sin repetición, nombres y orden en la mesa, marcador con empates, textos con jugadores, modo sin alcohol, Mayor o menor, El Círculo (el cuarto Rey), mecha de la bomba, duelos, ruleta (cae donde debe y respeta los pesos), contenido suficiente y sin duplicados, cartas propias, persistencia de la sesión y los productos de las propinas. |
-| `RondaUITests` | Primer arranque (edad), los juegos del apartado Normal con el marcador, ¿Qué prefieres?, Paranoia y Mímica (Normal y Hot), el apartado Hot con el consentimiento, los ajustes con el modo sin alcohol y las propinas, y la lista de jugadores. |
+| `RondaTests` | Barajas sin repetición, nombres y orden en la mesa, marcador con empates, textos con jugadores, modo sin alcohol, Mayor o menor, El Círculo (el cuarto Rey), mecha de la bomba, duelos, ruleta (cae donde debe y respeta los pesos), contenido suficiente y sin duplicados, cartas propias, persistencia de la sesión y las propinas con una tienda local de StoreKit (compra, reembolso, compra con permiso de la familia y fallo). |
+| `RondaUITests` | Primer arranque (edad), los juegos del apartado Normal con el marcador, ¿Qué prefieres?, Paranoia y Mímica (Normal y Hot), el apartado Hot con el consentimiento, los ajustes con el modo sin alcohol, las propinas (también sin App Store y sin conexión) y la lista de jugadores. |
 
 ## Ejecutar
 Abre `Ronda.xcodeproj`, elige tu equipo y un *Bundle Identifier* propio en *Signing & Capabilities* y pulsa ⌘R.

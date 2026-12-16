@@ -25,8 +25,8 @@ struct RondaApp: App {
                 .displaySettings(session)
                 .environment(session)
                 .environment(tipJar)
-                // Finishes tips that arrive outside a tap (an approved Ask to Buy, an interrupted purchase).
-                .task { tipJar.listen() }
+                // Listens for tips that arrive outside a tap and loads the prices before Ajustes opens.
+                .task(priority: .utility) { await tipJar.start() }
                 // Ajustes → Apariencia: dark by default, light, or follow the iPhone (nil).
                 .preferredColorScheme(session.appearance.colorScheme)
                 .tint(Neon.violet)
