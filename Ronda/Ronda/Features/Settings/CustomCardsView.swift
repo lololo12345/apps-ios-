@@ -3,24 +3,17 @@ import SwiftUI
 
 /// Ajustes → Mis cartas: the group's own cards, mixed into the app's. Written one at a time, or a whole list pasted
 /// at once (80 questions copied from a chat, a note…), which the app splits into cards.
+///
+/// Three pieces that redraw on their own: the field (every keystroke stays inside it), the list (its own query,
+/// filtered in the store, so only this game's cards are loaded) and this screen (game, section, messages).
 struct CustomCardsView: View {
-    @Environment(\.modelContext) private var context
-    @Query(sort: \CustomCard.createdAt, order: .reverse) private var cards: [CustomCard]
     @Environment(PartySession.self) private var session
 
     @State private var game: GameKind = .neverHave
     @State private var mode: PartyMode = .normal
-    @State private var draft = ""
-    /// The last card tried that was already in the list. The warning stays while the field still says the same.
-    @State private var rejected: String?
     /// What the last list added, under the field until something else changes.
     @State private var notice: String?
     @State private var pasting = false
-    @State private var confirmClear = false
-    /// Long lists are shown a page at a time: every row is a pane of glass.
-    @State private var shown = Self.page
-
-    private static let page = 40
 
     /// The games that take the group's cards in each section.
     static func games(for mode: PartyMode) -> [GameKind] {
@@ -28,7 +21,6 @@ struct CustomCardsView: View {
     }
 
     var body: some View {
-        let filtered = cards.filter { $0.game == game && $0.mode == mode }
         ScrollView {
             VStack(spacing: 24) {
                 ScreenTitle(title: "Mis cartas", colors: [Neon.magenta, Neon.violet])
@@ -38,13 +30,15 @@ struct CustomCardsView: View {
                         CardModePicker(mode: $mode, prefix: "custom")
                     }
                     CardGamePicker(game: $game, games: Self.games(for: mode), mode: mode, prefix: "custom")
-                    field
+                    NewCardField(game: game, mode: mode, notice: $notice)
                     ActionRow(title: "Pegar una lista entera", symbol: "list.bullet.clipboard.fill", colors: [Neon.cyan, Neon.violet]) {
                         pasting = true
                     }
                     .accessibilityIdentifier("custom.paste")
                 }
-                list(filtered)
+                // A new list for every game and section: its own query, back to the first page.
+                CustomCardList(game: game, mode: mode, notice: $notice)
+                    .id("\(mode.rawValue).\(game.rawValue)")
             }
             .padding(.horizontal, Metrics.gutter)
             .padding(.top, 8)
@@ -56,82 +50,158 @@ struct CustomCardsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: mode) {
             if !Self.games(for: mode).contains(game) { game = .neverHave }
-            startOver()
+            notice = nil
         }
-        .onChange(of: game) { startOver() }
+        .onChange(of: game) { notice = nil }
         .sheet(isPresented: $pasting) {
             PasteCardsSheet(game: $game, mode: $mode) { batch in
                 withAnimation(.snappy) { notice = CustomCardRules.summary(of: batch) }
             }
             .displaySettings(session)
         }
-        .confirmationDialog("¿Borrar todas tus cartas de \(game.title)?", isPresented: $confirmClear, titleVisibility: .visible) {
-            Button("Borrar todas", role: .destructive) { clear() }
-        } message: {
-            Text("Solo las que has escrito o pegado tú en \(mode == .hot ? "el modo Hot" : "el modo Normal"). Las de la app no se tocan.")
-        }
     }
 
-    // MARK: - Pieces
-
     private var footer: String {
-        if showsDuplicate { return "Esa carta ya la tienes en este juego." }
         if let notice { return notice }
         if game == .dares {
             return "Usa {1} y {2} para que la app ponga nombres de jugadores. Ejemplo: «{1}, cántale una canción a {2}»."
         }
         return "Tus cartas se mezclan con las de la app. Si pegas varias de golpe, se separan solas."
     }
+}
 
-    private var field: some View {
-        HStack(spacing: 10) {
-            TextField(placeholder, text: $draft, axis: .vertical)
-                .lineLimit(1...4)
-                .submitLabel(.done)
-                .onChange(of: draft) { _, text in
-                    guard text.contains(where: \.isNewline) else {
-                        if !text.isEmpty, notice != nil { notice = nil }
-                        return
+/// The field for one card. Pasting several lines into it adds them all at once, split into cards.
+private struct NewCardField: View {
+    let game: GameKind
+    let mode: PartyMode
+    @Binding var notice: String?
+
+    @Environment(\.modelContext) private var context
+    @State private var draft = ""
+    /// The last card tried that was already in the game. The warning stays while the field still says the same.
+    @State private var rejected: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                TextField(placeholder, text: $draft, axis: .vertical)
+                    .lineLimit(1...4)
+                    .submitLabel(.done)
+                    .onChange(of: draft) { _, text in
+                        guard text.contains(where: \.isNewline) else {
+                            if !text.isEmpty, notice != nil { notice = nil }
+                            return
+                        }
+                        if text.split(whereSeparator: \.isNewline).count > 1 {
+                            // A pasted list: split into cards at once.
+                            add(text)
+                        } else {
+                            // The return key adds the card instead of starting a new line.
+                            draft = text.filter { !$0.isNewline }
+                            add(draft)
+                        }
                     }
-                    if text.split(whereSeparator: \.isNewline).count > 1 {
-                        // A pasted list: split into cards at once.
-                        add(text)
-                    } else {
-                        // The return key adds the card instead of starting a new line.
-                        draft = text.filter { !$0.isNewline }
-                        add(draft)
-                    }
+                    .accessibilityIdentifier("custom.field")
+                Button {
+                    add(draft)
+                } label: {
+                    Image(systemName: "plus").font(.headline).frame(width: 22, height: 22)
                 }
-                .accessibilityIdentifier("custom.field")
-            Button {
-                add(draft)
-            } label: {
-                Image(systemName: "plus").font(.headline).frame(width: 22, height: 22)
+                .buttonStyle(.glassProminent)
+                .buttonBorderShape(.circle)
+                .tint(Neon.magenta)
+                .disabled(CustomCardRules.normalize(draft, for: game) == nil)
+                .accessibilityLabel("Añadir")
+                .accessibilityIdentifier("custom.add")
             }
-            .buttonStyle(.glassProminent)
-            .buttonBorderShape(.circle)
-            .tint(Neon.magenta)
-            .disabled(CustomCardRules.normalize(draft, for: game) == nil)
-            .accessibilityLabel("Añadir")
-            .accessibilityIdentifier("custom.add")
+            if showsDuplicate {
+                Label("Esa carta ya la tienes en este juego.", systemImage: "exclamationmark.circle.fill")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Neon.crimson.ink)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+        .motion(.snappy(duration: 0.22), value: showsDuplicate)
+        .onChange(of: game) { rejected = nil }
+        .onChange(of: mode) { rejected = nil }
+    }
+
+    private var showsDuplicate: Bool {
+        rejected != nil && rejected == CustomCardRules.normalize(draft, for: game)
+    }
+
+    private var placeholder: String {
+        switch game {
+        case .neverHave: "Yo nunca he…"
+        case .mostLikely: "¿Quién es más probable que…?"
+        case .truthOrDrink: "Escribe una pregunta"
+        default: "Escribe un reto"
         }
     }
 
-    private func list(_ filtered: [CustomCard]) -> some View {
-        GlassSection(title: filtered.count == 1 ? "1 carta tuya" : "\(filtered.count) cartas tuyas", tint: Neon.violet) {
-            if filtered.isEmpty {
+    /// One card, or every card of a list when the text holds several.
+    private func add(_ text: String) {
+        let existing = CustomCard.texts(for: game, mode: mode, in: context)
+        let batch = CustomCardRules.batch(from: text, for: game, existing: existing)
+        if batch.cards.count + batch.repeated > 1 {
+            CustomCard.insert(batch.cards, game: game, mode: mode, into: context)
+            draft = ""
+            rejected = nil
+            withAnimation(.snappy) { notice = CustomCardRules.summary(of: batch) }
+            if batch.cards.isEmpty { Haptics.warning() } else { Haptics.success() }
+            return
+        }
+        guard let card = CustomCardRules.normalize(text, for: game) else { return }
+        guard !CustomCardRules.isDuplicate(card, of: existing) else {
+            rejected = card
+            Haptics.warning()
+            return
+        }
+        context.insert(CustomCard(game: game, mode: mode, text: card))
+        draft = ""
+        if notice != nil { notice = nil }
+        Haptics.success()
+    }
+}
+
+/// The group's cards for one game and section, newest first, a page at a time (every row is a pane of glass).
+private struct CustomCardList: View {
+    let game: GameKind
+    let mode: PartyMode
+    @Binding var notice: String?
+
+    @Environment(\.modelContext) private var context
+    @Query private var cards: [CustomCard]
+    @State private var shown = Self.page
+    @State private var confirmClear = false
+
+    private static let page = 40
+
+    init(game: GameKind, mode: PartyMode, notice: Binding<String?>) {
+        self.game = game
+        self.mode = mode
+        _notice = notice
+        let gameRaw = game.rawValue
+        let modeRaw = mode.rawValue
+        _cards = Query(filter: #Predicate<CustomCard> { $0.gameRaw == gameRaw && $0.modeRaw == modeRaw },
+                       sort: \CustomCard.createdAt, order: .reverse)
+    }
+
+    var body: some View {
+        GlassSection(title: cards.count == 1 ? "1 carta tuya" : "\(cards.count) cartas tuyas", tint: Neon.violet) {
+            if cards.isEmpty {
                 Text("Aún no has escrito ninguna para este juego.")
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            ForEach(filtered.prefix(shown)) { card in
+            ForEach(cards.prefix(shown)) { card in
                 row(card)
             }
-            if filtered.count > shown {
+            if cards.count > shown {
                 Button {
                     withAnimation(.snappy) { shown += Self.page }
                 } label: {
-                    Label("Ver \(min(Self.page, filtered.count - shown)) más", systemImage: "chevron.down")
+                    Label("Ver \(min(Self.page, cards.count - shown)) más", systemImage: "chevron.down")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Neon.violet.ink)
                         .frame(maxWidth: .infinity)
@@ -140,7 +210,7 @@ struct CustomCardsView: View {
                 .buttonStyle(PressableStyle())
                 .accessibilityIdentifier("custom.more")
             }
-            if filtered.count > 1 {
+            if cards.count > 1 {
                 Button {
                     confirmClear = true
                 } label: {
@@ -153,6 +223,11 @@ struct CustomCardsView: View {
                 .buttonStyle(PressableStyle())
                 .accessibilityIdentifier("custom.clear")
             }
+        }
+        .confirmationDialog("¿Borrar todas tus cartas de \(game.title)?", isPresented: $confirmClear, titleVisibility: .visible) {
+            Button("Borrar todas", role: .destructive) { clear() }
+        } message: {
+            Text("Solo las que has escrito o pegado tú en \(mode == .hot ? "el modo Hot" : "el modo Normal"). Las de la app no se tocan.")
         }
     }
 
@@ -174,59 +249,14 @@ struct CustomCardsView: View {
         }
     }
 
-    private var showsDuplicate: Bool {
-        rejected != nil && rejected == CustomCardRules.normalize(draft, for: game)
-    }
-
-    private var placeholder: String {
-        switch game {
-        case .neverHave: "Yo nunca he…"
-        case .mostLikely: "¿Quién es más probable que…?"
-        case .truthOrDrink: "Escribe una pregunta"
-        default: "Escribe un reto"
-        }
-    }
-
-    // MARK: - Changes
-
-    /// One card, or every card of a list when the text holds several.
-    private func add(_ text: String) {
-        let existing = cards.filter { $0.game == game && $0.mode == mode }.map(\.text)
-        let batch = CustomCardRules.batch(from: text, for: game, existing: existing)
-        if batch.cards.count + batch.repeated > 1 {
-            CustomCard.insert(batch.cards, game: game, mode: mode, into: context)
-            draft = ""
-            rejected = nil
-            withAnimation(.snappy) { notice = CustomCardRules.summary(of: batch) }
-            if batch.cards.isEmpty { Haptics.warning() } else { Haptics.success() }
-            return
-        }
-        guard let card = CustomCardRules.normalize(text, for: game) else { return }
-        guard !CustomCardRules.isDuplicate(card, of: existing) else {
-            withAnimation(.snappy) { rejected = card }
-            Haptics.warning()
-            return
-        }
-        context.insert(CustomCard(game: game, mode: mode, text: card))
-        draft = ""
-        notice = nil
-        Haptics.success()
-    }
-
     private func clear() {
-        let doomed = cards.filter { $0.game == game && $0.mode == mode }
+        let doomed = cards
         withAnimation(.snappy) {
             for card in doomed { context.delete(card) }
         }
-        startOver()
-        Haptics.success()
-    }
-
-    /// Another game or section: its list from the top, no old messages.
-    private func startOver() {
-        rejected = nil
-        notice = nil
         shown = Self.page
+        notice = nil
+        Haptics.success()
     }
 }
 
@@ -241,10 +271,11 @@ struct PasteCardsSheet: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Environment(PartySession.self) private var session
-    @Query private var cards: [CustomCard]
     @State private var text = ""
     /// What the text gives, worked out when the text, the game or the section change (not on every redraw).
     @State private var batch = CustomCardRules.Batch()
+    /// The cards already in the chosen game, read from the store once per game and section (not per keystroke).
+    @State private var existing: [String] = []
     /// Chosen by hand: no longer guessed from the text.
     @State private var gameChosen = false
     @FocusState private var focused: Bool
@@ -295,9 +326,12 @@ struct PasteCardsSheet: View {
             guessGame()
             refresh()
         }
-        .onChange(of: game) { refresh() }
-        .onChange(of: mode) { refresh() }
-        .onAppear { focused = true }
+        .onChange(of: game) { reload() }
+        .onChange(of: mode) { reload() }
+        .onAppear {
+            reload()
+            focused = true
+        }
     }
 
     private var editor: some View {
@@ -377,8 +411,12 @@ struct PasteCardsSheet: View {
         }
     }
 
+    private func reload() {
+        existing = CustomCard.texts(for: game, mode: mode, in: context)
+        refresh()
+    }
+
     private func refresh() {
-        let existing = cards.filter { $0.game == game && $0.mode == mode }.map(\.text)
         batch = CustomCardRules.batch(from: text, for: game, existing: existing)
     }
 

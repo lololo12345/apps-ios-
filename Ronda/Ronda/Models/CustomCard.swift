@@ -21,6 +21,16 @@ final class CustomCard {
     var game: GameKind { GameKind(rawValue: gameRaw) ?? .neverHave }
     var mode: PartyMode { PartyMode(rawValue: modeRaw) ?? .normal }
 
+    /// The group's cards for one game and section, oldest first. Read when needed instead of watched with @Query:
+    /// a game never redraws because a card changed somewhere else, and only these cards are loaded.
+    static func texts(for game: GameKind, mode: PartyMode, in context: ModelContext) -> [String] {
+        let gameRaw = game.rawValue
+        let modeRaw = mode.rawValue
+        let descriptor = FetchDescriptor<CustomCard>(predicate: #Predicate<CustomCard> { $0.gameRaw == gameRaw && $0.modeRaw == modeRaw },
+                                                     sortBy: [SortDescriptor(\.createdAt)])
+        return ((try? context.fetch(descriptor)) ?? []).map(\.text)
+    }
+
     /// Adds a pasted list. The list in Mis cartas shows the newest first, so the first card gets the latest time:
     /// the cards keep the order they had in the text.
     static func insert(_ texts: [String], game: GameKind, mode: PartyMode, into context: ModelContext) {

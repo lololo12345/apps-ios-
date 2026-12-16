@@ -8,7 +8,8 @@ struct PromptGameView: View {
 
     @Environment(PartySession.self) private var session
     @Environment(\.calmMotion) private var reduceMotion
-    @Query(sort: \CustomCard.createdAt) private var customCards: [CustomCard]
+    /// The group's cards are read once, when the game opens: nothing here watches the store.
+    @Environment(\.modelContext) private var context
 
     @State private var deck = CardDeck()
     @State private var card: (text: String, involved: [Player])?
@@ -148,7 +149,7 @@ struct PromptGameView: View {
     // MARK: - Flow
 
     private func setUp() {
-        let custom = customCards.filter { $0.game == kind && $0.mode == mode }.map(\.text)
+        let custom = CustomCard.texts(for: kind, mode: mode, in: context)
         deck = CardDeck(PromptDecks.prompts(for: kind, mode: mode, intensity: session.intensity) + custom,
                         key: DeckKey.of(kind.rawValue, mode: mode.rawValue, intensity: session.intensity.rawValue))
         draw()

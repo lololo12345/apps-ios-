@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 import Testing
 @testable import Ronda
 
@@ -673,6 +674,27 @@ struct ContentTests {
         #expect(CustomCardRules.guessGame(for: "RETOS:\nBaila sin música\nLlama a tu ex\nHaz 10 flexiones") == nil)
         #expect(CustomCardRules.batch(from: "RETOS:\nBaila sin música\nLlama a tu ex", for: .dares).cards == ["Baila sin música", "Llama a tu ex"])
         #expect(CustomCardRules.batch(from: "  \n\n ok \n", for: .dares).cards.isEmpty)
+    }
+}
+
+@Suite("Mis cartas guardadas")
+@MainActor
+struct StoredCustomCardTests {
+    @Test func pastedCardsStayInTheirGameAndKeepTheirOrder() throws {
+        let container = try ModelContainer(for: CustomCard.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let context = container.mainContext
+        CustomCard.insert(["Yo nunca he ido a Ibiza", "Yo nunca he cantado", "Yo nunca he llorado"],
+                          game: .neverHave, mode: .normal, into: context)
+        context.insert(CustomCard(game: .mostLikely, mode: .normal, text: "¿Quién llora más?"))
+        context.insert(CustomCard(game: .neverHave, mode: .hot, text: "Yo nunca he ligado en una boda"))
+        try context.save()
+
+        // Oldest first for the deck; the list (newest first) shows them in the order they were pasted.
+        #expect(CustomCard.texts(for: .neverHave, mode: .normal, in: context)
+                == ["Yo nunca he llorado", "Yo nunca he cantado", "Yo nunca he ido a Ibiza"])
+        #expect(CustomCard.texts(for: .mostLikely, mode: .normal, in: context) == ["¿Quién llora más?"])
+        #expect(CustomCard.texts(for: .neverHave, mode: .hot, in: context) == ["Yo nunca he ligado en una boda"])
+        #expect(CustomCard.texts(for: .dares, mode: .hot, in: context).isEmpty)
     }
 }
 
