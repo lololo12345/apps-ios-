@@ -316,6 +316,8 @@ struct ImpostorGameView: View {
     }
 
     private func finish(_ outcome: ImpostorRound.Outcome) {
+        // Two buttons pressed at once (or one still fading out) score the round only once.
+        if case .result = phase { return }
         guard let round, players.indices.contains(round.impostor) else { return }
         let impostor = players[round.impostor]
         let everyoneElse = players.filter { $0.id != impostor.id }.map(\.id)

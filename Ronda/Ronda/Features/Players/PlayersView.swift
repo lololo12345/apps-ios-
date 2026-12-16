@@ -98,7 +98,9 @@ struct PlayersView: View {
                         .listRowInsets(EdgeInsets(top: 4, leading: Metrics.gutter, bottom: 4, trailing: Metrics.gutter))
                     }
                     .onDelete { offsets in
-                        for index in offsets { session.removePlayer(session.players[index]) }
+                        // Who goes is read before anyone is removed: each removal shifts the seats after it.
+                        let leaving = offsets.compactMap { session.players.indices.contains($0) ? session.players[$0] : nil }
+                        for player in leaving { session.removePlayer(player) }
                     }
                     .onMove { source, destination in
                         session.movePlayers(from: source, to: destination)

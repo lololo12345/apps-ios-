@@ -49,7 +49,18 @@ final class PartySession {
     /// for the disk.
     private nonisolated static let writer = DispatchQueue(label: "ronda.session", qos: .utility)
 
-    var players: [Player] { didSet { persistPlayers(); turn = TurnOrder(count: players.count, start: turn.current) } }
+    var players: [Player] {
+        didSet {
+            persistPlayers()
+            // The turn stays with the same person when someone is added, removed or moved. If that person leaves,
+            // it passes to whoever sat next (now in their seat).
+            let holder = oldValue.indices.contains(turn.current) ? oldValue[turn.current].id : nil
+            let seat = players.firstIndex { $0.id == holder } ?? turn.current
+            guard seat != turn.current || players.count != turn.count else { return }
+            turn = TurnOrder(count: players.count, start: seat)
+            if !LaunchOptions.isUITesting { defaults.set(turn.current, forKey: Key.turn) }
+        }
+    }
     private(set) var ledger: SipLedger { didSet { persist(ledger, key: Key.ledger) } }
     var ageStatus: AgeStatus? { didSet { save(ageStatus?.rawValue, Key.age) } }
     var soberPreference: Bool { didSet { save(soberPreference, Key.sober) } }

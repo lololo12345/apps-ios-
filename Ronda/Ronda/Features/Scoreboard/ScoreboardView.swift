@@ -3,7 +3,7 @@ import SwiftUI
 struct ScoreboardView: View {
     @Environment(PartySession.self) private var session
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.calmMotion) private var reduceMotion
     @State private var confirmReset = false
     @State private var grown = false
 

@@ -252,6 +252,8 @@ struct CustomCardsView: View {
     @State private var game: GameKind = .neverHave
     @State private var mode: PartyMode = .normal
     @State private var draft = ""
+    /// The last card tried that was already in the list. The warning stays while the field still says the same.
+    @State private var rejected: String?
 
     private var editableGames: [GameKind] {
         mode == .hot ? [.neverHave, .mostLikely, .truthOrDrink, .dares] : [.neverHave, .mostLikely, .truthOrDrink]
@@ -264,7 +266,9 @@ struct CustomCardsView: View {
                 ScreenTitle(title: "Mis cartas", colors: [Neon.magenta, Neon.violet])
                     .padding(.bottom, -8)
                 GlassSection(title: "Nueva carta",
-                             footer: game == .dares
+                             footer: showsDuplicate
+                                ? "Esa carta ya la tienes en este juego."
+                                : game == .dares
                                 ? "Usa {1} y {2} para que la app ponga nombres de jugadores. Ejemplo: «{1}, cántale una canción a {2}»."
                                 : "Tus cartas se mezclan con las de la app. Ideal para bromas internas del grupo.",
                              tint: Neon.magenta) {
@@ -343,7 +347,13 @@ struct CustomCardsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: mode) {
             if !editableGames.contains(game) { game = .neverHave }
+            rejected = nil
         }
+        .onChange(of: game) { rejected = nil }
+    }
+
+    private var showsDuplicate: Bool {
+        rejected != nil && rejected == CustomCardRules.normalize(draft, for: game)
     }
 
     private var placeholder: String {
@@ -357,6 +367,12 @@ struct CustomCardsView: View {
 
     private func add() {
         guard let text = CustomCardRules.normalize(draft, for: game) else { return }
+        let existing = cards.filter { $0.game == game && $0.mode == mode }.map(\.text)
+        guard !CustomCardRules.isDuplicate(text, of: existing) else {
+            withAnimation(.snappy) { rejected = text }
+            Haptics.warning()
+            return
+        }
         context.insert(CustomCard(game: game, mode: mode, text: text))
         draft = ""
         Haptics.success()

@@ -600,7 +600,16 @@ struct ContentTests {
         #expect(CustomCardRules.normalize("¿Quién se ríe más", for: .mostLikely) == "¿Quién se ríe más?")
         #expect(CustomCardRules.normalize("yo nunca he mentido", for: .neverHave) == "Yo nunca he mentido")
         #expect(CustomCardRules.normalize("{1}, cántale a {2}", for: .dares) == "{1}, cántale a {2}")
-        #expect(CustomCardRules.normalize("cuál es tu mayor miedo", for: .truthOrDrink) == "Cuál es tu mayor miedo")
+        #expect(CustomCardRules.normalize("cuál es tu mayor miedo", for: .truthOrDrink) == "¿Cuál es tu mayor miedo?")
+        #expect(CustomCardRules.normalize("has mentido hoy?", for: .truthOrDrink) == "¿Has mentido hoy?")
+        #expect(CustomCardRules.normalize("Con quién te liarías.", for: .truthOrDrink) == "¿Con quién te liarías?")
+        #expect(CustomCardRules.normalize("cuenta tu peor cita", for: .truthOrDrink) == "Cuenta tu peor cita")
+        #expect(CustomCardRules.normalize("Nunca he ido a Ibiza", for: .neverHave) == "Yo nunca he ido a Ibiza")
+        #expect(CustomCardRules.normalize("es más probable que llore", for: .mostLikely) == "¿Quién es más probable que llore?")
+        #expect(CustomCardRules.normalize("¿Más probable que ronque?", for: .mostLikely) == "¿Quién es más probable que ronque?")
+        #expect(CustomCardRules.isDuplicate("Yo nunca he MENTIDO", of: ["Yo nunca he mentido"]))
+        #expect(CustomCardRules.isDuplicate("¿Quién llora más?", of: ["¿Quien llora mas?"]))
+        #expect(!CustomCardRules.isDuplicate("Yo nunca he mentido hoy", of: ["Yo nunca he mentido"]))
     }
 }
 

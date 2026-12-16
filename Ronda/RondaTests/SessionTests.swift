@@ -56,6 +56,33 @@ struct SessionTests {
         #expect(session.player(rightOf: leo)?.name == "Ana")
     }
 
+    @Test func theTurnStaysWithItsPlayer() {
+        let session = PartySession(defaults: makeDefaults(), uiTesting: false)
+        for name in ["Ana", "Leo", "Sara", "Dani"] { session.addPlayer(named: name) }
+        session.nextTurn()
+        session.nextTurn()
+        #expect(session.currentPlayer?.name == "Sara")
+        // Someone before her leaves: still Sara's turn.
+        session.removePlayer(session.players[0])
+        #expect(session.currentPlayer?.name == "Sara")
+        // Seats change: the turn moves with her.
+        session.movePlayers(from: IndexSet(integer: 1), to: 0)
+        #expect(session.players.map(\.name) == ["Sara", "Leo", "Dani"])
+        #expect(session.currentPlayer?.name == "Sara")
+        // Someone joins: still hers.
+        session.addPlayer(named: "Eva")
+        #expect(session.currentPlayer?.name == "Sara")
+        // She leaves: whoever sat next takes the turn.
+        session.removePlayer(session.players[0])
+        #expect(session.currentPlayer?.name == "Leo")
+        // The last seat leaves while it is their turn: back to the first seat.
+        session.nextTurn()
+        session.nextTurn()
+        #expect(session.currentPlayer?.name == "Eva")
+        session.removePlayer(session.players[2])
+        #expect(session.currentPlayer?.name == "Leo")
+    }
+
     @Test func persistsAcrossLaunches() {
         let defaults = makeDefaults()
         let first = PartySession(defaults: defaults, uiTesting: false)

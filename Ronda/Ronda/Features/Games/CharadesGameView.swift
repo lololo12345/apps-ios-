@@ -25,6 +25,8 @@ struct CharadesGameView: View {
     /// The whole seconds on the clock: it changes once per second, so only the number redraws.
     @State private var secondsLeft = 60
     @State private var clockTask: Task<Void, Never>?
+    /// «Rendirse» rather than the clock running out.
+    @State private var gaveUp = false
 
     private var colors: [Color] { GameKind.charades.gradient(for: mode) }
     private var penalty: Int { PromptDecks.penalty(for: .charades, mode: mode) }
@@ -46,7 +48,8 @@ struct CharadesGameView: View {
                 case .guessed:
                     result(title: "¡Acertado!", detail: "\(actor) reparte \(lexicon.sips(penalty)) a quien quiera.", symbol: "party.popper.fill")
                 case .timeUp:
-                    result(title: "¡Tiempo!", detail: "\(actor) \(lexicon.drink(penalty)). La palabra era «\(word)».", symbol: "timer")
+                    result(title: gaveUp ? "¡Te rindes!" : "¡Tiempo!", detail: "\(actor) \(lexicon.drink(penalty)). La palabra era «\(word)».",
+                           symbol: gaveUp ? "flag.fill" : "timer")
                 }
                 Spacer(minLength: 4)
             }
@@ -162,7 +165,7 @@ struct CharadesGameView: View {
         case .acting:
             HStack(spacing: 10) {
                 BigButton(title: "Rendirse", tint: Neon.amber, prominent: false, identifier: "charades.giveUp") {
-                    finish(guessed: false)
+                    finish(guessed: false, gaveUp: true)
                 }
                 BigButton(title: "¡Acertado!", symbol: "checkmark", tint: colors[0], identifier: "charades.guessed") {
                     finish(guessed: true)
@@ -204,9 +207,10 @@ struct CharadesGameView: View {
         }
     }
 
-    private func finish(guessed: Bool) {
+    private func finish(guessed: Bool, gaveUp: Bool = false) {
         clockTask?.cancel()
         guard phase == .acting else { return }
+        self.gaveUp = gaveUp
         UIApplication.shared.isIdleTimerDisabled = session.keepAwake
         if guessed {
             Haptics.success()

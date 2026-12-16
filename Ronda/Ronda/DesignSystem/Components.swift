@@ -321,13 +321,9 @@ struct BigButton: View {
     var cooldown: Double = 0.35
     let action: () -> Void
 
-    @State private var lastTap = Date.distantPast
-
     var body: some View {
         Button {
-            let now = Date.now
-            guard now.timeIntervalSince(lastTap) >= cooldown else { return }
-            lastTap = now
+            guard BigButtonGate.open(cooldown: cooldown) else { return }
             action()
         } label: {
             Label {
@@ -348,6 +344,20 @@ struct BigButton: View {
         .modifier(BigButtonStyle(prominent: prominent))
         .tint(tint)
         .accessibilityIdentifier(identifier ?? title)
+    }
+}
+
+/// One clock for every big button. A tap often swaps the button for another one in the same place («¡Aquí!» →
+/// «Siguiente»): with a clock per button, the second tap of a double tap would land on the new one and skip the
+/// result. Two buttons pressed at once («No la sabe» and «¡La ha dicho!») also count only once.
+@MainActor
+enum BigButtonGate {
+    private static var lastTap = Date.distantPast
+
+    static func open(cooldown: Double, now: Date = .now) -> Bool {
+        guard now.timeIntervalSince(lastTap) >= cooldown else { return false }
+        lastTap = now
+        return true
     }
 }
 

@@ -324,7 +324,8 @@ struct ForeheadGameView: View {
         withAnimation(.snappy(duration: 0.2)) { flash = tilt }
         Task {
             try? await Task.sleep(for: .milliseconds(550))
-            word = deck.draw() ?? word
+            // If the clock ran out meanwhile, the next word is dealt for the next player instead (no card wasted).
+            if phase == .playing { word = deck.draw() ?? word }
             withAnimation(.snappy(duration: 0.2)) { flash = nil }
         }
     }
