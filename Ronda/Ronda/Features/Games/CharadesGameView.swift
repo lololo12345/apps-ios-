@@ -46,7 +46,8 @@ struct CharadesGameView: View {
                     clock
                     wordCard(eyebrow: "\(actor) actúa", hint: "Mantén pulsado si se te olvida")
                 case .guessed:
-                    result(title: "¡Acertado!", detail: "\(actor) reparte \(lexicon.sips(penalty)) a quien quiera.", symbol: "party.popper.fill")
+                    result(title: "¡Acertado!", detail: "\(actor) reparte \(lexicon.sips(penalty)) a quien quiera.", symbol: "party.popper.fill",
+                           celebrate: true)
                 case .timeUp:
                     result(title: gaveUp ? "¡Te rindes!" : "¡Tiempo!", detail: "\(actor) \(lexicon.drink(penalty)). La palabra era «\(word)».",
                            symbol: gaveUp ? "flag.fill" : "timer")
@@ -129,7 +130,7 @@ struct CharadesGameView: View {
         .accessibilityIdentifier("charades.clock")
     }
 
-    private func result(title: String, detail: String, symbol: String) -> some View {
+    private func result(title: String, detail: String, symbol: String, celebrate: Bool = false) -> some View {
         VStack(spacing: 14) {
             Image(systemName: symbol)
                 .font(.system(size: 60, weight: .bold))
@@ -144,6 +145,9 @@ struct CharadesGameView: View {
         }
         .frame(maxWidth: .infinity, minHeight: 260)
         .neonCard(colors, padding: 26)
+        .overlay {
+            if celebrate { ConfettiBurst(colors: colors) }
+        }
         .transition(.scale(scale: 0.9).combined(with: .opacity))
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("charades.result")

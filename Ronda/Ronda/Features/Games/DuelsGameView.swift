@@ -246,6 +246,10 @@ struct DuelArena: View {
             Text(resultText(result, side: side))
                 .font(.system(size: 34, weight: .black, design: .rounded))
                 .multilineTextAlignment(.center)
+                // Confetti on the winner's half.
+                .overlay {
+                    if result == .winner(side) { ConfettiBurst(colors: [Neon.lime, Neon.amber, Neon.cyan]) }
+                }
         }
     }
 

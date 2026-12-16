@@ -171,6 +171,9 @@ struct FingerGameView: View {
         }
         .frame(maxWidth: .infinity)
         .neonCard(colors, radius: 22, padding: 16, glow: 0.12)
+        .overlay {
+            if case .one = result { ConfettiBurst(colors: colors, count: 28) }
+        }
         .transition(.move(edge: .bottom).combined(with: .opacity))
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("finger.result")

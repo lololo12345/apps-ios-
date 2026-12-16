@@ -320,10 +320,13 @@ struct BigButton: View {
     /// Taps closer together than this are ignored, so a double tap never skips a card or a turn.
     var cooldown: Double = 0.35
     let action: () -> Void
+    /// Each tap makes the icon bounce.
+    @State private var taps = 0
 
     var body: some View {
         Button {
             guard BigButtonGate.open(cooldown: cooldown) else { return }
+            taps += 1
             action()
         } label: {
             Label {
@@ -333,7 +336,10 @@ struct BigButton: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
             } icon: {
-                if let symbol { Image(systemName: symbol) }
+                if let symbol {
+                    Image(systemName: symbol)
+                        .symbolEffect(.bounce.up.byLayer, value: taps)
+                }
             }
             .font(.headline)
             .frame(maxWidth: .infinity)

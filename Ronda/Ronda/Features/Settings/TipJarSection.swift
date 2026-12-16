@@ -7,6 +7,8 @@ import SwiftUI
 struct TipJarSection: View {
     @Environment(TipJar.self) private var jar
     @Environment(\.purchase) private var purchase
+    /// Tips already given when Ajustes opened: only a new one gets confetti.
+    @State private var givenBefore: Int?
 
     var body: some View {
         GlassSection(title: "Invítame a un café", footer: footer, tint: Neon.amber) {
@@ -22,6 +24,14 @@ struct TipJarSection: View {
             }
             if jar.given > 0 {
                 thanks
+                    // Every new tip, a burst of confetti from the heart.
+                    .overlay(alignment: .leading) {
+                        if let givenBefore, jar.given > givenBefore {
+                            ConfettiBurst(colors: [Neon.rose, Neon.magenta, Neon.amber], count: 30)
+                                .frame(width: 30)
+                                .id(jar.given)
+                        }
+                    }
                     .transition(.scale(scale: 0.9).combined(with: .opacity))
             }
             if let notice = jar.notice {
@@ -39,6 +49,9 @@ struct TipJarSection: View {
         .motion(.smooth, value: jar.status)
         // Normally already loaded at launch; this retries when Ajustes opens after a failed or empty answer.
         .task { await jar.load() }
+        .onAppear {
+            if givenBefore == nil { givenBefore = jar.given }
+        }
         .alert(jar.explanation?.title ?? "", isPresented: explaining, presenting: jar.explanation) { _ in
             Button("Vale", role: .cancel) {}
                 .accessibilityIdentifier("tips.explanation.ok")

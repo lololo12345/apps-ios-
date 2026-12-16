@@ -104,6 +104,10 @@ struct ThermometerGameView: View {
         }
         .frame(maxWidth: .infinity)
         .neonCard(colors, padding: 20)
+        // Right in the middle: confetti.
+        .overlay {
+            if phase == .reveal(.bullseye) { ConfettiBurst(colors: dialColors) }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("thermo.card")
     }

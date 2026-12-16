@@ -238,6 +238,9 @@ struct ForeheadGameView: View {
         }
         .frame(maxWidth: .infinity)
         .neonCard(colors, padding: 22)
+        .overlay {
+            if case .star = verdict { ConfettiBurst(colors: colors) }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("forehead.summary")
     }

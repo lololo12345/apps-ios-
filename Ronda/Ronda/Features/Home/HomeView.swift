@@ -155,9 +155,10 @@ struct HomeView: View {
                 .scrollTransition(.interactive, axis: .vertical) { content, phase in
                     content.scaleEffect(phase.isIdentity || reduceMotion ? 1 : 0.94)
                 }
-                // Staggered entrance the first time the home appears.
+                // Staggered entrance the first time the home appears: each tile rises and grows into place.
                 .opacity(tilesVisible ? 1 : 0)
-                .offset(y: tilesVisible || reduceMotion ? 0 : 18)
+                .scaleEffect(tilesVisible || reduceMotion ? 1 : 0.92)
+                .offset(y: tilesVisible || reduceMotion ? 0 : 22)
                 .motion(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.2).delay(Double(index) * 0.035), value: tilesVisible)
             }
         }

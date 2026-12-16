@@ -232,6 +232,10 @@ struct ImpostorGameView: View {
         }
         .frame(maxWidth: .infinity, minHeight: 260)
         .neonCard(colors, padding: 24)
+        // The table caught the impostor: confetti.
+        .overlay {
+            if outcome != .escaped { ConfettiBurst(colors: colors) }
+        }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("impostor.result")
     }

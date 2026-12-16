@@ -124,7 +124,8 @@ final class RondaUITests: XCTestCase {
 
     @MainActor
     func testNewGames() {
-        let app = launch(["-revealAnswers"])
+        // With confetti, to see it in «¡Acertado!» (19).
+        let app = launch(["-revealAnswers", "-showConfetti"])
         XCTAssertTrue(app.buttons["game.normal.wouldRather"].waitForExistence(timeout: 8))
 
         // ¿Qué prefieres?: vote, then mark the minority.

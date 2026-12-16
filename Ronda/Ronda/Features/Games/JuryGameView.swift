@@ -147,6 +147,10 @@ struct JuryGameView: View {
         }
         .frame(maxWidth: .infinity)
         .neonCard(colors, padding: 22)
+        // One clear winner of the vote: confetti.
+        .overlay {
+            if names.count == 1 { ConfettiBurst(colors: colors) }
+        }
         .onAppear {
             barsShown = false
             withAnimation(reduceMotion ? nil : .spring(duration: 0.7, bounce: 0.2).delay(0.15)) { barsShown = true }

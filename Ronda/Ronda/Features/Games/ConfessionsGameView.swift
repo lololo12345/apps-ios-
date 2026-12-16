@@ -177,6 +177,10 @@ struct ConfessionsGameView: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
                 .glassEffect(.regular.tint((colors.first ?? Neon.rose).opacity(0.18)), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                // Someone guessed the author: confetti.
+                .overlay {
+                    if verdict == .caught { ConfettiBurst(colors: colors) }
+                }
                 .transition(.scale(scale: 0.9).combined(with: .opacity))
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("confess.verdict")

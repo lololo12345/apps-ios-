@@ -333,27 +333,31 @@ private struct AppearAnimation: ViewModifier {
     @State private var shown = false
 
     func body(content: Content) -> some View {
+        let settled = shown || reduceMotion
         content
             .opacity(shown ? 1 : 0)
-            .offset(y: shown || reduceMotion ? 0 : 14)
+            // Rises a little and grows into place, like a pane of glass set down: transforms only.
+            .scaleEffect(settled ? 1 : 0.96)
+            .offset(y: settled ? 0 : 16)
             .onAppear {
                 guard !shown else { return }
                 // No cascade under UI tests: screenshots must never catch a card half-way in.
                 if LaunchOptions.isUITesting || reduceMotion {
                     shown = true
                 } else {
-                    withAnimation(.smooth(duration: 0.45).delay(delay)) { shown = true }
+                    withAnimation(.spring(duration: 0.55, bounce: 0.2).delay(delay)) { shown = true }
                 }
             }
     }
 }
 
-/// Subtle scale-down on press.
+/// Sinks a little when pressed and springs back with a small bounce when let go.
 struct PressableStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.96 : 1)
-            .motion(.snappy(duration: 0.18), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed ? 0.95 : 1)
+            .motion(configuration.isPressed ? .snappy(duration: 0.14) : .spring(duration: 0.4, bounce: 0.45),
+                    value: configuration.isPressed)
     }
 }
 
@@ -425,18 +429,23 @@ enum Haptics {
 
 // MARK: - Motion
 
-/// Card dealt from a deck: the new card scales up from behind, the old one is flicked away.
+/// Card dealt from a deck: the new card is lifted off the deck below (tilted back, then upright), the old one is
+/// flicked away to the side. Transforms only.
 struct DeckDealModifier: ViewModifier {
-    let offset: CGFloat
-    let rotation: Double
-    let scale: CGFloat
-    let opacity: Double
+    var offset: CGFloat = 0
+    var lift: CGFloat = 0
+    var rotation: Double = 0
+    /// Leaning back around its bottom edge, in degrees.
+    var tilt: Double = 0
+    var scale: CGFloat = 1
+    var opacity: Double = 1
 
     func body(content: Content) -> some View {
         content
+            .rotation3DEffect(.degrees(tilt), axis: (x: 1, y: 0, z: 0), anchor: .bottom, perspective: 0.45)
             .scaleEffect(scale)
             .rotationEffect(.degrees(rotation), anchor: .bottom)
-            .offset(x: offset)
+            .offset(x: offset, y: lift)
             .opacity(opacity)
     }
 }
@@ -477,12 +486,12 @@ extension AnyTransition {
         guard !reduceMotion else { return .opacity }
         return .asymmetric(
             insertion: .modifier(
-                active: DeckDealModifier(offset: 0, rotation: 0, scale: 0.86, opacity: 0),
-                identity: DeckDealModifier(offset: 0, rotation: 0, scale: 1, opacity: 1)
+                active: DeckDealModifier(lift: 30, tilt: 16, scale: 0.9, opacity: 0),
+                identity: DeckDealModifier()
             ),
             removal: .modifier(
-                active: DeckDealModifier(offset: -420, rotation: -14, scale: 0.96, opacity: 0),
-                identity: DeckDealModifier(offset: 0, rotation: 0, scale: 1, opacity: 1)
+                active: DeckDealModifier(offset: -430, lift: -24, rotation: -16, scale: 0.96, opacity: 0),
+                identity: DeckDealModifier()
             )
         )
     }
