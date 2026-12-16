@@ -362,7 +362,8 @@ final class RondaUITests: XCTestCase {
         // Switch to light mode: the rest of this run (game, home, players) is in light.
         XCTAssertTrue(app.buttons["appearance.light"].waitForExistence(timeout: 5))
         app.buttons["appearance.light"].tap()
-        Thread.sleep(forTimeInterval: 0.5)
+        // Liquid Glass takes a moment to adapt to the new appearance.
+        Thread.sleep(forTimeInterval: 1.5)
         snapshot("33-settings-light", app)
         // The new options further down: penalties, turns, times, screen.
         app.swipeUp()

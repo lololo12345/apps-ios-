@@ -18,6 +18,8 @@ struct SettingsView: View {
             // Every group sits on its own pane of tinted Liquid Glass over the night lights.
             ScrollView {
                 VStack(spacing: 24) {
+                    ScreenTitle(title: "Ajustes", colors: [Neon.violet, Neon.magenta])
+                        .padding(.bottom, -8)
                     GlassSection(title: "Apariencia",
                                  footer: "Oscuro para la noche, claro para una tarde en la terraza, o automático como el iPhone.") {
                         AppearancePicker(selection: $session.appearance)
@@ -168,7 +170,7 @@ struct SettingsView: View {
             }
             .scrollIndicators(.hidden)
             .background(NightBackground(colors: [Neon.violet, Neon.cyan]))
-            .navigationTitle("Ajustes")
+            // The title lives in the content (ScreenTitle): the bar only holds «Listo».
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -204,14 +206,17 @@ struct GameVisibilityView: View {
 
     var body: some View {
         ScrollView {
-            GlassSection(title: "Juegos", footer: "Los juegos ocultos no salen en el inicio. Siempre queda al menos uno a la vista.",
-                         tint: Neon.cyan) {
-                ForEach(GameKind.allCases) { kind in
-                    Toggle(isOn: binding(for: kind)) {
-                        RowLabel(title: kind.title, symbol: kind.symbol, colors: kind.gradient(for: .normal))
+            VStack(spacing: 16) {
+                ScreenTitle(title: "Juegos visibles", colors: [Neon.cyan, Neon.violet])
+                GlassSection(title: "Juegos", footer: "Los juegos ocultos no salen en el inicio. Siempre queda al menos uno a la vista.",
+                             tint: Neon.cyan) {
+                    ForEach(GameKind.allCases) { kind in
+                        Toggle(isOn: binding(for: kind)) {
+                            RowLabel(title: kind.title, symbol: kind.symbol, colors: kind.gradient(for: .normal))
+                        }
+                        .disabled(isLastVisible(kind))
+                        .accessibilityIdentifier("visible.\(kind.rawValue)")
                     }
-                    .disabled(isLastVisible(kind))
-                    .accessibilityIdentifier("visible.\(kind.rawValue)")
                 }
             }
             .padding(.horizontal, Metrics.gutter)
@@ -220,7 +225,7 @@ struct GameVisibilityView: View {
         }
         .scrollIndicators(.hidden)
         .background(NightBackground(colors: [Neon.cyan, Neon.violet]))
-        .navigationTitle("Juegos visibles")
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     private func binding(for kind: GameKind) -> Binding<Bool> {
@@ -254,6 +259,8 @@ struct CustomCardsView: View {
         let filtered = cards.filter { $0.game == game && $0.mode == mode }
         ScrollView {
             VStack(spacing: 24) {
+                ScreenTitle(title: "Mis cartas", colors: [Neon.magenta, Neon.violet])
+                    .padding(.bottom, -8)
                 GlassSection(title: "Nueva carta",
                              footer: game == .dares
                                 ? "Usa {1} y {2} para que la app ponga nombres de jugadores. Ejemplo: «{1}, cántale una canción a {2}»."
@@ -331,7 +338,7 @@ struct CustomCardsView: View {
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .background(NightBackground(colors: [Neon.magenta, Neon.violet]))
-        .navigationTitle("Mis cartas")
+        .navigationBarTitleDisplayMode(.inline)
         .onChange(of: mode) {
             if !editableGames.contains(game) { game = .neverHave }
         }

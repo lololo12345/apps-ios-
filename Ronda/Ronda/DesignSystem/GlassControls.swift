@@ -210,3 +210,21 @@ struct ActionRow: View {
         .buttonStyle(PressableStyle())
     }
 }
+
+/// Big rounded title at the top of a screen's content (Ajustes and its pages). It scrolls with the content instead of
+/// sitting in the bar, where Liquid Glass can turn a title white over a light page.
+struct ScreenTitle: View {
+    let title: String
+    var colors: [Color] = [Neon.violet, Neon.magenta]
+
+    var body: some View {
+        Text(title)
+            .font(.system(size: 34, weight: .black, design: .rounded))
+            .gradientText(colors)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 4)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
