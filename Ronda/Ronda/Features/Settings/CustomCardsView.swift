@@ -143,7 +143,9 @@ private struct NewCardField: View {
     private func add(_ text: String) {
         let existing = CustomCard.texts(for: game, mode: mode, in: context)
         let batch = CustomCardRules.batch(from: text, for: game, existing: existing)
-        if batch.cards.count + batch.repeated > 1 {
+        // Several lines are a list even when only one card comes out of it («Aquí tienes:» and one question):
+        // that card, never the lines glued together.
+        if batch.cards.count + batch.repeated > 1 || (text.contains(where: \.isNewline) && batch != .init()) {
             CustomCard.insert(batch.cards, game: game, mode: mode, into: context)
             draft = ""
             rejected = nil
@@ -278,6 +280,8 @@ struct PasteCardsSheet: View {
     @State private var existing: [String] = []
     /// Splitting a very long text, off the main thread.
     @State private var parsing: Task<Void, Never>?
+    /// The preview is out of date until that split comes back: nothing can be added meanwhile.
+    @State private var working = false
     /// Chosen by hand: no longer guessed from the text.
     @State private var gameChosen = false
     @FocusState private var focused: Bool
@@ -326,7 +330,7 @@ struct PasteCardsSheet: View {
                     Button(addTitle) { add(batch) }
                         .buttonStyle(.glassProminent)
                         .tint(Neon.magenta)
-                        .disabled(batch.cards.isEmpty)
+                        .disabled(batch.cards.isEmpty || working)
                         .accessibilityIdentifier("paste.add")
                 }
             }
@@ -342,6 +346,7 @@ struct PasteCardsSheet: View {
             reload()
             focused = true
         }
+        .onDisappear { parsing?.cancel() }
     }
 
     private var editor: some View {
@@ -447,13 +452,21 @@ struct PasteCardsSheet: View {
             return .cards(CustomCardRules.batch(from: text, for: game, existing: existing))
         }
         guard text.utf8.count > Self.inlineLimit else {
+            parsing = nil
+            working = false
             apply(work())
             return
         }
-        // Thousands of lines: split in the background so the sheet keeps moving; a newer text cancels this one.
+        // Thousands of lines: split in the background so the sheet keeps moving. Typing into them waits for a
+        // pause first, and a newer text drops this one, so splits never pile up.
+        working = true
         parsing = Task {
+            if guessing { try? await Task.sleep(for: .milliseconds(150)) }
+            guard !Task.isCancelled else { return }
             let result = await Task.detached(priority: .userInitiated, operation: work).value
-            if !Task.isCancelled { apply(result) }
+            guard !Task.isCancelled else { return }
+            working = false
+            apply(result)
         }
     }
 

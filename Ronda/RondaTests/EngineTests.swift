@@ -639,6 +639,10 @@ struct ContentTests {
         #expect(batch.repeated == 2)
         #expect(CustomCardRules.guessGame(for: text) == .neverHave)
         #expect(CustomCardRules.summary(of: batch) == "Añadidas 5 cartas. 2 repetidas se han quitado.")
+        // A list the group already had: nothing «added», just that they were there.
+        #expect(CustomCardRules.summary(of: .init(cards: [], repeated: 1)) == "Esa carta ya la tenías en este juego.")
+        #expect(CustomCardRules.summary(of: .init(cards: [], repeated: 4)) == "Ya tenías esas 4 cartas en este juego.")
+        #expect(CustomCardRules.summary(of: .init(cards: ["Yo nunca he ido a Ibiza"], repeated: 0)) == "Añadida 1 carta.")
     }
 
     @Test func severalCardsOnOneLineAreSplit() {

@@ -109,6 +109,10 @@ enum CustomCardRules {
 
     /// «Añadidas 78 cartas. 2 repetidas se han quitado.»
     static func summary(of batch: Batch) -> String {
+        if batch.cards.isEmpty {
+            return batch.repeated == 1 ? "Esa carta ya la tenías en este juego."
+                : "Ya tenías esas \(batch.repeated) cartas en este juego."
+        }
         var text = batch.cards.count == 1 ? "Añadida 1 carta." : "Añadidas \(batch.cards.count) cartas."
         if batch.repeated > 0 {
             text += batch.repeated == 1 ? " 1 repetida se ha quitado." : " \(batch.repeated) repetidas se han quitado."
