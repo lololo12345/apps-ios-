@@ -467,6 +467,54 @@ final class RondaUITests: XCTestCase {
         snapshot("72-settings-reset", app)
     }
 
+    /// The glass lens follows the finger: dragged from one option to another, it settles there (on the home screen
+    /// and inside the scrolling Ajustes sheet). Then Mis cartas takes a whole pasted list and splits it into cards.
+    @MainActor
+    func testDragLensAndPasteList() {
+        let app = launch()
+        let soft = app.buttons["intensity.soft"]
+        let party = app.buttons["intensity.party"]
+        XCTAssertTrue(party.waitForExistence(timeout: 8))
+        let (from, to) = party.isSelected ? (party, soft) : (soft, party)
+        drag(from, to: to)
+        drag(to, to: from)
+
+        app.buttons["home.settings"].tap()
+        let dark = app.buttons["appearance.dark"]
+        let system = app.buttons["appearance.system"]
+        XCTAssertTrue(dark.waitForExistence(timeout: 5))
+        drag(dark, to: system)
+        drag(system, to: dark)
+
+        let cards = app.buttons["settings.customCards"]
+        reveal(cards, in: app)
+        cards.tap()
+        let paste = app.buttons["custom.paste"]
+        XCTAssertTrue(paste.waitForExistence(timeout: 5))
+        paste.tap()
+        let editor = app.textViews["paste.text"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        editor.tap()
+        // A list as it comes from a chat: a title, numbers, one card twice and a goodbye.
+        editor.typeText("Aqui tienes unas preguntas:\n1. Yo nunca he ido a Ibiza\n2. Yo nunca he mentido a mi madre\n3. He bailado encima de una mesa\n4) Yo nunca he ido a Ibiza?\nA beber!")
+        let add = app.buttons["paste.add"]
+        wait(for: [expectation(for: NSPredicate(format: "label == %@", "Añadir 3"), evaluatedWith: add)], timeout: 5)
+        Thread.sleep(forTimeInterval: 0.5)
+        snapshot("73-paste-list", app)
+        add.tap()
+        XCTAssertTrue(app.staticTexts["Añadidas 3 cartas. 1 repetida se ha quitado."].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.5)
+        snapshot("74-custom-pasted", app)
+    }
+
+    /// Presses an option's lens, slides it onto another and lets go there.
+    @MainActor
+    private func drag(_ from: XCUIElement, to target: XCUIElement) {
+        from.press(forDuration: 0.25, thenDragTo: target)
+        wait(for: [expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: target)], timeout: 3)
+        Thread.sleep(forTimeInterval: 0.4)
+    }
+
     /// Scrolls Ajustes until the element can be tapped.
     @MainActor
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) {

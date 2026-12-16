@@ -26,90 +26,69 @@ enum AppIcons {
     }
 }
 
-/// Ajustes → Icono de la app: the icons side by side; a tinted glass lens flows to the one on the home screen.
+/// Ajustes → Icono de la app: the icons side by side under a glass lens that can be tapped or dragged (`LensTrack`).
 struct AppIconPicker: View {
     @Binding var selection: AppIconChoice
     @Binding var failed: Bool
     @State private var changing = false
-    @Namespace private var lens
     @Environment(\.calmMotion) private var calmMotion
 
     var body: some View {
-        // No GlassEffectContainer: it would draw the lens above the icon it sits behind.
-        HStack(spacing: 12) {
-            ForEach(AppIconChoice.allCases) { choice in
-                option(choice)
-            }
+        LensTrack(options: AppIconChoice.allCases, selection: selection, spacing: 12,
+                  select: { choice in pick(choice) },
+                  label: { "Icono \($0.title)" }, identifier: { "icon.\($0.rawValue)" }) { choice, highlighted in
+            option(choice, highlighted: highlighted)
+        } lens: { _, lifted in
+            TileLens(lifted: lifted)
         }
         .disabled(changing || !AppIcons.supported)
     }
 
-    private func option(_ choice: AppIconChoice) -> some View {
-        let selected = choice == selection
-        return Button {
-            pick(choice)
-        } label: {
-            VStack(spacing: 8) {
-                Image(choice.preview)
-                    .resizable()
-                    .interpolation(.high)
-                    .aspectRatio(contentMode: .fit)
-                    .frame(width: 64, height: 64)
-                    // The same rounded square as the home screen.
-                    .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 15, style: .continuous)
-                            .strokeBorder(.white.opacity(selected ? 0.55 : 0.18), lineWidth: 1)
-                    }
-                    .scaleEffect(selected ? 1 : 0.92)
-                    .accessibilityHidden(true)
-                HStack(spacing: 4) {
-                    if selected {
-                        Image(systemName: "checkmark.circle.fill")
-                            .foregroundStyle(Neon.violet.ink)
-                            .transition(.scale.combined(with: .opacity))
-                    }
-                    Text(choice.title)
+    private func option(_ choice: AppIconChoice, highlighted: Bool) -> some View {
+        VStack(spacing: 8) {
+            Image(choice.preview)
+                .resizable()
+                .interpolation(.high)
+                .aspectRatio(contentMode: .fit)
+                .frame(width: 64, height: 64)
+                // The same rounded square as the home screen.
+                .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 15, style: .continuous)
+                        .strokeBorder(.white.opacity(highlighted ? 0.55 : 0.18), lineWidth: 1)
                 }
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(selected ? Color.primary : Color.secondary)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
-            .background {
-                if selected {
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .fill(LinearGradient(colors: [Neon.magenta.opacity(0.16), Neon.violet.opacity(0.08)],
-                                             startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .glassEffect(.regular.tint(Neon.violet.opacity(0.22)), in: .rect(cornerRadius: 20))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                .strokeBorder(LinearGradient(colors: [Neon.magenta.opacity(0.7), .white.opacity(0.2), Neon.violet.opacity(0.5)],
-                                                             startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
-                        }
-                        .matchedGeometryEffect(id: "lens", in: lens)
+                .scaleEffect(highlighted ? 1 : 0.92)
+            HStack(spacing: 4) {
+                if choice == selection {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(Neon.violet.ink)
+                        .transition(.scale.combined(with: .opacity))
                 }
+                Text(choice.title)
             }
-            .contentShape(.rect(cornerRadius: 20))
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(highlighted ? Color.primary : Color.secondary)
         }
-        .buttonStyle(PressableStyle())
-        .accessibilityLabel("Icono \(choice.title)")
-        .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityIdentifier("icon.\(choice.rawValue)")
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 12)
+        .motion(.snappy(duration: 0.22), value: highlighted)
+        .contentShape(.rect)
     }
 
+    /// The lens moves at once; if iOS refuses the icon, it goes back.
     private func pick(_ choice: AppIconChoice) {
-        guard choice != selection, !changing else { return }
-        Haptics.select()
+        guard !changing else { return }
+        let previous = selection
         changing = true
         failed = false
+        withAnimation(calmMotion ? .smooth(duration: 0.2) : .bouncy(duration: 0.42, extraBounce: 0.1)) {
+            selection = choice
+        }
         Task {
             do {
                 try await AppIcons.set(choice)
-                withAnimation(calmMotion ? .smooth(duration: 0.2) : .bouncy(duration: 0.42, extraBounce: 0.1)) {
-                    selection = choice
-                }
             } catch {
+                withAnimation(.smooth(duration: 0.25)) { selection = previous }
                 failed = true
             }
             changing = false

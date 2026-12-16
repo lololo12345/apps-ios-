@@ -35,54 +35,44 @@ enum Appearance: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// Three tiles with a mini preview of each mode; the neon ring slides to the chosen one.
+/// Three tiles with a mini preview of each mode under a glass lens that can be tapped or dragged (`LensTrack`).
 struct AppearancePicker: View {
     @Binding var selection: Appearance
-    @Namespace private var ring
+    @Environment(\.calmMotion) private var calmMotion
 
     var body: some View {
-        HStack(spacing: 10) {
-            ForEach(Appearance.allCases) { option in
-                let selected = selection == option
-                Button {
-                    withAnimation(.snappy(duration: 0.3)) { selection = option }
-                    Haptics.select()
-                } label: {
-                    VStack(spacing: 8) {
-                        preview(option)
-                            .frame(height: 62)
-                            // Five static layers flattened into one texture: nothing to recomposite while the
-                            // ring slides or the sheet scrolls.
-                            .drawingGroup()
-                            .clipShape(.rect(cornerRadius: 14, style: .continuous))
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Neon.hairline, lineWidth: 1)
-                            }
-                            .overlay {
-                                if selected {
-                                    RoundedRectangle(cornerRadius: 17, style: .continuous)
-                                        .strokeBorder(LinearGradient(colors: [Neon.magenta, Neon.cyan], startPoint: .topLeading, endPoint: .bottomTrailing),
-                                                      lineWidth: 2.5)
-                                        .padding(-4)
-                                        .matchedGeometryEffect(id: "ring", in: ring)
-                                }
-                            }
-                        Label(option.title, systemImage: option.symbol)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(selected ? AnyShapeStyle(HierarchicalShapeStyle.primary) : AnyShapeStyle(HierarchicalShapeStyle.secondary))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                    }
-                    .padding(.vertical, 6)
-                    .contentShape(.rect)
-                }
-                // A non-default style keeps each tile tappable on its own inside a Form row.
-                .buttonStyle(PressableStyle())
-                .accessibilityLabel(option.title)
-                .accessibilityAddTraits(selected ? .isSelected : [])
-                .accessibilityIdentifier("appearance.\(option.rawValue)")
-            }
+        LensTrack(options: Appearance.allCases, selection: selection, spacing: 6,
+                  select: { option in
+                      withAnimation(calmMotion ? .smooth(duration: 0.2) : .bouncy(duration: 0.4, extraBounce: 0.08)) {
+                          selection = option
+                      }
+                  },
+                  label: \.title, identifier: { "appearance.\($0.rawValue)" }) { option, highlighted in
+            tile(option, highlighted: highlighted)
+        } lens: { _, lifted in
+            TileLens(lifted: lifted)
         }
+    }
+
+    private func tile(_ option: Appearance, highlighted: Bool) -> some View {
+        VStack(spacing: 8) {
+            preview(option)
+                .frame(height: 58)
+                // Five static layers flattened into one texture: nothing to recomposite while the lens slides
+                // or the sheet scrolls.
+                .drawingGroup()
+                .clipShape(.rect(cornerRadius: 12, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Neon.hairline, lineWidth: 1)
+                }
+            Label(option.title, systemImage: option.symbol)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(highlighted ? AnyShapeStyle(HierarchicalShapeStyle.primary) : AnyShapeStyle(HierarchicalShapeStyle.secondary))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .padding(7)
+        .contentShape(.rect)
     }
 
     @ViewBuilder

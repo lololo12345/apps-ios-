@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Liquid Glass segmented control: a clear glass track and a tinted glass lens that glides, with a little bounce,
-/// to the chosen option. Used for Normal ⇄ Hot, Suave ⇄ Fiesta and the choices in Ajustes.
+/// to the chosen option, or follows the finger when dragged (see `LensTrack`). Used for Normal ⇄ Hot, Suave ⇄ Fiesta
+/// and the choices in Ajustes.
 struct GlassSegmented<Value: Hashable & Identifiable>: View {
     let options: [Value]
     @Binding var selection: Value
@@ -12,72 +13,64 @@ struct GlassSegmented<Value: Hashable & Identifiable>: View {
     let colors: (Value) -> [Color]
     let identifier: (Value) -> String
 
-    @Namespace private var lensSpace
     @Environment(\.calmMotion) private var calmMotion
 
     var body: some View {
-        HStack(spacing: compact ? 2 : 4) {
-            ForEach(options) { option in
-                segment(option)
-            }
+        LensTrack(options: options, selection: selection, spacing: compact ? 2 : 4,
+                  select: { option in
+                      withAnimation(calmMotion ? .smooth(duration: 0.2) : .bouncy(duration: 0.42, extraBounce: 0.12)) {
+                          selection = option
+                      }
+                  },
+                  label: title, identifier: identifier) { option, highlighted in
+            segment(option, highlighted: highlighted)
+        } lens: { option, lifted in
+            GlassLens(colors: colors(option), lifted: lifted)
         }
         .padding(compact ? 3 : 5)
         .glassEffect(.regular, in: .capsule)
     }
 
-    private func segment(_ option: Value) -> some View {
-        let selected = option == selection
+    private func segment(_ option: Value, highlighted: Bool) -> some View {
         let tint = colors(option).first ?? Neon.violet
-        return Button {
-            guard !selected else { return }
-            Haptics.select()
-            withAnimation(calmMotion ? .smooth(duration: 0.2) : .bouncy(duration: 0.42, extraBounce: 0.12)) {
-                selection = option
+        return HStack(spacing: 6) {
+            if let symbol = symbol(option) {
+                Image(systemName: symbol)
+                    .symbolEffect(.bounce, value: highlighted)
             }
-        } label: {
-            HStack(spacing: 6) {
-                if let symbol = symbol(option) {
-                    Image(systemName: symbol)
-                        .symbolEffect(.bounce, value: selected)
-                }
-                Text(title(option))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-            }
-            .font(compact ? .subheadline.weight(.semibold) : .headline)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, compact ? 7 : 12)
-            .padding(.horizontal, compact ? 8 : 6)
-            // Dark text on a light lens (cyan, lime, amber), white on the deep ones.
-            .foregroundStyle(selected ? (tint.isBright ? Neon.ink : Color.white) : Color.secondary)
-            .background {
-                if selected {
-                    GlassLens(colors: colors(option))
-                        .matchedGeometryEffect(id: "lens", in: lensSpace)
-                }
-            }
-            .contentShape(.capsule)
+            Text(title(option))
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityIdentifier(identifier(option))
+        .font(compact ? .subheadline.weight(.semibold) : .headline)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, compact ? 7 : 12)
+        .padding(.horizontal, compact ? 8 : 6)
+        // Dark text on a light lens (cyan, lime, amber), white on the deep ones.
+        .foregroundStyle(highlighted ? (tint.isBright ? Neon.ink : Color.white) : Color.secondary)
+        .motion(.snappy(duration: 0.2), value: highlighted)
+        .contentShape(.capsule)
     }
 }
 
-/// The moving part of `GlassSegmented`: tinted Liquid Glass with a wash of the second colour and a bright top rim.
+/// Tinted glass under the chosen option. Lifted (pressed or dragged), it clears a little and its rim lights up,
+/// like the iOS 26 switches.
 private struct GlassLens: View {
     let colors: [Color]
+    var lifted = false
 
     var body: some View {
         let first = colors.first ?? Neon.violet
         let last = colors.last ?? first
         Capsule()
-            .fill(LinearGradient(colors: [first.opacity(0.15), last.opacity(0.6)], startPoint: .leading, endPoint: .trailing))
-            .glassEffect(.regular.tint(first.opacity(0.85)), in: .capsule)
+            .fill(LinearGradient(colors: [first.opacity(lifted ? 0.1 : 0.15), last.opacity(lifted ? 0.42 : 0.6)],
+                                 startPoint: .leading, endPoint: .trailing))
+            .glassEffect(.regular.tint(first.opacity(lifted ? 0.62 : 0.85)), in: .capsule)
             .overlay {
                 Capsule()
-                    .strokeBorder(LinearGradient(colors: [.white.opacity(0.7), .white.opacity(0.08)], startPoint: .top, endPoint: .bottom),
-                                  lineWidth: 1)
+                    .strokeBorder(LinearGradient(colors: [.white.opacity(lifted ? 0.9 : 0.7), .white.opacity(lifted ? 0.2 : 0.08)],
+                                                 startPoint: .top, endPoint: .bottom),
+                                  lineWidth: lifted ? 1.3 : 1)
             }
             .allowsHitTesting(false)
     }

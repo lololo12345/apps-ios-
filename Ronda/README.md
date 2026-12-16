@@ -70,7 +70,10 @@ y **siempre se puede pasar** bebiendo.
   El apartado Hot es muy atrevido (solo adultos que estén de acuerdo); nunca gráfico y siempre se puede pasar bebiendo.
 - **Sin repeticiones:** Ronda recuerda qué cartas han salido, aunque cierres la app, y no repite ninguna hasta que
   salgan todas las de ese juego. En Ajustes se puede empezar desde cero.
-- **Mis cartas:** añade tus propias cartas a Yo nunca, ¿Quién es más probable?, Verdad o trago y Retos.
+- **Mis cartas:** añade tus propias cartas a Yo nunca, ¿Quién es más probable?, Verdad o trago y Retos, de una en una
+  o pegando una lista entera (por ejemplo, 80 preguntas copiadas de un chat): la app las separa en cartas aunque
+  vengan numeradas, con guiones o varias en la misma línea, adivina el juego, les pone el principio que les falte,
+  quita el texto de relleno («Aquí tienes…», «¡Que os divirtáis!») y las repetidas, y enseña antes lo que va a añadir.
 - **Ajustes a vuestra medida:** castigos suaves, normales o a tope (el doble de sorbos, también los escritos
   en las cartas; los chupitos nunca se multiplican), turnos al azar sin repetir, rondas de 30/60/90 s en Mímica
   y En la frente, mecha corta/normal/larga en La Bomba, juegos visibles en el inicio, recordar la confirmación Hot
@@ -118,14 +121,18 @@ SwiftUI (iOS 26, Liquid Glass), SwiftData (cartas propias), Observation, StoreKi
 Swift 6 con concurrencia estricta. La lógica de los juegos (barajas, Mayor o menor, Círculo, bomba,
 duelos, ruleta con pesos, marcador) está separada de la interfaz y tiene tests.
 
+Todos los selectores (Normal/Hot, Suave/Fiesta, apariencia, icono, castigos, tiempos, animaciones…) llevan una lente
+de Liquid Glass que se puede arrastrar como los de iOS 26: se levanta al pulsarla, sigue el dedo y se asienta en la
+opción más cercana al soltar.
+
 Empieza en modo oscuro (se juega de noche y una pantalla blanca en mitad de la mesa rompería el ambiente),
 pero en Ajustes → Apariencia se puede pasar a claro o a automático.
 
 ## Tests
 | Suite | Qué cubre |
 |---|---|
-| `RondaTests` | Barajas sin repetición, nombres y orden en la mesa, marcador con empates, textos con jugadores, modo sin alcohol, Mayor o menor, El Círculo (el cuarto Rey), mecha de la bomba, duelos, ruleta (cae donde debe y respeta los pesos), contenido suficiente y sin duplicados, cartas propias, persistencia de la sesión, los ajustes de pantalla (animaciones, ahorro automático, restablecer) y las propinas con una tienda local de StoreKit (compra, reembolso, compra con permiso de la familia y fallo). |
-| `RondaUITests` | Primer arranque (edad), los juegos del apartado Normal con el marcador, ¿Qué prefieres?, Paranoia y Mímica (Normal y Hot), el apartado Hot con el consentimiento, los ajustes con el modo sin alcohol, el icono, la pantalla completa, la luz tenue, las animaciones y restablecer, las propinas (también sin App Store y sin conexión) y la lista de jugadores. |
+| `RondaTests` | Barajas sin repetición, nombres y orden en la mesa, marcador con empates, textos con jugadores, modo sin alcohol, Mayor o menor, El Círculo (el cuarto Rey), mecha de la bomba, duelos, ruleta (cae donde debe y respeta los pesos), contenido suficiente y sin duplicados, cartas propias (también listas pegadas de un chat: números, viñetas, varias por línea, relleno y repetidas), persistencia de la sesión, los ajustes de pantalla (animaciones, ahorro automático, restablecer) y las propinas con una tienda local de StoreKit (compra, reembolso, compra con permiso de la familia y fallo). |
+| `RondaUITests` | Primer arranque (edad), los juegos del apartado Normal con el marcador, ¿Qué prefieres?, Paranoia y Mímica (Normal y Hot), el apartado Hot con el consentimiento, los ajustes con el modo sin alcohol, el icono, la pantalla completa, la luz tenue, las animaciones y restablecer, las propinas (también sin App Store y sin conexión), arrastrar la lente de cristal entre opciones, pegar una lista en Mis cartas y la lista de jugadores. |
 
 ## Ejecutar
 Abre `Ronda.xcodeproj`, elige tu equipo y un *Bundle Identifier* propio en *Signing & Capabilities* y pulsa ⌘R.

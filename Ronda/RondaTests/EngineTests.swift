@@ -610,6 +610,69 @@ struct ContentTests {
         #expect(CustomCardRules.isDuplicate("Yo nunca he MENTIDO", of: ["Yo nunca he mentido"]))
         #expect(CustomCardRules.isDuplicate("¿Quién llora más?", of: ["¿Quien llora mas?"]))
         #expect(!CustomCardRules.isDuplicate("Yo nunca he mentido hoy", of: ["Yo nunca he mentido"]))
+        // «Yo nunca» is never a question.
+        #expect(CustomCardRules.normalize("¿Yo nunca he ido a Ibiza?", for: .neverHave) == "Yo nunca he ido a Ibiza")
+    }
+
+    @Test func pastedListFromAChatBecomesCards() {
+        let text = """
+        ¡Claro! Aquí tienes unas preguntas de «Yo nunca» para tu fiesta:
+
+        1. Yo nunca he besado a alguien de este grupo.
+        2) Yo nunca he mentido sobre mi edad
+        **3. Yo nunca he dormido en la calle.**
+        - 🔥 Yo nunca he ligado en una boda
+        1️⃣ Yo nunca nunca he robado algo
+        6 - He fingido estar enfermo para no ir a clase
+        7. ¿Yo nunca he mentido sobre mi edad?
+
+        ¡Espero que os lo paséis genial! 🎉
+        """
+        let batch = CustomCardRules.batch(from: text, for: .neverHave, existing: ["Yo nunca he besado a alguien de este grupo."])
+        #expect(batch.cards == ["Yo nunca he mentido sobre mi edad",
+                                "Yo nunca he dormido en la calle.",
+                                "Yo nunca he ligado en una boda",
+                                "Yo nunca nunca he robado algo",
+                                "Yo nunca he fingido estar enfermo para no ir a clase"])
+        // One was already in the game, another twice in the text.
+        #expect(batch.repeated == 2)
+        #expect(CustomCardRules.guessGame(for: text) == .neverHave)
+        #expect(CustomCardRules.summary(of: batch) == "Añadidas 5 cartas. 2 repetidas se han quitado.")
+    }
+
+    @Test func severalCardsOnOneLineAreSplit() {
+        let never = CustomCardRules.batch(from: "Yo nunca he ido a Ibiza. Nunca he comido sushi. 3. Yo nunca he cantado 4. Yo nunca he llorado",
+                                          for: .neverHave)
+        #expect(never.cards == ["Yo nunca he ido a Ibiza.", "Yo nunca he comido sushi.", "Yo nunca he cantado", "Yo nunca he llorado"])
+        let likely = CustomCardRules.batch(from: "¿Quién es más probable que se case primero? ¿Quién se hará famoso?", for: .mostLikely)
+        #expect(likely.cards == ["¿Quién es más probable que se case primero?", "¿Quién se hará famoso?"])
+        let truth = CustomCardRules.batch(from: "Cuál es tu mayor miedo? Con quién te liarías?¿Has mentido hoy?", for: .truthOrDrink)
+        #expect(truth.cards == ["¿Cuál es tu mayor miedo?", "¿Con quién te liarías?", "¿Has mentido hoy?"])
+        // A sentence that only goes on is not split.
+        let dare = CustomCardRules.batch(from: "Bebe dos tragos. Luego elige a alguien", for: .dares)
+        #expect(dare.cards == ["Bebe dos tragos. Luego elige a alguien"])
+    }
+
+    @Test func longListsKeepEveryCardInOrder() {
+        let text = "Aquí tienes 1200 preguntas:\n" + (1...1200).map { "\($0). ¿Qué es lo más loco número \($0)?" }.joined(separator: "\n")
+        let batch = CustomCardRules.batch(from: text, for: .truthOrDrink)
+        #expect(batch.cards.count == 1200)
+        #expect(batch.cards.first == "¿Qué es lo más loco número 1?")
+        #expect(batch.cards.last == "¿Qué es lo más loco número 1200?")
+        #expect(CustomCardRules.guessGame(for: text) == .truthOrDrink)
+    }
+
+    @Test func listsWithoutNumbersAndTheirChatter() {
+        // Verdad o trago keeps orders between the questions; only the exclamations around them go.
+        let truth = CustomCardRules.batch(from: "¿Cuál es tu mayor miedo?\nCuenta tu peor cita\n¿Has mentido hoy?\n¡Que os divirtáis!", for: .truthOrDrink)
+        #expect(truth.cards == ["¿Cuál es tu mayor miedo?", "Cuenta tu peor cita", "¿Has mentido hoy?"])
+        let likely = "¿Quién es más probable que llore?\nQuién llega tarde a todo\nes más probable que pierda el móvil"
+        #expect(CustomCardRules.guessGame(for: likely) == .mostLikely)
+        #expect(CustomCardRules.batch(from: likely, for: .mostLikely).cards.count == 3)
+        // Retos can't be guessed; titles ending in «:» are never cards.
+        #expect(CustomCardRules.guessGame(for: "RETOS:\nBaila sin música\nLlama a tu ex\nHaz 10 flexiones") == nil)
+        #expect(CustomCardRules.batch(from: "RETOS:\nBaila sin música\nLlama a tu ex", for: .dares).cards == ["Baila sin música", "Llama a tu ex"])
+        #expect(CustomCardRules.batch(from: "  \n\n ok \n", for: .dares).cards.isEmpty)
     }
 }
 
