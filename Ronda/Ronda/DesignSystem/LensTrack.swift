@@ -1,11 +1,12 @@
 import SwiftUI
+import UIKit
 
 /// The space where a lens track measures its options and follows the finger.
 private let lensTrackSpace = "lensTrack"
 
 /// A row of options under one glass lens that moves like the iOS 26 switches. Tap an option and the lens glides to
-/// it. Press and slide, and the lens lifts, follows the finger (with a little resistance past the ends) and settles
-/// on the nearest option when you let go. Up-and-down drags are left to the scroll view around it.
+/// it. Slide sideways, and the lens lifts, follows the finger (with a little resistance past the ends) and settles
+/// on the nearest option when you let go. Up-and-down drags are left to the scroll view around it (`SidewaysPan`).
 ///
 /// It only handles the geometry and the touches: each control paints its own options and lens.
 struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
@@ -20,15 +21,15 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
 
     /// Where each option is, measured in the track.
     @State private var frames: [Int: CGRect] = [:]
-    /// The finger on the track, while it's there.
-    @GestureState private var touch: Touch? = nil
+    /// Where the finger is while it slides the lens sideways; nil otherwise.
+    @State private var slideX: CGFloat?
     @Environment(\.calmMotion) private var calmMotion
     @Environment(\.isEnabled) private var isEnabled
 
     /// - Parameters:
     ///   - select: called when the finger lets go on another option; the control stores it, with its animation.
     ///   - segment: an option; `highlighted` is the one under the lens (it follows the finger while sliding).
-    ///   - lens: the glass under the highlighted option; `lifted` while it's pressed or dragged.
+    ///   - lens: the glass under the highlighted option; `lifted` while it's dragged.
     init(options: [Value], selection: Value, spacing: CGFloat = 4,
          select: @escaping @MainActor (Value) -> Void,
          label: @escaping (Value) -> String,
@@ -45,20 +46,11 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
         self.lens = lens
     }
 
-    private struct Touch: Equatable {
-        var start: CGPoint
-        var location: CGPoint
-        /// Moved sideways: the lens follows the finger.
-        var sliding = false
-        /// Moved up or down: that's the scroll view's.
-        var scrolling = false
-    }
-
     var body: some View {
         let chosen = options.firstIndex(of: selection) ?? 0
-        let sliding = touch?.sliding == true
-        let current = sliding ? nearest(to: touch?.location.x ?? 0) : chosen
-        let lifted = isLifted(chosen: chosen)
+        let sliding = slideX != nil
+        let current = slideX.map { nearest(to: $0) } ?? chosen
+        let lifted = sliding
         let settle: Animation = calmMotion ? .smooth(duration: 0.2) : .bouncy(duration: 0.4, extraBounce: 0.1)
         HStack(spacing: spacing) {
             ForEach(Array(options.enumerated()), id: \.offset) { index, option in
@@ -79,7 +71,7 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
             if let rect = lensRect(chosen: chosen) {
                 lens(options[current], lifted)
                     .frame(width: rect.width, height: rect.height)
-                    // Pressed, the glass swells a little, as if it came off the track.
+                    // Dragged, the glass swells a little, as if it came off the track.
                     .scaleEffect(lifted && !calmMotion ? CGSize(width: 1.05, height: 1.14) : CGSize(width: 1, height: 1))
                     .offset(x: rect.minX, y: rect.minY)
                     .motion(.snappy(duration: 0.22), value: lifted)
@@ -89,40 +81,24 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
             }
         }
         .contentShape(.rect)
-        // Simultaneous, so a drag that starts here can still scroll the screen.
-        .simultaneousGesture(gesture, including: isEnabled ? .all : .subviews)
+        // Taps and sideways drags only: neither keeps the screen from scrolling when a drag starts here.
+        .onTapGesture { location in
+            guard isEnabled else { return }
+            choose(options[nearest(to: location.x)])
+        }
+        .gesture(SidewaysPan.Representable(enabled: isEnabled) { x in
+            slideX = x
+        } ended: { x in
+            slideX = nil
+            // Each option already ticked under the finger.
+            if let x { choose(options[nearest(to: x)], haptic: false) }
+        })
         .onChange(of: current) {
-            if touch?.sliding == true { Haptics.select() }
+            if slideX != nil { Haptics.select() }
         }
         // Outermost, so the options and the gesture both find it above them: the same origin for the frames and
         // the finger.
         .coordinateSpace(.named(lensTrackSpace))
-    }
-
-    private var gesture: some Gesture {
-        DragGesture(minimumDistance: 0, coordinateSpace: .named(lensTrackSpace))
-            .updating($touch) { value, state, _ in
-                var touch = state ?? Touch(start: value.startLocation, location: value.location)
-                touch.location = value.location
-                if !touch.sliding, !touch.scrolling {
-                    let dx = abs(value.translation.width)
-                    let dy = abs(value.translation.height)
-                    if max(dx, dy) > 8 {
-                        if dx > dy { touch.sliding = true } else { touch.scrolling = true }
-                    }
-                }
-                state = touch
-            }
-            .onEnded { value in
-                let dx = abs(value.translation.width)
-                let dy = abs(value.translation.height)
-                if max(dx, dy) <= 8 {
-                    choose(options[nearest(to: value.startLocation.x)])
-                } else if dx > dy {
-                    // Each option already ticked under the finger.
-                    choose(options[nearest(to: value.location.x)], haptic: false)
-                }
-            }
     }
 
     private func choose(_ option: Value, haptic: Bool = true) {
@@ -131,17 +107,12 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
         select(option)
     }
 
-    private func isLifted(chosen: Int) -> Bool {
-        guard let touch, !touch.scrolling else { return false }
-        return touch.sliding || frames[chosen]?.contains(touch.start) == true
-    }
-
     /// Under the chosen option, or under the finger while sliding (the size of the option it's over).
     private func lensRect(chosen: Int) -> CGRect? {
-        guard let touch, touch.sliding else { return frames[chosen] }
-        guard let target = frames[nearest(to: touch.location.x)], let first = frames[0],
+        guard let slideX else { return frames[chosen] }
+        guard let target = frames[nearest(to: slideX)], let first = frames[0],
               let last = frames[options.count - 1] else { return frames[chosen] }
-        let x = Self.rubberBand(touch.location.x, from: first.midX, to: last.midX)
+        let x = Self.rubberBand(slideX, from: first.midX, to: last.midX)
         return CGRect(x: x - target.width / 2, y: target.minY, width: target.width, height: target.height)
     }
 
@@ -164,6 +135,50 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
         if x < lower { return lower - eased(lower - x) }
         if x > upper { return upper + eased(x - upper) }
         return x
+    }
+}
+
+/// The sideways drag of a lens track, in UIKit. It only starts when the finger moves more sideways than up or down,
+/// and the scroll view around it waits for it to give up first: an up-and-down drag fails it at once and scrolls as
+/// always. (A SwiftUI DragGesture there would keep the screen from scrolling whenever a drag started on a picker.)
+private final class SidewaysPan: UIPanGestureRecognizer, UIGestureRecognizerDelegate {
+    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        let moved = translation(in: view)
+        return abs(moved.x) > abs(moved.y)
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+        // Only the scroll view's own pan: its other recognizers (delayed touches, zoom) carry on as always.
+        otherGestureRecognizer is UIPanGestureRecognizer && otherGestureRecognizer.view is UIScrollView
+    }
+
+    struct Representable: UIGestureRecognizerRepresentable {
+        let enabled: Bool
+        /// The finger's x in the track, on every move.
+        let moved: @MainActor (CGFloat) -> Void
+        /// Where the finger let go, or nil if the drag was cancelled.
+        let ended: @MainActor (CGFloat?) -> Void
+
+        func makeUIGestureRecognizer(context: Context) -> SidewaysPan {
+            let pan = SidewaysPan()
+            pan.delegate = pan
+            pan.isEnabled = enabled
+            return pan
+        }
+
+        func updateUIGestureRecognizer(_ recognizer: SidewaysPan, context: Context) {
+            recognizer.isEnabled = enabled
+        }
+
+        func handleUIGestureRecognizerAction(_ recognizer: SidewaysPan, context: Context) {
+            let x = context.converter.localLocation.x
+            switch recognizer.state {
+            case .began, .changed: moved(x)
+            case .ended: ended(x)
+            default: ended(nil)
+            }
+        }
     }
 }
 
