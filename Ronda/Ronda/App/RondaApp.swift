@@ -40,20 +40,21 @@ struct RondaApp: App {
 
 struct RootView: View {
     @Environment(PartySession.self) private var session
+    @Environment(\.calmMotion) private var calmMotion
 
     var body: some View {
         ZStack {
             if session.ageStatus == nil {
                 AgeGateView()
-                    .transition(.opacity)
+                    .transition(.screen(calm: calmMotion))
             } else if !session.setupDone || session.players.count < 2 {
                 NavigationStack {
                     PlayersView(isFirstRun: true)
                 }
-                .transition(.opacity)
+                .transition(.screen(calm: calmMotion))
             } else {
                 HomeView()
-                    .transition(.opacity)
+                    .transition(.screen(calm: calmMotion))
             }
         }
         .motion(.smooth(duration: 0.4), value: session.ageStatus)

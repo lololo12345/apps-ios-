@@ -2,6 +2,9 @@ import SwiftUI
 
 struct AgeGateView: View {
     @Environment(PartySession.self) private var session
+    @Environment(\.calmMotion) private var calmMotion
+    /// The glow behind the title breathes slowly (a transform on a fixed gradient, nothing redrawn).
+    @State private var breathing = false
 
     var body: some View {
         ZStack {
@@ -18,11 +21,16 @@ struct AgeGateView: View {
                                 .fill(RadialGradient(colors: [Neon.magenta.opacity(0.45), Neon.violet.opacity(0.15), .clear],
                                                      center: .center, startRadius: 0, endRadius: 150))
                                 .frame(width: 320, height: 150)
+                                .scaleEffect(breathing ? 1.12 : 0.92)
+                                .opacity(breathing ? 1 : 0.7)
+                                .motion(breathing ? .easeInOut(duration: 2.8).repeatForever(autoreverses: true) : nil, value: breathing)
                                 .allowsHitTesting(false)
                         }
+                        .appearAnimation(order: 0)
                     Text("Juegos para la previa")
                         .font(.title3.weight(.semibold))
                         .foregroundStyle(.secondary)
+                        .appearAnimation(order: 1)
                 }
 
                 VStack(spacing: 14) {
@@ -34,6 +42,7 @@ struct AgeGateView: View {
                         .multilineTextAlignment(.center)
                 }
                 .neonCard([Neon.magenta, Neon.cyan])
+                .appearAnimation(order: 3)
 
                 Spacer()
 
@@ -46,6 +55,7 @@ struct AgeGateView: View {
                         session.ageStatus = .minor
                     }
                 }
+                .appearAnimation(order: 5)
                 Text("Bebe con responsabilidad. Si vas a conducir, no bebas.")
                     .font(.footnote)
                     .foregroundStyle(.tertiary)
@@ -53,5 +63,7 @@ struct AgeGateView: View {
             .padding(.horizontal, 24)
             .padding(.bottom, 12)
         }
+        .onAppear { breathing = !calmMotion && !LaunchOptions.isUITesting }
+        .onChange(of: calmMotion) { _, calm in breathing = !calm && !LaunchOptions.isUITesting }
     }
 }

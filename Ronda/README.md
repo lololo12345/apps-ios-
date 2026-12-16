@@ -108,9 +108,10 @@ Para activarlas al publicar en la App Store:
    su precio, un nombre y una descripción en español, y una captura del apartado (la pide la revisión).
 3. Añádelas a la versión que envías a revisión (la primera compra dentro de la app tiene que ir con una versión).
 
-Mientras tanto, o en una copia instalada fuera de la App Store, el apartado muestra los precios de referencia sobre
-cristal sin color y avisa de que las invitaciones funcionan en la versión de la App Store. Sin conexión ofrece
-«Volver a intentarlo», y si las compras están desactivadas (Tiempo de uso) lo dice.
+Mientras tanto, o en una copia instalada fuera de la App Store (Sideloadly, AltStore), Apple no da los productos y
+no se puede cobrar nada: el apartado muestra los precios de referencia sobre cristal sin color y, al tocar una
+invitación, un aviso explica por qué. Sin conexión ofrece «Volver a intentarlo» y tocar una invitación también vuelve
+a preguntar a la App Store y la compra si responde; si las compras están desactivadas (Tiempo de uso), el aviso lo dice.
 
 Los precios se cargan al abrir la app, así Ajustes los enseña al momento. Todas las compras se terminan
 (`Transaction.finish`), también las que llegan más tarde (una compra aprobada por la familia o una que se cortó al

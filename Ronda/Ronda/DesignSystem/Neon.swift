@@ -496,6 +496,14 @@ extension AnyTransition {
         )
     }
 
+    /// One whole screen for another (age → players → home): the old one sinks back as the new one comes forward,
+    /// like opening an app. Transforms and opacity only.
+    static func screen(calm: Bool) -> AnyTransition {
+        guard !calm else { return .opacity }
+        return .asymmetric(insertion: .opacity.combined(with: .scale(scale: 1.05)),
+                           removal: .opacity.combined(with: .scale(scale: 0.95)))
+    }
+
     static func flip(reduceMotion: Bool) -> AnyTransition {
         guard !reduceMotion else { return .opacity }
         return .asymmetric(
