@@ -437,7 +437,7 @@ final class RondaUITests: XCTestCase {
         openTips(app)
         XCTAssertFalse(app.buttons["tip.cafe"].isEnabled)
         XCTAssertFalse(app.buttons["tips.retry"].exists)
-        snapshot("40-tips-unavailable", app)
+        snapshot("65-tips-unavailable", app)
         app.terminate()
 
         // No connection: «Volver a intentarlo» asks again and the coloured prices come back.
@@ -446,18 +446,19 @@ final class RondaUITests: XCTestCase {
         let retry = offline.buttons["tips.retry"]
         XCTAssertTrue(retry.waitForExistence(timeout: 3))
         XCTAssertFalse(offline.buttons["tip.cafe"].isEnabled)
-        snapshot("41-tips-offline", offline)
+        snapshot("66-tips-offline", offline)
         retry.tap()
         let coffee = offline.buttons["tip.cafe"]
         let enabled = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: coffee)
-        wait(for: [enabled], timeout: 5)
-        XCTAssertFalse(retry.exists)
+        // The retry row fades out: waited for, not checked on the spot.
+        let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: retry)
+        wait(for: [enabled, gone], timeout: 5)
         coffee.tap()
         XCTAssertTrue(offline.descendants(matching: .any)["tips.thanks"].waitForExistence(timeout: 3))
         // A second tip: the thank-you row counts it.
         offline.buttons["tip.ronda"].tap()
         Thread.sleep(forTimeInterval: 0.8)
-        snapshot("42-tips-twice", offline)
+        snapshot("67-tips-twice", offline)
     }
 
     @MainActor
