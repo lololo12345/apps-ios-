@@ -6,7 +6,7 @@ private let lensTrackSpace = "lensTrack"
 
 /// A row of options under one glass lens that moves like the iOS 26 switches and tab bar. Tap an option and the
 /// lens glides to it. Slide sideways, and the lens lifts off the track as a bubble of clear Liquid Glass, bigger than
-/// the track, that bends and magnifies what's under it; it follows the finger (with a little resistance past the
+/// the track, under an option that grows as if magnified; it follows the finger (with a little resistance past the
 /// ends) and drops back, tinted, onto the nearest option when you let go. A tap lifts it too, while it travels.
 /// Up-and-down drags are left to the scroll view around it (`SidewaysPan`). With `columns`, the options make a grid
 /// and, once a sideways slide has started, the lens follows the finger up and down the rows too.
@@ -93,19 +93,20 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
                 }
             }
         }
-        // The tinted lens, under the options. Lifted, it swells with the bubble and almost clears.
+        // The bubble, right under the options: clear glass, bigger than the track. The options stay on top of it,
+        // sharp (glass laid over them would blur them away under the finger), and magnify themselves when lifted.
         .background(alignment: .topLeading) {
-            LensLayer(place: place, lifted: lifted, grow: liftScale, resizes: false) {
-                lens(options[current], lifted)
-            }
-        }
-        // The bubble, over the options: clear glass that bends the label under it at its rim.
-        .overlay(alignment: .topLeading) {
             LensLayer(place: place, lifted: lifted, grow: liftScale, resizes: true) {
                 if lifted {
                     LensBubble(shape: bubbleShape)
                         .transition(.scale(scale: 0.7).combined(with: .opacity))
                 }
+            }
+        }
+        // The tinted lens, under the bubble. Lifted, it swells with the bubble and almost clears.
+        .background(alignment: .topLeading) {
+            LensLayer(place: place, lifted: lifted, grow: liftScale, resizes: false) {
+                lens(options[current], lifted)
             }
         }
         .contentShape(.rect)
@@ -275,7 +276,7 @@ private struct LensLayer<Content: View>: View {
 }
 
 /// The lifted lens: a bubble of clear Liquid Glass with a bright rim, like the iOS 26 switches when they're dragged.
-/// The glass itself bends and magnifies what is under it.
+/// It bends the track behind it; the option it carries sits on top.
 private struct LensBubble: View {
     let shape: AnyShape
 

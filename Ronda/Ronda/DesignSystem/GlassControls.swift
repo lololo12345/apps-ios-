@@ -44,12 +44,12 @@ struct GlassSegmented<Value: Hashable & Identifiable>: View {
                 .minimumScaleFactor(0.75)
         }
         .font(compact ? .subheadline.weight(.semibold) : .headline)
-        // Under the lifted bubble the label looks magnified, as through a lens.
+        // On the lifted bubble the label looks magnified, as through a lens.
         .scaleEffect(magnified ? 1.12 : 1)
         .frame(maxWidth: .infinity)
         .padding(.vertical, compact ? 7 : 12)
         .padding(.horizontal, compact ? 8 : 6)
-        // Dark text on a light lens (cyan, lime, amber), white on the deep ones. Under the clear bubble the lens is
+        // Dark text on a light lens (cyan, lime, amber), white on the deep ones. On the clear bubble the lens is
         // nearly colourless: the label takes the page's own text colour.
         .foregroundStyle(magnified ? Color.primary : highlighted ? (tint.isBright ? Neon.ink : Color.white) : Color.secondary)
         .motion(.snappy(duration: 0.2), value: highlighted)
@@ -59,7 +59,7 @@ struct GlassSegmented<Value: Hashable & Identifiable>: View {
 }
 
 /// Tinted glass under the chosen option. Lifted (dragged, or on its way to a tapped option), the clear bubble goes
-/// over it and it keeps only a hint of its colour, like the iOS 26 switches.
+/// on it and it keeps only a hint of its colour, like the iOS 26 switches.
 private struct GlassLens: View {
     let colors: [Color]
     var lifted = false
