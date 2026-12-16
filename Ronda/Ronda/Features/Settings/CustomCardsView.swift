@@ -144,8 +144,13 @@ private struct NewCardField: View {
         let existing = CustomCard.texts(for: game, mode: mode, in: context)
         let batch = CustomCardRules.batch(from: text, for: game, existing: existing)
         // Several lines are a list even when only one card comes out of it («Aquí tienes:» and one question):
-        // that card, never the lines glued together.
-        if batch.cards.count + batch.repeated > 1 || (text.contains(where: \.isNewline) && batch != .init()) {
+        // that card, never the lines glued together. When no line is a card, the text stays in the field on one
+        // line, to be finished by hand.
+        if batch.cards.count + batch.repeated > 1 || text.contains(where: \.isNewline) {
+            guard batch != .init() else {
+                draft = text.split(whereSeparator: \.isNewline).joined(separator: " ")
+                return
+            }
             CustomCard.insert(batch.cards, game: game, mode: mode, into: context)
             draft = ""
             rejected = nil
