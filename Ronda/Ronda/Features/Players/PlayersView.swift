@@ -7,7 +7,10 @@ struct PlayersView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var draft = ""
     @State private var rejected = false
+    /// A name that can't go in shakes the field, like a wrong password.
+    @State private var shakes: CGFloat = 0
     @FocusState private var fieldFocused: Bool
+    @Environment(\.calmMotion) private var calmMotion
 
     var body: some View {
         ZStack {
@@ -52,6 +55,7 @@ struct PlayersView: View {
                     }
                     // Plain glass: an interactive one would swallow taps on the + button inside it.
                     .glassEffect(.regular, in: .capsule)
+                    .modifier(ShakeEffect(shakes: shakes, amplitude: calmMotion ? 0 : 8))
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets(top: 8, leading: Metrics.gutter, bottom: 8, trailing: Metrics.gutter))
@@ -141,6 +145,7 @@ struct PlayersView: View {
             Haptics.tap()
         } else if !draft.trimmingCharacters(in: .whitespaces).isEmpty {
             withAnimation(.snappy) { rejected = true }
+            withAnimation(.linear(duration: 0.45)) { shakes += 1 }
             Haptics.warning()
         }
         fieldFocused = true

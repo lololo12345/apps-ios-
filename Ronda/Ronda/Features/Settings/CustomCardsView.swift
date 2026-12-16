@@ -80,6 +80,9 @@ private struct NewCardField: View {
     @State private var draft = ""
     /// The last card tried that was already in the game. The warning stays while the field still says the same.
     @State private var rejected: String?
+    /// A card that is already there shakes the field.
+    @State private var shakes: CGFloat = 0
+    @Environment(\.calmMotion) private var calmMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -114,6 +117,7 @@ private struct NewCardField: View {
                 .accessibilityLabel("Añadir")
                 .accessibilityIdentifier("custom.add")
             }
+            .modifier(ShakeEffect(shakes: shakes, amplitude: calmMotion ? 0 : 8))
             if showsDuplicate {
                 Label("Esa carta ya la tienes en este juego.", systemImage: "exclamationmark.circle.fill")
                     .font(.footnote.weight(.semibold))
@@ -161,6 +165,7 @@ private struct NewCardField: View {
         guard let card = CustomCardRules.normalize(text, for: game) else { return }
         guard !CustomCardRules.isDuplicate(card, of: existing) else {
             rejected = card
+            withAnimation(.linear(duration: 0.45)) { shakes += 1 }
             Haptics.warning()
             return
         }
