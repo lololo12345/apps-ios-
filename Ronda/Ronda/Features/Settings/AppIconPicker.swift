@@ -35,11 +35,10 @@ struct AppIconPicker: View {
     @Environment(\.calmMotion) private var calmMotion
 
     var body: some View {
-        GlassEffectContainer(spacing: 12) {
-            HStack(spacing: 12) {
-                ForEach(AppIconChoice.allCases) { choice in
-                    option(choice)
-                }
+        // No GlassEffectContainer: it would draw the lens above the icon it sits behind.
+        HStack(spacing: 12) {
+            ForEach(AppIconChoice.allCases) { choice in
+                option(choice)
             }
         }
         .disabled(changing || !AppIcons.supported)
