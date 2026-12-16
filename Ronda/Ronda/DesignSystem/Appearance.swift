@@ -42,12 +42,13 @@ struct AppearancePicker: View {
 
     var body: some View {
         LensTrack(options: Appearance.allCases, selection: selection, spacing: 6,
+                  bubble: AnyShape(TileLens.shape), liftScale: TileLens.liftScale,
                   select: { option in
                       withAnimation(calmMotion ? .smooth(duration: 0.2) : .bouncy(duration: 0.4, extraBounce: 0.08)) {
                           selection = option
                       }
                   },
-                  label: \.title, identifier: { "appearance.\($0.rawValue)" }) { option, highlighted in
+                  label: \.title, identifier: { "appearance.\($0.rawValue)" }) { option, highlighted, _ in
             tile(option, highlighted: highlighted)
         } lens: { _, lifted in
             TileLens(lifted: lifted)

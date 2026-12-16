@@ -11,6 +11,8 @@ enum LaunchOptions {
     static let isUITesting = ProcessInfo.processInfo.arguments.contains("-uiTesting")
     /// UI tests leave confetti out of their screenshots, except one run that checks how it looks.
     static let showsConfetti = ProcessInfo.processInfo.arguments.contains("-showConfetti")
+    /// UI tests: every lens track shows its lens lifted (the clear bubble of a drag), to check how it looks.
+    static let liftsLenses = ProcessInfo.processInfo.arguments.contains("-liftLens")
     /// The app is only the host of the unit tests: it leaves the App Store to them (their own local store).
     static let isUnitTesting = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
 

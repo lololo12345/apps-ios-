@@ -35,8 +35,9 @@ struct AppIconPicker: View {
 
     var body: some View {
         LensTrack(options: AppIconChoice.allCases, selection: selection, spacing: 12,
+                  bubble: AnyShape(TileLens.shape), liftScale: TileLens.liftScale,
                   select: { choice in pick(choice) },
-                  label: { "Icono \($0.title)" }, identifier: { "icon.\($0.rawValue)" }) { choice, highlighted in
+                  label: { "Icono \($0.title)" }, identifier: { "icon.\($0.rawValue)" }) { choice, highlighted, _ in
             option(choice, highlighted: highlighted)
         } lens: { _, lifted in
             TileLens(lifted: lifted)

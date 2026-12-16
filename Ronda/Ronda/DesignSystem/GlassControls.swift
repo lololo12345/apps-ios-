@@ -22,8 +22,8 @@ struct GlassSegmented<Value: Hashable & Identifiable>: View {
                           selection = option
                       }
                   },
-                  label: title, identifier: identifier) { option, highlighted in
-            segment(option, highlighted: highlighted)
+                  label: title, identifier: identifier) { option, highlighted, lifted in
+            segment(option, highlighted: highlighted, lifted: lifted)
         } lens: { option, lifted in
             GlassLens(colors: colors(option), lifted: lifted)
         }
@@ -31,8 +31,9 @@ struct GlassSegmented<Value: Hashable & Identifiable>: View {
         .glassEffect(.regular, in: .capsule)
     }
 
-    private func segment(_ option: Value, highlighted: Bool) -> some View {
+    private func segment(_ option: Value, highlighted: Bool, lifted: Bool) -> some View {
         let tint = colors(option).first ?? Neon.violet
+        let magnified = highlighted && lifted
         return HStack(spacing: 6) {
             if let symbol = symbol(option) {
                 Image(systemName: symbol)
@@ -43,18 +44,22 @@ struct GlassSegmented<Value: Hashable & Identifiable>: View {
                 .minimumScaleFactor(0.75)
         }
         .font(compact ? .subheadline.weight(.semibold) : .headline)
+        // Under the lifted bubble the label looks magnified, as through a lens.
+        .scaleEffect(magnified ? 1.12 : 1)
         .frame(maxWidth: .infinity)
         .padding(.vertical, compact ? 7 : 12)
         .padding(.horizontal, compact ? 8 : 6)
-        // Dark text on a light lens (cyan, lime, amber), white on the deep ones.
-        .foregroundStyle(highlighted ? (tint.isBright ? Neon.ink : Color.white) : Color.secondary)
+        // Dark text on a light lens (cyan, lime, amber), white on the deep ones. Under the clear bubble the lens is
+        // nearly colourless: the label takes the page's own text colour.
+        .foregroundStyle(magnified ? Color.primary : highlighted ? (tint.isBright ? Neon.ink : Color.white) : Color.secondary)
         .motion(.snappy(duration: 0.2), value: highlighted)
+        .motion(.snappy(duration: 0.24), value: magnified)
         .contentShape(.capsule)
     }
 }
 
-/// Tinted glass under the chosen option. Lifted (pressed or dragged), it clears a little and its rim lights up,
-/// like the iOS 26 switches.
+/// Tinted glass under the chosen option. Lifted (dragged, or on its way to a tapped option), the clear bubble goes
+/// over it and it keeps only a hint of its colour, like the iOS 26 switches.
 private struct GlassLens: View {
     let colors: [Color]
     var lifted = false
@@ -63,14 +68,15 @@ private struct GlassLens: View {
         let first = colors.first ?? Neon.violet
         let last = colors.last ?? first
         Capsule()
-            .fill(LinearGradient(colors: [first.opacity(lifted ? 0.1 : 0.15), last.opacity(lifted ? 0.42 : 0.6)],
+            .fill(LinearGradient(colors: [first.opacity(lifted ? 0.06 : 0.15), last.opacity(lifted ? 0.14 : 0.6)],
                                  startPoint: .leading, endPoint: .trailing))
-            .glassEffect(.regular.tint(first.opacity(lifted ? 0.62 : 0.85)), in: .capsule)
+            .glassEffect(.regular.tint(first.opacity(lifted ? 0.16 : 0.85)), in: .capsule)
             .overlay {
                 Capsule()
-                    .strokeBorder(LinearGradient(colors: [.white.opacity(lifted ? 0.9 : 0.7), .white.opacity(lifted ? 0.2 : 0.08)],
+                    .strokeBorder(LinearGradient(colors: [.white.opacity(0.7), .white.opacity(0.08)],
                                                  startPoint: .top, endPoint: .bottom),
-                                  lineWidth: lifted ? 1.3 : 1)
+                                  lineWidth: 1)
+                    .opacity(lifted ? 0 : 1)
             }
             .allowsHitTesting(false)
     }

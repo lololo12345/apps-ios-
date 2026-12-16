@@ -612,6 +612,25 @@ final class RondaUITests: XCTestCase {
         snapshot("67-tips-twice", offline)
     }
 
+    /// The lens as it looks while dragged: a bubble of clear glass, bigger than the track, over the option.
+    @MainActor
+    func testLiftedLens() {
+        let app = launch(["-liftLens"])
+        XCTAssertTrue(app.buttons["mode.normal"].waitForExistence(timeout: 8))
+        Thread.sleep(forTimeInterval: 0.5)
+        snapshot("76-lens-lifted", app)
+        app.buttons["home.settings"].tap()
+        XCTAssertTrue(app.buttons["appearance.dark"].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.6)
+        snapshot("77-lens-lifted-settings", app)
+        app.terminate()
+
+        let light = launch(["-liftLens", "-appearance", "light"])
+        XCTAssertTrue(light.buttons["mode.normal"].waitForExistence(timeout: 8))
+        Thread.sleep(forTimeInterval: 0.5)
+        snapshot("78-lens-lifted-light", light)
+    }
+
     @MainActor
     func testFirstRunFlow() {
         let app = launch(["-freshInstall"])
