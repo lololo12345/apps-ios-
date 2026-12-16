@@ -145,19 +145,45 @@ enum CustomCardRules {
     static func pieces(of raw: String, for game: GameKind) -> [String] {
         let separators = separators(for: game)
         var items: [(text: String, listed: Bool)] = []
+        /// «Yo nunca he…» or «¿Quién es más probable que…?» over a list with only the rest of each card.
+        var opening: (text: String, game: GameKind)?
+        /// The cards of the line before, if it was a row of a table (its header, when a «|---|---|» follows).
+        var tableRow: Range<Int>?
         for line in raw.components(separatedBy: .newlines) {
-            let listed = isListItem(line)
+            var line = line
+            var listed = isListItem(line)
+            // A markdown table, «| 1 | ¿Cuál…? |»: the card is its longest cell.
+            let isTable = line.first(where: { !$0.isWhitespace }) == "|"
+            if isTable {
+                let cells = line.split(separator: "|").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+                if cells.allSatisfy({ cell in cell.allSatisfy { $0 == "-" || $0 == ":" } }) {
+                    if let header = tableRow { items.removeSubrange(header) }
+                    tableRow = nil
+                    continue
+                }
+                line = cells.max { $0.count < $1.count } ?? ""
+                listed = true
+            }
+            let first = items.count
             var parts = [line]
             for separator in separators {
                 parts = parts.flatMap { separator.mayMatch($0) ? split($0, at: separator.expression) : [$0] }
             }
             for part in parts {
-                let text = cleaned(part)
-                // «Aquí tienes 80 preguntas:», «PICANTES:»… are titles, not cards.
-                if text.count >= 3, !(text.hasSuffix(":") && !text.contains("?")) {
-                    items.append((text, listed))
+                var text = cleaned(part)
+                if let stem = stem(text) {
+                    opening = stem
+                    continue
                 }
+                // «Aquí tienes 80 preguntas:», «PICANTES:»… are titles, not cards.
+                guard text.count >= 3, !(text.hasSuffix(":") && !text.contains("?")) else { continue }
+                // Under «Yo nunca he…», «ido a Ibiza» is «Yo nunca he ido a Ibiza». Exclamations are chatter.
+                if let opening, !looksLike(text, opening.game), !text.hasPrefix("¡"), !text.hasSuffix("!") {
+                    text = opening.text + " " + text
+                }
+                items.append((text, listed))
             }
+            tableRow = isTable ? first..<items.count : nil
         }
         // A list copied from a chat comes with some chatter around it («Aquí tienes 80 preguntas.», «Nivel 1»,
         // «¡Que os divirtáis!»). In a numbered or bulleted list, that's every line without a number or a bullet;
@@ -183,14 +209,17 @@ enum CustomCardRules {
 
     /// A line that starts with a number or a bullet («1.», «2)», «-», «•», «🔥»), markdown aside.
     private static func isListItem(_ line: String) -> Bool {
-        let start = line.trimmingCharacters(in: markdownEdges)
-        guard let first = start.first else { return false }
-        return isBullet(first) || numberMark(in: start) != nil
+        let start = line.drop(while: \.isWhitespace)
+        // «1.», «#3», «Pregunta 4:», «a)»
+        if numberMark(in: start) != nil { return true }
+        let rest = start.drop { $0.isWhitespace || $0 == "*" || $0 == "#" || $0 == "_" }
+        guard let first = rest.first else { return false }
+        return isBullet(first) || numberMark(in: rest) != nil
     }
 
-    /// Where one line holds more than one card. Compiled once (an NSRegularExpression is immutable and can be
-    /// shared between threads), and only tried on text that has the character it needs: most lines don't.
-    private struct Separator: @unchecked Sendable {
+    /// A regular expression compiled once (an NSRegularExpression is immutable and can be shared between threads),
+    /// and only tried on text that has the character it needs: most lines don't.
+    private struct Pattern: @unchecked Sendable {
         let expression: NSRegularExpression
         let needs: @Sendable (Unicode.Scalar) -> Bool
 
@@ -204,16 +233,17 @@ enum CustomCardRules {
         }
     }
 
+    // Where one line holds more than one card.
     /// «… 2. Yo nunca…», «… 3) ¿Quién…»: a numbered list written on a single line.
-    private static let numberedRun = Separator(#"(?<=\S)\s+\(?\d{1,4}[.)]\s+(?=[¿¡"“«\p{Lu}])"#) { $0.properties.numericType == .decimal }
+    private static let numberedRun = Pattern(#"(?<=\S)\s+\(?\d{1,4}[.)]\s+(?=[¿¡"“«\p{Lu}])"#) { $0.properties.numericType == .decimal }
     /// «¿Cuál…? ¿Con quién…?»
-    private static let questionRun = Separator(#"(?<=\?)\s*(?=¿)"#) { $0 == "¿" }
-    private static let neverHaveRun = Separator(#"(?<=[.!?…;])\s+(?=(?i:yo\s+nunca\b)|Nunca\s)"#) { ".!?…;".unicodeScalars.contains($0) }
-    private static let mostLikelyRun = Separator(#"(?<=[.!?…;])\s+(?=(?i:qui[eé]n\s|es\s+m[aá]s\s+probable))"#) { ".!?…;".unicodeScalars.contains($0) }
+    private static let questionRun = Pattern(#"(?<=\?)\s*(?=¿)"#) { $0 == "¿" }
+    private static let neverHaveRun = Pattern(#"(?<=[.!?…;])\s+(?=(?i:yo\s+nunca\b)|Nunca\s)"#) { ".!?…;".unicodeScalars.contains($0) }
+    private static let mostLikelyRun = Pattern(#"(?<=[.!?…;])\s+(?=(?i:qui[eé]n\s|es\s+m[aá]s\s+probable))"#) { ".!?…;".unicodeScalars.contains($0) }
     /// Questions typed without «¿»: «Cuál es tu miedo? Con quién te liarías?»
-    private static let truthRun = Separator(#"(?<=\?)\s+(?=\p{Lu})"#) { $0 == "?" }
+    private static let truthRun = Pattern(#"(?<=\?)\s+(?=\p{Lu})"#) { $0 == "?" }
 
-    private static func separators(for game: GameKind) -> [Separator] {
+    private static func separators(for game: GameKind) -> [Pattern] {
         switch game {
         case .neverHave: [numberedRun, questionRun, neverHaveRun]
         case .mostLikely: [numberedRun, questionRun, mostLikelyRun]
@@ -236,25 +266,65 @@ enum CustomCardRules {
 
     /// Without what lists and chats put around a card: bullets, numbers, emoji in front, markdown, quotes.
     private static func cleaned(_ raw: String) -> String {
-        var text = raw
+        var text = withoutEmphasis(raw)
         var previous: String
         repeat {
             previous = text
+            // «1.», «2)», «(3)», «4 -», «5/», «#6», «Pregunta 7:», «a)». Before the edges, which would take the «#».
+            let start = text.drop(while: \.isWhitespace)
+            if let number = numberMark(in: start) {
+                text = String(start.dropFirst(number))
+            }
             text = text.trimmingCharacters(in: listEdges)
+            // Checklists: «- [ ] Yo nunca…», «- [x] …».
+            if text.first == "[", let box = ["[ ]", "[x]", "[X]", "[]"].first(where: text.hasPrefix) {
+                text.removeFirst(box.count)
+            }
             // Emoji and symbols used as bullets («🔥 Yo nunca…»). Cards may start with «¿», «¡», «{1}» or a quote.
             while let first = text.first, isBullet(first) {
                 text.removeFirst()
-            }
-            // «1.», «2)», «(3)», «4 -», «5:»
-            if let number = numberMark(in: text) {
-                text.removeFirst(number)
-                text = text.trimmingCharacters(in: .whitespaces)
             }
         } while text != previous
         text = text.trimmingCharacters(in: quoteEdges)
         return text.trimmingCharacters(in: commaEdges)
     }
 
+    /// Markdown emphasis anywhere in a card: «**Yo nunca** he…», «*Yo nunca* he…», «`…`». A lone asterisk
+    /// («p*ta») stays.
+    private static func withoutEmphasis(_ raw: String) -> String {
+        guard raw.utf8.contains(where: { $0 == UInt8(ascii: "*") || $0 == UInt8(ascii: "_") || $0 == UInt8(ascii: "`") }) else {
+            return raw
+        }
+        var text = raw.replacingOccurrences(of: "**", with: "").replacingOccurrences(of: "__", with: "")
+        text.removeAll { $0 == "`" }
+        guard emphasis.mayMatch(text) else { return text }
+        let whole = NSRange(location: 0, length: (text as NSString).length)
+        return emphasis.expression.stringByReplacingMatches(in: text, range: whole, withTemplate: "$1")
+    }
+
+    private static let emphasis = Pattern(#"(?<![\p{L}\p{N}*])\*(?=[^\s*])([^*]+?)(?<=[^\s*])\*(?![\p{L}\p{N}*])"#) { $0 == "*" }
+
+    /// A line with only the start of the cards under it: «Yo nunca he…», «¿Quién es más probable que…?»,
+    /// «Yo nunca:». Gives that start, and its game.
+    private static func stem(_ text: String) -> (text: String, game: GameKind)? {
+        var body = Substring(text)
+        while let last = body.last, last == "?" || last == " " { body.removeLast() }
+        guard body.hasSuffix("...") || body.hasSuffix("…") || body.hasSuffix(":") else { return nil }
+        let opening = body.trimmingCharacters(in: stemEdges)
+        guard opening.count <= 32, let game = stems[fold(opening)] else { return nil }
+        return (opening, game)
+    }
+
+    private static let stems: [String: GameKind] = [
+        "yo nunca": .neverHave, "yo nunca he": .neverHave, "yo nunca me he": .neverHave, "yo nunca nunca": .neverHave,
+        "yo nunca jamas": .neverHave, "nunca he": .neverHave,
+        "quien": .mostLikely, "quien es mas probable": .mostLikely, "quien es mas probable que": .mostLikely,
+        "quien es el mas probable que": .mostLikely, "quien seria mas probable que": .mostLikely,
+        "es mas probable que": .mostLikely, "quien de nosotros": .mostLikely, "quien de aqui": .mostLikely,
+        "quien de la mesa": .mostLikely,
+    ]
+
+    private static let stemEdges = CharacterSet(charactersIn: ".…:¿?¡ ")
     private static let markdownEdges = CharacterSet(charactersIn: "*#_").union(.whitespaces)
     private static let listEdges = CharacterSet(charactersIn: "*#_>•·▪◦‣●○■□-–—+|").union(.whitespaces)
     private static let quoteEdges = CharacterSet(charactersIn: "\"“”«»").union(.whitespaces)
@@ -318,27 +388,57 @@ enum CustomCardRules {
         return questionWords.contains { plain.hasPrefix($0) }
     }
 
-    /// How many characters a list number takes at the start: «1.», «2)», «(3)», «4 -», «1000:». Checked by hand:
-    /// a regular expression per line made a long list slow to preview while typing.
-    private static func numberMark(in text: String) -> Int? {
+    /// How many characters a list number takes at the start: «1.», «2)», «(3)», «4 -», «5/», «1000:», «#6»,
+    /// «Nº 7», «Pregunta 8:», «Reto 9», «a)». Checked by hand: a regular expression per line made a long list slow
+    /// to preview while typing.
+    private static func numberMark(in text: Substring) -> Int? {
+        guard let first = text.first, first.isASCII else { return nil }
         var index = text.startIndex
         var length = 0
         func step() {
             index = text.index(after: index)
             length += 1
         }
-        if index < text.endIndex, text[index] == "(" { step() }
+        func skipSpaces() {
+            while index < text.endIndex, text[index] == " " { step() }
+        }
+        // «a)», «B)»: a letter for a number.
+        if first.isLetter {
+            let second = text.index(after: index)
+            if second < text.endIndex, text[second] == ")" {
+                let third = text.index(after: second)
+                return third < text.endIndex && text[third].isWhitespace ? 2 : nil
+            }
+        }
+        // A word before the number: then the number needs no mark after it («#1 Yo nunca…», «Reto 2 Baila…»).
+        var labelled = false
+        if first == "#" {
+            step()
+            labelled = true
+        } else if "pPrRcCfFoOnN".contains(first), let label = numberLabels.first(where: { text.starts(withLabel: $0) }) {
+            for _ in 0..<label.count { step() }
+            labelled = true
+            skipSpaces()
+        } else if first == "(" {
+            step()
+        }
         var digits = 0
         while index < text.endIndex, text[index].isASCII, text[index].isNumber, digits < 4 {
             step()
             digits += 1
         }
         guard digits > 0 else { return nil }
-        while index < text.endIndex, text[index] == " " { step() }
-        guard index < text.endIndex, ".)-:º".contains(text[index]) else { return nil }
-        step()
-        return length
+        let number = length
+        let afterNumber = index
+        skipSpaces()
+        if index < text.endIndex, ".)-:º/ª".contains(text[index]) { return length + 1 }
+        guard labelled, afterNumber == text.endIndex || text[afterNumber].isWhitespace else { return nil }
+        return number
     }
+
+    /// Words put before a list number («Pregunta 3: …»). Not «Prueba» or «Número»: cards start with them
+    /// («Prueba 3 chupitos…»).
+    private static let numberLabels = ["pregunta", "reto", "carta", "frase", "opción", "opcion", "nº", "n.º", "n°"]
 
     private static let spanish = Locale(identifier: "es")
 
@@ -361,5 +461,17 @@ enum CustomCardRules {
     private static func uppercasedFirst(_ text: String) -> String {
         guard let first = text.first, first.isLetter else { return text }
         return first.uppercased() + text.dropFirst()
+    }
+}
+
+private extension Substring {
+    /// Starts with the label (in any case), followed by a space or a digit: «Pregunta 3», «nº4».
+    func starts(withLabel label: String) -> Bool {
+        var index = startIndex
+        for letter in label {
+            guard index < endIndex, self[index] == letter || self[index].lowercased() == String(letter) else { return false }
+            index = self.index(after: index)
+        }
+        return index < endIndex && (self[index] == " " || self[index].isNumber)
     }
 }

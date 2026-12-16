@@ -72,7 +72,8 @@ y **siempre se puede pasar** bebiendo.
   salgan todas las de ese juego. En Ajustes se puede empezar desde cero.
 - **Mis cartas:** añade tus propias cartas a Yo nunca, ¿Quién es más probable?, Verdad o trago y Retos, de una en una
   o pegando una lista entera (por ejemplo, 80 preguntas copiadas de un chat): la app las separa en cartas aunque
-  vengan numeradas, con guiones o varias en la misma línea, adivina el juego, les pone el principio que les falte,
+  vengan numeradas («1.», «#1», «Pregunta 1:», «a)»), con guiones, casillas, negritas, en una tabla, varias en la misma
+  línea o con el principio una sola vez arriba («Yo nunca he…» y debajo el resto), adivina el juego, les pone el principio que les falte,
   quita el texto de relleno («Aquí tienes…», «¡Que os divirtáis!») y las repetidas, y enseña antes lo que va a añadir.
 - **Ajustes a vuestra medida:** castigos suaves, normales o a tope (el doble de sorbos, también los escritos
   en las cartas; los chupitos nunca se multiplican), turnos al azar sin repetir, rondas de 30/60/90 s en Mímica

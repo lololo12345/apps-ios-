@@ -645,6 +645,36 @@ struct ContentTests {
         #expect(CustomCardRules.summary(of: .init(cards: ["Yo nunca he ido a Ibiza"], repeated: 0)) == "Añadida 1 carta.")
     }
 
+    @Test func listsInTheFormatsChatsAndNotesUse() {
+        let three = ["¿Cuál es tu mayor miedo?", "¿A quién besarías?", "¿Has mentido hoy?"]
+        let formats = [
+            "Pregunta 1: ¿Cuál es tu mayor miedo?\nPregunta 2: ¿A quién besarías?\nPregunta 3: ¿Has mentido hoy?",
+            "#1 ¿Cuál es tu mayor miedo?\n#2 ¿A quién besarías?\n#3 ¿Has mentido hoy?",
+            "1/ ¿Cuál es tu mayor miedo?\n2/ ¿A quién besarías?\n3/ ¿Has mentido hoy?",
+            "a) ¿Cuál es tu mayor miedo?\nb) ¿A quién besarías?\nc) ¿Has mentido hoy?",
+            "| Nº | Pregunta |\n|---|---|\n| 1 | ¿Cuál es tu mayor miedo? |\n| 2 | ¿A quién besarías? |\n| 3 | ¿Has mentido hoy? |",
+            "- [ ] ¿Cuál es tu mayor miedo?\n- [x] ¿A quién besarías?\n- [ ] ¿Has mentido hoy?",
+            "1. **¿Cuál es** tu mayor miedo?\n2. *¿A quién* besarías?\n3. `¿Has mentido hoy?`",
+            "**1.** ¿Cuál es tu mayor miedo?\n**2.** ¿A quién besarías?\n**3.** ¿Has mentido hoy?",
+        ]
+        for text in formats {
+            #expect(CustomCardRules.batch(from: text, for: .truthOrDrink).cards == three, "\(text)")
+        }
+        // Only the start of the cards over the list: it goes in front of each one, and tells the game.
+        let never = CustomCardRules.batch(from: "Yo nunca he...\n- ido a Ibiza\n- mentido a mi madre\n- bailado en una mesa", for: .neverHave)
+        #expect(never.cards == ["Yo nunca he ido a Ibiza", "Yo nunca he mentido a mi madre", "Yo nunca he bailado en una mesa"])
+        let likely = "¿Quién es más probable que...\n1. ...se case primero?\n2. ...acabe en la cárcel?\n3. ...llegue tarde?"
+        #expect(CustomCardRules.guessGame(for: likely) == .mostLikely)
+        #expect(CustomCardRules.batch(from: likely, for: .mostLikely).cards == ["¿Quién es más probable que se case primero?",
+                                                                               "¿Quién es más probable que acabe en la cárcel?",
+                                                                               "¿Quién es más probable que llegue tarde?"])
+        let colon = CustomCardRules.batch(from: "Yo nunca:\nhe ido a Ibiza\nhe mentido\n¡A beber!", for: .neverHave)
+        #expect(colon.cards == ["Yo nunca he ido a Ibiza", "Yo nunca he mentido"])
+        // A lone asterisk is not markdown, and «Prueba 3…» is a dare, not a numbered line.
+        let dares = CustomCardRules.batch(from: "Di p*ta en voz alta\nPrueba 3 chupitos distintos\nReto 2: Llama a tu ex", for: .dares)
+        #expect(dares.cards == ["Di p*ta en voz alta", "Prueba 3 chupitos distintos", "Llama a tu ex"])
+    }
+
     @Test func severalCardsOnOneLineAreSplit() {
         let never = CustomCardRules.batch(from: "Yo nunca he ido a Ibiza. Nunca he comido sushi. 3. Yo nunca he cantado 4. Yo nunca he llorado",
                                           for: .neverHave)
