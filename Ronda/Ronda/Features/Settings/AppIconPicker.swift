@@ -26,73 +26,112 @@ enum AppIcons {
     }
 }
 
-/// Ajustes → Icono de la app: the icons side by side under a glass lens that can be tapped or dragged (`LensTrack`).
+/// Ajustes → Icono de la app: every icon in a grid under a glass lens that can be tapped or dragged (`LensTrack`).
+///
+/// The lens moves at once; iOS is asked for the icon a moment later, once per burst: a quick run of taps (or a slide
+/// across the grid) changes the icon once, to the last one, with one «icon changed» alert instead of one per tap.
+/// The grid never greys out while iOS works: a newer choice simply waits its turn.
 struct AppIconPicker: View {
     @Binding var selection: AppIconChoice
     @Binding var failed: Bool
-    @State private var changing = false
+    /// The newest icon asked for and not yet sent to iOS.
+    @State private var wanted: AppIconChoice?
+    @State private var applying = false
     @Environment(\.calmMotion) private var calmMotion
 
+    /// Small cells: lifted, the bubble grows a touch more than over the big appearance tiles.
+    private static let liftScale = CGSize(width: 1.08, height: 1.06)
+
     var body: some View {
-        LensTrack(options: AppIconChoice.allCases, selection: selection, spacing: 12,
-                  bubble: AnyShape(TileLens.shape), liftScale: TileLens.liftScale,
+        LensTrack(options: AppIconChoice.allCases, selection: selection, spacing: 8, columns: 4,
+                  bubble: AnyShape(TileLens.shape), liftScale: Self.liftScale,
                   select: { choice in pick(choice) },
                   label: { "Icono \($0.title)" }, identifier: { "icon.\($0.rawValue)" }) { choice, highlighted, _ in
-            option(choice, highlighted: highlighted)
+            IconCell(choice: choice, highlighted: highlighted, chosen: choice == selection)
         } lens: { _, lifted in
             TileLens(lifted: lifted)
         }
-        .disabled(changing || !AppIcons.supported)
+        .disabled(!AppIcons.supported)
     }
 
-    private func option(_ choice: AppIconChoice, highlighted: Bool) -> some View {
-        VStack(spacing: 8) {
-            Image(choice.preview)
-                .resizable()
-                .interpolation(.high)
-                .aspectRatio(contentMode: .fit)
-                .frame(width: 64, height: 64)
-                // The same rounded square as the home screen.
-                .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 15, style: .continuous)
-                        .strokeBorder(.white.opacity(highlighted ? 0.55 : 0.18), lineWidth: 1)
-                }
-                .scaleEffect(highlighted ? 1 : 0.92)
-            HStack(spacing: 4) {
-                if choice == selection {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(Neon.violet.ink)
-                        .transition(.scale.combined(with: .opacity))
-                }
-                Text(choice.title)
-            }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(highlighted ? Color.primary : Color.secondary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 12)
-        .motion(.snappy(duration: 0.22), value: highlighted)
-        .contentShape(.rect)
-    }
-
-    /// The lens moves at once; if iOS refuses the icon, it goes back.
     private func pick(_ choice: AppIconChoice) {
-        guard !changing else { return }
-        let previous = selection
-        changing = true
         failed = false
         withAnimation(calmMotion ? .smooth(duration: 0.2) : .bouncy(duration: 0.42, extraBounce: 0.1)) {
             selection = choice
         }
-        Task {
+        wanted = choice
+        // A change already under way picks up the newest wish when it finishes.
+        guard !applying else { return }
+        applying = true
+        Task { await apply() }
+    }
+
+    private func apply() async {
+        // A short pause gathers a burst of taps into one change.
+        try? await Task.sleep(for: .milliseconds(250))
+        while let target = wanted {
+            wanted = nil
             do {
-                try await AppIcons.set(choice)
+                try await AppIcons.set(target)
             } catch {
-                withAnimation(.smooth(duration: 0.25)) { selection = previous }
-                failed = true
+                // iOS can be busy with the previous change: one more try a moment later.
+                try? await Task.sleep(for: .milliseconds(700))
+                guard wanted == nil else { continue }
+                do {
+                    try await AppIcons.set(target)
+                } catch {
+                    // Refused: the lens goes back to the icon really on the home screen.
+                    if wanted == nil {
+                        withAnimation(.smooth(duration: 0.25)) { selection = AppIcons.current }
+                        failed = true
+                    }
+                }
             }
-            changing = false
         }
+        applying = false
+    }
+}
+
+/// One icon of the grid: the preview with the home screen's rounded corners, a tick on the one in use and its name.
+private struct IconCell: View {
+    let choice: AppIconChoice
+    let highlighted: Bool
+    let chosen: Bool
+
+    var body: some View {
+        let corners = RoundedRectangle(cornerRadius: 13, style: .continuous)
+        VStack(spacing: 6) {
+            Image(choice.preview)
+                .resizable()
+                .interpolation(.high)
+                .frame(width: 58, height: 58)
+                .clipShape(corners)
+                .overlay {
+                    corners.strokeBorder(.white.opacity(highlighted ? 0.55 : 0.16), lineWidth: 1)
+                }
+                .overlay(alignment: .topTrailing) {
+                    if chosen {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 18, weight: .bold))
+                            .symbolRenderingMode(.palette)
+                            .foregroundStyle(.white, Neon.violet)
+                            .background(Circle().fill(.white).padding(3))
+                            .offset(x: 6, y: -6)
+                            .transition(.scale(scale: 0.4).combined(with: .opacity))
+                    }
+                }
+                .scaleEffect(highlighted ? 1 : 0.9)
+            Text(choice.title)
+                .font(.caption.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .foregroundStyle(highlighted ? Color.primary : Color.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 8)
+        .padding(.horizontal, 2)
+        .motion(.snappy(duration: 0.22), value: highlighted)
+        .motion(.bouncy(duration: 0.35), value: chosen)
+        .contentShape(.rect)
     }
 }

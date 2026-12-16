@@ -69,7 +69,7 @@ private struct AppIconSettings: View {
                      footer: failed
                         ? "No se ha podido cambiar el icono. Inténtalo otra vez."
                         : AppIcons.supported
-                            ? "El icono cambia en la pantalla de inicio al momento. iOS te avisa con un mensaje."
+                            ? "Toca o desliza hasta el que más te guste: cambia en la pantalla de inicio al momento y iOS te avisa con un mensaje."
                             : "Este iPhone no permite cambiar el icono de las apps.",
                      tint: Neon.magenta) {
             AppIconPicker(selection: $icon, failed: $failed)

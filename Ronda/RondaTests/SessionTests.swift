@@ -232,9 +232,16 @@ struct DisplaySettingTests {
         #expect(AppIconChoice.allCases.filter { $0.iconName == nil } == [.cocktails])
         #expect(Set(AppIconChoice.allCases.map(\.preview)).count == AppIconChoice.allCases.count)
         #expect(Set(AppIconChoice.allCases.map(\.title)).count == AppIconChoice.allCases.count)
+        #expect(Set(AppIconChoice.allCases.map(\.iconName)).count == AppIconChoice.allCases.count)
         // Every preview ships in the asset catalog.
         for choice in AppIconChoice.allCases {
             #expect(UIImage(named: choice.preview) != nil, "Falta la imagen \(choice.preview)")
+        }
+        // Every alternate is declared to iOS (the build setting lists it), or iOS would refuse to switch to it.
+        let icons = Bundle.main.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any]
+        let alternates = icons?["CFBundleAlternateIcons"] as? [String: Any] ?? [:]
+        for name in AppIconChoice.allCases.compactMap(\.iconName) {
+            #expect(alternates[name] != nil, "\(name) no está en ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES")
         }
     }
 }

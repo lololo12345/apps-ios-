@@ -8,13 +8,16 @@ private let lensTrackSpace = "lensTrack"
 /// lens glides to it. Slide sideways, and the lens lifts off the track as a bubble of clear Liquid Glass, bigger than
 /// the track, that bends and magnifies what's under it; it follows the finger (with a little resistance past the
 /// ends) and drops back, tinted, onto the nearest option when you let go. A tap lifts it too, while it travels.
-/// Up-and-down drags are left to the scroll view around it (`SidewaysPan`).
+/// Up-and-down drags are left to the scroll view around it (`SidewaysPan`). With `columns`, the options make a grid
+/// and, once a sideways slide has started, the lens follows the finger up and down the rows too.
 ///
 /// It only handles the geometry, the touches and the bubble: each control paints its own options and lens.
 struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
     private let options: [Value]
     private let selection: Value
     private let spacing: CGFloat
+    /// Options per row; 0 for a single row.
+    private let columns: Int
     private let bubbleShape: AnyShape
     private let liftScale: CGSize
     private let select: @MainActor (Value) -> Void
@@ -40,7 +43,7 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
     ///   - segment: an option; `highlighted` is the one under the lens (it follows the finger while sliding), and
     ///     `lifted` says the lens over it is the clear bubble rather than the tinted glass.
     ///   - lens: the glass under the highlighted option; `lifted` while it's dragged or travelling.
-    init(options: [Value], selection: Value, spacing: CGFloat = 4,
+    init(options: [Value], selection: Value, spacing: CGFloat = 4, columns: Int = 0,
          bubble: AnyShape = AnyShape(Capsule()), liftScale: CGSize = CGSize(width: 1.1, height: 1.35),
          select: @escaping @MainActor (Value) -> Void,
          label: @escaping (Value) -> String,
@@ -50,6 +53,7 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
         self.options = options
         self.selection = selection
         self.spacing = spacing
+        self.columns = columns
         self.bubbleShape = bubble
         self.liftScale = liftScale
         self.select = select
@@ -65,19 +69,28 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
         // With calm motion the lens only slides, tinted: no bubble.
         let lifted = (drag.index != nil || drag.gliding) && !calmMotion || LaunchOptions.liftsLenses
         let place = LensPlacement(drag: drag, frames: frames, chosen: chosen, count: options.count, calm: calmMotion)
-        HStack(spacing: spacing) {
-            ForEach(Array(options.enumerated()), id: \.offset) { index, option in
-                segment(option, index == current, lifted)
-                    .onGeometryChange(for: CGRect.self) { proxy in
-                        proxy.frame(in: .named(lensTrackSpace))
-                    } action: { frame in
-                        frames[index] = frame
+        Group {
+            if columns > 0 {
+                // A grid of rows; the last one is padded with empty cells so every cell keeps the same width.
+                VStack(spacing: spacing) {
+                    ForEach(0..<(options.count + columns - 1) / columns, id: \.self) { row in
+                        HStack(spacing: spacing) {
+                            ForEach(row * columns..<(row + 1) * columns, id: \.self) { index in
+                                if index < options.count {
+                                    cell(index, current: current, lifted: lifted)
+                                } else {
+                                    Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+                                }
+                            }
+                        }
                     }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(label(option))
-                    .accessibilityAddTraits(option == selection ? [.isButton, .isSelected] : [.isButton])
-                    .accessibilityIdentifier(identifier(option))
-                    .accessibilityAction { choose(option) }
+                }
+            } else {
+                HStack(spacing: spacing) {
+                    ForEach(options.indices, id: \.self) { index in
+                        cell(index, current: current, lifted: lifted)
+                    }
+                }
             }
         }
         // The tinted lens, under the options. Lifted, it swells with the bubble and almost clears.
@@ -99,15 +112,15 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
         // Taps and sideways drags only: neither keeps the screen from scrolling when a drag starts here.
         .onTapGesture { location in
             guard isEnabled else { return }
-            choose(options[LensPlacement.nearest(to: location.x, in: frames, count: options.count)], glide: true)
+            choose(options[LensPlacement.nearest(to: location, in: frames, count: options.count)], glide: true)
         }
-        .gesture(SidewaysPan.Representable(enabled: isEnabled) { x in
-            slide(to: x, chosen: chosen)
-        } ended: { x in
-            drag.x = nil
+        .gesture(SidewaysPan.Representable(enabled: isEnabled) { point in
+            slide(to: point, chosen: chosen)
+        } ended: { point in
+            drag.point = nil
             drag.index = nil
             // Each option already ticked under the finger.
-            if let x { choose(options[LensPlacement.nearest(to: x, in: frames, count: options.count)], haptic: false) }
+            if let point { choose(options[LensPlacement.nearest(to: point, in: frames, count: options.count)], haptic: false) }
         })
         .onDisappear { glideTask?.cancel() }
         // Outermost, so the options and the gesture both find it above them: the same origin for the frames and
@@ -115,14 +128,30 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
         .coordinateSpace(.named(lensTrackSpace))
     }
 
+    /// One option, measured where it sits in the track.
+    private func cell(_ index: Int, current: Int, lifted: Bool) -> some View {
+        let option = options[index]
+        return segment(option, index == current, lifted)
+            .onGeometryChange(for: CGRect.self) { proxy in
+                proxy.frame(in: .named(lensTrackSpace))
+            } action: { frame in
+                frames[index] = frame
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(label(option))
+            .accessibilityAddTraits(option == selection ? [.isButton, .isSelected] : [.isButton])
+            .accessibilityIdentifier(identifier(option))
+            .accessibilityAction { choose(option) }
+    }
+
     /// The finger moved: the lens layers follow it; the options only hear about it when it crosses into another one.
-    private func slide(to x: CGFloat, chosen: Int) {
+    private func slide(to point: CGPoint, chosen: Int) {
         if drag.index == nil, drag.gliding {
             glideTask?.cancel()
             drag.gliding = false
         }
-        drag.x = x
-        let near = LensPlacement.nearest(to: x, in: frames, count: options.count)
+        drag.point = point
+        let near = LensPlacement.nearest(to: point, in: frames, count: options.count)
         if near != drag.index {
             if near != (drag.index ?? chosen) { Haptics.select() }
             drag.index = near
@@ -152,7 +181,7 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
 @Observable
 private final class LensDrag {
     /// Where the finger is, in the track; nil when it isn't sliding. Read only by the lens layers.
-    var x: CGFloat?
+    var point: CGPoint?
     /// The option under the finger while sliding; nil otherwise. Changes only when the finger crosses an option.
     var index: Int?
     /// The lens is on its way to a tapped option, lifted.
@@ -170,25 +199,36 @@ private struct LensPlacement {
 
     /// Read from inside a lens layer's body, so the finger's moves redraw that layer alone.
     func rect() -> CGRect? {
-        guard let x = drag.x else { return frames[chosen] }
-        guard let target = frames[Self.nearest(to: x, in: frames, count: count)], let first = frames[0],
-              let last = frames[count - 1] else { return frames[chosen] }
-        let centre = Self.rubberBand(x, from: first.midX, to: last.midX)
-        return CGRect(x: centre - target.width / 2, y: target.minY, width: target.width, height: target.height)
+        guard let point = drag.point else { return frames[chosen] }
+        guard let target = frames[Self.nearest(to: point, in: frames, count: count)] else { return frames[chosen] }
+        // The centre follows the finger between the outermost options (a little past them, with resistance). In a
+        // single row it stays on the row's line.
+        var minX = CGFloat.infinity, maxX = -CGFloat.infinity, minY = CGFloat.infinity, maxY = -CGFloat.infinity
+        for (index, frame) in frames where index < count {
+            minX = min(minX, frame.midX); maxX = max(maxX, frame.midX)
+            minY = min(minY, frame.midY); maxY = max(maxY, frame.midY)
+        }
+        let x = Self.rubberBand(point.x, from: minX, to: maxX)
+        let y = maxY - minY > 1 ? Self.rubberBand(point.y, from: minY, to: maxY) : target.midY
+        return CGRect(x: x - target.width / 2, y: y - target.height / 2, width: target.width, height: target.height)
     }
 
     /// Glued to the finger while sliding (a hint of smoothing, no lag you can feel); a springy landing otherwise.
     var animation: Animation {
-        if drag.x != nil { return .interactiveSpring(response: 0.16, dampingFraction: 0.86) }
+        if drag.point != nil { return .interactiveSpring(response: 0.16, dampingFraction: 0.86) }
         return calm ? .smooth(duration: 0.2) : .bouncy(duration: 0.42, extraBounce: 0.12)
     }
 
-    static func nearest(to x: CGFloat, in frames: [Int: CGRect], count: Int) -> Int {
+    /// The option closest to a point (in a single row, the one closest sideways).
+    static func nearest(to point: CGPoint, in frames: [Int: CGRect], count: Int) -> Int {
         var best = 0
         var distance = CGFloat.infinity
-        for (index, frame) in frames where index < count && abs(frame.midX - x) < distance {
-            best = index
-            distance = abs(frame.midX - x)
+        for (index, frame) in frames where index < count {
+            let d = hypot(frame.midX - point.x, frame.midY - point.y)
+            if d < distance {
+                best = index
+                distance = d
+            }
         }
         return best
     }
@@ -270,10 +310,10 @@ private final class SidewaysPan: UIPanGestureRecognizer, UIGestureRecognizerDele
 
     struct Representable: UIGestureRecognizerRepresentable {
         let enabled: Bool
-        /// The finger's x in the track, on every move.
-        let moved: @MainActor (CGFloat) -> Void
+        /// The finger in the track, on every move.
+        let moved: @MainActor (CGPoint) -> Void
         /// Where the finger let go, or nil if the drag was cancelled.
-        let ended: @MainActor (CGFloat?) -> Void
+        let ended: @MainActor (CGPoint?) -> Void
 
         func makeUIGestureRecognizer(context: Context) -> SidewaysPan {
             let pan = SidewaysPan()
@@ -287,10 +327,10 @@ private final class SidewaysPan: UIPanGestureRecognizer, UIGestureRecognizerDele
         }
 
         func handleUIGestureRecognizerAction(_ recognizer: SidewaysPan, context: Context) {
-            let x = context.converter.localLocation.x
+            let point = context.converter.localLocation
             switch recognizer.state {
-            case .began, .changed: moved(x)
-            case .ended: ended(x)
+            case .began, .changed: moved(point)
+            case .ended: ended(point)
             default: ended(nil)
             }
         }

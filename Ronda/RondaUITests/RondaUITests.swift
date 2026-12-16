@@ -433,10 +433,10 @@ final class RondaUITests: XCTestCase {
         app.buttons["home.settings"].tap()
 
         // Under -uiTesting the icon changes in memory only: iOS's «icon changed» alert never shows.
-        let classic = app.buttons["icon.classic"]
-        XCTAssertTrue(classic.waitForExistence(timeout: 5))
-        classic.tap()
-        wait(for: [expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: classic)], timeout: 3)
+        let roulette = app.buttons["icon.roulette"]
+        XCTAssertTrue(roulette.waitForExistence(timeout: 5))
+        roulette.tap()
+        wait(for: [expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: roulette)], timeout: 3)
         Thread.sleep(forTimeInterval: 0.5)
         snapshot("68-settings-icon", app)
 
