@@ -217,6 +217,7 @@ struct DuelArena: View {
             Text("\(value)")
                 .font(.system(size: 80, weight: .black, design: .rounded))
                 .contentTransition(.numericText(countsDown: true))
+                .countdownBeat(value)
         case .waiting:
             Text(kind == .reflex ? "Espera al verde…" : "¡Atento!")
                 .font(.title3.weight(.semibold))

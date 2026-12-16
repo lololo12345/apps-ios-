@@ -315,6 +315,34 @@ extension View {
     func appearAnimation(order: Int = 0) -> some View {
         modifier(AppearAnimation(delay: Double(order) * 0.06))
     }
+
+    /// A countdown number (3, 2, 1…) that gives a little beat on every new value.
+    func countdownBeat<Value: Equatable>(_ value: Value) -> some View {
+        modifier(CountdownBeat(value: value))
+    }
+}
+
+/// The beat of a countdown: the number swells and settles back, a transform only. Off with calm motion, and in
+/// UI tests so screenshots never catch it mid-beat.
+private struct CountdownBeat<Value: Equatable>: ViewModifier {
+    let value: Value
+    @Environment(\.calmMotion) private var calmMotion
+
+    func body(content: Content) -> some View {
+        if calmMotion || LaunchOptions.isUITesting {
+            content
+        } else {
+            content.keyframeAnimator(initialValue: 1.0, trigger: value) { view, scale in
+                view.scaleEffect(scale)
+            } keyframes: { _ in
+                KeyframeTrack {
+                    CubicKeyframe(1.22, duration: 0.09)
+                    CubicKeyframe(0.96, duration: 0.14)
+                    CubicKeyframe(1.0, duration: 0.12)
+                }
+            }
+        }
+    }
 }
 
 private struct GradientText: ViewModifier {

@@ -30,8 +30,10 @@ struct CircleGameView: View {
                 if let game {
                     HStack(spacing: 14) {
                         Label(game.cardsLeft == 1 ? "1 carta" : "\(game.cardsLeft) cartas", systemImage: "rectangle.stack.fill")
+                            .contentTransition(.numericText(countsDown: true))
                         Label("Reyes: \(game.kingsDrawn)/4", systemImage: "crown.fill")
                             .foregroundStyle(game.kingsDrawn >= 3 ? Neon.crimson : .secondary)
+                            .contentTransition(.numericText())
                     }
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.secondary)
@@ -101,14 +103,16 @@ struct CircleGameView: View {
 
     private func restart() {
         var generator = SystemRandomNumberGenerator()
-        game = CircleGame(hot: mode == .hot, using: &generator)
-        drawn = nil
-        autoNote = nil
+        withAnimation(.smooth(duration: 0.4)) {
+            game = CircleGame(hot: mode == .hot, using: &generator)
+            drawn = nil
+            autoNote = nil
+        }
+        Haptics.select()
     }
 
     private func draw() {
         guard var current = game, let result = current.draw() else { return }
-        game = current
         let drawer = session.currentPlayer
         let rule = result.rule
         var notes: [String] = []
@@ -131,6 +135,7 @@ struct CircleGameView: View {
         autoNote = notes.isEmpty ? nil : "Apuntado en el marcador · " + notes.joined(separator: " · ")
         result.isFinalKing ? Haptics.boom() : Haptics.tap(.medium)
         withAnimation(.spring(duration: 0.5, bounce: 0.2)) {
+            game = current
             drawn = (result.card, rule, drawer, result.isFinalKing)
         }
         session.nextTurn()

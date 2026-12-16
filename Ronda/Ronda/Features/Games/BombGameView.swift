@@ -191,9 +191,11 @@ private struct BombDrawing: View {
                 .fill(RadialGradient(colors: [Neon.orange.opacity(0.2 + heat * 0.6), Neon.crimson.opacity(heat * 0.25), .clear], center: .center, startRadius: 10, endRadius: 170))
                 .scaleEffect(0.9 + heat * 0.3)
                 .motion(.easeInOut(duration: 0.4), value: heat)
+            // One font size for both: the blast grows with a transform (a font size can't animate, it jumps), and
+            // drawn at the big size and scaled down, the emoji stays sharp.
             Text(phase == .exploded ? "💥" : "💣")
-                .font(.system(size: phase == .exploded ? 150 : 120))
-                .scaleEffect(phase == .burning && ticks.isMultiple(of: 2) && !reduceMotion ? 1.12 : 1)
+                .font(.system(size: 150))
+                .scaleEffect(phase == .exploded ? 1 : (phase == .burning && ticks.isMultiple(of: 2) && !reduceMotion ? 0.9 : 0.8))
                 .rotationEffect(.degrees(phase == .burning && !reduceMotion ? (ticks.isMultiple(of: 2) ? -4 : 4) : 0))
                 .motion(.spring(duration: 0.18, bounce: 0.5), value: ticks)
                 .motion(.spring(duration: 0.4, bounce: 0.4), value: phase)

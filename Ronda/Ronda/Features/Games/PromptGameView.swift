@@ -53,6 +53,7 @@ struct PromptGameView: View {
                         .font(.system(size: 96, weight: .black, design: .rounded))
                         .gradientText(colors)
                         .contentTransition(.numericText(countsDown: true))
+                        .countdownBeat(value)
                         .transition(.scale.combined(with: .opacity))
                         .accessibilityLabel("Cuenta atrás \(value)")
                 } else {

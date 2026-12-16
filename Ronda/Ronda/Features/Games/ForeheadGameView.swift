@@ -127,6 +127,7 @@ struct ForeheadGameView: View {
                 .font(.system(size: 120, weight: .black, design: .rounded))
                 .gradientText(colors)
                 .contentTransition(.numericText(countsDown: true))
+                .countdownBeat(value)
             Text("¡A la frente!")
                 .font(.title2.weight(.bold))
         }

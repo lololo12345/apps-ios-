@@ -5,12 +5,16 @@ struct RouletteGameView: View {
 
     @Environment(PartySession.self) private var session
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.calmMotion) private var calmMotion
 
     @State private var rotation: Double = 0
     @State private var spinning = false
     @State private var result: (segment: Roulette.Segment, player: Player?)?
     @State private var resolveTask: Task<Void, Never>?
     @State private var tickTask: Task<Void, Never>?
+    /// Each slice that passes flicks the pointer. Kept in its own object, read only by the pointer: the flicks
+    /// redraw a small arrow, not the wheel and the cards around it.
+    @State private var pointer = PointerFlicks()
 
     private var wheel: Roulette { Roulette(segments: mode == .hot ? CardBank.rouletteHot : CardBank.rouletteNormal) }
     private var colors: [Color] { GameKind.roulette.gradient(for: mode) }
@@ -50,16 +54,7 @@ struct RouletteGameView: View {
                                 .frame(width: 380, height: 380)
                                 .allowsHitTesting(false)
                         }
-                    Image(systemName: "arrowtriangle.down.fill")
-                        .font(.system(size: 30))
-                        .foregroundStyle(.white)
-                        // A dark copy below instead of a blurred shadow.
-                        .background {
-                            Image(systemName: "arrowtriangle.down.fill")
-                                .font(.system(size: 30))
-                                .foregroundStyle(.black.opacity(0.35))
-                                .offset(y: 2)
-                        }
+                    WheelPointer(pointer: pointer)
                         .offset(y: -14)
                         .accessibilityHidden(true)
                 }
@@ -136,12 +131,14 @@ struct RouletteGameView: View {
         }
     }
 
-    /// A tick each time a slice passes the pointer. The wheel decelerates with an ease-out curve
-    /// (angle ≈ 1 − (1 − t)³), so the k-th of N crossings happens at t = 1 − (1 − k/N)^(1/3):
+    /// A tick (and a flick of the pointer) each time a slice passes the pointer. The wheel decelerates with an
+    /// ease-out curve (angle ≈ 1 − (1 − t)³), so the k-th of N crossings happens at t = 1 − (1 − k/N)^(1/3):
     /// ticks start fast and slow down in step with the wheel.
     private func startTicks(from start: Double, to end: Double) {
         tickTask?.cancel()
-        guard Haptics.enabled, !reduceMotion else { return }
+        let haptics = Haptics.enabled
+        let flicks = !calmMotion && !LaunchOptions.isUITesting
+        guard haptics || flicks, !reduceMotion else { return }
         let slice = 360.0 / Double(wheel.segments.count)
         let crossings = max(1, Int((end - start) / slice))
         let times = (1...crossings).map { k in spinDuration * (1 - pow(1 - Double(k) / Double(crossings), 1.0 / 3.0)) }
@@ -151,7 +148,8 @@ struct RouletteGameView: View {
                 try? await Task.sleep(for: .seconds(time - previous))
                 if Task.isCancelled { return }
                 previous = time
-                Haptics.tick(intensity: 0.5)
+                if haptics { Haptics.tick(intensity: 0.5) }
+                if flicks { pointer.count += 1 }
             }
         }
     }
@@ -162,6 +160,43 @@ struct RouletteGameView: View {
         guard mode == .normal, let spinner else { return }
         if segment.title == "Izquierda" { session.give(1, to: session.player(leftOf: spinner)) }
         if segment.title == "Derecha" { session.give(1, to: session.player(rightOf: spinner)) }
+    }
+}
+
+@MainActor
+@Observable
+final class PointerFlicks {
+    var count = 0
+}
+
+/// The arrow over the wheel: each slice that passes knocks its tip aside and it springs back, like a real peg.
+private struct WheelPointer: View {
+    let pointer: PointerFlicks
+
+    var body: some View {
+        arrow
+            .foregroundStyle(.white)
+            // A dark copy below instead of a blurred shadow.
+            .background {
+                arrow
+                    .foregroundStyle(.black.opacity(0.35))
+                    .offset(y: 2)
+            }
+            .keyframeAnimator(initialValue: 0.0, trigger: pointer.count) { content, angle in
+                content.rotationEffect(.degrees(angle), anchor: .top)
+            } keyframes: { _ in
+                // The wheel turns clockwise, so a passing slice pushes the tip to the right.
+                KeyframeTrack {
+                    CubicKeyframe(-14, duration: 0.04)
+                    CubicKeyframe(5, duration: 0.1)
+                    CubicKeyframe(0, duration: 0.12)
+                }
+            }
+    }
+
+    private var arrow: some View {
+        Image(systemName: "arrowtriangle.down.fill")
+            .font(.system(size: 30))
     }
 }
 
