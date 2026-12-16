@@ -15,12 +15,15 @@ enum PlayerRules {
     static let maxPlayers = 16
 
     /// Trims, collapses inner whitespace and limits length. Returns nil for empty or duplicate names.
+    /// Braces are dropped: cards use {1} and {2} for the players' names.
     static func sanitize(_ raw: String, existing: [Player]) -> String? {
         let collapsed = raw
+            .filter { $0 != "{" && $0 != "}" }
             .split(whereSeparator: \.isWhitespace)
             .joined(separator: " ")
-        guard !collapsed.isEmpty else { return nil }
-        let name = String(collapsed.prefix(maxNameLength))
+        // The cut can land right after a space («Ana María Gonz »): never keep it at the end.
+        let name = String(collapsed.prefix(maxNameLength)).trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty else { return nil }
         let taken = existing.contains { $0.name.compare(name, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }
         return taken ? nil : name
     }

@@ -329,6 +329,7 @@ struct ThermoDial: View {
 
     private func band(_ center: Int, _ halfWidth: Int, opacity: Double) -> some View {
         arc(Double(center - halfWidth), Double(center + halfWidth))
-            .stroke(Color.primary.opacity(opacity), style: StrokeStyle(lineWidth: track, lineCap: .butt))
+            // White in both appearances: the clue giver is told to aim for «la zona blanca».
+            .stroke(Color.white.opacity(opacity), style: StrokeStyle(lineWidth: track, lineCap: .butt))
     }
 }

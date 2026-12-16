@@ -33,20 +33,28 @@ enum CustomCardRules {
         switch game {
         case .neverHave:
             let folded = limited.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "es"))
-            return folded.hasPrefix("yo nunca") ? limited : "Yo nunca " + lowercasedFirst(limited)
+            return folded.hasPrefix("yo nunca") ? uppercasedFirst(limited) : "Yo nunca " + lowercasedFirst(limited)
         case .mostLikely:
             let folded = limited.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "es"))
             if folded.hasPrefix("¿quien") || folded.hasPrefix("quien") {
-                return limited.hasPrefix("¿") ? limited : "¿" + limited + (limited.hasSuffix("?") ? "" : "?")
+                // Always a full Spanish question, «¿Quién…?», however it was typed («quien», «QUIEN», no marks).
+                let body = limited.trimmingCharacters(in: CharacterSet(charactersIn: "¿? "))
+                return "¿Quién" + body.dropFirst(5) + "?"
             }
             return "¿Quién es más probable que " + lowercasedFirst(limited.trimmingCharacters(in: CharacterSet(charactersIn: "¿?"))) + "?"
         default:
-            return limited
+            return uppercasedFirst(limited)
         }
     }
 
     private static func lowercasedFirst(_ text: String) -> String {
         guard let first = text.first else { return text }
         return first.lowercased() + text.dropFirst()
+    }
+
+    /// «cántale algo a {2}» → «Cántale algo a {2}». Starts that are not letters («¿», «{1}») stay as they are.
+    private static func uppercasedFirst(_ text: String) -> String {
+        guard let first = text.first, first.isLetter else { return text }
+        return first.uppercased() + text.dropFirst()
     }
 }

@@ -102,7 +102,7 @@ struct DuelsGameView: View {
             lastResult = "Ganó \(winner.name). \(loser.name) \(session.lexicon.drink(penalty))."
         case .tie:
             session.give(1, to: [top.id, bottom.id])
-            lastResult = "Empate: \(top.name) y \(bottom.name) \(session.lexicon.soberMode ? "suman" : "beben") \(session.lexicon.amount(1))."
+            lastResult = "Empate: \(top.name) y \(bottom.name) \(session.lexicon.soberMode ? "suman" : "beben") \(session.lexicon.sips(1))."
         }
     }
 }

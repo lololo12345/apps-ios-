@@ -145,7 +145,10 @@ struct CardDeck {
     init(_ cards: [String], key: String, memory: DeckMemory = .standard) {
         self.key = key
         self.memory = memory
-        let seen = memory.seen(in: key)
+        // Fingerprints of cards that are no longer in the deck (an edited card, a deleted custom one) are dropped,
+        // so they never make the memory think the whole deck has come out before it really has.
+        let current = Set(cards.map(DeckMemory.fingerprint))
+        let seen = memory.seen(in: key).intersection(current)
         deck = memory.deck(cards, played: seen)
         played = seen
     }

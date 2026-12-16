@@ -46,6 +46,12 @@ struct CircleGameView: View {
                     }
                     .frame(height: 130 * 1.45)
                     VStack(spacing: 8) {
+                        if let drawer = drawn.drawer {
+                            Text("Carta de \(drawer.name)".uppercased())
+                                .font(.footnote.weight(.heavy))
+                                .tracking(1.2)
+                                .foregroundStyle(.secondary)
+                        }
                         Text(drawn.rule.title)
                             .font(.title2.weight(.black))
                             .gradientText(drawn.finalKing ? [Neon.crimson, Neon.orange] : colors)

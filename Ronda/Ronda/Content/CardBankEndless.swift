@@ -1534,11 +1534,17 @@ extension CardBank {
 }
 
 extension CardBank {
-    /// Every built-in card of every game, for the count in Ajustes.
-    static var allCards: [String] {
-        neverSoft + neverParty + neverHot + mostLikelySoft + mostLikelyParty + mostLikelyHot + truthSoft + truthParty + truthHot
-            + daresHot + bombNormal + bombHot + wouldRatherNormal + wouldRatherHot + paranoiaNormal + paranoiaHot
-            + charadesNormal + charadesHot + impostorNormal + impostorHot + foreheadNormal + foreheadHot + spectrumNormal + spectrumHot
-            + juryNormal + juryHot + fingerNormal + fingerHot + confessionsNormal + confessionsHot
+    /// Every deck of built-in cards, game by game.
+    static var allDecks: [[String]] {
+        [neverSoft, neverParty, neverHot, mostLikelySoft, mostLikelyParty, mostLikelyHot, truthSoft, truthParty, truthHot,
+         daresHot, bombNormal, bombHot, wouldRatherNormal, wouldRatherHot, paranoiaNormal, paranoiaHot,
+         charadesNormal, charadesHot, impostorNormal, impostorHot, foreheadNormal, foreheadHot, spectrumNormal, spectrumHot,
+         juryNormal, juryHot, fingerNormal, fingerHot, confessionsNormal, confessionsHot]
     }
+
+    /// Every built-in card of every game (tests).
+    static var allCards: [String] { allDecks.flatMap { $0 } }
+
+    /// How many built-in cards there are, for Ajustes: counted, not copied into one big array.
+    static var cardCount: Int { allDecks.reduce(0) { $0 + $1.count } }
 }

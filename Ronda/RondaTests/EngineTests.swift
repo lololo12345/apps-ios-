@@ -36,6 +36,10 @@ struct PlayerTests {
         #expect(PlayerRules.sanitize("   ", existing: existing) == nil)
         #expect(PlayerRules.sanitize("ÁNA", existing: existing) == nil)
         #expect(PlayerRules.sanitize(String(repeating: "x", count: 40), existing: [])?.count == PlayerRules.maxNameLength)
+        // The cut never leaves a space at the end, and braces (used by the cards for names) are dropped.
+        #expect(PlayerRules.sanitize("abcdefghijklmno pqrs", existing: []) == "abcdefghijklmno")
+        #expect(PlayerRules.sanitize("{Ana}", existing: []) == "Ana")
+        #expect(PlayerRules.sanitize("{}", existing: []) == nil)
     }
 
     @Test func seatOrderWrapsAround() {
@@ -168,8 +172,10 @@ struct CardTextTests {
         #expect(normal.sips(1) == "1 sorbo")
         #expect(normal.adapt("bebe 2") == "bebe 2")
         // En la frente's rule: the written 2 is scaled once, never twice.
-        #expect(strong.adapt("60 segundos. Con 6 aciertos repartes; con menos de 3, bebes 2.")
-                == "60 segundos. Con 6 aciertos repartes; con menos de 3, bebes 4.")
+        #expect(strong.adapt("60 segundos. Con 6 aciertos repartes 3; con menos de 3, bebes 2.")
+                == "60 segundos. Con 6 aciertos repartes 6; con menos de 3, bebes 4.")
+        #expect(Lexicon(soberMode: true, level: .soft).adapt("60 segundos. Con 6 aciertos repartes 3 puntos; con menos de 3, sumas 2.")
+                == "60 segundos. Con 6 aciertos repartes 2 puntos; con menos de 3, sumas 1.")
         // Ajustes → Castigos explains itself in points when there is no alcohol.
         #expect(Lexicon(soberMode: true).adapt(PenaltyLevel.normal.detail) == "Los puntos de siempre.")
     }
@@ -589,6 +595,12 @@ struct ContentTests {
         #expect(CustomCardRules.normalize("Yo nunca he cantado", for: .neverHave) == "Yo nunca he cantado")
         #expect(CustomCardRules.normalize("se duerma primero", for: .mostLikely) == "¿Quién es más probable que se duerma primero?")
         #expect(CustomCardRules.normalize("  ", for: .truthOrDrink) == nil)
+        // Questions always come out as «¿Quién…?», and every card starts with a capital letter.
+        #expect(CustomCardRules.normalize("quien llega tarde", for: .mostLikely) == "¿Quién llega tarde?")
+        #expect(CustomCardRules.normalize("¿Quién se ríe más", for: .mostLikely) == "¿Quién se ríe más?")
+        #expect(CustomCardRules.normalize("yo nunca he mentido", for: .neverHave) == "Yo nunca he mentido")
+        #expect(CustomCardRules.normalize("{1}, cántale a {2}", for: .dares) == "{1}, cántale a {2}")
+        #expect(CustomCardRules.normalize("cuál es tu mayor miedo", for: .truthOrDrink) == "Cuál es tu mayor miedo")
     }
 }
 

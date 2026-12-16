@@ -98,8 +98,8 @@ struct ForeheadGameView: View {
                 rule("arrow.down.circle.fill", "Inclina hacia abajo si la aciertas.")
                 rule("arrow.up.circle.fill", "Inclina hacia arriba para pasar.")
                 // The amount is written as it is in the rules: `rule` scales it to Ajustes → Castigos once.
-                rule("timer", lexicon.soberMode ? "\(session.roundLength.rawValue) segundos. Con 6 aciertos repartes puntos; con menos de 3, sumas 2."
-                                                : "\(session.roundLength.rawValue) segundos. Con 6 aciertos repartes; con menos de 3, bebes 2.")
+                rule("timer", lexicon.soberMode ? "\(session.roundLength.rawValue) segundos. Con 6 aciertos repartes 3 puntos; con menos de 3, sumas 2."
+                                                : "\(session.roundLength.rawValue) segundos. Con 6 aciertos repartes 3; con menos de 3, bebes 2.")
             }
         }
         .frame(maxWidth: .infinity)

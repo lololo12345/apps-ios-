@@ -9,7 +9,7 @@ struct SettingsView: View {
     @State private var cardsReset = 0
     @State private var confirmNewNight = false
     @State private var nightsStarted = 0
-    private static let cardCount = CardBank.allCards.count
+    private static let cardCount = CardBank.cardCount
 
     var body: some View {
         @Bindable var session = session

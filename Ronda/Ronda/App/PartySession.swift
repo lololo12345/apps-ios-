@@ -51,13 +51,13 @@ final class PartySession {
 
     var players: [Player] { didSet { persistPlayers(); turn = TurnOrder(count: players.count, start: turn.current) } }
     private(set) var ledger: SipLedger { didSet { persist(ledger, key: Key.ledger) } }
-    var ageStatus: AgeStatus? { didSet { defaults.set(ageStatus?.rawValue, forKey: Key.age) } }
-    var soberPreference: Bool { didSet { defaults.set(soberPreference, forKey: Key.sober) } }
-    var intensity: Intensity { didSet { defaults.set(intensity.rawValue, forKey: Key.intensity) } }
+    var ageStatus: AgeStatus? { didSet { save(ageStatus?.rawValue, Key.age) } }
+    var soberPreference: Bool { didSet { save(soberPreference, Key.sober) } }
+    var intensity: Intensity { didSet { save(intensity.rawValue, Key.intensity) } }
     /// Automático / Claro / Oscuro (Ajustes → Apariencia). Dark by default.
-    var appearance: Appearance { didSet { defaults.set(appearance.rawValue, forKey: Key.appearance) } }
+    var appearance: Appearance { didSet { save(appearance.rawValue, Key.appearance) } }
     /// Set when the group finishes the first-run player list.
-    var setupDone: Bool { didSet { defaults.set(setupDone, forKey: Key.setup) } }
+    var setupDone: Bool { didSet { save(setupDone, Key.setup) } }
 
     // MARK: Ajustes
     /// Suave / Normal / A tope: scales every penalty in the app.
@@ -214,9 +214,10 @@ final class PartySession {
 
     // MARK: Persistence
 
-    private func save(_ value: Any, _ key: String) {
+    /// UI tests play on a clean slate in memory: they never touch what is stored on the phone.
+    private func save(_ value: Any?, _ key: String) {
         guard !LaunchOptions.isUITesting else { return }
-        defaults.set(value, forKey: key)
+        if let value { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
     }
 
     private func persistPlayers() {
