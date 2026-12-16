@@ -499,7 +499,11 @@ final class RondaUITests: XCTestCase {
         editor.typeText("Aqui tienes unas preguntas:\n1. Yo nunca he ido a Ibiza\n2. Yo nunca he mentido a mi madre\n3. He bailado encima de una mesa\n4) Yo nunca he ido a Ibiza?\nA beber!")
         let add = app.buttons["paste.add"]
         wait(for: [expectation(for: NSPredicate(format: "label == %@", "Añadir 3"), evaluatedWith: add)], timeout: 5)
-        Thread.sleep(forTimeInterval: 0.5)
+        // The keyboard's own button puts it away, so the preview of the new cards shows.
+        let hideKeyboard = app.buttons["paste.hideKeyboard"]
+        if hideKeyboard.waitForExistence(timeout: 2) { hideKeyboard.tap() }
+        XCTAssertTrue(app.descendants(matching: .any)["paste.preview"].waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 0.6)
         snapshot("73-paste-list", app)
         add.tap()
         XCTAssertTrue(app.staticTexts["Añadidas 3 cartas. 1 repetida se ha quitado."].waitForExistence(timeout: 5))

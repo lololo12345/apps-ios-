@@ -276,11 +276,15 @@ struct PasteCardsSheet: View {
     @State private var batch = CustomCardRules.Batch()
     /// The cards already in the chosen game, read from the store once per game and section (not per keystroke).
     @State private var existing: [String] = []
+    /// Splitting a very long text, off the main thread.
+    @State private var parsing: Task<Void, Never>?
     /// Chosen by hand: no longer guessed from the text.
     @State private var gameChosen = false
     @FocusState private var focused: Bool
 
     private static let previewCount = 8
+    /// Texts up to this size (a few dozen cards) are split at once, while typing; longer ones in the background.
+    private static let inlineLimit = 3_000
 
     var body: some View {
         let addTitle: String = batch.cards.isEmpty ? "Añadir" : "Añadir \(batch.cards.count)"
@@ -313,6 +317,11 @@ struct PasteCardsSheet: View {
                     Button("Cancelar", systemImage: "xmark") { dismiss() }
                         .accessibilityIdentifier("paste.cancel")
                 }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Ver las cartas", systemImage: "keyboard.chevron.compact.down") { focused = false }
+                        .accessibilityIdentifier("paste.hideKeyboard")
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(addTitle) { add(batch) }
                         .buttonStyle(.glassProminent)
@@ -322,9 +331,10 @@ struct PasteCardsSheet: View {
                 }
             }
         }
-        .onChange(of: text) {
-            guessGame()
-            refresh()
+        .onChange(of: text) { old, new in
+            // A list just pasted: the keyboard goes away so the preview below can be seen.
+            if new.count > old.count + 40, new.contains(where: \.isNewline) { focused = false }
+            refresh(guessing: true)
         }
         .onChange(of: game) { reload() }
         .onChange(of: mode) { reload() }
@@ -416,14 +426,45 @@ struct PasteCardsSheet: View {
         refresh()
     }
 
-    private func refresh() {
-        batch = CustomCardRules.batch(from: text, for: game, existing: existing)
+    /// What splitting the text gives: the cards, or first another game that clearly fits the text better.
+    private enum Parse: Sendable {
+        case cards(CustomCardRules.Batch)
+        case game(GameKind)
     }
 
-    private func guessGame() {
-        guard !gameChosen, let guess = CustomCardRules.guessGame(for: text), guess != game,
-              CustomCardsView.games(for: mode).contains(guess) else { return }
-        withAnimation(.snappy) { game = guess }
+    /// Splits the text again. While it hasn't been chosen by hand, the game is guessed from the text first.
+    private func refresh(guessing: Bool = false) {
+        parsing?.cancel()
+        let text = text
+        let game = game
+        let existing = existing
+        let candidates = guessing && !gameChosen ? CustomCardsView.games(for: mode) : []
+        let work: @Sendable () -> Parse = {
+            if !candidates.isEmpty, let guess = CustomCardRules.guessGame(for: text), guess != game,
+               candidates.contains(guess) {
+                return .game(guess)
+            }
+            return .cards(CustomCardRules.batch(from: text, for: game, existing: existing))
+        }
+        guard text.utf8.count > Self.inlineLimit else {
+            apply(work())
+            return
+        }
+        // Thousands of lines: split in the background so the sheet keeps moving; a newer text cancels this one.
+        parsing = Task {
+            let result = await Task.detached(priority: .userInitiated, operation: work).value
+            if !Task.isCancelled { apply(result) }
+        }
+    }
+
+    private func apply(_ parse: Parse) {
+        switch parse {
+        case .cards(let cards):
+            batch = cards
+        case .game(let guess):
+            // Its cards are read again (and the text split for it) by onChange(of: game).
+            withAnimation(.snappy) { game = guess }
+        }
     }
 
     private func add(_ batch: CustomCardRules.Batch) {
