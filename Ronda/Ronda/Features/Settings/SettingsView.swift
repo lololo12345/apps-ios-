@@ -4,167 +4,28 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(PartySession.self) private var session
     @Environment(\.dismiss) private var dismiss
-    @AppStorage("haptics") private var haptics = true
-    @State private var confirmAgeReset = false
-    @State private var cardsReset = 0
-    @State private var confirmNewNight = false
-    @State private var nightsStarted = 0
-    private static let cardCount = CardBank.cardCount
+    /// Shared by Icono de la app and Restablecer ajustes (which puts the main icon back).
+    @State private var icon = AppIcons.current
 
     var body: some View {
-        @Bindable var session = session
-        let vibrate = haptics
         NavigationStack {
-            // Every group sits on its own pane of tinted Liquid Glass over the night lights.
+            // Every group sits on its own pane of tinted Liquid Glass over the night lights. Each group is its own view
+            // and reads only its own settings: flipping a switch redraws that group, not the whole page.
             ScrollView {
                 VStack(spacing: 24) {
                     ScreenTitle(title: "Ajustes", colors: [Neon.violet, Neon.magenta])
                         .padding(.bottom, -8)
-                    GlassSection(title: "Apariencia",
-                                 footer: "Oscuro para la noche, claro para una tarde en la terraza, o automático como el iPhone.") {
-                        AppearancePicker(selection: $session.appearance)
-                    }
-
-                    GlassSection(title: "Juego",
-                                 footer: session.ageStatus == .minor
-                                    ? "Como eres menor, Ronda funciona siempre en modo sin alcohol: los sorbos son puntos."
-                                    : "En modo sin alcohol los sorbos se convierten en puntos y prendas.",
-                                 tint: Neon.amber) {
-                        Toggle(isOn: $session.soberPreference) {
-                            RowLabel(title: "Modo sin alcohol", symbol: "star.fill", colors: [Neon.amber, Neon.orange])
-                        }
-                        .disabled(session.ageStatus == .minor)
-                        .accessibilityIdentifier("settings.sober")
-                    }
-
-                    GlassSection(title: "Castigos y turnos",
-                                 footer: "\(session.lexicon.adapt(session.penaltyLevel.detail)) \(session.randomTurns ? "Le toca a alguien al azar, sin repetir hasta que hayáis jugado todos." : "Los turnos siguen el orden en que estáis sentados.")",
-                                 tint: Neon.orange) {
-                        VStack(alignment: .leading, spacing: 12) {
-                            RowLabel(title: "Castigos", symbol: "flame.fill", colors: [Neon.orange, Neon.crimson])
-                            GlassSegmented(options: PenaltyLevel.allCases, selection: $session.penaltyLevel, compact: true,
-                                           title: \.title,
-                                           colors: { level in
-                                               switch level {
-                                               case .soft: [Neon.cyan, Neon.violet]
-                                               case .normal: [Neon.violet, Neon.magenta]
-                                               case .strong: [Neon.crimson, Neon.orange]
-                                               }
-                                           },
-                                           identifier: { "penalty.\($0.rawValue)" })
-                        }
-                        .accessibilityElement(children: .contain)
-                        .accessibilityIdentifier("settings.penalty")
-                        Toggle(isOn: $session.randomTurns) {
-                            RowLabel(title: "Turnos al azar", symbol: "shuffle", colors: [Neon.cyan, Neon.violet])
-                        }
-                        .accessibilityIdentifier("settings.randomTurns")
-                    }
-
-                    GlassSection(title: "Tiempos",
-                                 footer: "Rondas: lo que dura cada turno de Mímica y En la frente. Mecha: cuánto puede tardar en explotar La Bomba.",
-                                 tint: Neon.cyan) {
-                        HStack(spacing: 10) {
-                            RowLabel(title: "Rondas", symbol: "timer", colors: [Neon.violet, Neon.cyan])
-                            Spacer(minLength: 0)
-                            GlassSegmented(options: RoundLength.allCases, selection: $session.roundLength, compact: true,
-                                           title: \.title, colors: { _ in [Neon.violet, Neon.cyan] },
-                                           identifier: { "roundLength.\($0.rawValue)" })
-                                .frame(maxWidth: 210)
-                        }
-                        .accessibilityElement(children: .contain)
-                        .accessibilityIdentifier("settings.roundLength")
-                        HStack(spacing: 10) {
-                            RowLabel(title: "Mecha", symbol: "burst.fill", colors: [Neon.crimson, Neon.orange])
-                            Spacer(minLength: 0)
-                            GlassSegmented(options: FuseLength.allCases, selection: $session.fuseLength, compact: true,
-                                           title: \.title, colors: { _ in [Neon.crimson, Neon.orange] },
-                                           identifier: { "fuse.\($0.rawValue)" })
-                                .frame(maxWidth: 210)
-                        }
-                        .accessibilityElement(children: .contain)
-                        .accessibilityIdentifier("settings.fuse")
-                    }
-
-                    GlassSection(title: "Pantalla",
-                                 footer: "Efectos ligeros quita las luces que se mueven, los brillos y las animaciones de las cartas: va mejor en iPhones antiguos y gasta menos batería.",
-                                 tint: Neon.violet) {
-                        Toggle(isOn: $session.keepAwake) {
-                            RowLabel(title: "Pantalla siempre encendida", symbol: "sun.max.fill", colors: [Neon.amber, Neon.orange])
-                        }
-                        .accessibilityIdentifier("settings.keepAwake")
-                        Toggle(isOn: $session.largeCards) {
-                            RowLabel(title: "Letra grande en las cartas", symbol: "textformat.size", colors: [Neon.violet, Neon.magenta])
-                        }
-                        .accessibilityIdentifier("settings.largeCards")
-                        Toggle(isOn: $session.lightEffects) {
-                            RowLabel(title: "Efectos ligeros", symbol: "leaf.fill", colors: [Neon.lime, Neon.cyan])
-                        }
-                        .accessibilityIdentifier("settings.lightEffects")
-                    }
-
-                    GlassSection(title: "Contenido",
-                                 footer: "\(Self.cardCount.formatted(.number.locale(Locale(identifier: "es_ES")))) cartas en la app. Ronda recuerda las que ya han salido, aunque cierres la app: no se repite ninguna hasta que salgan todas las de ese juego.",
-                                 tint: Neon.magenta) {
-                        LinkRow(title: "Juegos visibles", symbol: "square.grid.2x2.fill", colors: [Neon.cyan, Neon.violet],
-                                value: session.hiddenGames.isEmpty ? "Todos" : "\(GameKind.allCases.count - session.hiddenGames.count) de \(GameKind.allCases.count)") {
-                            GameVisibilityView()
-                        }
-                        .accessibilityIdentifier("settings.visibleGames")
-                        LinkRow(title: "Mis cartas", symbol: "square.and.pencil", colors: [Neon.magenta, Neon.violet]) {
-                            CustomCardsView()
-                        }
-                        .accessibilityIdentifier("settings.customCards")
-                        Toggle(isOn: $haptics) {
-                            RowLabel(title: "Vibraciones", symbol: "iphone.radiowaves.left.and.right", colors: [Neon.violet, Neon.cyan])
-                        }
-                        .onChange(of: haptics) { _, on in Haptics.enabled = on }
-                        ActionRow(title: "Empezar las cartas desde cero", symbol: "arrow.counterclockwise", colors: [Neon.orange, Neon.amber]) {
-                            DeckMemory.standard.forgetAll()
-                            cardsReset += 1
-                        }
-                        .accessibilityIdentifier("settings.resetCards")
-                        .sensoryFeedback(trigger: cardsReset) { _, _ in vibrate ? .success : nil }
-                        ActionRow(title: "Nueva noche", symbol: "moon.stars.fill", colors: [Neon.violet, Neon.magenta]) {
-                            confirmNewNight = true
-                        }
-                        .accessibilityIdentifier("settings.newNight")
-                        .sensoryFeedback(trigger: nightsStarted) { _, _ in vibrate ? .success : nil }
-                    }
-
-                    if session.canUseHot {
-                        GlassSection(title: "Modo Hot",
-                                     footer: session.rememberHot
-                                        ? "El aviso del modo Hot solo sale la primera vez."
-                                        : "El aviso del modo Hot sale cada vez que abres la app.",
-                                     tint: Neon.crimson) {
-                            Toggle(isOn: $session.rememberHot) {
-                                RowLabel(title: "Recordar la confirmación Hot", symbol: "flame", colors: [Neon.crimson, Neon.magenta])
-                            }
-                            .accessibilityIdentifier("settings.rememberHot")
-                        }
-                    }
-
+                    AppearanceSettings()
+                    AppIconSettings(icon: $icon)
+                    GameSettings()
+                    PenaltySettings()
+                    TimeSettings()
+                    ScreenSettings()
+                    ContentSettings()
+                    HotSettings()
+                    ResetSettings(icon: $icon)
                     TipJarSection()
-
-                    GlassSection(title: "Responsabilidad", tint: Neon.rose) {
-                        ActionRow(title: "Cambiar la confirmación de edad", symbol: "person.badge.shield.checkmark", colors: [Neon.rose, Neon.magenta]) {
-                            confirmAgeReset = true
-                        }
-                        HStack(alignment: .firstTextBaseline, spacing: 12) {
-                            Image(systemName: "heart.fill")
-                                .foregroundStyle(Neon.rose.ink)
-                                .frame(width: 30)
-                            Text(session.ageStatus == .minor
-                                 ? "Nadie está obligado a hacer ningún reto ni a contestar ninguna pregunta."
-                                 : "Bebe con responsabilidad. Si vas a conducir, no bebas. Nadie está obligado a beber ni a hacer ningún reto.")
-                                .fixedSize(horizontal: false, vertical: true)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .accessibilityElement(children: .combine)
-                    }
+                    ResponsibilitySettings()
                 }
                 .padding(.horizontal, Metrics.gutter)
                 .padding(.top, 8)
@@ -179,26 +40,327 @@ struct SettingsView: View {
                     Button("Listo") { dismiss() }
                 }
             }
-            .confirmationDialog("¿Empezar una noche nueva?", isPresented: $confirmNewNight, titleVisibility: .visible) {
-                Button("Nueva noche", role: .destructive) {
-                    session.newNight()
-                    nightsStarted += 1
-                }
-            } message: {
-                Text("El marcador vuelve a cero, empieza el primer jugador y todas las cartas vuelven a estar sin estrenar. Los jugadores se quedan.")
-            }
-            .confirmationDialog("¿Volver a preguntar la edad?", isPresented: $confirmAgeReset, titleVisibility: .visible) {
-                Button("Volver a preguntar") {
-                    dismiss()
-                    session.hotUnlocked = false
-                    session.ageStatus = nil
-                }
-            }
         }
         .presentationBackground(Neon.canvas)
         // A sheet already on screen does not pick up the app's new colour scheme by itself: switching
         // Apariencia here must repaint the sheet too, not only the screen behind it.
         .preferredColorScheme(session.appearance.colorScheme)
+    }
+}
+
+private struct AppearanceSettings: View {
+    @Environment(PartySession.self) private var session
+
+    var body: some View {
+        @Bindable var session = session
+        GlassSection(title: "Apariencia",
+                     footer: "Oscuro para la noche, claro para una tarde en la terraza, o automático como el iPhone.") {
+            AppearancePicker(selection: $session.appearance)
+        }
+    }
+}
+
+private struct AppIconSettings: View {
+    @Binding var icon: AppIconChoice
+    @State private var failed = false
+
+    var body: some View {
+        GlassSection(title: "Icono de la app",
+                     footer: failed
+                        ? "No se ha podido cambiar el icono. Inténtalo otra vez."
+                        : AppIcons.supported
+                            ? "El icono cambia en la pantalla de inicio al momento. iOS te avisa con un mensaje."
+                            : "Este iPhone no permite cambiar el icono de las apps.",
+                     tint: Neon.magenta) {
+            AppIconPicker(selection: $icon, failed: $failed)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("settings.icon")
+    }
+}
+
+private struct GameSettings: View {
+    @Environment(PartySession.self) private var session
+
+    var body: some View {
+        @Bindable var session = session
+        GlassSection(title: "Juego",
+                     footer: session.ageStatus == .minor
+                        ? "Como eres menor, Ronda funciona siempre en modo sin alcohol: los sorbos son puntos."
+                        : "En modo sin alcohol los sorbos se convierten en puntos y prendas.",
+                     tint: Neon.amber) {
+            Toggle(isOn: $session.soberPreference) {
+                RowLabel(title: "Modo sin alcohol", symbol: "star.fill", colors: [Neon.amber, Neon.orange])
+            }
+            .disabled(session.ageStatus == .minor)
+            .accessibilityIdentifier("settings.sober")
+        }
+    }
+}
+
+private struct PenaltySettings: View {
+    @Environment(PartySession.self) private var session
+
+    var body: some View {
+        @Bindable var session = session
+        GlassSection(title: "Castigos y turnos",
+                     footer: "\(session.lexicon.adapt(session.penaltyLevel.detail)) \(session.randomTurns ? "Le toca a alguien al azar, sin repetir hasta que hayáis jugado todos." : "Los turnos siguen el orden en que estáis sentados.")",
+                     tint: Neon.orange) {
+            VStack(alignment: .leading, spacing: 12) {
+                RowLabel(title: "Castigos", symbol: "flame.fill", colors: [Neon.orange, Neon.crimson])
+                GlassSegmented(options: PenaltyLevel.allCases, selection: $session.penaltyLevel, compact: true,
+                               title: \.title,
+                               colors: { level in
+                                   switch level {
+                                   case .soft: [Neon.cyan, Neon.violet]
+                                   case .normal: [Neon.violet, Neon.magenta]
+                                   case .strong: [Neon.crimson, Neon.orange]
+                                   }
+                               },
+                               identifier: { "penalty.\($0.rawValue)" })
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("settings.penalty")
+            Toggle(isOn: $session.randomTurns) {
+                RowLabel(title: "Turnos al azar", symbol: "shuffle", colors: [Neon.cyan, Neon.violet])
+            }
+            .accessibilityIdentifier("settings.randomTurns")
+        }
+    }
+}
+
+private struct TimeSettings: View {
+    @Environment(PartySession.self) private var session
+
+    var body: some View {
+        @Bindable var session = session
+        GlassSection(title: "Tiempos",
+                     footer: "Rondas: lo que dura cada turno de Mímica y En la frente. Mecha: cuánto puede tardar en explotar La Bomba.",
+                     tint: Neon.cyan) {
+            HStack(spacing: 10) {
+                RowLabel(title: "Rondas", symbol: "timer", colors: [Neon.violet, Neon.cyan])
+                Spacer(minLength: 0)
+                GlassSegmented(options: RoundLength.allCases, selection: $session.roundLength, compact: true,
+                               title: \.title, colors: { _ in [Neon.violet, Neon.cyan] },
+                               identifier: { "roundLength.\($0.rawValue)" })
+                    .frame(maxWidth: 210)
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("settings.roundLength")
+            HStack(spacing: 10) {
+                RowLabel(title: "Mecha", symbol: "burst.fill", colors: [Neon.crimson, Neon.orange])
+                Spacer(minLength: 0)
+                GlassSegmented(options: FuseLength.allCases, selection: $session.fuseLength, compact: true,
+                               title: \.title, colors: { _ in [Neon.crimson, Neon.orange] },
+                               identifier: { "fuse.\($0.rawValue)" })
+                    .frame(maxWidth: 210)
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("settings.fuse")
+        }
+    }
+}
+
+private struct ScreenSettings: View {
+    @Environment(PartySession.self) private var session
+
+    var body: some View {
+        @Bindable var session = session
+        GlassSection(title: "Pantalla",
+                     footer: "Luz tenue baja los brillos de colores para jugar a oscuras. Efectos ligeros quita las luces que se mueven y los brillos: va mejor en iPhones antiguos y gasta menos batería. La cuenta atrás y la ruleta siempre van a su ritmo, elijas las animaciones que elijas.",
+                     tint: Neon.violet) {
+            Toggle(isOn: $session.keepAwake) {
+                RowLabel(title: "Pantalla siempre encendida", symbol: "sun.max.fill", colors: [Neon.amber, Neon.orange])
+            }
+            .accessibilityIdentifier("settings.keepAwake")
+            Toggle(isOn: $session.fullScreenGames) {
+                RowLabel(title: "Pantalla completa al jugar", symbol: "arrow.up.left.and.arrow.down.right",
+                         colors: [Neon.cyan, Neon.violet], detail: "Sin hora ni batería encima del juego")
+            }
+            .accessibilityIdentifier("settings.fullScreen")
+            Toggle(isOn: $session.largeCards) {
+                RowLabel(title: "Letra grande en las cartas", symbol: "textformat.size", colors: [Neon.violet, Neon.magenta])
+            }
+            .accessibilityIdentifier("settings.largeCards")
+            Toggle(isOn: $session.dimLights) {
+                RowLabel(title: "Luz tenue", symbol: "sun.min.fill", colors: [Neon.violet, Neon.cyan],
+                         detail: "Para jugar con las luces apagadas")
+            }
+            .accessibilityIdentifier("settings.dimLights")
+            Toggle(isOn: $session.lightEffects) {
+                RowLabel(title: "Efectos ligeros", symbol: "leaf.fill", colors: [Neon.lime, Neon.cyan],
+                         detail: session.savingBattery ? "Activados ahora por el modo de bajo consumo" : nil)
+            }
+            .accessibilityIdentifier("settings.lightEffects")
+            Toggle(isOn: $session.autoSaver) {
+                RowLabel(title: "Ahorro automático", symbol: "battery.25", colors: [Neon.lime, Neon.amber],
+                         detail: "Efectos ligeros solos en modo de bajo consumo")
+            }
+            .accessibilityIdentifier("settings.autoSaver")
+            VStack(alignment: .leading, spacing: 12) {
+                RowLabel(title: "Animaciones", symbol: "wand.and.stars", colors: [Neon.magenta, Neon.violet])
+                GlassSegmented(options: MotionSpeed.allCases, selection: $session.motionSpeed, compact: true,
+                               title: \.title,
+                               colors: { speed in
+                                   switch speed {
+                                   case .normal: [Neon.violet, Neon.magenta]
+                                   case .fast: [Neon.magenta, Neon.orange]
+                                   case .off: [Neon.cyan, Neon.violet]
+                                   }
+                               },
+                               identifier: { "motion.\($0.rawValue)" })
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("settings.motion")
+        }
+    }
+}
+
+private struct ContentSettings: View {
+    @Environment(PartySession.self) private var session
+    @AppStorage("haptics") private var haptics = true
+    @State private var cardsReset = 0
+    @State private var confirmNewNight = false
+    @State private var nightsStarted = 0
+    /// Worked out once: the number never changes while the app runs.
+    private static let footer = "\(CardBank.cardCount.formatted(.number.locale(Locale(identifier: "es_ES")))) cartas en la app. Ronda recuerda las que ya han salido, aunque cierres la app: no se repite ninguna hasta que salgan todas las de ese juego."
+
+    var body: some View {
+        let vibrate = haptics
+        let total = GameKind.allCases.count
+        let hidden = session.hiddenGames.count
+        GlassSection(title: "Contenido", footer: Self.footer, tint: Neon.magenta) {
+            LinkRow(title: "Juegos visibles", symbol: "square.grid.2x2.fill", colors: [Neon.cyan, Neon.violet],
+                    value: hidden == 0 ? "Todos" : "\(total - hidden) de \(total)") {
+                GameVisibilityView()
+            }
+            .accessibilityIdentifier("settings.visibleGames")
+            LinkRow(title: "Mis cartas", symbol: "square.and.pencil", colors: [Neon.magenta, Neon.violet]) {
+                CustomCardsView()
+            }
+            .accessibilityIdentifier("settings.customCards")
+            Toggle(isOn: $haptics) {
+                RowLabel(title: "Vibraciones", symbol: "iphone.radiowaves.left.and.right", colors: [Neon.violet, Neon.cyan])
+            }
+            .onChange(of: haptics) { _, on in Haptics.enabled = on }
+            .accessibilityIdentifier("settings.haptics")
+            ActionRow(title: "Empezar las cartas desde cero", symbol: "arrow.counterclockwise", colors: [Neon.orange, Neon.amber]) {
+                DeckMemory.standard.forgetAll()
+                cardsReset += 1
+            }
+            .accessibilityIdentifier("settings.resetCards")
+            .sensoryFeedback(trigger: cardsReset) { _, _ in vibrate ? .success : nil }
+            ActionRow(title: "Nueva noche", symbol: "moon.stars.fill", colors: [Neon.violet, Neon.magenta]) {
+                confirmNewNight = true
+            }
+            .accessibilityIdentifier("settings.newNight")
+            .sensoryFeedback(trigger: nightsStarted) { _, _ in vibrate ? .success : nil }
+        }
+        .confirmationDialog("¿Empezar una noche nueva?", isPresented: $confirmNewNight, titleVisibility: .visible) {
+            Button("Nueva noche", role: .destructive) {
+                session.newNight()
+                nightsStarted += 1
+            }
+        } message: {
+            Text("El marcador vuelve a cero, empieza el primer jugador y todas las cartas vuelven a estar sin estrenar. Los jugadores se quedan.")
+        }
+    }
+}
+
+private struct HotSettings: View {
+    @Environment(PartySession.self) private var session
+
+    var body: some View {
+        @Bindable var session = session
+        if session.canUseHot {
+            GlassSection(title: "Modo Hot",
+                         footer: session.rememberHot
+                            ? "El aviso del modo Hot solo sale la primera vez."
+                            : "El aviso del modo Hot sale cada vez que abres la app.",
+                         tint: Neon.crimson) {
+                Toggle(isOn: $session.rememberHot) {
+                    RowLabel(title: "Recordar la confirmación Hot", symbol: "flame", colors: [Neon.crimson, Neon.magenta])
+                }
+                .accessibilityIdentifier("settings.rememberHot")
+            }
+        }
+    }
+}
+
+/// Ajustes → Restablecer ajustes: everything here back to how the app came, after a confirmation.
+private struct ResetSettings: View {
+    @Environment(PartySession.self) private var session
+    @AppStorage("haptics") private var haptics = true
+    @Binding var icon: AppIconChoice
+    @State private var confirm = false
+    @State private var resets = 0
+
+    var body: some View {
+        let untouched = session.hasDefaultSettings && haptics && icon == .cocktails
+        GlassSection(title: "Restablecer",
+                     footer: untouched
+                        ? "Todos los ajustes están como venían."
+                        : "Deja todos los ajustes como venían. Los jugadores, el marcador y tus cartas no se tocan.",
+                     tint: Neon.orange) {
+            ActionRow(title: "Restablecer ajustes", symbol: "arrow.uturn.backward", colors: [Neon.orange, Neon.crimson]) {
+                confirm = true
+            }
+            .disabled(untouched)
+            .opacity(untouched ? 0.45 : 1)
+            .accessibilityIdentifier("settings.reset")
+            .sensoryFeedback(.success, trigger: resets)
+        }
+        .confirmationDialog("¿Restablecer todos los ajustes?", isPresented: $confirm, titleVisibility: .visible) {
+            Button("Restablecer", role: .destructive) { reset() }
+        } message: {
+            Text("Apariencia, icono, juego, castigos, tiempos, pantalla, juegos visibles y vibraciones vuelven a como venían. Los jugadores, el marcador y tus cartas se quedan.")
+        }
+    }
+
+    private func reset() {
+        withAnimation(.smooth) { session.resetSettings() }
+        haptics = true
+        Haptics.enabled = true
+        resets += 1
+        guard icon != .cocktails else { return }
+        Task {
+            try? await AppIcons.set(.cocktails)
+            withAnimation(.smooth) { icon = AppIcons.current }
+        }
+    }
+}
+
+private struct ResponsibilitySettings: View {
+    @Environment(PartySession.self) private var session
+    @Environment(\.dismiss) private var dismiss
+    @State private var confirmAgeReset = false
+
+    var body: some View {
+        GlassSection(title: "Responsabilidad", tint: Neon.rose) {
+            ActionRow(title: "Cambiar la confirmación de edad", symbol: "person.badge.shield.checkmark", colors: [Neon.rose, Neon.magenta]) {
+                confirmAgeReset = true
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Image(systemName: "heart.fill")
+                    .foregroundStyle(Neon.rose.ink)
+                    .frame(width: 30)
+                Text(session.ageStatus == .minor
+                     ? "Nadie está obligado a hacer ningún reto ni a contestar ninguna pregunta."
+                     : "Bebe con responsabilidad. Si vas a conducir, no bebas. Nadie está obligado a beber ni a hacer ningún reto.")
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .accessibilityElement(children: .combine)
+        }
+        .confirmationDialog("¿Volver a preguntar la edad?", isPresented: $confirmAgeReset, titleVisibility: .visible) {
+            Button("Volver a preguntar") {
+                dismiss()
+                session.hotUnlocked = false
+                session.ageStatus = nil
+            }
+        }
     }
 }
 

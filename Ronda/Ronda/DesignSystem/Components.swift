@@ -226,7 +226,7 @@ private struct LivingRim: View {
                                       center: .center))
                 .frame(width: side, height: side)
                 .rotationEffect(.degrees(turned ? 390 : 30))
-                .animation(turned ? .linear(duration: 10).repeatForever(autoreverses: false) : nil, value: turned)
+                .motion(turned ? .linear(duration: 10).repeatForever(autoreverses: false) : nil, value: turned)
                 .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
         }
         .mask {
@@ -300,7 +300,7 @@ struct PlayerPicker: View {
                         // Glass chips: clear when off, filled with the game's colour when picked.
                         .glassEffect(isOn ? .regular.tint(accent) : .regular.tint(accent.opacity(0.08)), in: .capsule)
                         .overlay { Capsule().strokeBorder(isOn ? .white.opacity(0.35) : Neon.hairline, lineWidth: isOn ? 1 : 0.8) }
-                        .animation(.snappy(duration: 0.22), value: isOn)
+                        .motion(.snappy(duration: 0.22), value: isOn)
                 }
                 .buttonStyle(PressableStyle())
                 .accessibilityAddTraits(isOn ? .isSelected : [])
@@ -427,6 +427,7 @@ struct NeonBadge: View {
     let symbol: String
     let colors: [Color]
     var size: CGFloat = 46
+    @Environment(\.dimLights) private var dimLights
 
     var body: some View {
         Image(systemName: symbol)
@@ -451,7 +452,7 @@ struct NeonBadge: View {
             .overlay(Circle().strokeBorder(.white.opacity(0.35), lineWidth: 1))
             .background {
                 Circle()
-                    .fill(RadialGradient(colors: [(colors.first ?? .clear).opacity(0.5), .clear], center: .center,
+                    .fill(RadialGradient(colors: [(colors.first ?? .clear).opacity(dimLights ? 0.18 : 0.5), .clear], center: .center,
                                          startRadius: size * 0.35, endRadius: size * 0.8))
                     .frame(width: size * 1.6, height: size * 1.6)
                     .offset(y: size * 0.08)
@@ -479,7 +480,7 @@ struct StatTile: View {
                 .contentTransition(.numericText())
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-                .animation(.snappy, value: value)
+                .motion(.snappy, value: value)
             Text(label)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)

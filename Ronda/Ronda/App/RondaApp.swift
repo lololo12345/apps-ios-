@@ -26,7 +26,10 @@ struct RondaApp: App {
                 .environment(session)
                 .environment(tipJar)
                 // Listens for tips that arrive outside a tap and loads the prices before Ajustes opens.
-                .task(priority: .utility) { await tipJar.start() }
+                .task(priority: .utility) {
+                    guard !LaunchOptions.isUnitTesting else { return }
+                    await tipJar.start()
+                }
                 // Ajustes → Apariencia: dark by default, light, or follow the iPhone (nil).
                 .preferredColorScheme(session.appearance.colorScheme)
                 .tint(Neon.violet)
@@ -53,7 +56,7 @@ struct RootView: View {
                     .transition(.opacity)
             }
         }
-        .animation(.smooth(duration: 0.4), value: session.ageStatus)
-        .animation(.smooth(duration: 0.4), value: session.setupDone && session.players.count >= 2)
+        .motion(.smooth(duration: 0.4), value: session.ageStatus)
+        .motion(.smooth(duration: 0.4), value: session.setupDone && session.players.count >= 2)
     }
 }

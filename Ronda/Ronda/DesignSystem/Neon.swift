@@ -113,25 +113,92 @@ extension EnvironmentValues {
     @Entry var lightEffects = false
     /// Ajustes → Letra grande en las cartas.
     @Entry var largeCards = false
+    /// Ajustes → Luz tenue: the coloured lights behind and under everything glow much less.
+    @Entry var dimLights = false
+    /// Ajustes → Animaciones.
+    @Entry var motionSpeed = MotionSpeed.normal
 }
 
-/// Passes the display settings down from a root view: the app itself and every full-screen game.
+extension Transaction {
+    /// Set by the animations that measure real time (a countdown ring, a wheel whose ticks follow it): Ajustes →
+    /// Animaciones never speeds them up or removes them.
+    @Entry var keepsTiming = false
+    /// Set once Ajustes → Animaciones has been applied to a change, so a root inside another (a sheet or a
+    /// full-screen game over the app) never applies it twice.
+    @Entry var motionApplied = false
+}
+
+extension MotionSpeed {
+    /// Explicit animations (`withAnimation`) that pass through a root with the display settings.
+    func adjust(_ transaction: inout Transaction) {
+        guard self != .normal, !transaction.keepsTiming, !transaction.motionApplied else { return }
+        transaction.motionApplied = true
+        if self == .fast {
+            transaction.animation = transaction.animation?.speed(Self.fastFactor)
+        } else {
+            transaction.animation = nil
+            // Also stops the implicit animations (`.animation(_:value:)`) further down.
+            transaction.disablesAnimations = true
+        }
+    }
+
+    /// Implicit animations (`.motion(_:value:)`).
+    func adjust(_ animation: Animation?) -> Animation? {
+        switch self {
+        case .normal: animation
+        case .fast: animation?.speed(Self.fastFactor)
+        case .off: nil
+        }
+    }
+}
+
+/// Animates a change that measures real time with exactly the given timing, whatever Ajustes → Animaciones says.
+@MainActor
+func withTimedAnimation(_ animation: Animation, _ body: () -> Void) {
+    var transaction = Transaction(animation: animation)
+    transaction.keepsTiming = true
+    withTransaction(transaction, body)
+}
+
+/// Passes the display settings down from a root view: the app itself, every sheet and every full-screen game.
 struct DisplaySettings: ViewModifier {
     let lightEffects: Bool
     let largeCards: Bool
+    let dimLights: Bool
+    let motion: MotionSpeed
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
 
     func body(content: Content) -> some View {
+        let speed = motion
         content
-            .environment(\.calmMotion, systemReduceMotion || lightEffects)
+            .environment(\.calmMotion, systemReduceMotion || lightEffects || speed == .off)
             .environment(\.lightEffects, lightEffects)
             .environment(\.largeCards, largeCards)
+            .environment(\.dimLights, dimLights)
+            .environment(\.motionSpeed, speed)
+            .transaction { speed.adjust(&$0) }
     }
 }
 
 extension View {
     func displaySettings(_ session: PartySession) -> some View {
-        modifier(DisplaySettings(lightEffects: session.lightEffects, largeCards: session.largeCards))
+        modifier(DisplaySettings(lightEffects: session.effectiveLightEffects, largeCards: session.largeCards,
+                                 dimLights: session.dimLights, motion: session.motionSpeed))
+    }
+
+    /// `.animation(_:value:)` that follows Ajustes → Animaciones (faster, or none).
+    func motion<Value: Equatable>(_ animation: Animation?, value: Value) -> some View {
+        modifier(MotionAnimation(animation: animation, value: value))
+    }
+}
+
+private struct MotionAnimation<Value: Equatable>: ViewModifier {
+    let animation: Animation?
+    let value: Value
+    @Environment(\.motionSpeed) private var speed
+
+    func body(content: Content) -> some View {
+        content.animation(speed.adjust(animation), value: value)
     }
 }
 
@@ -145,18 +212,21 @@ enum Metrics {
 struct NightBackground: View {
     var colors: [Color]
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.dimLights) private var dimLights
 
     var body: some View {
         let dark = scheme == .dark
+        // Luz tenue: the lights keep their colours but glow at about a third.
+        let strength = dimLights ? 0.35 : 1
         GeometryReader { proxy in
             let size = proxy.size
             let longest = max(size.width, size.height)
             ZStack {
                 LinearGradient(colors: [Neon.canvas, Neon.canvasDeep], startPoint: .top, endPoint: .bottom)
-                glow(colors.first ?? Neon.violet, dark ? 0.42 : 0.32, UnitPoint(x: 0.1, y: 0.05), longest * 0.62)
-                glow(colors.last ?? Neon.cyan, dark ? 0.32 : 0.26, UnitPoint(x: 0.95, y: 0.95), longest * 0.58)
+                glow(colors.first ?? Neon.violet, (dark ? 0.42 : 0.32) * strength, UnitPoint(x: 0.1, y: 0.05), longest * 0.62)
+                glow(colors.last ?? Neon.cyan, (dark ? 0.32 : 0.26) * strength, UnitPoint(x: 0.95, y: 0.95), longest * 0.58)
                 // Third, fainter light in between: more colour for the glass to refract.
-                glow(Neon.magenta, dark ? 0.15 : 0.12, UnitPoint(x: 0.95, y: 0.35), longest * 0.45)
+                glow(Neon.magenta, (dark ? 0.15 : 0.12) * strength, UnitPoint(x: 0.95, y: 0.35), longest * 0.45)
             }
             // The four full-screen layers are flattened into a single texture: the screen composites one layer
             // under the glass instead of four translucent ones on every frame.
@@ -184,24 +254,28 @@ struct NeonCard: ViewModifier {
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.lightEffects) private var lightEffects
+    @Environment(\.dimLights) private var dimLights
 
     func body(content: Content) -> some View {
         let dark = scheme == .dark
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         let first = colors.first ?? Neon.violet
         let last = colors.last ?? first
+        // Luz tenue: softer wash and rim, and only a hint of light under the card.
+        let wash = dimLights ? 0.55 : 1
+        let glow = dimLights ? self.glow * 0.35 : self.glow
         content
             .padding(padding)
             // A wash of the card's own colours inside the glass, strongest in the top corner.
             .background {
-                shape.fill(LinearGradient(colors: [first.opacity(dark ? 0.24 : 0.16), last.opacity(dark ? 0.08 : 0.05)],
+                shape.fill(LinearGradient(colors: [first.opacity((dark ? 0.24 : 0.16) * wash), last.opacity((dark ? 0.08 : 0.05) * wash)],
                                           startPoint: .topLeading, endPoint: .bottomTrailing))
             }
             // Real Liquid Glass, tinted with the card's colour: it refracts the night lights behind it.
-            .glassEffect(.regular.tint(first.opacity(dark ? 0.16 : 0.12)), in: shape)
+            .glassEffect(.regular.tint(first.opacity((dark ? 0.16 : 0.12) * wash)), in: shape)
             // Neon rim: the two colours meet through a brighter, glassy highlight.
             .overlay {
-                shape.strokeBorder(LinearGradient(colors: [first.opacity(0.9), .white.opacity(dark ? 0.22 : 0.5), last.opacity(0.8)],
+                shape.strokeBorder(LinearGradient(colors: [first.opacity(0.9 * wash), .white.opacity(dark ? 0.22 : 0.5), last.opacity(0.8 * wash)],
                                                   startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2)
                     .allowsHitTesting(false)
             }
@@ -279,7 +353,7 @@ struct PressableStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
-            .animation(.snappy(duration: 0.18), value: configuration.isPressed)
+            .motion(.snappy(duration: 0.18), value: configuration.isPressed)
     }
 }
 

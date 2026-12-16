@@ -42,7 +42,7 @@ struct FingerGameView: View {
                 if let result { resultBanner(result) }
             }
             .padding(.bottom, 8)
-            .animation(.spring(duration: 0.4, bounce: 0.2), value: result)
+            .motion(.spring(duration: 0.4, bounce: 0.2), value: result)
         } controls: {
             controls
         }
@@ -146,7 +146,7 @@ struct FingerGameView: View {
         }
         .scaleEffect(scale)
         .opacity(chosen == false ? 0.35 : 1)
-        .animation(.spring(duration: 0.45, bounce: 0.35), value: result)
+        .motion(.spring(duration: 0.45, bounce: 0.35), value: result)
     }
 
     private func resultBanner(_ result: Result) -> some View {

@@ -23,7 +23,7 @@ struct HomeView: View {
         let mode = session.mode
         ZStack {
             NightBackground(colors: mode == .hot ? [Neon.crimson, Neon.magenta] : [Neon.violet, Neon.cyan])
-                .animation(.smooth(duration: 0.5), value: mode)
+                .motion(.smooth(duration: 0.5), value: mode)
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
@@ -66,12 +66,16 @@ struct HomeView: View {
                         }
                     }
             }
+            // Each sheet is a root of its own: it gets the display settings (Animaciones, Luz tenue…) again.
+            .displaySettings(session)
         }
         .sheet(isPresented: $showScoreboard) {
             ScoreboardView()
+                .displaySettings(session)
         }
         .sheet(isPresented: $showSettings) {
             SettingsView()
+                .displaySettings(session)
         }
     }
 
@@ -107,7 +111,7 @@ struct HomeView: View {
         .buttonBorderShape(.circle)
         // Icons follow the section: violet at night, rose in Hot (never violet on the red background).
         .tint((session.mode == .hot ? Neon.rose : Neon.violet).ink)
-        .animation(.smooth(duration: 0.3), value: session.mode)
+        .motion(.smooth(duration: 0.3), value: session.mode)
         .accessibilityLabel(label)
         .accessibilityIdentifier(id)
     }
@@ -154,7 +158,7 @@ struct HomeView: View {
                 // Staggered entrance the first time the home appears.
                 .opacity(tilesVisible ? 1 : 0)
                 .offset(y: tilesVisible || reduceMotion ? 0 : 18)
-                .animation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.2).delay(Double(index) * 0.035), value: tilesVisible)
+                .motion(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.2).delay(Double(index) * 0.035), value: tilesVisible)
             }
         }
         // Normal ⇄ Hot swaps the whole grid with a cross-fade instead of recolouring tiles in place.

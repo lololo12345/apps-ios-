@@ -65,7 +65,7 @@ struct WouldRatherGameView: View {
                 .frame(height: 90)
                 Spacer(minLength: 4)
             }
-            .animation(.spring(duration: 0.3), value: phase)
+            .motion(.spring(duration: 0.3), value: phase)
         } controls: {
             controls
         }

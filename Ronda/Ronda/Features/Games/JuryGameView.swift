@@ -50,7 +50,7 @@ struct JuryGameView: View {
                 .transition(.deal(reduceMotion: reduceMotion))
                 Spacer(minLength: 6)
             }
-            .animation(.spring(duration: 0.42, bounce: 0.16), value: phase)
+            .motion(.spring(duration: 0.42, bounce: 0.16), value: phase)
         } controls: {
             controls
         }
@@ -169,7 +169,7 @@ struct JuryGameView: View {
                              : AnyShapeStyle(Neon.hairline))
                 .frame(height: 14)
                 .scaleEffect(x: barsShown ? max(0.04, fraction) : 0.04, anchor: .leading)
-                .animation(reduceMotion ? nil : .spring(duration: 0.6, bounce: 0.2).delay(Double(index) * 0.06), value: barsShown)
+                .motion(reduceMotion ? nil : .spring(duration: 0.6, bounce: 0.2).delay(Double(index) * 0.06), value: barsShown)
             Text("\(votes)")
                 .font(.headline.monospacedDigit())
                 .frame(width: 24, alignment: .trailing)

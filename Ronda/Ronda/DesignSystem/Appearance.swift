@@ -51,6 +51,9 @@ struct AppearancePicker: View {
                     VStack(spacing: 8) {
                         preview(option)
                             .frame(height: 62)
+                            // Five static layers flattened into one texture: nothing to recomposite while the
+                            // ring slides or the sheet scrolls.
+                            .drawingGroup()
                             .clipShape(.rect(cornerRadius: 14, style: .continuous))
                             .overlay {
                                 RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Neon.hairline, lineWidth: 1)

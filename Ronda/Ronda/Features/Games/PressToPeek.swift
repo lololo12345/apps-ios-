@@ -15,7 +15,7 @@ struct PressToPeek<Content: View>: View {
     var body: some View {
         content(pressing || alwaysShown)
             .contentShape(Rectangle())
-            .animation(.snappy(duration: 0.18), value: pressing)
+            .motion(.snappy(duration: 0.18), value: pressing)
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .updating($pressing) { _, state, _ in

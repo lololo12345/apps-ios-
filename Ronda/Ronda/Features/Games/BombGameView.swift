@@ -65,7 +65,7 @@ struct BombGameView: View {
                     .multilineTextAlignment(.center)
                 Spacer(minLength: 0)
             }
-            .animation(.smooth(duration: 0.3), value: category)
+            .motion(.smooth(duration: 0.3), value: category)
         } controls: {
             controls
         }
@@ -190,13 +190,13 @@ private struct BombDrawing: View {
             Circle()
                 .fill(RadialGradient(colors: [Neon.orange.opacity(0.2 + heat * 0.6), Neon.crimson.opacity(heat * 0.25), .clear], center: .center, startRadius: 10, endRadius: 170))
                 .scaleEffect(0.9 + heat * 0.3)
-                .animation(.easeInOut(duration: 0.4), value: heat)
+                .motion(.easeInOut(duration: 0.4), value: heat)
             Text(phase == .exploded ? "💥" : "💣")
                 .font(.system(size: phase == .exploded ? 150 : 120))
                 .scaleEffect(phase == .burning && ticks.isMultiple(of: 2) && !reduceMotion ? 1.12 : 1)
                 .rotationEffect(.degrees(phase == .burning && !reduceMotion ? (ticks.isMultiple(of: 2) ? -4 : 4) : 0))
-                .animation(.spring(duration: 0.18, bounce: 0.5), value: ticks)
-                .animation(.spring(duration: 0.4, bounce: 0.4), value: phase)
+                .motion(.spring(duration: 0.18, bounce: 0.5), value: ticks)
+                .motion(.spring(duration: 0.4, bounce: 0.4), value: phase)
                 .accessibilityLabel(phase == .exploded ? "La bomba ha explotado" : "Bomba")
         }
     }

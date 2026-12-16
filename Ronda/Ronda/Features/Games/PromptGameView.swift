@@ -59,7 +59,7 @@ struct PromptGameView: View {
                 }
                 Spacer(minLength: 8)
             }
-            .animation(.spring(duration: 0.3), value: pointingPhase)
+            .motion(.spring(duration: 0.3), value: pointingPhase)
         } controls: {
             controls
         }

@@ -73,9 +73,14 @@ y **siempre se puede pasar** bebiendo.
 - **Mis cartas:** añade tus propias cartas a Yo nunca, ¿Quién es más probable?, Verdad o trago y Retos.
 - **Ajustes a vuestra medida:** castigos suaves, normales o a tope (el doble de sorbos, también los escritos
   en las cartas; los chupitos nunca se multiplican), turnos al azar sin repetir, rondas de 30/60/90 s en Mímica
-  y En la frente, mecha corta/normal/larga en La Bomba, juegos visibles en el inicio, pantalla siempre encendida,
-  letra grande en las cartas, efectos ligeros para iPhones antiguos, recordar la confirmación Hot y «Nueva noche»
-  (marcador, turnos y cartas a cero sin borrar a los jugadores).
+  y En la frente, mecha corta/normal/larga en La Bomba, juegos visibles en el inicio, recordar la confirmación Hot
+  y «Nueva noche» (marcador, turnos y cartas a cero sin borrar a los jugadores).
+- **Pantalla:** siempre encendida, pantalla completa al jugar (sin hora ni batería encima del juego), letra grande
+  en las cartas, luz tenue (los brillos de colores bajan para jugar a oscuras), efectos ligeros para iPhones antiguos,
+  ahorro automático (efectos ligeros solos en modo de bajo consumo) y animaciones normales, rápidas o sin animaciones.
+  La cuenta atrás y la ruleta siempre van a su ritmo.
+- **Icono a elegir:** las copas brindando o el icono clásico, desde Ajustes.
+- **Restablecer ajustes:** todo Ajustes vuelve a como venía, sin tocar jugadores, marcador ni cartas propias.
 - **Responsable:** confirmación de edad, todo se cuenta en sorbos y hay un
   **modo sin alcohol** en el que los sorbos se convierten en puntos. Si eres menor, la app solo funciona
   en modo sin alcohol y el apartado Hot queda bloqueado.
@@ -119,8 +124,8 @@ pero en Ajustes → Apariencia se puede pasar a claro o a automático.
 ## Tests
 | Suite | Qué cubre |
 |---|---|
-| `RondaTests` | Barajas sin repetición, nombres y orden en la mesa, marcador con empates, textos con jugadores, modo sin alcohol, Mayor o menor, El Círculo (el cuarto Rey), mecha de la bomba, duelos, ruleta (cae donde debe y respeta los pesos), contenido suficiente y sin duplicados, cartas propias, persistencia de la sesión y las propinas con una tienda local de StoreKit (compra, reembolso, compra con permiso de la familia y fallo). |
-| `RondaUITests` | Primer arranque (edad), los juegos del apartado Normal con el marcador, ¿Qué prefieres?, Paranoia y Mímica (Normal y Hot), el apartado Hot con el consentimiento, los ajustes con el modo sin alcohol, las propinas (también sin App Store y sin conexión) y la lista de jugadores. |
+| `RondaTests` | Barajas sin repetición, nombres y orden en la mesa, marcador con empates, textos con jugadores, modo sin alcohol, Mayor o menor, El Círculo (el cuarto Rey), mecha de la bomba, duelos, ruleta (cae donde debe y respeta los pesos), contenido suficiente y sin duplicados, cartas propias, persistencia de la sesión, los ajustes de pantalla (animaciones, ahorro automático, restablecer) y las propinas con una tienda local de StoreKit (compra, reembolso, compra con permiso de la familia y fallo). |
+| `RondaUITests` | Primer arranque (edad), los juegos del apartado Normal con el marcador, ¿Qué prefieres?, Paranoia y Mímica (Normal y Hot), el apartado Hot con el consentimiento, los ajustes con el modo sin alcohol, el icono, la pantalla completa, la luz tenue, las animaciones y restablecer, las propinas (también sin App Store y sin conexión) y la lista de jugadores. |
 
 ## Ejecutar
 Abre `Ronda.xcodeproj`, elige tu equipo y un *Bundle Identifier* propio en *Signing & Capabilities* y pulsa ⌘R.

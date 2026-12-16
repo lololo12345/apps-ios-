@@ -9,6 +9,8 @@ enum AgeStatus: String, Codable, Sendable {
 enum LaunchOptions {
     /// Read once: the launch arguments never change, and this is checked from many view bodies.
     static let isUITesting = ProcessInfo.processInfo.arguments.contains("-uiTesting")
+    /// The app is only the host of the unit tests: it leaves the App Store to them (their own local store).
+    static let isUnitTesting = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
 
     /// `-flag value` pairs passed by the UI tests, e.g. `-appearance light`.
     static func value(after flag: String) -> String? {
@@ -42,6 +44,10 @@ final class PartySession {
         static let rememberHot = "rememberHot"
         static let hotAccepted = "hotAccepted"
         static let lightEffects = "lightEffects"
+        static let dimLights = "dimLights"
+        static let motion = "motionSpeed"
+        static let autoSaver = "autoSaver"
+        static let fullScreen = "fullScreenGames"
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -86,6 +92,17 @@ final class PartySession {
     var rememberHot: Bool { didSet { save(rememberHot, Key.rememberHot) } }
     /// No moving lights, glows or cascades: lighter for older iPhones and the battery.
     var lightEffects: Bool { didSet { save(lightEffects, Key.lightEffects) } }
+    /// The coloured lights behind and under everything glow much less: for a dark room.
+    var dimLights: Bool { didSet { save(dimLights, Key.dimLights) } }
+    /// Normales / Rápidas / Sin.
+    var motionSpeed: MotionSpeed { didSet { save(motionSpeed.rawValue, Key.motion) } }
+    /// Efectos ligeros switch on by themselves while the iPhone is in Low Power Mode.
+    var autoSaver: Bool { didSet { save(autoSaver, Key.autoSaver) } }
+    /// Games hide the status bar (time, battery) and dim the home indicator.
+    var fullScreenGames: Bool { didSet { save(fullScreenGames, Key.fullScreen) } }
+    /// The iPhone's Low Power Mode, kept up to date while the app runs.
+    private(set) var lowPower: Bool
+    @ObservationIgnored private var powerObserver: (any NSObjectProtocol)?
 
     var mode: PartyMode = .normal
     /// Group consent for the Hot section: asked every launch, or once if «rememberHot» is on.
@@ -115,6 +132,12 @@ final class PartySession {
             largeCards = false
             rememberHot = false
             lightEffects = false
+            dimLights = false
+            motionSpeed = .normal
+            autoSaver = true
+            fullScreenGames = false
+            // `-lowPower` stands in for the iPhone's Low Power Mode, which a simulator cannot switch on.
+            lowPower = ProcessInfo.processInfo.arguments.contains("-lowPower")
         } else {
             // Anything still being written lands first.
             Self.writer.sync {}
@@ -134,11 +157,25 @@ final class PartySession {
             largeCards = defaults.bool(forKey: Key.largeCards)
             rememberHot = defaults.bool(forKey: Key.rememberHot)
             lightEffects = defaults.bool(forKey: Key.lightEffects)
+            dimLights = defaults.bool(forKey: Key.dimLights)
+            motionSpeed = defaults.string(forKey: Key.motion).flatMap(MotionSpeed.init(rawValue:)) ?? .normal
+            autoSaver = defaults.object(forKey: Key.autoSaver) as? Bool ?? true
+            fullScreenGames = defaults.bool(forKey: Key.fullScreen)
+            lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         }
         players = initialPlayers
         turn = TurnOrder(count: initialPlayers.count, start: uiTesting ? 0 : defaults.integer(forKey: Key.turn))
         // Stored-property observers do not run in init: the remembered consent is read here.
         hotUnlocked = !uiTesting && rememberHot && defaults.bool(forKey: Key.hotAccepted)
+        if !uiTesting {
+            // Posted when Low Power Mode changes; delivered on the main queue.
+            powerObserver = NotificationCenter.default.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil,
+                                                                   queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.powerStateChanged(lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled)
+                }
+            }
+        }
     }
 
     // MARK: Derived
@@ -147,6 +184,10 @@ final class PartySession {
     var soberMode: Bool { soberPreference || ageStatus == .minor }
     var canUseHot: Bool { ageStatus == .adult }
     var lexicon: Lexicon { Lexicon(soberMode: soberMode, level: penaltyLevel) }
+    /// Efectos ligeros as the screens see them: chosen in Ajustes, or switched on by Low Power Mode (Ahorro automático).
+    var effectiveLightEffects: Bool { lightEffects || savingBattery }
+    /// Ahorro automático is what turns Efectos ligeros on right now.
+    var savingBattery: Bool { autoSaver && lowPower && !lightEffects }
     var currentPlayer: Player? { players.indices.contains(turn.current) ? players[turn.current] : nil }
 
     func player(leftOf player: Player) -> Player? {
@@ -221,6 +262,61 @@ final class PartySession {
 
     func resetLedger() {
         ledger.reset()
+    }
+
+    /// Low Power Mode switched on or off (Ahorro automático follows it).
+    func powerStateChanged(lowPower on: Bool) {
+        if lowPower != on { lowPower = on }
+    }
+
+    /// Ajustes → Restablecer ajustes: every choice in Ajustes back to how the app came. Players, the scoreboard, the age
+    /// confirmation, the cards already played and the group's own cards stay.
+    func resetSettings() {
+        let fresh = PartySession.Defaults()
+        if appearance != fresh.appearance { appearance = fresh.appearance }
+        if soberPreference != fresh.soberPreference { soberPreference = fresh.soberPreference }
+        if penaltyLevel != fresh.penaltyLevel { penaltyLevel = fresh.penaltyLevel }
+        if roundLength != fresh.roundLength { roundLength = fresh.roundLength }
+        if fuseLength != fresh.fuseLength { fuseLength = fresh.fuseLength }
+        if hiddenGames != fresh.hiddenGames { hiddenGames = fresh.hiddenGames }
+        if randomTurns != fresh.randomTurns { randomTurns = fresh.randomTurns }
+        if keepAwake != fresh.keepAwake { keepAwake = fresh.keepAwake }
+        if largeCards != fresh.largeCards { largeCards = fresh.largeCards }
+        if rememberHot != fresh.rememberHot { rememberHot = fresh.rememberHot }
+        if lightEffects != fresh.lightEffects { lightEffects = fresh.lightEffects }
+        if dimLights != fresh.dimLights { dimLights = fresh.dimLights }
+        if motionSpeed != fresh.motionSpeed { motionSpeed = fresh.motionSpeed }
+        if autoSaver != fresh.autoSaver { autoSaver = fresh.autoSaver }
+        if fullScreenGames != fresh.fullScreenGames { fullScreenGames = fresh.fullScreenGames }
+    }
+
+    /// Ajustes are already as the app came: «Restablecer ajustes» has nothing to do.
+    var hasDefaultSettings: Bool {
+        let fresh = PartySession.Defaults()
+        return appearance == fresh.appearance && soberPreference == fresh.soberPreference && penaltyLevel == fresh.penaltyLevel
+            && roundLength == fresh.roundLength && fuseLength == fresh.fuseLength && hiddenGames == fresh.hiddenGames
+            && randomTurns == fresh.randomTurns && keepAwake == fresh.keepAwake && largeCards == fresh.largeCards
+            && rememberHot == fresh.rememberHot && lightEffects == fresh.lightEffects && dimLights == fresh.dimLights
+            && motionSpeed == fresh.motionSpeed && autoSaver == fresh.autoSaver && fullScreenGames == fresh.fullScreenGames
+    }
+
+    /// How every setting comes on a fresh install.
+    struct Defaults {
+        var appearance = Appearance.standard
+        var soberPreference = false
+        var penaltyLevel = PenaltyLevel.normal
+        var roundLength = RoundLength.normal
+        var fuseLength = FuseLength.normal
+        var hiddenGames: Set<GameKind> = []
+        var randomTurns = false
+        var keepAwake = true
+        var largeCards = false
+        var rememberHot = false
+        var lightEffects = false
+        var dimLights = false
+        var motionSpeed = MotionSpeed.normal
+        var autoSaver = true
+        var fullScreenGames = false
     }
 
     // MARK: Persistence

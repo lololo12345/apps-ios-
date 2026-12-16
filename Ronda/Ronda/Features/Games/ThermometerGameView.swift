@@ -43,7 +43,7 @@ struct ThermometerGameView: View {
                 .transition(.deal(reduceMotion: reduceMotion))
                 Spacer(minLength: 4)
             }
-            .animation(.spring(duration: 0.42, bounce: 0.16), value: phase)
+            .motion(.spring(duration: 0.42, bounce: 0.16), value: phase)
         } controls: {
             controls
         }

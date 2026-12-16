@@ -34,7 +34,8 @@ struct TimedRing<Style: ShapeStyle>: View {
                     progress = 1
                     return
                 }
-                withAnimation(.linear(duration: left)) { progress = 1 }
+                // Real time: Ajustes → Animaciones never speeds the countdown up.
+                withTimedAnimation(.linear(duration: left)) { progress = 1 }
             }
     }
 

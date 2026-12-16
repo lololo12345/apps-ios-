@@ -116,3 +116,60 @@ enum FuseLength: String, CaseIterable, Identifiable, Codable, Sendable {
         }
     }
 }
+
+/// Ajustes → Pantalla → Animaciones: how fast every transition runs, or none at all.
+enum MotionSpeed: String, CaseIterable, Identifiable, Codable, Sendable {
+    case normal
+    case fast
+    case off
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .normal: "Normales"
+        case .fast: "Rápidas"
+        case .off: "Sin"
+        }
+    }
+
+    /// How many times faster than normal the animations run with «Rápidas».
+    static let fastFactor = 1.6
+}
+
+/// Ajustes → Icono de la app: the main icon and the alternates bundled with the app.
+enum AppIconChoice: String, CaseIterable, Identifiable, Sendable {
+    /// The toasting cocktail glasses (main icon).
+    case cocktails
+    /// The first icon: two neon tumblers clinking.
+    case classic
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .cocktails: "Copas"
+        case .classic: "Clásico"
+        }
+    }
+
+    /// Name of the alternate icon set in the asset catalog; nil for the main icon.
+    var iconName: String? {
+        switch self {
+        case .cocktails: nil
+        case .classic: "AppIconClasico"
+        }
+    }
+
+    /// Small copy of the icon shown in Ajustes (an app icon set cannot be loaded as an image).
+    var preview: String {
+        switch self {
+        case .cocktails: "IconoCopas"
+        case .classic: "IconoClasico"
+        }
+    }
+
+    init(iconName: String?) {
+        self = Self.allCases.first { $0.iconName == iconName } ?? .cocktails
+    }
+}

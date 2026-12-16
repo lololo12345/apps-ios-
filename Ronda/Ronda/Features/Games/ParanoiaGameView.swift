@@ -50,7 +50,7 @@ struct ParanoiaGameView: View {
                 .transition(.deal(reduceMotion: reduceMotion))
                 Spacer(minLength: 8)
             }
-            .animation(.spring(duration: 0.4, bounce: 0.15), value: phase)
+            .motion(.spring(duration: 0.4, bounce: 0.15), value: phase)
         } controls: {
             controls
         }

@@ -1,7 +1,9 @@
 import Foundation
 import StoreKit
 import StoreKitTest
+import SwiftUI
 import Testing
+import UIKit
 @testable import Ronda
 
 @MainActor
@@ -101,7 +103,144 @@ struct SessionTests {
         #expect(second.ledger.count(for: second.players[0].id) == 2)
         #expect(second.currentPlayer?.name == "Leo")
     }
+
+    @Test func settingsStartAsTheAppCame() {
+        let session = PartySession(defaults: makeDefaults(), uiTesting: false)
+        #expect(session.hasDefaultSettings)
+        #expect(session.keepAwake && session.autoSaver)
+        #expect(!session.dimLights && !session.fullScreenGames && !session.lightEffects)
+        #expect(session.motionSpeed == .normal)
+        // The UI tests start from the same settings as a fresh install.
+        #expect(PartySession(defaults: makeDefaults(), uiTesting: true).hasDefaultSettings)
+    }
+
+    @Test func newDisplaySettingsAreRemembered() {
+        let defaults = makeDefaults()
+        let first = PartySession(defaults: defaults, uiTesting: false)
+        first.dimLights = true
+        first.motionSpeed = .off
+        first.autoSaver = false
+        first.fullScreenGames = true
+        let second = PartySession(defaults: defaults, uiTesting: false)
+        #expect(second.dimLights)
+        #expect(second.motionSpeed == .off)
+        #expect(!second.autoSaver)
+        #expect(second.fullScreenGames)
+        #expect(!second.hasDefaultSettings)
+    }
+
+    @Test func lowPowerModeLightensTheEffectsOnlyWithAutoSaver() {
+        let session = PartySession(defaults: makeDefaults(), uiTesting: false)
+        session.powerStateChanged(lowPower: false)
+        #expect(!session.effectiveLightEffects && !session.savingBattery)
+        session.powerStateChanged(lowPower: true)
+        #expect(session.effectiveLightEffects && session.savingBattery)
+        session.autoSaver = false
+        #expect(!session.effectiveLightEffects && !session.savingBattery)
+        // Chosen by hand, Efectos ligeros stays on whatever the battery does, and the note about the battery goes.
+        session.lightEffects = true
+        session.autoSaver = true
+        #expect(session.effectiveLightEffects && !session.savingBattery)
+        session.powerStateChanged(lowPower: false)
+        #expect(session.effectiveLightEffects)
+    }
+
+    @Test func resetSettingsKeepsPlayersScoreAndAge() {
+        let defaults = makeDefaults()
+        let session = PartySession(defaults: defaults, uiTesting: false)
+        session.ageStatus = .adult
+        session.addPlayer(named: "Ana")
+        session.addPlayer(named: "Leo")
+        session.setupDone = true
+        session.give(2, to: session.players[1])
+        session.appearance = .light
+        session.soberPreference = true
+        session.penaltyLevel = .strong
+        session.roundLength = .long
+        session.fuseLength = .short
+        session.hiddenGames = [.bomb, .duels]
+        session.randomTurns = true
+        session.keepAwake = false
+        session.largeCards = true
+        session.rememberHot = true
+        session.lightEffects = true
+        session.dimLights = true
+        session.motionSpeed = .fast
+        session.autoSaver = false
+        session.fullScreenGames = true
+        #expect(!session.hasDefaultSettings)
+
+        session.resetSettings()
+        #expect(session.hasDefaultSettings)
+        #expect(session.appearance == .dark && session.penaltyLevel == .normal && session.hiddenGames.isEmpty)
+        #expect(session.ageStatus == .adult)
+        #expect(session.players.map(\.name) == ["Ana", "Leo"])
+        #expect(session.ledger.count(for: session.players[1].id) == 2)
+
+        // Saved too: the next launch starts with the settings as the app came.
+        let next = PartySession(defaults: defaults, uiTesting: false)
+        #expect(next.hasDefaultSettings)
+        #expect(next.players.count == 2)
+    }
 }
+
+@MainActor
+@Suite("Ajustes de pantalla")
+struct DisplaySettingTests {
+    @Test func fastAnimationsRunQuickerOnce() {
+        var transaction = SwiftUI.Transaction(animation: .smooth)
+        MotionSpeed.fast.adjust(&transaction)
+        #expect(transaction.animation == Animation.smooth.speed(MotionSpeed.fastFactor))
+        #expect(transaction.motionApplied)
+        // A sheet or a game inside the app never speeds the same change up a second time.
+        MotionSpeed.fast.adjust(&transaction)
+        #expect(transaction.animation == Animation.smooth.speed(MotionSpeed.fastFactor))
+        #expect(MotionSpeed.fast.adjust(Animation.snappy) == Animation.snappy.speed(MotionSpeed.fastFactor))
+    }
+
+    @Test func noAnimationsRemovesThemAll() {
+        var transaction = SwiftUI.Transaction(animation: .bouncy)
+        MotionSpeed.off.adjust(&transaction)
+        #expect(transaction.animation == nil)
+        #expect(transaction.disablesAnimations)
+        #expect(MotionSpeed.off.adjust(Animation.smooth) == nil)
+    }
+
+    @Test func normalAndTimedAnimationsAreLeftAlone() {
+        var normal = SwiftUI.Transaction(animation: .smooth)
+        MotionSpeed.normal.adjust(&normal)
+        #expect(normal.animation == .smooth)
+        #expect(!normal.disablesAnimations)
+        #expect(MotionSpeed.normal.adjust(Animation.smooth) == .smooth)
+        // A countdown ring measures real time: never faster, never removed.
+        let ring = Animation.linear(duration: 60)
+        for speed in MotionSpeed.allCases {
+            var timed = SwiftUI.Transaction(animation: ring)
+            timed.keepsTiming = true
+            speed.adjust(&timed)
+            #expect(timed.animation == ring)
+            #expect(!timed.disablesAnimations)
+        }
+    }
+
+    @Test func iconChoicesMapToTheirIconSets() {
+        #expect(AppIconChoice(iconName: nil) == .cocktails)
+        for choice in AppIconChoice.allCases {
+            #expect(AppIconChoice(iconName: choice.iconName) == choice)
+        }
+        #expect(AppIconChoice(iconName: "OtroIcono") == .cocktails)
+        #expect(AppIconChoice.allCases.filter { $0.iconName == nil } == [.cocktails])
+        #expect(Set(AppIconChoice.allCases.map(\.preview)).count == AppIconChoice.allCases.count)
+        #expect(Set(AppIconChoice.allCases.map(\.title)).count == AppIconChoice.allCases.count)
+        // Every preview ships in the asset catalog.
+        for choice in AppIconChoice.allCases {
+            #expect(UIImage(named: choice.preview) != nil, "Falta la imagen \(choice.preview)")
+        }
+    }
+}
+
+/// Finds the test bundle (Tips.storekit lives there, not in the app).
+private final class TipsBundleToken {}
 
 @MainActor
 @Suite("TipJar", .serialized)
@@ -114,14 +253,26 @@ struct TipJarTests {
     }
 
     /// The local App Store of the tests (RondaTests/Tips.storekit): same product ids as App Store Connect.
-    private func makeStore() throws -> SKTestSession {
-        let store = try SKTestSession(configurationFileNamed: "Tips")
+    /// Loaded from the test bundle by its exact address, and only handed over once it serves the four tips: if it
+    /// cannot, the test says so here instead of failing further on with an empty tip jar.
+    private func makeStore() async throws -> SKTestSession {
+        let url = try #require(Bundle(for: TipsBundleToken.self).url(forResource: "Tips", withExtension: "storekit"),
+                               "Falta Tips.storekit en el paquete de los tests")
+        let store = try SKTestSession(contentsOf: url)
         store.resetToDefaultState()
         store.disableDialogs = true
         store.askToBuyEnabled = false
         store.storefront = "ESP"
         store.locale = Locale(identifier: "es_ES")
         store.clearTransactions()
+        let ids = Tip.allCases.map(\.productID)
+        var served = 0
+        for _ in 0..<20 {
+            served = (try? await Product.products(for: ids))?.count ?? 0
+            if served == ids.count { break }
+            try await Task.sleep(for: .milliseconds(150))
+        }
+        try #require(served == ids.count, "La tienda local de StoreKit sirve \(served) de \(ids.count) propinas")
         return store
     }
 
@@ -167,7 +318,7 @@ struct TipJarTests {
     }
 
     @Test func buysFinishesAndThanksOnce() async throws {
-        let store = try makeStore()
+        let store = try await makeStore()
         let defaults = makeDefaults()
         let jar = TipJar(defaults: defaults, uiTesting: false)
         await jar.start()
@@ -199,7 +350,7 @@ struct TipJarTests {
     }
 
     @Test func askToBuyArrivesLater() async throws {
-        let store = try makeStore()
+        let store = try await makeStore()
         store.askToBuyEnabled = true
         let jar = TipJar(defaults: makeDefaults(), uiTesting: false)
         await jar.start()
@@ -217,7 +368,7 @@ struct TipJarTests {
     }
 
     @Test func failedPurchaseExplainsAndCountsNothing() async throws {
-        let store = try makeStore()
+        let store = try await makeStore()
         store.failTransactionsEnabled = true
         store.failureError = .unknown
         defer { store.failTransactionsEnabled = false }

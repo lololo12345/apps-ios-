@@ -56,8 +56,8 @@ struct DuelsGameView: View {
                     }
                 }
                 .padding(.vertical, 12)
-                .animation(.snappy(duration: 0.25), value: kind)
-                .animation(.smooth, value: lastResult)
+                .motion(.snappy(duration: 0.25), value: kind)
+                .motion(.smooth, value: lastResult)
             }
             .scrollIndicators(.hidden)
         } controls: {
@@ -207,7 +207,7 @@ struct DuelArena: View {
             RadialGradient(colors: [own.opacity(0.42), own.opacity(0.12), .clear],
                            center: .top, startRadius: 0, endRadius: 420)
         }
-        .animation(.easeOut(duration: 0.12), value: phase)
+        .motion(.easeOut(duration: 0.12), value: phase)
     }
 
     @ViewBuilder
@@ -363,6 +363,6 @@ private struct TapCountText: View {
         Text("\(count)")
             .font(.system(size: 72, weight: .black, design: .rounded).monospacedDigit())
             .contentTransition(.numericText())
-            .animation(.snappy(duration: 0.15), value: count)
+            .motion(.snappy(duration: 0.15), value: count)
     }
 }

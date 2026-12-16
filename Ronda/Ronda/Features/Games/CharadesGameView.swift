@@ -53,7 +53,7 @@ struct CharadesGameView: View {
                 }
                 Spacer(minLength: 4)
             }
-            .animation(.spring(duration: 0.4, bounce: 0.2), value: phase)
+            .motion(.spring(duration: 0.4, bounce: 0.2), value: phase)
         } controls: {
             controls
         }
@@ -121,7 +121,7 @@ struct CharadesGameView: View {
                 .foregroundStyle(hurry ? Neon.crimson : .primary)
                 .contentTransition(.numericText(countsDown: true))
                 .scaleEffect(hurry && !reduceMotion ? 1.08 : 1)
-                .animation(.snappy(duration: 0.3), value: secondsLeft)
+                .motion(.snappy(duration: 0.3), value: secondsLeft)
         }
         .frame(width: 150, height: 150)
         .accessibilityElement(children: .combine)

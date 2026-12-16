@@ -1,76 +1,93 @@
 {
-  "identifier": "5A7C2B91",
-  "nonRenewingSubscriptions": [],
-  "products": [
+  "appPolicies" : {
+    "eula" : "",
+    "policies" : [
+      {
+        "locale" : "es_ES",
+        "policyText" : "",
+        "policyURL" : ""
+      }
+    ]
+  },
+  "identifier" : "5A7C2B91",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
     {
-      "displayPrice": "0.99",
-      "familyShareable": false,
-      "internalID": "6740000001",
-      "localizations": [
+      "displayPrice" : "0.99",
+      "familyShareable" : false,
+      "internalID" : "A1C0FE01",
+      "localizations" : [
         {
-          "description": "Una propina para Ronda: un café. No desbloquea nada.",
-          "displayName": "Un café",
-          "locale": "es_ES"
+          "description" : "Una propina para Ronda: un café. No desbloquea nada.",
+          "displayName" : "Un café",
+          "locale" : "es_ES"
         }
       ],
-      "productID": "app.ronda.party.tip.cafe",
-      "referenceName": "Un café",
-      "type": "Consumable"
+      "productID" : "app.ronda.party.tip.cafe",
+      "referenceName" : "Un café",
+      "type" : "Consumable"
     },
     {
-      "displayPrice": "2.99",
-      "familyShareable": false,
-      "internalID": "6740000002",
-      "localizations": [
+      "displayPrice" : "2.99",
+      "familyShareable" : false,
+      "internalID" : "A1C0FE02",
+      "localizations" : [
         {
-          "description": "Una propina para Ronda: café con churros. No desbloquea nada.",
-          "displayName": "Café con churros",
-          "locale": "es_ES"
+          "description" : "Una propina para Ronda: café con churros. No desbloquea nada.",
+          "displayName" : "Café con churros",
+          "locale" : "es_ES"
         }
       ],
-      "productID": "app.ronda.party.tip.churros",
-      "referenceName": "Café con churros",
-      "type": "Consumable"
+      "productID" : "app.ronda.party.tip.churros",
+      "referenceName" : "Café con churros",
+      "type" : "Consumable"
     },
     {
-      "displayPrice": "4.99",
-      "familyShareable": false,
-      "internalID": "6740000003",
-      "localizations": [
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "A1C0FE03",
+      "localizations" : [
         {
-          "description": "Una propina para Ronda: invitas a la ronda. No desbloquea nada.",
-          "displayName": "Invita a la ronda",
-          "locale": "es_ES"
+          "description" : "Una propina para Ronda: invitas a la ronda. No desbloquea nada.",
+          "displayName" : "Invita a la ronda",
+          "locale" : "es_ES"
         }
       ],
-      "productID": "app.ronda.party.tip.ronda",
-      "referenceName": "Invita a la ronda",
-      "type": "Consumable"
+      "productID" : "app.ronda.party.tip.ronda",
+      "referenceName" : "Invita a la ronda",
+      "type" : "Consumable"
     },
     {
-      "displayPrice": "9.99",
-      "familyShareable": false,
-      "internalID": "6740000004",
-      "localizations": [
+      "displayPrice" : "9.99",
+      "familyShareable" : false,
+      "internalID" : "A1C0FE04",
+      "localizations" : [
         {
-          "description": "Una propina para Ronda: la más grande. No desbloquea nada.",
-          "displayName": "Eres un crack",
-          "locale": "es_ES"
+          "description" : "Una propina para Ronda: la más grande. No desbloquea nada.",
+          "displayName" : "Eres un crack",
+          "locale" : "es_ES"
         }
       ],
-      "productID": "app.ronda.party.tip.crack",
-      "referenceName": "Eres un crack",
-      "type": "Consumable"
+      "productID" : "app.ronda.party.tip.crack",
+      "referenceName" : "Eres un crack",
+      "type" : "Consumable"
     }
   ],
-  "settings": {
-    "_failTransactionsEnabled": false,
-    "_locale": "es_ES",
-    "_storefront": "ESP"
+  "settings" : {
+    "_askToBuyEnabled" : false,
+    "_billingGracePeriodEnabled" : false,
+    "_billingIssuesEnabled" : false,
+    "_disableDialogs" : false,
+    "_failTransactionsEnabled" : false,
+    "_locale" : "es_ES",
+    "_renewalBillingIssuesEnabled" : false,
+    "_storeKitErrors" : [],
+    "_storefront" : "ESP",
+    "_timeRate" : 0
   },
-  "subscriptionGroups": [],
-  "version": {
-    "major": 2,
-    "minor": 0
+  "subscriptionGroups" : [],
+  "version" : {
+    "major" : 5,
+    "minor" : 0
   }
 }

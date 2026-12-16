@@ -63,7 +63,7 @@ struct ForeheadGameView: View {
                 }
                 Spacer(minLength: 4)
             }
-            .animation(.spring(duration: 0.4, bounce: 0.18), value: phase)
+            .motion(.spring(duration: 0.4, bounce: 0.18), value: phase)
         } controls: {
             controls
         }
@@ -168,7 +168,7 @@ struct ForeheadGameView: View {
             }
         }
         .neonCard(colors, padding: 24)
-        .animation(.snappy(duration: 0.2), value: flash)
+        .motion(.snappy(duration: 0.2), value: flash)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("forehead.card")
     }
@@ -187,7 +187,7 @@ struct ForeheadGameView: View {
                     .monospacedDigit()
                     .foregroundStyle(hurry ? Neon.crimson : .primary)
                     .contentTransition(.numericText(countsDown: true))
-                    .animation(.snappy(duration: 0.3), value: secondsLeft)
+                    .motion(.snappy(duration: 0.3), value: secondsLeft)
             }
             .frame(width: 62, height: 62)
             Label("\(correctCount)", systemImage: "checkmark.circle.fill")

@@ -88,7 +88,7 @@ struct RouletteGameView: View {
                 }
                 Spacer(minLength: 0)
             }
-            .animation(.spring(duration: 0.4, bounce: 0.3), value: spinning)
+            .motion(.spring(duration: 0.4, bounce: 0.3), value: spinning)
         } controls: {
             BigButton(title: spinning ? "Girando…" : "¡Girar!", symbol: "arrow.clockwise", tint: colors.first ?? Neon.violet, identifier: "roulette.spin") {
                 spin()
@@ -118,7 +118,8 @@ struct RouletteGameView: View {
         result = nil
         Haptics.tap(.heavy)
         let start = rotation
-        withAnimation(.timingCurve(0.12, 0.8, 0.2, 1, duration: spinDuration)) {
+        // The ticks and the result follow this exact timing, so Ajustes → Animaciones leaves it alone.
+        withTimedAnimation(.timingCurve(0.12, 0.8, 0.2, 1, duration: spinDuration)) {
             rotation = target
         }
         startTicks(from: start, to: target)

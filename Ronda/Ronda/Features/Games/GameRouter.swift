@@ -9,6 +9,9 @@ struct GameRouter: View {
         content
             // Set again at the root of the full-screen cover, so every game gets the display settings.
             .displaySettings(session)
+            // Ajustes → Pantalla completa: no time or battery over the game, and a dimmed home bar.
+            .statusBarHidden(session.fullScreenGames)
+            .persistentSystemOverlays(session.fullScreenGames ? .hidden : .automatic)
     }
 
     @ViewBuilder

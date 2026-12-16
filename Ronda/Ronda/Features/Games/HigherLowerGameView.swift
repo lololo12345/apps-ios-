@@ -53,8 +53,8 @@ struct HigherLowerGameView: View {
                 }
                 Spacer(minLength: 0)
             }
-            .animation(.spring(duration: 0.45, bounce: 0.3), value: game?.current)
-            .animation(.smooth(duration: 0.25), value: message?.text)
+            .motion(.spring(duration: 0.45, bounce: 0.3), value: game?.current)
+            .motion(.smooth(duration: 0.25), value: message?.text)
         } controls: {
             VStack(spacing: 10) {
                 HStack(spacing: 10) {
@@ -73,7 +73,7 @@ struct HigherLowerGameView: View {
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
             }
-            .animation(.smooth, value: game?.canStand)
+            .motion(.smooth, value: game?.canStand)
         }
         .onAppear { Haptics.prepare() }
     }

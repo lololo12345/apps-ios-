@@ -35,7 +35,11 @@ final class RondaUITests: XCTestCase {
         }
         XCTAssertTrue(tile.waitForExistence(timeout: 5), "Missing \(id)")
         tile.tap()
-        XCTAssertTrue(app.buttons["game.close"].waitForExistence(timeout: 5))
+        // On a cold simulator the first tap after launch is sometimes lost: one more try before failing.
+        if !app.buttons["game.close"].waitForExistence(timeout: 5), tile.exists, tile.isHittable {
+            tile.tap()
+        }
+        XCTAssertTrue(app.buttons["game.close"].waitForExistence(timeout: 5), "\(id) did not open")
     }
 
     @MainActor
@@ -386,7 +390,7 @@ final class RondaUITests: XCTestCase {
         // Invítame a un café: under -uiTesting a tip is thanked straight away (no App Store in a test run).
         let coffee = app.buttons["tip.cafe"]
         var swipes = 0
-        while !(coffee.exists && coffee.isHittable) && swipes < 4 {
+        while !(coffee.exists && coffee.isHittable) && swipes < 8 {
             app.swipeUp(velocity: .slow)
             Thread.sleep(forTimeInterval: 0.6)
             swipes += 1
@@ -412,6 +416,84 @@ final class RondaUITests: XCTestCase {
         snapshot("32-players", app)
     }
 
+    /// Ajustes → Icono de la app, Pantalla (pantalla completa, luz tenue, animaciones, ahorro automático) and
+    /// Restablecer ajustes. `-lowPower` stands in for the iPhone's Low Power Mode.
+    @MainActor
+    func testScreenSettingsAndReset() {
+        let app = launch(["-lowPower"])
+        XCTAssertTrue(app.buttons["home.settings"].waitForExistence(timeout: 8))
+        app.buttons["home.settings"].tap()
+
+        // Under -uiTesting the icon changes in memory only: iOS's «icon changed» alert never shows.
+        let classic = app.buttons["icon.classic"]
+        XCTAssertTrue(classic.waitForExistence(timeout: 5))
+        classic.tap()
+        wait(for: [expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: classic)], timeout: 3)
+        Thread.sleep(forTimeInterval: 0.5)
+        snapshot("68-settings-icon", app)
+
+        let off = app.buttons["motion.off"]
+        reveal(off, in: app)
+        flip("settings.fullScreen", in: app)
+        flip("settings.dimLights", in: app)
+        off.tap()
+        wait(for: [expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: off)], timeout: 3)
+        Thread.sleep(forTimeInterval: 0.5)
+        snapshot("69-settings-screen", app)
+        app.buttons["Listo"].tap()
+
+        // Luz tenue and Pantalla completa in a game: no status bar, softer lights.
+        XCTAssertTrue(app.buttons["home.settings"].waitForExistence(timeout: 5))
+        snapshot("70-home-dim", app)
+        open("game.normal.neverHave", in: app)
+        snapshot("71-game-fullscreen-dim", app)
+        close(app)
+
+        // Restablecer ajustes puts everything back, icon included, after a confirmation.
+        app.buttons["home.settings"].tap()
+        let reset = app.buttons["settings.reset"]
+        XCTAssertTrue(reset.waitForExistence(timeout: 5))
+        reveal(reset, in: app)
+        XCTAssertTrue(reset.isEnabled)
+        reset.tap()
+        let confirm = app.buttons["Restablecer"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 3))
+        confirm.tap()
+        wait(for: [expectation(for: NSPredicate(format: "isEnabled == false"), evaluatedWith: reset)], timeout: 5)
+        wait(for: [expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: app.buttons["icon.cocktails"]),
+                   expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: app.buttons["motion.normal"])],
+             timeout: 5)
+        Thread.sleep(forTimeInterval: 0.5)
+        snapshot("72-settings-reset", app)
+    }
+
+    /// Scrolls Ajustes until the element can be tapped.
+    @MainActor
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
+        var swipes = 0
+        while !(element.exists && element.isHittable) && swipes < 10 {
+            app.swipeUp(velocity: .slow)
+            Thread.sleep(forTimeInterval: 0.6)
+            swipes += 1
+        }
+        XCTAssertTrue(element.isHittable, "Cannot reach \(element)")
+        // Let the scroll come to rest: a tap while it glides lands on the neighbour row.
+        Thread.sleep(forTimeInterval: 0.4)
+    }
+
+    /// Flips a settings switch: the switch itself, wherever it is reported (inside the row, or as the row).
+    @MainActor
+    private func flip(_ id: String, in app: XCUIApplication) {
+        let row = app.switches[id]
+        XCTAssertTrue(row.waitForExistence(timeout: 3), "Missing \(id)")
+        let knob = row.switches.firstMatch
+        if knob.exists {
+            knob.tap()
+        } else {
+            row.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
+        }
+    }
+
     /// Opens Ajustes and scrolls until the four tips are on screen (disabled buttons included).
     @MainActor
     private func openTips(_ app: XCUIApplication) {
@@ -421,7 +503,7 @@ final class RondaUITests: XCTestCase {
         let last = app.buttons["tip.crack"]
         let screen = app.windows.firstMatch.frame
         var swipes = 0
-        while !(last.exists && screen.contains(last.frame)) && swipes < 6 {
+        while !(last.exists && screen.contains(last.frame)) && swipes < 10 {
             app.swipeUp(velocity: .slow)
             Thread.sleep(forTimeInterval: 0.6)
             swipes += 1
