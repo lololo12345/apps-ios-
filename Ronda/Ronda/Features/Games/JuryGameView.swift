@@ -25,6 +25,8 @@ struct JuryGameView: View {
     @State private var firstSeat = 0
     @State private var barsShown = false
     @State private var dealt = 0
+    /// A row of the results (name, then its bar) with the space between rows; grows with the text size.
+    @ScaledMetric(relativeTo: .subheadline) private var rowHeight: CGFloat = 42
 
     private var colors: [Color] { GameKind.jury.gradient(for: mode) }
     private var lexicon: Lexicon { session.lexicon }
@@ -142,8 +144,8 @@ struct JuryGameView: View {
                 .padding(.vertical, 2)
             }
             .scrollBounceBehavior(.basedOnSize)
-            .scrollIndicators(players.count > 7 ? .visible : .hidden)
-            .frame(maxHeight: CGFloat(min(players.count, 7)) * 30)
+            .scrollIndicators(players.count > 6 ? .visible : .hidden)
+            .frame(maxHeight: CGFloat(min(players.count, 6)) * rowHeight)
         }
         .frame(maxWidth: .infinity)
         .neonCard(colors, padding: 22)
@@ -162,25 +164,28 @@ struct JuryGameView: View {
     /// One row of the results. The bar grows with a horizontal scale (a transform), not by changing its frame.
     private func bar(for player: Player, votes: Int, maxVotes: Int, winner: Bool, index: Int) -> some View {
         let fraction = Double(votes) / Double(maxVotes)
-        return HStack(spacing: 10) {
-            Text(player.name)
-                .font(.subheadline.weight(winner ? .heavy : .semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .frame(width: 82, alignment: .leading)
+        // The name has the whole row, with its bar under it: long names («Maximiliano José») are never cut.
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                Text(player.name)
+                    .font(.subheadline.weight(winner ? .heavy : .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                Image(systemName: "crown.fill")
+                    .font(.caption)
+                    .foregroundStyle(Neon.amber.ink)
+                    .opacity(winner ? 1 : 0)
+                    .accessibilityHidden(!winner)
+                Spacer(minLength: 8)
+                Text("\(votes)")
+                    .font(.headline.monospacedDigit())
+            }
             Capsule()
                 .fill(winner ? AnyShapeStyle(LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing))
                              : AnyShapeStyle(Neon.hairline))
-                .frame(height: 14)
+                .frame(height: 8)
                 .scaleEffect(x: barsShown ? max(0.04, fraction) : 0.04, anchor: .leading)
                 .motion(reduceMotion ? nil : .spring(duration: 0.6, bounce: 0.2).delay(Double(index) * 0.06), value: barsShown)
-            Text("\(votes)")
-                .font(.headline.monospacedDigit())
-                .frame(width: 24, alignment: .trailing)
-            Image(systemName: "crown.fill")
-                .foregroundStyle(Neon.amber.ink)
-                .opacity(winner ? 1 : 0)
-                .accessibilityHidden(!winner)
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(player.name), \(votes) \(votes == 1 ? "voto" : "votos")")
