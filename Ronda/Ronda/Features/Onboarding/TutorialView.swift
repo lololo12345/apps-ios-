@@ -264,23 +264,23 @@ private struct TableScene: View {
     private static let colors: [[Color]] = [[Neon.cyan, Neon.violet], [Neon.magenta, Neon.rose],
                                             [Neon.lime, Neon.cyan], [Neon.amber, Neon.orange]]
     /// Top, right, bottom, left: clockwise.
-    private static let seats = [CGSize(width: 0, height: -108), CGSize(width: 124, height: 0),
-                                CGSize(width: 0, height: 108), CGSize(width: -124, height: 0)]
+    private static let seats = [CGSize(width: 0, height: -114), CGSize(width: 124, height: 0),
+                                CGSize(width: 0, height: 114), CGSize(width: -124, height: 0)]
 
     var body: some View {
         ZStack {
             Ellipse()
                 .strokeBorder(Color.primary.opacity(0.14), style: StrokeStyle(lineWidth: 1.5, dash: [4, 7]))
-                .frame(width: 248, height: 216)
+                .frame(width: 248, height: 228)
             Circle()
                 .fill(RadialGradient(colors: [Neon.violet.opacity(0.3), Neon.cyan.opacity(0.06)], center: .center,
-                                     startRadius: 8, endRadius: 90))
+                                     startRadius: 8, endRadius: 76))
                 .glassEffect(.regular.tint(Neon.violet.opacity(0.12)), in: .circle)
                 .overlay {
                     Circle().strokeBorder(LinearGradient(colors: [Neon.cyan.opacity(0.7), .white.opacity(0.2), Neon.violet.opacity(0.6)],
                                                          startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
                 }
-                .frame(width: 150, height: 150)
+                .frame(width: 128, height: 128)
             VStack(spacing: 0) {
                 Text("Le toca a")
                     .font(.caption.weight(.semibold))
@@ -292,7 +292,7 @@ private struct TableScene: View {
                     .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity),
                                             removal: .move(edge: .top).combined(with: .opacity)))
             }
-            .frame(width: 120, height: 56)
+            .frame(width: 108, height: 56)
             .clipped()
             ForEach(Self.names.indices, id: \.self) { index in
                 seat(index)
@@ -377,7 +377,8 @@ private struct ModesScene: View {
                         .lineLimit(1)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
-                        .glassEffect(.regular.tint((colors.first ?? Neon.violet).opacity(0.2)), in: .capsule)
+                        .glassEffect(.regular.tint((colors.first ?? Neon.violet).opacity(0.4)), in: .capsule)
+                        .overlay { Capsule().strokeBorder(.white.opacity(0.22), lineWidth: 0.8) }
                 }
             }
         }

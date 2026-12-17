@@ -77,7 +77,8 @@ struct PromptGameView: View {
     private func eyebrow(for card: (text: String, involved: [Player])) -> String {
         switch kind {
         case .neverHave: mode == .hot ? "Yo nunca · Hot" : "Yo nunca"
-        case .mostLikely: "¿Quién es más probable…?"
+        // Every card already starts with «¿Quién es más probable…?»: the eyebrow says how to answer instead.
+        case .mostLikely: mode == .hot ? "Señalad · Hot" : "A la de 3, señalad"
         case .truthOrDrink: "Le toca a \(session.currentPlayer?.name ?? "alguien")"
         case .dares: card.involved.isEmpty ? "Reto para \(session.currentPlayer?.name ?? "alguien")" : "Reto"
         default: kind.title

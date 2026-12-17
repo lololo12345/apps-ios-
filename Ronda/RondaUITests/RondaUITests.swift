@@ -683,6 +683,70 @@ final class RondaUITests: XCTestCase {
         XCTAssertTrue(again.buttons["settings.tutorial"].waitForExistence(timeout: 5))
     }
 
+    /// Eight players with names as long as the app allows (16 letters) and the largest text size before the
+    /// accessibility ones: nothing may be cut or overlap.
+    @MainActor
+    func testLongNamesAndLargeText() {
+        let app = launch(["-longNames", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"])
+        XCTAssertTrue(app.buttons["game.normal.neverHave"].waitForExistence(timeout: 8))
+        Thread.sleep(forTimeInterval: 0.6)
+        snapshot("88-long-home", app)
+
+        open("game.normal.neverHave", in: app)
+        app.buttons["pick.Maximiliano José"].tap()
+        app.buttons["pick.Guadalupe Sofía"].tap()
+        snapshot("89-long-never", app)
+        app.buttons["prompt.next"].tap()
+        close(app)
+
+        open("game.normal.truthOrDrink", in: app)
+        snapshot("90-long-truth", app)
+        app.buttons["prompt.pass"].tap()
+        close(app)
+
+        open("game.normal.paranoia", in: app)
+        snapshot("91-long-paranoia", app)
+        close(app)
+
+        open("game.normal.duels", in: app)
+        app.buttons["pick.Maximiliano José"].tap()
+        app.buttons["pick.Guadalupe Sofía"].tap()
+        snapshot("92-long-duels", app)
+        close(app)
+
+        open("game.normal.roulette", in: app, expecting: "roulette.spin")
+        app.buttons["roulette.spin"].tap()
+        sleep(4)
+        snapshot("93-long-roulette", app)
+        close(app)
+
+        open("game.normal.impostor", in: app)
+        snapshot("94-long-impostor", app)
+        close(app)
+
+        app.buttons["home.scoreboard"].tap()
+        XCTAssertTrue(app.navigationBars["Marcador"].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.6)
+        snapshot("95-long-scoreboard", app)
+        app.buttons["Cerrar"].tap()
+
+        XCTAssertTrue(app.buttons["home.settings"].waitForExistence(timeout: 5))
+        app.buttons["home.settings"].tap()
+        XCTAssertTrue(app.switches["settings.sober"].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.6)
+        snapshot("96-long-settings", app)
+        app.swipeUp()
+        Thread.sleep(forTimeInterval: 0.6)
+        snapshot("97-long-settings-more", app)
+        app.buttons["Listo"].tap()
+
+        XCTAssertTrue(app.buttons["home.players"].waitForExistence(timeout: 5))
+        app.buttons["home.players"].tap()
+        XCTAssertTrue(app.textFields["players.field"].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.6)
+        snapshot("98-long-players", app)
+    }
+
     /// Waits until the page dots say `page` of 5, then for the slide to settle.
     @MainActor
     private func onPage(_ page: Int, _ dots: XCUIElement) {
