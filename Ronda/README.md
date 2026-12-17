@@ -83,9 +83,6 @@ y **siempre se puede pasar** bebiendo.
   en las cartas, luz tenue (los brillos de colores bajan para jugar a oscuras), efectos ligeros para iPhones antiguos,
   ahorro automático (efectos ligeros solos en modo de bajo consumo) y animaciones normales, rápidas o sin animaciones.
   La cuenta atrás y la ruleta siempre van a su ritmo.
-- **Icono a elegir:** 13 iconos en Ajustes (las copas brindando, que es el de siempre, ruleta, vaso y dados,
-  chupitos, botella, el rey, cartas, jarra, chapa, dado, disco, beer pong y el clásico), en una cuadrícula con la
-  lente de cristal. iOS solo deja cambiar a iconos que vienen dentro de la app, no a una foto cualquiera.
 - **Restablecer ajustes:** todo Ajustes vuelve a como venía, sin tocar jugadores, marcador ni cartas propias.
 - **Responsable:** confirmación de edad, todo se cuenta en sorbos y hay un
   **modo sin alcohol** en el que los sorbos se convierten en puntos. Si eres menor, la app solo funciona
@@ -125,11 +122,10 @@ SwiftUI (iOS 26, Liquid Glass), SwiftData (cartas propias), Observation, StoreKi
 Swift 6 con concurrencia estricta. La lógica de los juegos (barajas, Mayor o menor, Círculo, bomba,
 duelos, ruleta con pesos, marcador) está separada de la interfaz y tiene tests.
 
-Todos los selectores (Normal/Hot, Suave/Fiesta, apariencia, icono, castigos, tiempos, animaciones…) llevan una lente
+Todos los selectores (Normal/Hot, Suave/Fiesta, apariencia, castigos, tiempos, animaciones…) llevan una lente
 de Liquid Glass que se puede arrastrar como los de iOS 26: al deslizarla se levanta como una burbuja de cristal
-transparente (más grande que la barra, curva y agranda lo de debajo), sigue el dedo y cae con un rebote en la opción
-más cercana al soltar. En la cuadrícula de iconos sigue el dedo también arriba y abajo. Al arrastrar solo se redibuja
-la lente, no las opciones.
+transparente (más grande que la barra, con la opción encima, nítida y ampliada), sigue el dedo y cae con un rebote en
+la opción más cercana al soltar. Al arrastrar solo se redibuja la lente, no las opciones.
 
 Empieza en modo oscuro (se juega de noche y una pantalla blanca en mitad de la mesa rompería el ambiente),
 pero en Ajustes → Apariencia se puede pasar a claro o a automático.
@@ -138,7 +134,7 @@ pero en Ajustes → Apariencia se puede pasar a claro o a automático.
 | Suite | Qué cubre |
 |---|---|
 | `RondaTests` | Barajas sin repetición, nombres y orden en la mesa, marcador con empates, textos con jugadores, modo sin alcohol, Mayor o menor, El Círculo (el cuarto Rey), mecha de la bomba, duelos, ruleta (cae donde debe y respeta los pesos), contenido suficiente y sin duplicados, cartas propias (también listas pegadas de un chat: números, viñetas, varias por línea, relleno y repetidas), persistencia de la sesión, los ajustes de pantalla (animaciones, ahorro automático, restablecer) y las propinas con una tienda local de StoreKit (compra, reembolso, compra con permiso de la familia y fallo). |
-| `RondaUITests` | Primer arranque (edad), los juegos del apartado Normal con el marcador, ¿Qué prefieres?, Paranoia y Mímica (Normal y Hot), el apartado Hot con el consentimiento, los ajustes con el modo sin alcohol, el icono, la pantalla completa, la luz tenue, las animaciones y restablecer, las propinas (también sin App Store y sin conexión), arrastrar la lente de cristal entre opciones, pegar una lista en Mis cartas y la lista de jugadores. |
+| `RondaUITests` | Primer arranque (edad), los juegos del apartado Normal con el marcador, ¿Qué prefieres?, Paranoia y Mímica (Normal y Hot), el apartado Hot con el consentimiento, los ajustes con el modo sin alcohol, la pantalla completa, la luz tenue, las animaciones y restablecer, las propinas (también sin App Store y sin conexión), arrastrar la lente de cristal entre opciones, pegar una lista en Mis cartas y la lista de jugadores. |
 
 ## Ejecutar
 Abre `Ronda.xcodeproj`, elige tu equipo y un *Bundle Identifier* propio en *Signing & Capabilities* y pulsa ⌘R.

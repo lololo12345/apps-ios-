@@ -8,16 +8,13 @@ private let lensTrackSpace = "lensTrack"
 /// lens glides to it. Slide sideways, and the lens lifts off the track as a bubble of clear Liquid Glass, bigger than
 /// the track, under an option that grows as if magnified; it follows the finger (with a little resistance past the
 /// ends) and drops back, tinted, onto the nearest option when you let go. A tap lifts it too, while it travels.
-/// Up-and-down drags are left to the scroll view around it (`SidewaysPan`). With `columns`, the options make a grid
-/// and, once a sideways slide has started, the lens follows the finger up and down the rows too.
+/// Up-and-down drags are left to the scroll view around it (`SidewaysPan`).
 ///
 /// It only handles the geometry, the touches and the bubble: each control paints its own options and lens.
 struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
     private let options: [Value]
     private let selection: Value
     private let spacing: CGFloat
-    /// Options per row; 0 for a single row.
-    private let columns: Int
     private let bubbleShape: AnyShape
     private let liftScale: CGSize
     private let select: @MainActor (Value) -> Void
@@ -43,7 +40,7 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
     ///   - segment: an option; `highlighted` is the one under the lens (it follows the finger while sliding), and
     ///     `lifted` says the lens over it is the clear bubble rather than the tinted glass.
     ///   - lens: the glass under the highlighted option; `lifted` while it's dragged or travelling.
-    init(options: [Value], selection: Value, spacing: CGFloat = 4, columns: Int = 0,
+    init(options: [Value], selection: Value, spacing: CGFloat = 4,
          bubble: AnyShape = AnyShape(Capsule()), liftScale: CGSize = CGSize(width: 1.1, height: 1.35),
          select: @escaping @MainActor (Value) -> Void,
          label: @escaping (Value) -> String,
@@ -53,7 +50,6 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
         self.options = options
         self.selection = selection
         self.spacing = spacing
-        self.columns = columns
         self.bubbleShape = bubble
         self.liftScale = liftScale
         self.select = select
@@ -69,28 +65,9 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
         // With calm motion the lens only slides, tinted: no bubble.
         let lifted = (drag.index != nil || drag.gliding) && !calmMotion || LaunchOptions.liftsLenses
         let place = LensPlacement(drag: drag, frames: frames, chosen: chosen, count: options.count, calm: calmMotion)
-        Group {
-            if columns > 0 {
-                // A grid of rows; the last one is padded with empty cells so every cell keeps the same width.
-                VStack(spacing: spacing) {
-                    ForEach(0..<(options.count + columns - 1) / columns, id: \.self) { row in
-                        HStack(spacing: spacing) {
-                            ForEach(row * columns..<(row + 1) * columns, id: \.self) { index in
-                                if index < options.count {
-                                    cell(index, current: current, lifted: lifted)
-                                } else {
-                                    Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
-                                }
-                            }
-                        }
-                    }
-                }
-            } else {
-                HStack(spacing: spacing) {
-                    ForEach(options.indices, id: \.self) { index in
-                        cell(index, current: current, lifted: lifted)
-                    }
-                }
+        HStack(spacing: spacing) {
+            ForEach(options.indices, id: \.self) { index in
+                cell(index, current: current, lifted: lifted)
             }
         }
         // The bubble, right under the options: clear glass, bigger than the track. The options stay on top of it,
@@ -202,16 +179,15 @@ private struct LensPlacement {
     func rect() -> CGRect? {
         guard let point = drag.point else { return frames[chosen] }
         guard let target = frames[Self.nearest(to: point, in: frames, count: count)] else { return frames[chosen] }
-        // The centre follows the finger between the outermost options (a little past them, with resistance). In a
-        // single row it stays on the row's line.
-        var minX = CGFloat.infinity, maxX = -CGFloat.infinity, minY = CGFloat.infinity, maxY = -CGFloat.infinity
+        // The centre follows the finger along the row, between the outermost options (a little past them, with
+        // resistance), and stays on the row's line.
+        var minX = CGFloat.infinity, maxX = -CGFloat.infinity
         for (index, frame) in frames where index < count {
-            minX = min(minX, frame.midX); maxX = max(maxX, frame.midX)
-            minY = min(minY, frame.midY); maxY = max(maxY, frame.midY)
+            minX = min(minX, frame.midX)
+            maxX = max(maxX, frame.midX)
         }
         let x = Self.rubberBand(point.x, from: minX, to: maxX)
-        let y = maxY - minY > 1 ? Self.rubberBand(point.y, from: minY, to: maxY) : target.midY
-        return CGRect(x: x - target.width / 2, y: y - target.height / 2, width: target.width, height: target.height)
+        return CGRect(x: x - target.width / 2, y: target.minY, width: target.width, height: target.height)
     }
 
     /// Glued to the finger while sliding (a hint of smoothing, no lag you can feel); a springy landing otherwise.
@@ -220,12 +196,12 @@ private struct LensPlacement {
         return calm ? .smooth(duration: 0.2) : .bouncy(duration: 0.42, extraBounce: 0.12)
     }
 
-    /// The option closest to a point (in a single row, the one closest sideways).
+    /// The option closest sideways to a point.
     static func nearest(to point: CGPoint, in frames: [Int: CGRect], count: Int) -> Int {
         var best = 0
         var distance = CGFloat.infinity
         for (index, frame) in frames where index < count {
-            let d = hypot(frame.midX - point.x, frame.midY - point.y)
+            let d = abs(frame.midX - point.x)
             if d < distance {
                 best = index
                 distance = d
@@ -338,7 +314,7 @@ private final class SidewaysPan: UIPanGestureRecognizer, UIGestureRecognizerDele
     }
 }
 
-/// The lens of the tile pickers (Apariencia, Icono de la app): tinted glass with a neon rim. Lifted, the bubble of
+/// The lens of the Apariencia tiles: tinted glass with a neon rim. Lifted, the bubble of
 /// clear glass goes over it and it keeps only a hint of colour.
 struct TileLens: View {
     var lifted = false

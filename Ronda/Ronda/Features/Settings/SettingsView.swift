@@ -4,8 +4,6 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(PartySession.self) private var session
     @Environment(\.dismiss) private var dismiss
-    /// Shared by Icono de la app and Restablecer ajustes (which puts the main icon back).
-    @State private var icon = AppIcons.current
 
     var body: some View {
         NavigationStack {
@@ -16,14 +14,13 @@ struct SettingsView: View {
                     ScreenTitle(title: "Ajustes", colors: [Neon.violet, Neon.magenta])
                         .padding(.bottom, -8)
                     AppearanceSettings()
-                    AppIconSettings(icon: $icon)
                     GameSettings()
                     PenaltySettings()
                     TimeSettings()
                     ScreenSettings()
                     ContentSettings()
                     HotSettings()
-                    ResetSettings(icon: $icon)
+                    ResetSettings()
                     TipJarSection()
                     ResponsibilitySettings()
                 }
@@ -57,25 +54,6 @@ private struct AppearanceSettings: View {
                      footer: "Oscuro para la noche, claro para una tarde en la terraza, o automático como el iPhone.") {
             AppearancePicker(selection: $session.appearance)
         }
-    }
-}
-
-private struct AppIconSettings: View {
-    @Binding var icon: AppIconChoice
-    @State private var failed = false
-
-    var body: some View {
-        GlassSection(title: "Icono de la app",
-                     footer: failed
-                        ? "No se ha podido cambiar el icono. Inténtalo otra vez."
-                        : AppIcons.supported
-                            ? "Toca o desliza hasta el que más te guste: cambia en la pantalla de inicio al momento y iOS te avisa con un mensaje."
-                            : "Este iPhone no permite cambiar el icono de las apps.",
-                     tint: Neon.magenta) {
-            AppIconPicker(selection: $icon, failed: $failed)
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("settings.icon")
     }
 }
 
@@ -291,12 +269,11 @@ private struct HotSettings: View {
 private struct ResetSettings: View {
     @Environment(PartySession.self) private var session
     @AppStorage("haptics") private var haptics = true
-    @Binding var icon: AppIconChoice
     @State private var confirm = false
     @State private var resets = 0
 
     var body: some View {
-        let untouched = session.hasDefaultSettings && haptics && icon == .cocktails
+        let untouched = session.hasDefaultSettings && haptics
         GlassSection(title: "Restablecer",
                      footer: untouched
                         ? "Todos los ajustes están como venían."
@@ -313,7 +290,7 @@ private struct ResetSettings: View {
         .confirmationDialog("¿Restablecer todos los ajustes?", isPresented: $confirm, titleVisibility: .visible) {
             Button("Restablecer", role: .destructive) { reset() }
         } message: {
-            Text("Apariencia, icono, juego, castigos, tiempos, pantalla, juegos visibles y vibraciones vuelven a como venían. Los jugadores, el marcador y tus cartas se quedan.")
+            Text("Apariencia, juego, castigos, tiempos, pantalla, juegos visibles y vibraciones vuelven a como venían. Los jugadores, el marcador y tus cartas se quedan.")
         }
     }
 
@@ -322,11 +299,6 @@ private struct ResetSettings: View {
         haptics = true
         Haptics.enabled = true
         resets += 1
-        guard icon != .cocktails else { return }
-        Task {
-            try? await AppIcons.set(.cocktails)
-            withAnimation(.smooth) { icon = AppIcons.current }
-        }
     }
 }
 

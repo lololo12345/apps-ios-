@@ -424,7 +424,7 @@ final class RondaUITests: XCTestCase {
         snapshot("32-players", app)
     }
 
-    /// Ajustes → Icono de la app, Pantalla (pantalla completa, luz tenue, animaciones, ahorro automático) and
+    /// Ajustes → Pantalla (pantalla completa, luz tenue, animaciones, ahorro automático) and
     /// Restablecer ajustes. `-lowPower` stands in for the iPhone's Low Power Mode.
     @MainActor
     func testScreenSettingsAndReset() {
@@ -432,15 +432,8 @@ final class RondaUITests: XCTestCase {
         XCTAssertTrue(app.buttons["home.settings"].waitForExistence(timeout: 8))
         app.buttons["home.settings"].tap()
 
-        // Under -uiTesting the icon changes in memory only: iOS's «icon changed» alert never shows.
-        let roulette = app.buttons["icon.roulette"]
-        XCTAssertTrue(roulette.waitForExistence(timeout: 5))
-        roulette.tap()
-        wait(for: [expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: roulette)], timeout: 3)
-        Thread.sleep(forTimeInterval: 0.5)
-        snapshot("68-settings-icon", app)
-
         let off = app.buttons["motion.off"]
+        XCTAssertTrue(off.waitForExistence(timeout: 5))
         reveal(off, in: app)
         flip("settings.fullScreen", in: app)
         flip("settings.dimLights", in: app)
@@ -457,7 +450,7 @@ final class RondaUITests: XCTestCase {
         snapshot("71-game-fullscreen-dim", app)
         close(app)
 
-        // Restablecer ajustes puts everything back, icon included, after a confirmation.
+        // Restablecer ajustes puts everything back after a confirmation.
         app.buttons["home.settings"].tap()
         let reset = app.buttons["settings.reset"]
         XCTAssertTrue(reset.waitForExistence(timeout: 5))
@@ -468,8 +461,7 @@ final class RondaUITests: XCTestCase {
         XCTAssertTrue(confirm.waitForExistence(timeout: 3))
         confirm.tap()
         wait(for: [expectation(for: NSPredicate(format: "isEnabled == false"), evaluatedWith: reset)], timeout: 5)
-        wait(for: [expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: app.buttons["icon.cocktails"]),
-                   expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: app.buttons["motion.normal"])],
+        wait(for: [expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: app.buttons["motion.normal"])],
              timeout: 5)
         Thread.sleep(forTimeInterval: 0.5)
         snapshot("72-settings-reset", app)
@@ -612,7 +604,7 @@ final class RondaUITests: XCTestCase {
         snapshot("67-tips-twice", offline)
     }
 
-    /// The lens as it looks while dragged: a bubble of clear glass, bigger than the track, over the option.
+    /// The lens as it looks while dragged: a bubble of clear glass, bigger than the track, under the option.
     @MainActor
     func testLiftedLens() {
         let app = launch(["-liftLens"])

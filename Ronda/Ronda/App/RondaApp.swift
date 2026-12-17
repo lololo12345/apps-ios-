@@ -1,5 +1,6 @@
 import SwiftData
 import SwiftUI
+import UIKit
 
 @main
 struct RondaApp: App {
@@ -29,6 +30,13 @@ struct RondaApp: App {
                 .task(priority: .utility) {
                     guard !LaunchOptions.isUnitTesting else { return }
                     await tipJar.start()
+                }
+                // Earlier builds let you pick another icon. They are no longer in the app: whoever chose one gets the
+                // main icon back, once (iOS shows its «icon changed» notice).
+                .task {
+                    guard !LaunchOptions.isUnitTesting, !LaunchOptions.isUITesting,
+                          UIApplication.shared.alternateIconName != nil else { return }
+                    try? await UIApplication.shared.setAlternateIconName(nil)
                 }
                 // Ajustes → Apariencia: dark by default, light, or follow the iPhone (nil).
                 .preferredColorScheme(session.appearance.colorScheme)
