@@ -88,6 +88,7 @@ struct PlayersView: View {
                             Text(player.name)
                                 .font(.headline)
                                 .lineLimit(1)
+                                .minimumScaleFactor(0.75)
                             Spacer(minLength: 0)
                         }
                         .padding(.vertical, 9)

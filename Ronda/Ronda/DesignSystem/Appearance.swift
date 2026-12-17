@@ -70,7 +70,7 @@ struct AppearancePicker: View {
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(highlighted ? AnyShapeStyle(HierarchicalShapeStyle.primary) : AnyShapeStyle(HierarchicalShapeStyle.secondary))
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(0.6)
         }
         .padding(7)
         .contentShape(.rect)

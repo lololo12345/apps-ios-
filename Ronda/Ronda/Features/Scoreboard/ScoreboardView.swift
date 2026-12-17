@@ -89,10 +89,12 @@ struct ScoreboardView: View {
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         return VStack(spacing: 6) {
             Text(["🥇", "🥈", "🥉"][rank]).font(.largeTitle)
+            // Two lines if needed («Maximiliano / José»): a name on the podium is never cut.
             Text(standing.player.name)
                 .font(.headline)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
             shape
                 .fill(LinearGradient(colors: [.white.opacity(0.28), .clear, Neon.magenta.opacity(0.45)], startPoint: .top, endPoint: .bottom))
                 .frame(height: height)
@@ -118,15 +120,20 @@ struct ScoreboardView: View {
                 .font(.subheadline.weight(.heavy).monospacedDigit())
                 .frame(width: 26)
                 .foregroundStyle(.secondary)
-            Text(standing.player.name)
-                .font(.headline)
-                .lineLimit(1)
-            Spacer()
-            // The bar grows as a transform (no layout pass per frame while it animates).
-            Capsule()
-                .fill(Neon.amber.gradient)
-                .frame(width: 90, height: 8)
-                .scaleEffect(x: max > 0 && grown ? CGFloat(standing.sips) / CGFloat(max) : 0.001, anchor: .trailing)
+            // The name gets the whole width, with the bar under it: long names («Maximiliano José») fit.
+            VStack(alignment: .leading, spacing: 7) {
+                Text(standing.player.name)
+                    .font(.headline)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                // The bar grows as a transform (no layout pass per frame while it animates), over a faint track.
+                Capsule()
+                    .fill(Neon.amber.gradient)
+                    .scaleEffect(x: max > 0 && grown ? CGFloat(standing.sips) / CGFloat(max) : 0.001, anchor: .leading)
+                    .background(Capsule().fill(Color.primary.opacity(0.08)))
+                    .frame(height: 6)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             Text("\(standing.sips)")
                 .font(.headline.monospacedDigit())
                 .frame(minWidth: 30, alignment: .trailing)

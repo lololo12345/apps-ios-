@@ -270,7 +270,15 @@ struct PlayerPicker: View {
     var single = false
     var accent: Color = Neon.violet
 
-    private let columns = [GridItem(.adaptive(minimum: 92), spacing: 8)]
+    /// The width of a letter of the chips' font; grows with the iPhone's text size.
+    @ScaledMetric(relativeTo: .subheadline) private var letter: CGFloat = 8.3
+
+    /// Chips as wide as the longest name needs (allowing it to shrink a little): three in a row for short names,
+    /// fewer when a name is long or the text is big, so no name is ever cut.
+    private var columns: [GridItem] {
+        let longest = CGFloat(players.map(\.name.count).max() ?? 0)
+        return [GridItem(.adaptive(minimum: min(320, max(92, longest * letter * 0.72 + 20))), spacing: 8)]
+    }
 
     var body: some View {
         // Big groups scroll inside a fixed area instead of pushing the card off screen.
@@ -303,6 +311,7 @@ struct PlayerPicker: View {
                         .font(.subheadline.weight(.semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
+                        .padding(.horizontal, 10)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 10)
                         .foregroundStyle(isOn ? Color.black : Color.primary)
@@ -483,19 +492,19 @@ struct StatTile: View {
     let label: String
     let symbol: String
     let colors: [Color]
+    /// A shorter value for when the whole one doesn't fit («Maximiliano» for «Maximiliano José»).
+    var compactValue: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Image(systemName: symbol)
                 .font(.subheadline.weight(.bold))
                 .gradientText(colors)
-            Text(value)
-                .font(.system(.title3, design: .rounded, weight: .heavy))
-                .monospacedDigit()
-                .contentTransition(.numericText())
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .motion(.snappy, value: value)
+            ViewThatFits(in: .horizontal) {
+                valueText(value)
+                if let compactValue { valueText(compactValue) }
+            }
+            .motion(.snappy, value: value)
             Text(label)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
@@ -505,5 +514,14 @@ struct StatTile: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .neonCard(colors, radius: 18, padding: 12, glow: 0.10)
         .accessibilityElement(children: .combine)
+    }
+
+    private func valueText(_ text: String) -> some View {
+        Text(text)
+            .font(.system(.title3, design: .rounded, weight: .heavy))
+            .monospacedDigit()
+            .contentTransition(.numericText())
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
     }
 }

@@ -201,8 +201,11 @@ private struct HomeStats: View {
                          colors: hot ? [Neon.rose, Neon.crimson] : [Neon.cyan, Neon.violet])
                 StatTile(value: "\(total)", label: session.lexicon.unitTitle, symbol: session.soberMode ? "star.fill" : "drop.fill",
                          colors: hot ? [Neon.magenta, Neon.rose] : [Neon.violet, Neon.magenta])
-                StatTile(value: session.currentPlayer?.name ?? "—", label: "Le toca", symbol: "sparkles",
-                         colors: hot ? [Neon.orange, Neon.magenta] : [Neon.magenta, Neon.cyan])
+                let name = session.currentPlayer?.name ?? "—"
+                let firstName = name.split(separator: " ").first.map(String.init)
+                StatTile(value: name, label: "Le toca", symbol: "sparkles",
+                         colors: hot ? [Neon.orange, Neon.magenta] : [Neon.magenta, Neon.cyan],
+                         compactValue: firstName == name ? nil : firstName)
             }
         }
         .accessibilityElement(children: .contain)

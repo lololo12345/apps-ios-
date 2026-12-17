@@ -39,9 +39,10 @@ struct GlassSegmented<Value: Hashable & Identifiable>: View {
                 Image(systemName: symbol)
                     .symbolEffect(.bounce, value: highlighted)
             }
+            // Shrinks rather than cutting a word («Nor…») when the row is tight or the text is big.
             Text(title(option))
                 .lineLimit(1)
-                .minimumScaleFactor(0.75)
+                .minimumScaleFactor(0.6)
         }
         .font(compact ? .subheadline.weight(.semibold) : .headline)
         // On the lifted bubble the label looks magnified, as through a lens.

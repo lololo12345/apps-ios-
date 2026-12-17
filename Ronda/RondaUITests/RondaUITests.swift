@@ -692,23 +692,24 @@ final class RondaUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.6)
         snapshot("88-long-home", app)
 
-        open("game.normal.neverHave", in: app)
+        // Big text makes the tiles taller: each game is checked to be the one asked for.
+        open("game.normal.neverHave", in: app, expecting: "prompt.next")
         app.buttons["pick.Maximiliano José"].tap()
         app.buttons["pick.Guadalupe Sofía"].tap()
         snapshot("89-long-never", app)
         app.buttons["prompt.next"].tap()
         close(app)
 
-        open("game.normal.truthOrDrink", in: app)
+        open("game.normal.truthOrDrink", in: app, expecting: "prompt.pass")
         snapshot("90-long-truth", app)
         app.buttons["prompt.pass"].tap()
         close(app)
 
-        open("game.normal.paranoia", in: app)
+        open("game.normal.paranoia", in: app, expecting: "paranoia.read")
         snapshot("91-long-paranoia", app)
         close(app)
 
-        open("game.normal.duels", in: app)
+        open("game.normal.duels", in: app, expecting: "duel.start")
         app.buttons["pick.Maximiliano José"].tap()
         app.buttons["pick.Guadalupe Sofía"].tap()
         snapshot("92-long-duels", app)
