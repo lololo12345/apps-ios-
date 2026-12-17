@@ -20,6 +20,7 @@ struct SettingsView: View {
                     ScreenSettings()
                     ContentSettings()
                     HotSettings()
+                    HelpSettings()
                     ResetSettings()
                     TipJarSection()
                     ResponsibilitySettings()
@@ -261,6 +262,28 @@ private struct HotSettings: View {
                 }
                 .accessibilityIdentifier("settings.rememberHot")
             }
+        }
+    }
+}
+
+/// Ajustes → Ayuda: the welcome pages again, over everything.
+private struct HelpSettings: View {
+    @Environment(PartySession.self) private var session
+    @State private var showing = false
+
+    var body: some View {
+        GlassSection(title: "Ayuda", footer: "Lo básico de Ronda en cinco pantallas: jugadores, modos, cartas y ajustes.",
+                     tint: Neon.cyan) {
+            ActionRow(title: "Cómo se juega", symbol: "sparkles", colors: [Neon.cyan, Neon.violet]) {
+                showing = true
+            }
+            .accessibilityIdentifier("settings.tutorial")
+        }
+        .fullScreenCover(isPresented: $showing) {
+            TutorialView(skipTitle: "Cerrar") { showing = false }
+                // A root of its own, like every sheet: the display settings and the chosen appearance again.
+                .displaySettings(session)
+                .preferredColorScheme(session.appearance.colorScheme)
         }
     }
 }

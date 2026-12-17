@@ -1,0 +1,568 @@
+import SwiftUI
+
+/// «Cómo se juega»: five pages that slide sideways, like the iPhone's own welcome screens. Shown once, between the
+/// age question and the player list, and again whenever someone opens it from Ajustes → Ayuda.
+///
+/// Smooth by construction: the pages are a paging scroll view (the system moves them, at the display's full rate),
+/// their depth effect is a scroll transition (transforms only, nothing laid out again), the lights behind crossfade
+/// once per page, and the little scene on each page only plays while that page is on screen.
+struct TutorialView: View {
+    /// «Saltar» the first time; «Cerrar» from Ajustes.
+    var skipTitle = "Saltar"
+    /// «¡A jugar!» on the last page, and the skip button.
+    let finish: @MainActor () -> Void
+
+    @Environment(PartySession.self) private var session
+    @State private var page: Int? = 0
+
+    var body: some View {
+        let current = page ?? 0
+        let step = TutorialStep(rawValue: current) ?? .welcome
+        let last = current == TutorialStep.allCases.count - 1
+        let lexicon = session.lexicon
+        let canUseHot = session.canUseHot
+        ZStack {
+            // The lights take the colours of each page, crossfading as it changes.
+            ZStack {
+                NightBackground(colors: step.colors)
+                    .id(current)
+                    .transition(.opacity)
+            }
+            .motion(.smooth(duration: 0.6), value: current)
+
+            VStack(spacing: 0) {
+                HStack {
+                    Spacer()
+                    Button(skipTitle, action: finish)
+                        .font(.subheadline.weight(.semibold))
+                        .buttonStyle(.glass)
+                        .opacity(last ? 0 : 1)
+                        .disabled(last)
+                        .motion(.smooth(duration: 0.3), value: last)
+                        .accessibilityIdentifier("tutorial.skip")
+                }
+                .padding(.horizontal, Metrics.gutter)
+                .frame(height: 48)
+
+                ScrollView(.horizontal) {
+                    LazyHStack(spacing: 0) {
+                        ForEach(TutorialStep.allCases) { item in
+                            TutorialPage(step: item, active: item.rawValue == current, lexicon: lexicon, canUseHot: canUseHot)
+                                .containerRelativeFrame(.horizontal)
+                                .id(item.rawValue)
+                        }
+                    }
+                    .scrollTargetLayout()
+                }
+                .scrollTargetBehavior(.paging)
+                .scrollPosition(id: $page)
+                .scrollIndicators(.hidden)
+
+                VStack(spacing: 18) {
+                    PageDots(count: TutorialStep.allCases.count, current: current, color: step.colors[0]) { index in
+                        go(to: index)
+                    }
+                    BigButton(title: last ? "¡A jugar!" : "Siguiente", symbol: last ? "party.popper.fill" : "arrow.right",
+                              tint: step.colors[0], identifier: last ? "tutorial.start" : "tutorial.next") {
+                        if last {
+                            Haptics.success()
+                            finish()
+                        } else {
+                            go(to: current + 1)
+                        }
+                    }
+                    .motion(.smooth(duration: 0.35), value: current)
+                }
+                .padding(.horizontal, Metrics.gutter)
+                .padding(.bottom, 12)
+            }
+        }
+        .onChange(of: page) { Haptics.select() }
+    }
+
+    private func go(to index: Int) {
+        guard TutorialStep.allCases.indices.contains(index) else { return }
+        withAnimation(.smooth(duration: 0.45)) { page = index }
+    }
+}
+
+/// The five pages, in order.
+enum TutorialStep: Int, CaseIterable, Identifiable {
+    case welcome
+    case players
+    case modes
+    case play
+    case rules
+
+    var id: Int { rawValue }
+
+    /// The lights behind the page; the first one also tints the button and the dots.
+    var colors: [Color] {
+        switch self {
+        case .welcome: [Neon.magenta, Neon.cyan]
+        case .players: [Neon.cyan, Neon.violet]
+        case .modes: [Neon.violet, Neon.crimson]
+        case .play: [Neon.amber, Neon.magenta]
+        case .rules: [Neon.lime, Neon.violet]
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .welcome: "Esto es Ronda"
+        case .players: "Apuntaos en orden"
+        case .modes: "Dos formas de jugar"
+        case .play: "Sale una carta y se cumple"
+        case .rules: "Tú pones las reglas"
+        }
+    }
+
+    func message(sober: Bool, canUseHot: Bool) -> String {
+        switch self {
+        case .welcome:
+            "\(GameKind.allCases.count) juegos y más de \(Self.cards) cartas para la previa: preguntas, retos, risas y algún secreto que otro."
+        case .players:
+            "Escribid los nombres en el orden en que estáis sentados. Ronda decide a quién le toca y sabe a quién tienes a cada lado."
+        case .modes:
+            canUseHot
+                ? "Normal, en Suave o Fiesta, vale para cualquier grupo. Hot es solo para mayores de edad: más picante, y con un aviso antes de entrar."
+                : "Normal, en Suave o Fiesta, vale para cualquier grupo. Hot es solo para mayores de edad, así que aquí se juega en Normal."
+        case .play:
+            sober
+                ? "Haz lo que dice o suma puntos. Marcad quién suma y Ronda lleva el marcador. ¿Dudas con un juego? Su «?» te cuenta las reglas."
+                : "Haz lo que dice o bebe. Marcad quién ha bebido y Ronda lleva el marcador. ¿Dudas con un juego? Su «?» te cuenta las reglas."
+        case .rules:
+            canUseHot
+                ? "En Ajustes eliges el modo sin alcohol, lo fuertes que son los castigos y puedes escribir tus propias cartas. Y nadie está obligado a nada."
+                : "En Ajustes eliges lo fuertes que son los castigos y puedes escribir tus propias cartas. Y nadie está obligado a nada."
+        }
+    }
+
+    /// «10.000»: the cards in the app, rounded down to the thousand.
+    private static let cards = (CardBank.cardCount / 1000 * 1000).formatted(.number.locale(Locale(identifier: "es_ES")))
+}
+
+/// One page: its scene on top, scaled down to fit small screens and big text, and its words under it.
+private struct TutorialPage: View {
+    let step: TutorialStep
+    let active: Bool
+    let lexicon: Lexicon
+    let canUseHot: Bool
+
+    @Environment(\.calmMotion) private var calmMotion
+
+    /// The size every scene is drawn at; smaller screens shrink it as a whole.
+    private static let stage = CGSize(width: 320, height: 300)
+
+    var body: some View {
+        let calm = calmMotion
+        VStack(spacing: 22) {
+            GeometryReader { proxy in
+                let scale = min(1, proxy.size.width / Self.stage.width, proxy.size.height / Self.stage.height)
+                scene
+                    .frame(width: Self.stage.width, height: Self.stage.height)
+                    .scaleEffect(scale)
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+            }
+            // Depth while sliding: the scene travels a little faster than the page, tilts and shrinks away.
+            .scrollTransition(axis: .horizontal) { content, phase in
+                content
+                    .offset(x: calm ? 0 : phase.value * 90)
+                    .rotationEffect(.degrees(calm ? 0 : phase.value * 6))
+                    .scaleEffect(1 - abs(phase.value) * 0.12)
+                    .opacity(1 - abs(phase.value) * 0.7)
+            }
+            .accessibilityHidden(true)
+
+            VStack(spacing: 10) {
+                Text(step.title)
+                    .font(.system(.title, design: .rounded, weight: .heavy))
+                    .accessibilityAddTraits(.isHeader)
+                Text(step.message(sober: lexicon.soberMode, canUseHot: canUseHot))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+            .scrollTransition(axis: .horizontal) { content, phase in
+                content
+                    .offset(x: calm ? 0 : phase.value * 36)
+                    .opacity(1 - abs(phase.value) * 0.9)
+            }
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 4)
+        .padding(.bottom, 20)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("tutorial.page.\(step.rawValue)")
+    }
+
+    @ViewBuilder private var scene: some View {
+        switch step {
+        case .welcome: WelcomeScene()
+        case .players: TableScene(active: active)
+        case .modes: ModesScene(canUseHot: canUseHot)
+        case .play: CardScene(active: active, lexicon: lexicon)
+        case .rules: RulesScene(active: active, sober: lexicon.soberMode)
+        }
+    }
+}
+
+/// Scenes only move outside UI tests (a screenshot must never catch them half-way) and without calm motion.
+private func scenesMove(_ calm: Bool) -> Bool { !calm && !LaunchOptions.isUITesting }
+
+// MARK: - Scenes
+
+/// Page 1: the games orbit the name, slowly, each icon staying upright.
+private struct WelcomeScene: View {
+    @Environment(\.calmMotion) private var calmMotion
+    @Environment(\.motionSpeed) private var speed
+    @State private var turning = false
+
+    private static let games = Array(GameKind.games(for: .normal).prefix(8))
+    private static let radius: CGFloat = 128
+
+    var body: some View {
+        let turn: Double = turning ? 360 : 0
+        // The endless animation only ever touches the rotations (scoped `animation`), never the layout around them.
+        let orbit = turning ? speed.adjust(.linear(duration: 60).repeatForever(autoreverses: false)) : nil
+        ZStack {
+            Ellipse()
+                .fill(RadialGradient(colors: [Neon.magenta.opacity(0.42), Neon.violet.opacity(0.14), .clear],
+                                     center: .center, startRadius: 0, endRadius: 140))
+                .frame(width: 300, height: 180)
+            Circle()
+                .strokeBorder(Color.primary.opacity(0.14), style: StrokeStyle(lineWidth: 1, dash: [3, 7]))
+                .frame(width: Self.radius * 2, height: Self.radius * 2)
+            // One rotation for the ring; each icon turns back by as much, so it orbits without tumbling.
+            ZStack {
+                ForEach(Array(Self.games.enumerated()), id: \.offset) { index, game in
+                    let angle = Double(index) / Double(Self.games.count) * 360
+                    NeonBadge(symbol: game.symbol, colors: game.gradient(for: .normal), size: 44)
+                        .animation(orbit) { $0.rotationEffect(.degrees(-angle - turn)) }
+                        .offset(y: -Self.radius)
+                        .rotationEffect(.degrees(angle))
+                }
+            }
+            .animation(orbit) { $0.rotationEffect(.degrees(turn)) }
+            Text("Ronda")
+                .font(.system(size: 58, weight: .black, design: .rounded))
+                .gradientText([Neon.magenta, Neon.violet, Neon.cyan])
+        }
+        .onAppear { turning = scenesMove(calmMotion) }
+    }
+}
+
+/// Page 2: four friends round a table; the turn goes round clockwise, the order they sat in.
+private struct TableScene: View {
+    let active: Bool
+    @Environment(\.calmMotion) private var calmMotion
+    @State private var turn = 0
+
+    private static let names = ["Ana", "Leo", "Sara", "Dani"]
+    private static let colors: [[Color]] = [[Neon.cyan, Neon.violet], [Neon.magenta, Neon.rose],
+                                            [Neon.lime, Neon.cyan], [Neon.amber, Neon.orange]]
+    /// Top, right, bottom, left: clockwise.
+    private static let seats = [CGSize(width: 0, height: -108), CGSize(width: 124, height: 0),
+                                CGSize(width: 0, height: 108), CGSize(width: -124, height: 0)]
+
+    var body: some View {
+        ZStack {
+            Ellipse()
+                .strokeBorder(Color.primary.opacity(0.14), style: StrokeStyle(lineWidth: 1.5, dash: [4, 7]))
+                .frame(width: 248, height: 216)
+            Circle()
+                .fill(RadialGradient(colors: [Neon.violet.opacity(0.3), Neon.cyan.opacity(0.06)], center: .center,
+                                     startRadius: 8, endRadius: 90))
+                .glassEffect(.regular.tint(Neon.violet.opacity(0.12)), in: .circle)
+                .overlay {
+                    Circle().strokeBorder(LinearGradient(colors: [Neon.cyan.opacity(0.7), .white.opacity(0.2), Neon.violet.opacity(0.6)],
+                                                         startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
+                }
+                .frame(width: 150, height: 150)
+            VStack(spacing: 0) {
+                Text("Le toca a")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Text(Self.names[turn])
+                    .font(.system(.title2, design: .rounded, weight: .heavy))
+                    .gradientText(Self.colors[turn])
+                    .id(turn)
+                    .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity),
+                                            removal: .move(edge: .top).combined(with: .opacity)))
+            }
+            .frame(width: 120, height: 56)
+            .clipped()
+            ForEach(Self.names.indices, id: \.self) { index in
+                seat(index)
+                    .offset(Self.seats[index])
+            }
+        }
+        .task(id: active) {
+            guard active, scenesMove(calmMotion) else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1.5))
+                guard !Task.isCancelled else { return }
+                withAnimation(.bouncy(duration: 0.5, extraBounce: 0.1)) { turn = (turn + 1) % Self.names.count }
+            }
+        }
+    }
+
+    private func seat(_ index: Int) -> some View {
+        let up = index == turn
+        let colors = Self.colors[index]
+        return VStack(spacing: 4) {
+            Text(String(Self.names[index].prefix(1)))
+                .font(.system(.title3, design: .rounded, weight: .heavy))
+                .foregroundStyle((colors.first ?? Neon.violet).isBright ? Neon.ink : Color.white)
+                .frame(width: 50, height: 50)
+                .background(Circle().fill(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)))
+                .overlay(Circle().strokeBorder(.white.opacity(0.4), lineWidth: 1))
+                .background {
+                    Circle()
+                        .strokeBorder(colors.first ?? Neon.violet, lineWidth: 2.5)
+                        .padding(-6)
+                        .opacity(up ? 1 : 0)
+                }
+                .overlay(alignment: .topTrailing) {
+                    Text("\(index + 1)")
+                        .font(.caption2.weight(.heavy))
+                        .frame(width: 18, height: 18)
+                        .glassEffect(.regular, in: .circle)
+                        .offset(x: 6, y: -6)
+                }
+            Text(Self.names[index])
+                .font(.caption.weight(.bold))
+                .foregroundStyle(up ? Color.primary : Color.secondary)
+        }
+        .scaleEffect(up ? 1.1 : 0.92)
+        .opacity(up ? 1 : 0.75)
+    }
+}
+
+/// Page 3: Normal and Hot, two cards fanned out that float gently.
+private struct ModesScene: View {
+    let canUseHot: Bool
+    @Environment(\.calmMotion) private var calmMotion
+    @Environment(\.motionSpeed) private var speed
+    @State private var floating = false
+
+    var body: some View {
+        // Scoped to the bobbing alone, like the orbit on the first page.
+        let float = floating ? speed.adjust(.easeInOut(duration: 2.6).repeatForever(autoreverses: true)) : nil
+        ZStack {
+            modeCard(title: "Normal", symbol: "party.popper.fill", colors: [Neon.violet, Neon.cyan], chips: ["Suave", "Fiesta"])
+                .rotationEffect(.degrees(-7))
+                .offset(x: -64)
+                .animation(float) { $0.offset(y: floating ? -10 : 6) }
+            modeCard(title: "Hot", symbol: canUseHot ? "flame.fill" : "lock.fill", colors: [Neon.crimson, Neon.rose],
+                     chips: ["Solo adultos"])
+                .rotationEffect(.degrees(7))
+                .offset(x: 64)
+                .animation(float) { $0.offset(y: floating ? 8 : -8) }
+        }
+        .onAppear { floating = scenesMove(calmMotion) }
+    }
+
+    private func modeCard(title: String, symbol: String, colors: [Color], chips: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            NeonBadge(symbol: symbol, colors: colors, size: 46)
+            Spacer(minLength: 0)
+            Text(title)
+                .font(.system(.title2, design: .rounded, weight: .heavy))
+            HStack(spacing: 6) {
+                ForEach(chips, id: \.self) { chip in
+                    Text(chip)
+                        .font(.caption2.weight(.bold))
+                        .lineLimit(1)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .glassEffect(.regular.tint((colors.first ?? Neon.violet).opacity(0.2)), in: .capsule)
+                }
+            }
+        }
+        .frame(width: 140, height: 170, alignment: .topLeading)
+        .neonCard(colors, radius: 26, padding: 16, glow: 0.2)
+    }
+}
+
+/// Page 4: a card, what it costs, and the players being marked one after another.
+private struct CardScene: View {
+    let active: Bool
+    let lexicon: Lexicon
+    @Environment(\.calmMotion) private var calmMotion
+    @State private var marked = 1
+
+    private static let names = ["Ana", "Leo", "Sara"]
+    private static let tints = [Neon.cyan, Neon.magenta, Neon.lime]
+
+    var body: some View {
+        VStack(spacing: 16) {
+            VStack(spacing: 8) {
+                Text("YO NUNCA")
+                    .font(.caption2.weight(.heavy))
+                    .tracking(1.4)
+                    .gradientText([Neon.cyan, Neon.violet])
+                Text("Yo nunca he cantado en la ducha.")
+                    .font(.system(.title3, design: .rounded, weight: .bold))
+                    .multilineTextAlignment(.center)
+            }
+            .frame(width: 240, height: 96)
+            .neonCard([Neon.cyan, Neon.violet], radius: 26, padding: 18, glow: 0.22)
+            SipBadge(count: 1, lexicon: lexicon, prefix: lexicon.soberMode ? "Quien sí, suma" : "Quien sí, bebe")
+            HStack(spacing: 10) {
+                ForEach(Self.names.indices, id: \.self) { index in
+                    chip(index)
+                }
+            }
+        }
+        .task(id: active) {
+            guard active, scenesMove(calmMotion) else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1.6))
+                guard !Task.isCancelled else { return }
+                withAnimation(.bouncy(duration: 0.45)) { marked = (marked + 1) % Self.names.count }
+            }
+        }
+    }
+
+    private func chip(_ index: Int) -> some View {
+        let on = index == marked
+        let tint = Self.tints[index]
+        return Text(Self.names[index])
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(on ? (tint.isBright ? Neon.ink : Color.white) : Color.primary)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 9)
+            .background(Capsule().fill(tint).opacity(on ? 1 : 0))
+            .glassEffect(.regular, in: .capsule)
+            .overlay(alignment: .top) {
+                if on {
+                    Text("+1")
+                        .font(.system(.subheadline, design: .rounded, weight: .heavy))
+                        .foregroundStyle(Neon.amber.ink)
+                        .offset(y: -24)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .scaleEffect(on ? 1.06 : 1)
+    }
+}
+
+/// Page 5: a little Ajustes. The alcohol-free switch turns on and the penalty lens moves along its options.
+private struct RulesScene: View {
+    let active: Bool
+    let sober: Bool
+    @Environment(\.calmMotion) private var calmMotion
+    @State private var switchedOn = false
+    @State private var level = 1
+
+    private static let levels = ["Suave", "Normal", "A tope"]
+    private static let segment: CGFloat = 84
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+        VStack(spacing: 0) {
+            HStack {
+                RowLabel(title: "Modo sin alcohol", symbol: "star.fill", colors: [Neon.amber, Neon.orange])
+                Spacer(minLength: 8)
+                Toggle("", isOn: .constant(sober || switchedOn))
+                    .labelsHidden()
+                    .tint(Neon.violet)
+            }
+            .padding(.vertical, 11)
+            divider
+            VStack(alignment: .leading, spacing: 10) {
+                RowLabel(title: "Castigos", symbol: "flame.fill", colors: [Neon.orange, Neon.crimson])
+                HStack(spacing: 0) {
+                    ForEach(Self.levels.indices, id: \.self) { index in
+                        Text(Self.levels[index])
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(index == level ? Color.white : Color.secondary)
+                            .frame(width: Self.segment, height: 32)
+                    }
+                }
+                .background(alignment: .leading) {
+                    Capsule()
+                        .fill(LinearGradient(colors: [Neon.orange, Neon.crimson], startPoint: .leading, endPoint: .trailing))
+                        .frame(width: Self.segment, height: 32)
+                        .offset(x: CGFloat(level) * Self.segment)
+                }
+                .padding(3)
+                .glassEffect(.regular, in: .capsule)
+                .frame(maxWidth: .infinity)
+            }
+            .padding(.vertical, 11)
+            divider
+            HStack {
+                RowLabel(title: "Mis cartas", symbol: "square.and.pencil", colors: [Neon.magenta, Neon.violet])
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(.vertical, 11)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 3)
+        .frame(width: 300)
+        .glassEffect(.regular.tint(Neon.lime.opacity(0.08)), in: shape)
+        .overlay {
+            shape.strokeBorder(LinearGradient(colors: [Neon.lime.opacity(0.5), .white.opacity(0.15), Neon.violet.opacity(0.4)],
+                                              startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
+        }
+        .allowsHitTesting(false)
+        .task(id: active) {
+            guard active, scenesMove(calmMotion) else { return }
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled else { return }
+            withAnimation(.snappy) { switchedOn = true }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1.5))
+                guard !Task.isCancelled else { return }
+                withAnimation(.bouncy(duration: 0.45, extraBounce: 0.1)) { level = (level + 1) % Self.levels.count }
+            }
+        }
+    }
+
+    private var divider: some View {
+        Rectangle()
+            .fill(Neon.hairline)
+            .frame(height: 0.5)
+            .padding(.leading, 44)
+    }
+}
+
+/// Where you are: a capsule of glass with a dot per page; the current one stretches.
+private struct PageDots: View {
+    let count: Int
+    let current: Int
+    let color: Color
+    let select: (Int) -> Void
+
+    var body: some View {
+        HStack(spacing: 7) {
+            ForEach(0..<count, id: \.self) { index in
+                Capsule()
+                    .fill(index == current ? AnyShapeStyle(color.gradient) : AnyShapeStyle(Color.primary.opacity(0.22)))
+                    .frame(width: index == current ? 24 : 7, height: 7)
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .glassEffect(.regular, in: .capsule)
+        .motion(.snappy(duration: 0.3), value: current)
+        .accessibilityElement()
+        .accessibilityLabel("Página")
+        .accessibilityValue("\(current + 1) de \(count)")
+        .accessibilityIdentifier("tutorial.dots")
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: select(current + 1)
+            case .decrement: select(current - 1)
+            @unknown default: break
+            }
+        }
+    }
+}

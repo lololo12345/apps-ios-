@@ -23,6 +23,28 @@ struct SessionTests {
         #expect(!session.setupDone)
     }
 
+    @Test func welcomePagesShowOnceAndNeverToGroupsThatAlreadyPlayed() {
+        let defaults = makeDefaults()
+        let session = PartySession(defaults: defaults, uiTesting: false)
+        #expect(!session.tutorialSeen)
+        session.tutorialSeen = true
+        #expect(PartySession(defaults: defaults, uiTesting: false).tutorialSeen)
+        // Installed before «Cómo se juega» existed: no welcome pages in the middle of the party.
+        let veterans = makeDefaults()
+        veterans.set(true, forKey: "setupDone")
+        #expect(PartySession(defaults: veterans, uiTesting: false).tutorialSeen)
+        // Every page has its words, and the counts in the first one are real.
+        for step in TutorialStep.allCases {
+            #expect(!step.title.isEmpty)
+            for (sober, hot) in [(false, true), (true, true), (true, false)] {
+                #expect(step.message(sober: sober, canUseHot: hot).count > 40)
+            }
+        }
+        #expect(TutorialStep.welcome.message(sober: false, canUseHot: true).hasPrefix("\(GameKind.allCases.count) juegos y más de 10.000 cartas"))
+        #expect(!TutorialStep.play.message(sober: true, canUseHot: false).contains("bebe"))
+        #expect(!TutorialStep.rules.message(sober: true, canUseHot: false).contains("sin alcohol"))
+    }
+
     @Test func appearanceStartsDarkAndIsRemembered() {
         let defaults = makeDefaults()
         let session = PartySession(defaults: defaults, uiTesting: false)

@@ -55,6 +55,9 @@ struct RootView: View {
             if session.ageStatus == nil {
                 AgeGateView()
                     .transition(.screen(calm: calmMotion))
+            } else if !session.tutorialSeen {
+                TutorialView { session.tutorialSeen = true }
+                    .transition(.screen(calm: calmMotion))
             } else if !session.setupDone || session.players.count < 2 {
                 NavigationStack {
                     PlayersView(isFirstRun: true)
@@ -66,6 +69,7 @@ struct RootView: View {
             }
         }
         .motion(.smooth(duration: 0.4), value: session.ageStatus)
+        .motion(.smooth(duration: 0.4), value: session.tutorialSeen)
         .motion(.smooth(duration: 0.4), value: session.setupDone && session.players.count >= 2)
     }
 }

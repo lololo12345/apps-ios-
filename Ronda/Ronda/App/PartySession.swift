@@ -52,6 +52,7 @@ final class PartySession {
         static let motion = "motionSpeed"
         static let autoSaver = "autoSaver"
         static let fullScreen = "fullScreenGames"
+        static let tutorial = "tutorialSeen"
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -79,6 +80,8 @@ final class PartySession {
     var appearance: Appearance { didSet { save(appearance.rawValue, Key.appearance) } }
     /// Set when the group finishes the first-run player list.
     var setupDone: Bool { didSet { save(setupDone, Key.setup) } }
+    /// «Cómo se juega» has been shown (or skipped) once: it only opens by itself on the first launch.
+    var tutorialSeen: Bool { didSet { save(tutorialSeen, Key.tutorial) } }
 
     // MARK: Ajustes
     /// Suave / Normal / A tope: scales every penalty in the app.
@@ -126,6 +129,7 @@ final class PartySession {
             soberPreference = false
             intensity = .party
             setupDone = !fresh
+            tutorialSeen = !fresh
             appearance = LaunchOptions.value(after: "-appearance").flatMap(Appearance.init(rawValue:)) ?? .standard
             penaltyLevel = .normal
             roundLength = .normal
@@ -151,6 +155,8 @@ final class PartySession {
             soberPreference = defaults.bool(forKey: Key.sober)
             intensity = defaults.string(forKey: Key.intensity).flatMap(Intensity.init(rawValue:)) ?? .party
             setupDone = defaults.bool(forKey: Key.setup)
+            // Groups that already played before the welcome pages existed go straight on, as always.
+            tutorialSeen = defaults.bool(forKey: Key.tutorial) || defaults.bool(forKey: Key.setup)
             appearance = defaults.string(forKey: Key.appearance).flatMap(Appearance.init(rawValue:)) ?? .standard
             penaltyLevel = defaults.string(forKey: Key.penalty).flatMap(PenaltyLevel.init(rawValue:)) ?? .normal
             roundLength = RoundLength(rawValue: defaults.integer(forKey: Key.round)) ?? .normal

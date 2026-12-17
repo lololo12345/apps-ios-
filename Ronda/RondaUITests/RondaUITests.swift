@@ -628,5 +628,65 @@ final class RondaUITests: XCTestCase {
         let app = launch(["-freshInstall"])
         XCTAssertTrue(app.buttons["age.adult"].waitForExistence(timeout: 8))
         snapshot("00-age-gate", app)
+        app.buttons["age.adult"].tap()
+
+        // Cómo se juega: a swipe and «Siguiente» both turn the page; the last button goes on to the players.
+        let dots = app.descendants(matching: .any)["tutorial.dots"]
+        XCTAssertTrue(dots.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.6)
+        snapshot("79-tutorial-1", app)
+        app.swipeLeft()
+        onPage(2, dots)
+        snapshot("80-tutorial-2", app)
+        for (page, name) in [(3, "81-tutorial-3"), (4, "82-tutorial-4"), (5, "83-tutorial-5")] {
+            app.buttons["tutorial.next"].tap()
+            onPage(page, dots)
+            snapshot(name, app)
+        }
+        app.buttons["tutorial.start"].tap()
+        XCTAssertTrue(app.textFields["players.field"].waitForExistence(timeout: 5))
+    }
+
+    /// The welcome pages in light mode, for someone under 18 (points, no Hot), and again from Ajustes.
+    @MainActor
+    func testTutorialLightMinorAndFromSettings() {
+        let app = launch(["-freshInstall", "-appearance", "light"])
+        XCTAssertTrue(app.buttons["age.minor"].waitForExistence(timeout: 8))
+        app.buttons["age.minor"].tap()
+        let dots = app.descendants(matching: .any)["tutorial.dots"]
+        XCTAssertTrue(dots.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.6)
+        snapshot("84-tutorial-light-1", app)
+        for page in 2...5 {
+            app.buttons["tutorial.next"].tap()
+            onPage(page, dots)
+            if page == 3 { snapshot("85-tutorial-light-minor-3", app) }
+            if page == 4 { snapshot("86-tutorial-light-minor-4", app) }
+        }
+        app.buttons["tutorial.start"].tap()
+        XCTAssertTrue(app.textFields["players.field"].waitForExistence(timeout: 5))
+        app.terminate()
+
+        // Ajustes → Ayuda → Cómo se juega opens the same pages; «Cerrar» goes back to Ajustes.
+        let again = launch()
+        XCTAssertTrue(again.buttons["home.settings"].waitForExistence(timeout: 8))
+        again.buttons["home.settings"].tap()
+        let row = again.buttons["settings.tutorial"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        reveal(row, in: again)
+        row.tap()
+        let skip = again.buttons["tutorial.skip"]
+        XCTAssertTrue(skip.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.6)
+        snapshot("87-tutorial-from-settings", again)
+        skip.tap()
+        XCTAssertTrue(again.buttons["settings.tutorial"].waitForExistence(timeout: 5))
+    }
+
+    /// Waits until the page dots say `page` of 5, then for the slide to settle.
+    @MainActor
+    private func onPage(_ page: Int, _ dots: XCUIElement) {
+        wait(for: [expectation(for: NSPredicate(format: "value == %@", "\(page) de 5"), evaluatedWith: dots)], timeout: 5)
+        Thread.sleep(forTimeInterval: 0.8)
     }
 }
