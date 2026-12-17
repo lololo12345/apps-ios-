@@ -56,6 +56,8 @@ struct ScoreboardView: View {
             }
         }
         .presentationBackground(Neon.canvas)
+        // Gold page, gold buttons: Cerrar, Reiniciar and the «−» of each row read on the amber glass.
+        .tint(Neon.amber.ink)
         .onAppear {
             guard !grown else { return }
             withAnimation(reduceMotion ? nil : .spring(duration: 0.7, bounce: 0.25).delay(0.15)) { grown = true }

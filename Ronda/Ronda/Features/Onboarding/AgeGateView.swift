@@ -58,7 +58,7 @@ struct AgeGateView: View {
                 .appearAnimation(order: 5)
                 Text("Bebe con responsabilidad. Si vas a conducir, no bebas.")
                     .font(.footnote)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
             }
             .padding(.horizontal, 24)
             .padding(.bottom, 12)

@@ -179,6 +179,12 @@ struct CardTextTests {
                 == "60 segundos. Con 6 aciertos repartes 2 puntos; con menos de 3, sumas 1.")
         // Ajustes → Castigos explains itself in points when there is no alcohol.
         #expect(Lexicon(soberMode: true).adapt(PenaltyLevel.normal.detail) == "Los puntos de siempre.")
+        // Amounts go in digits: «bebe tres sorbos» would stay three whatever Castigos says.
+        let spelled = "\\b(dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez) (sorbos|tragos|puntos)\\b"
+        let roulette = (CardBank.rouletteNormal + CardBank.rouletteHot).flatMap { [$0.title, $0.detail] }
+        for text in CardBank.allCards + roulette {
+            #expect(text.range(of: spelled, options: [.regularExpression, .caseInsensitive]) == nil, "\(text)")
+        }
     }
 
     @Test func namesAreListedInSpanish() {

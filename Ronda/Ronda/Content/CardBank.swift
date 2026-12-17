@@ -307,8 +307,8 @@ enum CardBank {
     // MARK: - La Ruleta
 
     static let rouletteNormal = [
-        Roulette.Segment(title: "Bebes 1", detail: "Un sorbo para ti.", spinnerSips: 1, everyoneSips: 0, weight: 3),
-        Roulette.Segment(title: "Bebes 2", detail: "Dos sorbos para ti.", spinnerSips: 2, everyoneSips: 0, weight: 2),
+        Roulette.Segment(title: "Bebes 1", detail: "1 sorbo para ti.", spinnerSips: 1, everyoneSips: 0, weight: 3),
+        Roulette.Segment(title: "Bebes 2", detail: "2 sorbos para ti.", spinnerSips: 2, everyoneSips: 0, weight: 2),
         Roulette.Segment(title: "Izquierda", detail: "Le toca a quien tienes a tu izquierda.", spinnerSips: 0, everyoneSips: 0, weight: 2),
         Roulette.Segment(title: "Derecha", detail: "Le toca a quien tienes a tu derecha.", spinnerSips: 0, everyoneSips: 0, weight: 2),
         Roulette.Segment(title: "Todos", detail: "¡Salud! Bebe toda la mesa.", spinnerSips: 0, everyoneSips: 1, weight: 2),
@@ -320,7 +320,7 @@ enum CardBank {
     ]
 
     static let rouletteHot = [
-        Roulette.Segment(title: "Bebes 2", detail: "Dos sorbos para ti.", spinnerSips: 2, everyoneSips: 0, weight: 2),
+        Roulette.Segment(title: "Bebes 2", detail: "2 sorbos para ti.", spinnerSips: 2, everyoneSips: 0, weight: 2),
         Roulette.Segment(title: "Beso", detail: "Da un beso en la mejilla a quien elijas o bebe 3.", spinnerSips: 0, everyoneSips: 0, weight: 2),
         Roulette.Segment(title: "Confiesa", detail: "Cuenta tu último ligue o bebe 3.", spinnerSips: 0, everyoneSips: 0, weight: 2),
         Roulette.Segment(title: "Piropo", detail: "Dile un piropo a la persona de tu derecha.", spinnerSips: 0, everyoneSips: 0, weight: 2),

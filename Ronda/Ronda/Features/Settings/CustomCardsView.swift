@@ -200,7 +200,7 @@ private struct CustomCardList: View {
     }
 
     var body: some View {
-        GlassSection(title: cards.count == 1 ? "1 carta tuya" : "\(cards.count) cartas tuyas", tint: Neon.violet) {
+        GlassSection(title: cards.isEmpty ? "Tus cartas" : cards.count == 1 ? "1 carta tuya" : "\(cards.count) cartas tuyas", tint: Neon.violet) {
             if cards.isEmpty {
                 Text("Aún no has escrito ninguna para este juego.")
                     .foregroundStyle(.secondary)
