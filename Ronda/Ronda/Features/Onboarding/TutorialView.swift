@@ -4,7 +4,7 @@ import SwiftUI
 /// age question and the player list, and again whenever someone opens it from Ajustes → Ayuda.
 ///
 /// Smooth by construction: the pages are a paging scroll view (the system moves them, at the display's full rate),
-/// their depth effect is a scroll transition (transforms only, nothing laid out again), the lights behind crossfade
+/// their depth effect is a scroll transition (offset and scale only, nothing laid out again), the lights behind crossfade
 /// once per page, and the little scene on each page only plays while that page is on screen.
 struct TutorialView: View {
     /// «Saltar» the first time; «Cerrar» from Ajustes.
@@ -164,11 +164,11 @@ private struct TutorialPage: View {
                     .scaleEffect(scale)
                     .frame(width: proxy.size.width, height: proxy.size.height)
             }
-            // Depth while sliding: the scene travels a little faster than the page, tilts and shrinks away.
+            // Depth while sliding: the scene travels a little faster than the page and shrinks away. Never tilted:
+            // Liquid Glass does not render well at an angle.
             .scrollTransition(axis: .horizontal) { content, phase in
                 content
                     .offset(x: calm ? 0 : phase.value * 90)
-                    .rotationEffect(.degrees(calm ? 0 : phase.value * 6))
                     .scaleEffect(1 - abs(phase.value) * 0.12)
                     .opacity(1 - abs(phase.value) * 0.7)
             }
@@ -221,7 +221,7 @@ private struct WelcomeScene: View {
     @State private var turning = false
 
     private static let games = Array(GameKind.games(for: .normal).prefix(8))
-    private static let radius: CGFloat = 128
+    private static let radius: CGFloat = 136
 
     var body: some View {
         let turn: Double = turning ? 360 : 0
@@ -247,7 +247,7 @@ private struct WelcomeScene: View {
             }
             .animation(orbit) { $0.rotationEffect(.degrees(turn)) }
             Text("Ronda")
-                .font(.system(size: 58, weight: .black, design: .rounded))
+                .font(.system(size: 50, weight: .black, design: .rounded))
                 .gradientText([Neon.magenta, Neon.violet, Neon.cyan])
         }
         .onAppear { turning = scenesMove(calmMotion) }
@@ -341,7 +341,8 @@ private struct TableScene: View {
     }
 }
 
-/// Page 3: Normal and Hot, two cards fanned out that float gently.
+/// Page 3: Normal and Hot, two cards side by side, one a little higher, that float gently. Upright: Liquid Glass
+/// does not render well turned at an angle.
 private struct ModesScene: View {
     let canUseHot: Bool
     @Environment(\.calmMotion) private var calmMotion
@@ -351,16 +352,14 @@ private struct ModesScene: View {
     var body: some View {
         // Scoped to the bobbing alone, like the orbit on the first page.
         let float = floating ? speed.adjust(.easeInOut(duration: 2.6).repeatForever(autoreverses: true)) : nil
-        ZStack {
+        HStack(spacing: 14) {
             modeCard(title: "Normal", symbol: "party.popper.fill", colors: [Neon.violet, Neon.cyan], chips: ["Suave", "Fiesta"])
-                .rotationEffect(.degrees(-7))
-                .offset(x: -64)
-                .animation(float) { $0.offset(y: floating ? -10 : 6) }
+                .offset(y: -18)
+                .animation(float) { $0.offset(y: floating ? -6 : 6) }
             modeCard(title: "Hot", symbol: canUseHot ? "flame.fill" : "lock.fill", colors: [Neon.crimson, Neon.rose],
                      chips: ["Solo adultos"])
-                .rotationEffect(.degrees(7))
-                .offset(x: 64)
-                .animation(float) { $0.offset(y: floating ? 8 : -8) }
+                .offset(y: 18)
+                .animation(float) { $0.offset(y: floating ? 6 : -6) }
         }
         .onAppear { floating = scenesMove(calmMotion) }
     }
@@ -382,7 +381,7 @@ private struct ModesScene: View {
                 }
             }
         }
-        .frame(width: 140, height: 170, alignment: .topLeading)
+        .frame(width: 118, height: 150, alignment: .topLeading)
         .neonCard(colors, radius: 26, padding: 16, glow: 0.2)
     }
 }
@@ -411,6 +410,7 @@ private struct CardScene: View {
             .frame(width: 240, height: 96)
             .neonCard([Neon.cyan, Neon.violet], radius: 26, padding: 18, glow: 0.22)
             SipBadge(count: 1, lexicon: lexicon, prefix: lexicon.soberMode ? "Quien sí, suma" : "Quien sí, bebe")
+                .padding(.bottom, 6)
             HStack(spacing: 10) {
                 ForEach(Self.names.indices, id: \.self) { index in
                     chip(index)
@@ -437,13 +437,17 @@ private struct CardScene: View {
             .padding(.vertical, 9)
             .background(Capsule().fill(tint).opacity(on ? 1 : 0))
             .glassEffect(.regular, in: .capsule)
-            .overlay(alignment: .top) {
+            // «+1» pops out of the chip's corner, like a badge on an app icon.
+            .overlay(alignment: .topTrailing) {
                 if on {
                     Text("+1")
-                        .font(.system(.subheadline, design: .rounded, weight: .heavy))
-                        .foregroundStyle(Neon.amber.ink)
-                        .offset(y: -24)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .font(.system(.caption, design: .rounded, weight: .heavy))
+                        .foregroundStyle(Neon.ink)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(Neon.amber))
+                        .offset(x: 10, y: -10)
+                        .transition(.scale(scale: 0.3).combined(with: .opacity))
                 }
             }
             .scaleEffect(on ? 1.06 : 1)
