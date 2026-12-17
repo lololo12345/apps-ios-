@@ -98,8 +98,10 @@ struct ForeheadGameView: View {
                 rule("arrow.down.circle.fill", "Inclina hacia abajo si la aciertas.")
                 rule("arrow.up.circle.fill", "Inclina hacia arriba para pasar.")
                 // The amount is written as it is in the rules: `rule` scales it to Ajustes → Castigos once.
-                rule("timer", lexicon.soberMode ? "\(session.roundLength.rawValue) segundos. Con 6 aciertos repartes 3 puntos; con menos de 3, sumas 2."
-                                                : "\(session.roundLength.rawValue) segundos. Con 6 aciertos repartes 3; con menos de 3, bebes 2.")
+                let seconds = session.roundLength.rawValue
+                let marks = Forehead.marks(seconds: seconds)
+                rule("timer", lexicon.soberMode ? "\(seconds) segundos. Con \(marks.star) aciertos repartes 3 puntos; con menos de \(marks.safe), sumas 2."
+                                                : "\(seconds) segundos. Con \(marks.star) aciertos repartes 3; con menos de \(marks.safe), bebes 2.")
             }
         }
         .frame(maxWidth: .infinity)
@@ -204,7 +206,7 @@ struct ForeheadGameView: View {
     }
 
     private var summary: some View {
-        let verdict = Forehead.verdict(correct: correctCount)
+        let verdict = Forehead.verdict(correct: correctCount, seconds: session.roundLength.rawValue)
         let detail: String = switch verdict {
         case .star(let give): "¡Máquina! \(player) reparte \(lexicon.sips(give))."
         case .fine: lexicon.soberMode ? "Ni bien ni mal: nadie suma." : "Ni bien ni mal: nadie bebe."
@@ -340,7 +342,7 @@ struct ForeheadGameView: View {
         // Back to Ajustes → Pantalla siempre encendida.
         UIApplication.shared.isIdleTimerDisabled = session.keepAwake
         Haptics.boom()
-        switch Forehead.verdict(correct: correctCount) {
+        switch Forehead.verdict(correct: correctCount, seconds: session.roundLength.rawValue) {
         case .flop(let drink): session.give(drink, to: session.currentPlayer)
         case .star, .fine: break
         }

@@ -164,13 +164,13 @@ private struct TutorialPage: View {
                     .scaleEffect(scale)
                     .frame(width: proxy.size.width, height: proxy.size.height)
             }
-            // Depth while sliding: the scene travels a little faster than the page and shrinks away. Never tilted:
-            // Liquid Glass does not render well at an angle.
+            // Depth while sliding: the scene travels a little faster than the page and shrinks away. Transforms only:
+            // never tilted (Liquid Glass does not render well at an angle) and never faded (fading glass would draw
+            // the whole scene off screen again on every frame of the swipe, like the tiles on the home screen).
             .scrollTransition(axis: .horizontal) { content, phase in
                 content
                     .offset(x: calm ? 0 : phase.value * 90)
                     .scaleEffect(1 - abs(phase.value) * 0.12)
-                    .opacity(1 - abs(phase.value) * 0.7)
             }
             .accessibilityHidden(true)
 

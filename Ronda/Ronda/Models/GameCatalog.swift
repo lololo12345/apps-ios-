@@ -86,7 +86,7 @@ enum GameKind: String, CaseIterable, Identifiable, Codable, Sendable {
         case .roulette: "Gira y que decida la suerte"
         case .wouldRather: "La minoría bebe"
         case .paranoia: "Una pregunta secreta y un nombre"
-        case .charades: "60 segundos sin abrir la boca"
+        case .charades: "Represéntalo sin abrir la boca"
         case .impostor: "Todos saben la palabra menos uno"
         case .forehead: "Adivina lo que llevas en la frente"
         case .thermometer: "Una pista y una aguja"

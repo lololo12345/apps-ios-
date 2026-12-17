@@ -132,6 +132,8 @@ struct DuelArena: View {
     @State private var task: Task<Void, Never>?
     /// When the tap race ends; the countdown under each score is drawn from it (no state ticking every 100 ms).
     @State private var tapsEnd = Date.now
+    /// «3,3»: one decimal, with the Spanish comma.
+    private static let tenths = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(1)).locale(Locale(identifier: "es_ES"))
 
     var body: some View {
         ZStack {
@@ -229,7 +231,8 @@ struct DuelArena: View {
                 VStack(spacing: 4) {
                     TapCountText(taps: taps, side: side)
                     TimelineView(.periodic(from: .now, by: 0.1)) { context in
-                        Text(String(format: "%.1f s", max(0, tapsEnd.timeIntervalSince(context.date))))
+                        // «3,3 s»: a decimal comma, as in Spanish.
+                        Text("\(max(0, tapsEnd.timeIntervalSince(context.date)).formatted(Self.tenths)) s")
                             .font(.headline.monospacedDigit())
                             .foregroundStyle(.secondary)
                     }

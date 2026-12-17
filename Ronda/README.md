@@ -47,7 +47,7 @@ Sin internet, sin cuentas y sin anuncios.
 | Paranoia | Quien tiene el móvil lee una pregunta en secreto y solo dice un nombre. El nombrado bebe 2 si quiere saber la pregunta. |
 | Mímica | Mira la palabra a escondidas (mantén pulsada la carta) y represéntala en 60 segundos sin hablar. Si nadie acierta, bebes 2. |
 | El Impostor | El móvil pasa por la mesa: todos ven la palabra secreta menos uno, que solo sabe la categoría. Una palabra cada uno, y a la de 3 señaláis al impostor. Si le pilláis y no adivina la palabra, bebe 3. |
-| En la frente | Móvil en la frente y pantalla hacia la mesa: te dan pistas e inclinas hacia abajo para acertar o hacia arriba para pasar. 60 segundos. |
+| En la frente | Móvil en la frente y pantalla hacia la mesa: te dan pistas e inclinas hacia abajo para acertar o hacia arriba para pasar. 60 segundos (o 30/90): con 6 aciertos repartes y con menos de 3 bebes; en rondas de 30 o 90 segundos el objetivo cambia en proporción (3 y 2, o 9 y 5). |
 | Termómetro | Una escala (de «Frío» a «Caliente») y un punto secreto. Quien tiene el turno da una pista y entre todos movéis la aguja: cuanto más cerca, más reparte. |
 | Jurado secreto | Sale una pregunta («¿Quién besa mejor?») y el móvil pasa de mano en mano: cada uno vota en secreto. Se ven los votos con barras, nunca quién votó a quién. El más votado bebe 2. |
 | El Dedo | Todos ponéis un dedo en la pantalla; quietos unos segundos y el móvil elige a uno (que cumple lo que salga) o hace dos equipos. |
@@ -137,7 +137,7 @@ pero en Ajustes → Apariencia se puede pasar a claro o a automático.
 | Suite | Qué cubre |
 |---|---|
 | `RondaTests` | Barajas sin repetición, nombres y orden en la mesa, marcador con empates, textos con jugadores, modo sin alcohol, Mayor o menor, El Círculo (el cuarto Rey), mecha de la bomba, duelos, ruleta (cae donde debe y respeta los pesos), contenido suficiente y sin duplicados, cartas propias (también listas pegadas de un chat: números, viñetas, varias por línea, relleno y repetidas), persistencia de la sesión, los ajustes de pantalla (animaciones, ahorro automático, restablecer) y las propinas con una tienda local de StoreKit (compra, reembolso, compra con permiso de la familia y fallo). |
-| `RondaUITests` | Primer arranque (edad y Cómo se juega, también en claro, para menores y desde Ajustes), los juegos del apartado Normal con el marcador, ¿Qué prefieres?, Paranoia y Mímica (Normal y Hot), el apartado Hot con el consentimiento, los ajustes con el modo sin alcohol, la pantalla completa, la luz tenue, las animaciones y restablecer, las propinas (también sin App Store y sin conexión), arrastrar la lente de cristal entre opciones, pegar una lista en Mis cartas y la lista de jugadores. |
+| `RondaUITests` | Primer arranque (edad y Cómo se juega, también en claro, para menores y desde Ajustes), los juegos del apartado Normal con el marcador, ¿Qué prefieres?, Paranoia y Mímica (Normal y Hot), el apartado Hot con el consentimiento, los ajustes con el modo sin alcohol, la pantalla completa, la luz tenue, las animaciones y restablecer, las propinas (también sin App Store y sin conexión), arrastrar la lente de cristal entre opciones, pegar una lista en Mis cartas, la lista de jugadores y una mesa de 8 con nombres de 16 letras y la letra al máximo (XXXL). |
 
 ## Ejecutar
 Abre `Ronda.xcodeproj`, elige tu equipo y un *Bundle Identifier* propio en *Signing & Capabilities* y pulsa ⌘R.

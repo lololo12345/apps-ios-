@@ -88,20 +88,25 @@ enum Forehead {
     }
 
     enum Verdict: Equatable, Sendable {
-        /// Six or more: hand out sips.
+        /// The star mark or more (six in a minute): hand out sips.
         case star(give: Int)
-        /// Three to five: nothing happens.
+        /// Between the two marks: nothing happens.
         case fine
-        /// Fewer than three: drink.
+        /// Under the safe mark (three in a minute): drink.
         case flop(drink: Int)
     }
 
-    static func verdict(correct: Int) -> Verdict {
-        switch correct {
-        case 6...: .star(give: 3)
-        case 3...5: .fine
-        default: .flop(drink: 2)
-        }
+    /// The two marks follow the length of the round (Ajustes → Rondas): 6 and 3 in a minute, 3 and 2 in 30 seconds,
+    /// 9 and 5 in 90. The same pace of words, whatever the clock.
+    static func marks(seconds: Int) -> (star: Int, safe: Int) {
+        let minutes = Double(seconds) / 60
+        return (star: max(2, Int((6 * minutes).rounded())), safe: max(1, Int((3 * minutes).rounded())))
+    }
+
+    static func verdict(correct: Int, seconds: Int = 60) -> Verdict {
+        let marks = marks(seconds: seconds)
+        if correct >= marks.star { return .star(give: 3) }
+        return correct >= marks.safe ? .fine : .flop(drink: 2)
     }
 }
 

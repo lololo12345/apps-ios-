@@ -471,6 +471,16 @@ struct ContentTests {
         #expect(Forehead.verdict(correct: 7) == .star(give: 3))
         #expect(Forehead.verdict(correct: 4) == .fine)
         #expect(Forehead.verdict(correct: 1) == .flop(drink: 2))
+        // The marks follow Ajustes → Rondas: a short round asks for fewer words, a long one for more.
+        for (seconds, star, safe) in [(60, 6, 3), (30, 3, 2), (90, 9, 5)] {
+            let marks = Forehead.marks(seconds: seconds)
+            #expect(marks.star == star && marks.safe == safe)
+        }
+        #expect(Forehead.verdict(correct: 3, seconds: 30) == .star(give: 3))
+        #expect(Forehead.verdict(correct: 6, seconds: 90) == .fine)
+        #expect(Forehead.verdict(correct: 4, seconds: 90) == .flop(drink: 2))
+        // The rules sheet swaps these two phrases for the marks of the group's rounds.
+        #expect(GameKind.forehead.howToPlay.contains("con 6 aciertos") && GameKind.forehead.howToPlay.contains("con menos de 3,"))
         #expect(Forehead.remaining(elapsed: 0) == 60 && Forehead.remaining(elapsed: 61) == 0)
     }
 

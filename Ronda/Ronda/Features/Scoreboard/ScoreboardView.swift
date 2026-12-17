@@ -22,7 +22,8 @@ struct ScoreboardView: View {
                             )
                             .padding(.top, 40)
                         } else {
-                            podium(Array(standings.prefix(3)))
+                            // Only who has something on the board climbs the podium: no medal for 0.
+                            podium(Array(standings.prefix(3).filter { $0.sips > 0 }))
                             VStack(spacing: 8) {
                                 ForEach(standings, id: \.player.id) { standing in
                                     row(standing, max: standings.first?.sips ?? 1)
@@ -65,43 +66,50 @@ struct ScoreboardView: View {
     }
 
     private func podium(_ top: [SipLedger.Standing]) -> some View {
-        // Classic podium order: 2nd, 1st, 3rd.
-        let order = [1, 0, 2].filter { top.indices.contains($0) }
-        return HStack(alignment: .bottom, spacing: 10) {
-            ForEach(order, id: \.self) { index in
-                let standing = top[index]
-                // Ties share a step: medal and height follow the ranking position, not the slot.
-                let rank = min(max(standing.position - 1, 0), 2)
-                let height: CGFloat = grown ? [150, 110, 80][rank] : 28
-                VStack(spacing: 6) {
-                    Text(["🥇", "🥈", "🥉"][rank]).font(.largeTitle)
-                    Text(standing.player.name)
-                        .font(.headline)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                    // Each step is a block of tinted Liquid Glass: gold, orange and magenta, with a magenta glow at its foot.
-                    let tint = [Neon.amber, Neon.orange, Neon.magenta][rank]
-                    let step = RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    step
-                        .fill(LinearGradient(colors: [.white.opacity(0.28), .clear, Neon.magenta.opacity(0.45)], startPoint: .top, endPoint: .bottom))
-                        .frame(height: height)
-                        .glassEffect(.regular.tint(tint.opacity(0.85)), in: step)
-                        .overlay {
-                            step.strokeBorder(LinearGradient(colors: [.white.opacity(0.7), .white.opacity(0.1)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
-                        }
-                        .overlay(alignment: .top) {
-                            Text("\(standing.sips)")
-                                .font(.title.weight(.black).monospacedDigit())
-                                .foregroundStyle(tint.isBright ? Neon.ink : Color.white)
-                                .padding(.top, 10)
-                                .opacity(grown ? 1 : 0)
-                        }
+        // Classic podium order: 2nd, 1st, 3rd. A step nobody has earned yet keeps its place empty, so the first one
+        // stays in the middle even when only one or two players have points.
+        HStack(alignment: .bottom, spacing: 10) {
+            ForEach([1, 0, 2], id: \.self) { index in
+                if top.indices.contains(index) {
+                    step(top[index])
+                } else {
+                    Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
                 }
-                .frame(maxWidth: .infinity)
-                .accessibilityElement(children: .combine)
             }
         }
         .padding(.top, 10)
+    }
+
+    private func step(_ standing: SipLedger.Standing) -> some View {
+        // Ties share a step: medal and height follow the ranking position, not the slot.
+        let rank = min(max(standing.position - 1, 0), 2)
+        let height: CGFloat = grown ? [150, 110, 80][rank] : 28
+        // Each step is a block of tinted Liquid Glass: gold, orange and magenta, with a magenta glow at its foot.
+        let tint = [Neon.amber, Neon.orange, Neon.magenta][rank]
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        return VStack(spacing: 6) {
+            Text(["🥇", "🥈", "🥉"][rank]).font(.largeTitle)
+            Text(standing.player.name)
+                .font(.headline)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            shape
+                .fill(LinearGradient(colors: [.white.opacity(0.28), .clear, Neon.magenta.opacity(0.45)], startPoint: .top, endPoint: .bottom))
+                .frame(height: height)
+                .glassEffect(.regular.tint(tint.opacity(0.85)), in: shape)
+                .overlay {
+                    shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.7), .white.opacity(0.1)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
+                }
+                .overlay(alignment: .top) {
+                    Text("\(standing.sips)")
+                        .font(.title.weight(.black).monospacedDigit())
+                        .foregroundStyle(tint.isBright ? Neon.ink : Color.white)
+                        .padding(.top, 10)
+                        .opacity(grown ? 1 : 0)
+                }
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
     }
 
     private func row(_ standing: SipLedger.Standing, max: Int) -> some View {

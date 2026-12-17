@@ -109,7 +109,7 @@ struct RulesSheet: View {
             Label(game.title, systemImage: game.symbol)
                 .font(.title2.weight(.bold))
                 .gradientText(colors)
-            Text(lexicon.adapt(game.howToPlay).replacingOccurrences(of: "60 segundos", with: "\(roundSeconds) segundos"))
+            Text(rules)
                 .font(.body)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -119,6 +119,15 @@ struct RulesSheet: View {
             note("hand.raised.fill", "Siempre puedes pasar: nadie está obligado a nada.")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// The rules with this group's rounds (Ajustes → Rondas): their seconds and, in En la frente, the words it takes.
+    private var rules: String {
+        let text = lexicon.adapt(game.howToPlay).replacingOccurrences(of: "60 segundos", with: "\(roundSeconds) segundos")
+        guard game == .forehead else { return text }
+        let marks = Forehead.marks(seconds: roundSeconds)
+        return text.replacingOccurrences(of: "con 6 aciertos", with: "con \(marks.star) aciertos")
+            .replacingOccurrences(of: "con menos de 3,", with: "con menos de \(marks.safe),")
     }
 
     /// Icons in a fixed column, so both notes start at the same place.
