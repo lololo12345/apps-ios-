@@ -314,7 +314,8 @@ struct PlayerPicker: View {
                         .padding(.horizontal, 10)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 10)
-                        .foregroundStyle(isOn ? Color.black : Color.primary)
+                        // Like the big buttons: dark text on a light neon (cyan, lime, amber), white on the deep ones.
+                        .foregroundStyle(isOn ? (accent.isBright ? Neon.ink : Color.white) : Color.primary)
                         // Glass chips: clear when off, filled with the game's colour when picked.
                         .glassEffect(isOn ? .regular.tint(accent) : .regular.tint(accent.opacity(0.08)), in: .capsule)
                         .overlay { Capsule().strokeBorder(isOn ? .white.opacity(0.35) : Neon.hairline, lineWidth: isOn ? 1 : 0.8) }
