@@ -89,12 +89,7 @@ struct ScoreboardView: View {
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         return VStack(spacing: 6) {
             Text(["🥇", "🥈", "🥉"][rank]).font(.largeTitle)
-            // Two lines if needed («Maximiliano / José»): a name on the podium is never cut.
-            Text(standing.player.name)
-                .font(.headline)
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
-                .minimumScaleFactor(0.8)
+            podiumName(standing.player.name)
             shape
                 .fill(LinearGradient(colors: [.white.opacity(0.28), .clear, Neon.magenta.opacity(0.45)], startPoint: .top, endPoint: .bottom))
                 .frame(height: height)
@@ -112,6 +107,25 @@ struct ScoreboardView: View {
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
+    }
+
+    /// A name on the podium: one line if it fits, else two split between words («Guadalupe / Sofía»), never inside
+    /// a word («Maximil-iano»). A line that is still too wide shrinks a little instead of being cut.
+    private func podiumName(_ name: String) -> some View {
+        let lines = name.split(separator: " ", maxSplits: 1).map(String.init)
+        return ViewThatFits(in: .horizontal) {
+            Text(name)
+                .lineLimit(1)
+            VStack(spacing: 0) {
+                ForEach(lines.indices, id: \.self) { index in
+                    Text(lines[index])
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
+            }
+        }
+        .font(.headline)
+        .multilineTextAlignment(.center)
     }
 
     private func row(_ standing: SipLedger.Standing, max: Int) -> some View {
