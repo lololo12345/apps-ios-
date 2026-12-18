@@ -457,20 +457,19 @@ enum Haptics {
 
 // MARK: - Motion
 
-/// Card dealt from a deck: the new card is lifted off the deck below (tilted back, then upright), the old one is
-/// flicked away to the side. Transforms only.
+/// Card dealt from a deck: the new card rises off the deck below as it fades in, the old one slides away to the
+/// side whole. Flat transforms only: the cards are Liquid Glass, which renders badly turned at an angle (ghost
+/// edges) or in 3D. Only the incoming card fades: fading glass draws it off screen again on every frame, so the
+/// outgoing one simply leaves the screen.
 struct DeckDealModifier: ViewModifier {
     var offset: CGFloat = 0
     var lift: CGFloat = 0
-    var rotation: Double = 0
     var scale: CGFloat = 1
     var opacity: Double = 1
 
-    // Flat transforms only: the cards are Liquid Glass, and glass is kept out of 3D perspective.
     func body(content: Content) -> some View {
         content
             .scaleEffect(scale)
-            .rotationEffect(.degrees(rotation), anchor: .bottom)
             .offset(x: offset, y: lift)
             .opacity(opacity)
     }
@@ -512,11 +511,12 @@ extension AnyTransition {
         guard !reduceMotion else { return .opacity }
         return .asymmetric(
             insertion: .modifier(
-                active: DeckDealModifier(lift: 34, rotation: 3, scale: 0.9, opacity: 0),
+                active: DeckDealModifier(lift: 34, scale: 0.9, opacity: 0),
                 identity: DeckDealModifier()
             ),
+            // Far enough to be fully off the widest iPhone when it ends.
             removal: .modifier(
-                active: DeckDealModifier(offset: -430, lift: -24, rotation: -16, scale: 0.96, opacity: 0),
+                active: DeckDealModifier(offset: -480, lift: -20, scale: 0.9),
                 identity: DeckDealModifier()
             )
         )

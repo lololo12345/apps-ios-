@@ -18,7 +18,8 @@ struct ThermometerGameView: View {
     @State private var deck = CardDeck()
     @State private var spectrum: Spectrum?
     @State private var target = 50
-    @State private var needle = 50.0
+    /// Where the needle is. In an object of its own: dragging it redraws the needle, not this whole screen.
+    @State private var needle = ThermoNeedle()
     @State private var phase: Phase = .handover
     @State private var dealt = 0
     @State private var generator = SeededGenerator(seed: LaunchOptions.isUITesting ? 11 : UInt64.random(in: 0...UInt64.max))
@@ -88,7 +89,7 @@ struct ThermometerGameView: View {
                 .font(.footnote.weight(.heavy))
                 .tracking(1.2)
                 .gradientText(colors)
-            ThermoDial(colors: dialColors, target: showsTarget ? target : nil, needle: $needle,
+            ThermoDial(colors: dialColors, target: showsTarget ? target : nil, needle: needle,
                        showsNeedle: phase != .target, interactive: phase == .guess)
                 .frame(maxWidth: 340)
             if let spectrum {
@@ -205,7 +206,7 @@ struct ThermometerGameView: View {
         case .target:
             BigButton(title: "Ya he dado la pista", symbol: "eye.slash.fill", tint: tint, identifier: "thermo.clue") {
                 Haptics.tap(.medium)
-                needle = 50
+                needle.value = 50
                 withAnimation { phase = .guess }
             }
         case .guess:
@@ -233,13 +234,13 @@ struct ThermometerGameView: View {
     private func newRound() {
         drawSpectrum()
         target = Thermometer.target(using: &generator)
-        needle = 50
+        needle.value = 50
         dealt += 1
         withAnimation { phase = .handover }
     }
 
     private func lock() {
-        let score = Thermometer.score(target: target, guess: Int(needle.rounded()))
+        let score = Thermometer.score(target: target, guess: Int(needle.value.rounded()))
         switch score {
         case .bullseye, .close: Haptics.success()
         case .near: Haptics.warning()
@@ -251,12 +252,20 @@ struct ThermometerGameView: View {
     }
 }
 
+/// The needle's place on the scale, 0 to 100. An object of its own, read only by the needle and the dial: a drag
+/// moves the needle 120 times a second without recalculating the game screen around it.
+@MainActor
+@Observable
+final class ThermoNeedle {
+    var value = 50.0
+}
+
 /// Half dial from one end of the scale to the other. Shows the target bands, the needle, or both.
 /// Only the needle moves while dragging (a rotation), so it follows the finger at the display's full rate.
 struct ThermoDial: View {
     let colors: [Color]
     var target: Int?
-    @Binding var needle: Double
+    let needle: ThermoNeedle
     var showsNeedle: Bool
     var interactive: Bool
 
@@ -279,11 +288,7 @@ struct ThermoDial: View {
                         .accessibilityIdentifier("thermo.target")
                 }
                 if showsNeedle {
-                    Capsule()
-                        .fill(.primary)
-                        .frame(width: 6, height: radius - 22)
-                        .offset(y: -(radius - 22) / 2)
-                        .rotationEffect(.degrees(-90 + 1.8 * needle))
+                    NeedleHand(needle: needle, length: radius - 22)
                         .transition(.opacity)
                 }
                 Circle()
@@ -297,8 +302,8 @@ struct ThermoDial: View {
                 DragGesture(minimumDistance: 0)
                     .onChanged { value in
                         guard interactive else { return }
-                        needle = Thermometer.position(dx: value.location.x - radius, dy: value.location.y - radius)
-                        let tick = Int(needle / 5)
+                        needle.value = Thermometer.position(dx: value.location.x - radius, dy: value.location.y - radius)
+                        let tick = Int(needle.value / 5)
                         if tick != lastTick {
                             lastTick = tick
                             Haptics.tick(intensity: 0.4)
@@ -312,12 +317,12 @@ struct ThermoDial: View {
         .aspectRatio(2, contentMode: .fit)
         .accessibilityElement()
         .accessibilityLabel("Termómetro")
-        .accessibilityValue(showsNeedle ? "Aguja en \(Int(needle.rounded())) de 100" : "Punto secreto en \(target ?? 0) de 100")
+        .modifier(DialValue(needle: needle, showsNeedle: showsNeedle, target: target))
         .accessibilityAdjustableAction { direction in
             guard interactive else { return }
             switch direction {
-            case .increment: needle = min(100, needle + 5)
-            case .decrement: needle = max(0, needle - 5)
+            case .increment: needle.value = min(100, needle.value + 5)
+            case .decrement: needle.value = max(0, needle.value - 5)
             @unknown default: break
             }
         }
@@ -335,5 +340,31 @@ struct ThermoDial: View {
         arc(Double(center - halfWidth), Double(center + halfWidth))
             // White in both appearances: the clue giver is told to aim for «la zona blanca».
             .stroke(Color.white.opacity(opacity), style: StrokeStyle(lineWidth: track, lineCap: .butt))
+    }
+}
+
+/// The needle alone: the only view that reads its place, so following the finger redraws nothing else.
+private struct NeedleHand: View {
+    let needle: ThermoNeedle
+    let length: CGFloat
+
+    var body: some View {
+        Capsule()
+            .fill(.primary)
+            .frame(width: 6, height: length)
+            .offset(y: -length / 2)
+            .rotationEffect(.degrees(-90 + 1.8 * needle.value))
+    }
+}
+
+/// What VoiceOver reads for the dial. A modifier of its own, so the needle's moves update this value without
+/// recalculating the dial.
+private struct DialValue: ViewModifier {
+    let needle: ThermoNeedle
+    let showsNeedle: Bool
+    let target: Int?
+
+    func body(content: Content) -> some View {
+        content.accessibilityValue(showsNeedle ? "Aguja en \(Int(needle.value.rounded())) de 100" : "Punto secreto en \(target ?? 0) de 100")
     }
 }
