@@ -25,7 +25,7 @@ struct DuelsGameView: View {
                         .font(.headline)
                     ForEach(Duel.Kind.allCases) { item in
                         Button {
-                            kind = item
+                            withAnimation(.snappy(duration: 0.22)) { kind = item }
                             Haptics.select()
                         } label: {
                             HStack(spacing: 14) {

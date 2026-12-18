@@ -382,10 +382,20 @@ private struct AppearAnimation: ViewModifier {
 /// Sinks a little when pressed and springs back with a small bounce when let go.
 struct PressableStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.95 : 1)
-            .motion(configuration.isPressed ? .snappy(duration: 0.14) : .spring(duration: 0.4, bounce: 0.45),
-                    value: configuration.isPressed)
+        PressScale(label: configuration.label, isPressed: configuration.isPressed)
+    }
+}
+
+/// The bounce of a pressed button, scoped to the scale alone: whatever the tap changes inside the button (a chip
+/// that lights up, a tile that unlocks) keeps its own animation instead of inheriting the springy release.
+private struct PressScale<Label: View>: View {
+    let label: Label
+    let isPressed: Bool
+    @Environment(\.motionSpeed) private var speed
+
+    var body: some View {
+        let animation = isPressed ? Animation.snappy(duration: 0.14) : .spring(duration: 0.4, bounce: 0.45)
+        label.animation(speed.adjust(animation)) { $0.scaleEffect(isPressed ? 0.95 : 1) }
     }
 }
 
