@@ -590,12 +590,18 @@ struct ContentTests {
     }
 
     @Test func hotDecksAreHuge() {
-        #expect(CardBank.allCards.count >= 10400)
-        #expect(CardBank.neverHot.count >= 930 && CardBank.mostLikelyHot.count >= 560 && CardBank.truthHot.count >= 600)
-        #expect(CardBank.daresHot.count >= 575 && CardBank.wouldRatherHot.count >= 430 && CardBank.paranoiaHot.count >= 365)
-        #expect(CardBank.charadesHot.count >= 350 && CardBank.bombHot.count >= 285)
-        for dare in CardBank.daresHotPlus + CardBank.daresHotMax { #expect(CardText.requiredPlayers(dare) >= 1, "\(dare)") }
-        for card in CardBank.wouldRatherHotPlus + CardBank.wouldRatherHotMax { #expect(Dilemma(card) != nil, "\(card)") }
+        #expect(CardBank.allCards.count >= 11700)
+        #expect(CardBank.neverHot.count >= 1140 && CardBank.mostLikelyHot.count >= 680 && CardBank.truthHot.count >= 730)
+        #expect(CardBank.daresHot.count >= 690 && CardBank.wouldRatherHot.count >= 530 && CardBank.paranoiaHot.count >= 440)
+        #expect(CardBank.charadesHot.count >= 420 && CardBank.bombHot.count >= 350 && CardBank.impostorHot.count >= 580)
+        #expect(CardBank.foreheadHot.count >= 490 && CardBank.juryHot.count >= 530 && CardBank.confessionsHot.count >= 410)
+        #expect(CardBank.spectrumHot.count >= 315 && CardBank.fingerHot.count >= 305)
+        for dare in CardBank.daresHotPlus + CardBank.daresHotMax + CardBank.daresHotInferno {
+            #expect(CardText.requiredPlayers(dare) >= 1, "\(dare)")
+        }
+        for card in CardBank.wouldRatherHotPlus + CardBank.wouldRatherHotMax + CardBank.wouldRatherHotInferno {
+            #expect(Dilemma(card) != nil, "\(card)")
+        }
     }
 
     @Test func playedCardsWaitUntilTheWholeDeckHasComeOut() throws {

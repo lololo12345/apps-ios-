@@ -755,7 +755,7 @@ extension CardBank {
         "Verano|Bronceador",
     ]
 
-    static let impostorHot: [String] = [
+    static let impostorHot: [String] = impostorHotInferno + [
         "En la cama|Esposas",
         "En la cama|Antifaz",
         "En la cama|Lencería",
@@ -1750,7 +1750,7 @@ extension CardBank {
         "Un sapo",
     ]
 
-    static let foreheadHot: [String] = [
+    static let foreheadHot: [String] = foreheadHotInferno + [
         "Una despedida de soltera",
         "Un stripper",
         "Una bailarina de barra",
@@ -2467,7 +2467,7 @@ extension CardBank {
         "Muy de ahorrar|Muy de gastar",
     ]
 
-    static let spectrumHot: [String] = [
+    static let spectrumHot: [String] = spectrumHotInferno + [
         "Inocente|Pervertido",
         "Nada sexy|Muy sexy",
         "Cita horrible|Cita perfecta",
@@ -3071,7 +3071,7 @@ extension CardBank {
         "¿Quién sería el más polémico en un reality?",
     ]
 
-    static let juryHot: [String] = [
+    static let juryHot: [String] = juryHotInferno + [
         "¿Quién besa mejor?",
         "¿Quién tiene más experiencia en la cama?",
         "¿Quién tiene menos experiencia de la que presume?",
@@ -3647,7 +3647,7 @@ extension CardBank {
         "Elige a alguien que haga una imitación, o beba 2.",
     ]
 
-    static let fingerHot: [String] = [
+    static let fingerHot: [String] = fingerHotInferno + [
         "Bebe 3 sorbos.",
         "Quítate una prenda, o bebe 3.",
         "Elige a alguien y dale un beso en la mejilla, o bebe 2.",
@@ -4096,7 +4096,7 @@ extension CardBank {
         "La frase de tu madre o tu padre que más repites.",
     ]
 
-    static let confessionsHot: [String] = [
+    static let confessionsHot: [String] = confessionsHotInferno + [
         "Tu peor beso, en una frase.",
         "El sitio más raro donde lo has hecho.",
         "Tu fantasía más inconfesable, versión resumida.",

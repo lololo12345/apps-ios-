@@ -361,6 +361,23 @@ struct PickAndContinue: View {
     }
 }
 
+/// Names to pick and the buttons that act on the pick («¿Quién la tenía?», «¿De quién es?»). The pick lives in here:
+/// tapping a name redraws these controls only, never the card and the rest of the game above them. It starts empty
+/// every time the controls come on screen.
+struct PlayerPick<Actions: View>: View {
+    let players: [Player]
+    var single = false
+    var accent: Color = Neon.violet
+    @ViewBuilder let actions: (_ pick: Binding<Set<UUID>>) -> Actions
+
+    @State private var selection: Set<UUID> = []
+
+    var body: some View {
+        PlayerPicker(players: players, selection: $selection, single: single, accent: accent)
+        actions($selection)
+    }
+}
+
 /// Main call-to-action button.
 struct BigButton: View {
     let title: String

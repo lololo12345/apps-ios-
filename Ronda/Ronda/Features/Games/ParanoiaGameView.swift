@@ -22,7 +22,6 @@ struct ParanoiaGameView: View {
     @State private var deck = CardDeck()
     @State private var question = ""
     @State private var phase: Phase = .handover
-    @State private var named: Set<UUID> = []
     @State private var dealt = 0
 
     private var colors: [Color] { GameKind.paranoia.gradient(for: mode) }
@@ -107,18 +106,19 @@ struct ParanoiaGameView: View {
                 Text("¿A quién ha nombrado?")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.secondary)
-                PlayerPicker(players: session.players, selection: $named, single: true, accent: colors[0])
-                HStack(spacing: 10) {
-                    BigButton(title: "Que siga en secreto", tint: colors[0], prominent: false, identifier: "paranoia.keep") {
-                        Haptics.select()
-                        next()
+                PlayerPick(players: session.players, single: true, accent: colors[0]) { named in
+                    HStack(spacing: 10) {
+                        BigButton(title: "Que siga en secreto", tint: colors[0], prominent: false, identifier: "paranoia.keep") {
+                            Haptics.select()
+                            next()
+                        }
+                        BigButton(title: lexicon.soberMode ? "Saberla: +\(lexicon.amount(penalty))" : "Saberla: bebe \(lexicon.amount(penalty))", symbol: "eye.fill", tint: colors[0], identifier: "paranoia.reveal") {
+                            session.give(penalty, to: named.wrappedValue)
+                            Haptics.success()
+                            withAnimation { phase = .revealed }
+                        }
+                        .disabled(named.wrappedValue.isEmpty)
                     }
-                    BigButton(title: lexicon.soberMode ? "Saberla: +\(lexicon.amount(penalty))" : "Saberla: bebe \(lexicon.amount(penalty))", symbol: "eye.fill", tint: colors[0], identifier: "paranoia.reveal") {
-                        session.give(penalty, to: named)
-                        Haptics.success()
-                        withAnimation { phase = .revealed }
-                    }
-                    .disabled(named.isEmpty)
                 }
             }
         case .revealed:
@@ -129,7 +129,6 @@ struct ParanoiaGameView: View {
     }
 
     private func next() {
-        named = []
         session.nextTurn()
         dealt += 1
         question = deck.draw() ?? question

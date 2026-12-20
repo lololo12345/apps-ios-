@@ -27,7 +27,6 @@ struct ConfessionsGameView: View {
     @State private var draft = ConfessionDraft()
     @State private var written: [Confession] = []
     @State private var shuffled: [Confession] = []
-    @State private var guess: Set<UUID> = []
     @State private var firstSeat = 0
     @State private var dealt = 0
     @State private var generator = SeededGenerator(seed: LaunchOptions.isUITesting ? 21 : UInt64.random(in: 0...UInt64.max))
@@ -212,11 +211,12 @@ struct ConfessionsGameView: View {
                 Text("¿De quién es?")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.secondary)
-                PlayerPicker(players: players, selection: $guess, single: true, accent: tint)
-                BigButton(title: "Revelar", symbol: "eye.fill", tint: tint, identifier: "confess.reveal") {
-                    reveal(index)
+                PlayerPick(players: players, single: true, accent: tint) { guess in
+                    BigButton(title: "Revelar", symbol: "eye.fill", tint: tint, identifier: "confess.reveal") {
+                        reveal(index, guess: guess.wrappedValue.first)
+                    }
+                    .disabled(guess.wrappedValue.isEmpty)
                 }
-                .disabled(guess.isEmpty)
             }
         case .revealed(let index, _):
             let last = index + 1 >= shuffled.count
@@ -225,7 +225,6 @@ struct ConfessionsGameView: View {
                     session.nextTurn()
                     newRound()
                 } else {
-                    guess = []
                     withAnimation { phase = .reading(index + 1) }
                 }
             }
@@ -237,7 +236,6 @@ struct ConfessionsGameView: View {
     private func newRound() {
         written = []
         shuffled = []
-        guess = []
         draft.text = ""
         firstSeat = players.firstIndex { $0.id == session.currentPlayer?.id } ?? 0
         prompt = deck.draw() ?? prompt
@@ -264,13 +262,12 @@ struct ConfessionsGameView: View {
             newRound()
         } else {
             shuffled = Confession.shuffled(written, using: &generator)
-            guess = []
-            withAnimation { phase = .reading(0) }
+                withAnimation { phase = .reading(0) }
         }
     }
 
-    private func reveal(_ index: Int) {
-        guard shuffled.indices.contains(index), let pick = guess.first else { return }
+    private func reveal(_ index: Int, guess pick: UUID?) {
+        guard shuffled.indices.contains(index), let pick else { return }
         let confession = shuffled[index]
         let verdict = Confession.verdict(guess: pick, author: confession.author)
         if verdict == .caught {

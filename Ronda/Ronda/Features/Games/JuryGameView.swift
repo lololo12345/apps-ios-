@@ -21,7 +21,6 @@ struct JuryGameView: View {
     @State private var question = ""
     @State private var phase: Phase = .question
     @State private var tally = JuryTally()
-    @State private var pick: Set<UUID> = []
     @State private var firstSeat = 0
     @State private var barsShown = false
     @State private var dealt = 0
@@ -222,16 +221,16 @@ struct JuryGameView: View {
         case .handover(let step):
             BigButton(title: "Soy \(voter(step)?.name ?? ""): votar", symbol: "lock.open.fill", tint: tint, identifier: "jury.open") {
                 Haptics.tap(.medium)
-                pick = []
                 withAnimation { phase = .voting(step) }
             }
         case .voting(let step):
             VStack(spacing: 12) {
-                PlayerPicker(players: players.filter { $0.id != voter(step)?.id }, selection: $pick, single: true, accent: tint)
-                BigButton(title: "Votar en secreto", symbol: "checkmark.seal.fill", tint: tint, identifier: "jury.cast") {
-                    cast(step: step)
+                PlayerPick(players: players.filter { $0.id != voter(step)?.id }, single: true, accent: tint) { pick in
+                    BigButton(title: "Votar en secreto", symbol: "checkmark.seal.fill", tint: tint, identifier: "jury.cast") {
+                        cast(step: step, choice: pick.wrappedValue.first)
+                    }
+                    .disabled(pick.wrappedValue.isEmpty)
                 }
-                .disabled(pick.isEmpty)
             }
         case .results:
             BigButton(title: "Siguiente pregunta", symbol: "arrow.right", tint: tint, identifier: "jury.next") {
@@ -245,7 +244,6 @@ struct JuryGameView: View {
 
     private func newRound() {
         tally = JuryTally()
-        pick = []
         barsShown = false
         firstSeat = players.firstIndex { $0.id == session.currentPlayer?.id } ?? 0
         question = deck.draw() ?? question
@@ -253,10 +251,9 @@ struct JuryGameView: View {
         withAnimation { phase = .question }
     }
 
-    private func cast(step: Int) {
-        guard let choice = pick.first else { return }
+    private func cast(step: Int, choice: UUID?) {
+        guard let choice else { return }
         tally.vote(for: choice)
-        pick = []
         Haptics.success()
         if step + 1 < players.count {
             withAnimation { phase = .handover(step + 1) }

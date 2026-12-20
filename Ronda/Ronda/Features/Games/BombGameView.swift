@@ -28,7 +28,6 @@ struct BombGameView: View {
     /// Ticks and heat live in their own observable object, read only by the bomb drawing: the fuse ticking up to
     /// ten times a second redraws the bomb, not the category card, the texts and the buttons around it.
     @State private var fuse = FuseState()
-    @State private var holder: Set<UUID> = []
     @State private var fuseTask: Task<Void, Never>?
     @State private var shakes: CGFloat = 0
     @State private var flash = false
@@ -118,17 +117,17 @@ struct BombGameView: View {
                 Text("¿Quién la tenía?")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.secondary)
-                PlayerPicker(players: session.players, selection: $holder, single: true, accent: Neon.orange)
-                BigButton(title: holder.isEmpty ? "Elige a quien perdió" : session.lexicon.drink(penalty).capitalizedFirst, symbol: "arrow.right", tint: Neon.orange, identifier: "bomb.next") {
-                    session.give(penalty, to: holder)
-                    holder = []
-                    withAnimation(.smooth) {
-                        phase = .ready
-                        fuse.heat = 0
-                        category = categories.draw() ?? category
+                PlayerPick(players: session.players, single: true, accent: Neon.orange) { holder in
+                    BigButton(title: holder.wrappedValue.isEmpty ? "Elige a quien perdió" : session.lexicon.drink(penalty).capitalizedFirst, symbol: "arrow.right", tint: Neon.orange, identifier: "bomb.next") {
+                        session.give(penalty, to: holder.wrappedValue)
+                        withAnimation(.smooth) {
+                            phase = .ready
+                            fuse.heat = 0
+                            category = categories.draw() ?? category
+                        }
                     }
+                    .disabled(holder.wrappedValue.isEmpty)
                 }
-                .disabled(holder.isEmpty)
             }
         }
     }
