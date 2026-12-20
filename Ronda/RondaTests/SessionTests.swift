@@ -40,7 +40,9 @@ struct SessionTests {
                 #expect(step.message(sober: sober, canUseHot: hot).count > 40)
             }
         }
-        #expect(TutorialStep.welcome.message(sober: false, canUseHot: true).hasPrefix("\(GameKind.allCases.count) juegos y más de 10.000 cartas"))
+        let thousands = CardBank.cardCount / 1000
+        #expect(thousands >= 11)
+        #expect(TutorialStep.welcome.message(sober: false, canUseHot: true).hasPrefix("\(GameKind.allCases.count) juegos y más de \(thousands).000 cartas"))
         #expect(!TutorialStep.play.message(sober: true, canUseHot: false).contains("bebe"))
         #expect(!TutorialStep.rules.message(sober: true, canUseHot: false).contains("sin alcohol"))
     }
