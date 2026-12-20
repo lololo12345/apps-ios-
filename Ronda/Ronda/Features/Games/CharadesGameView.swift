@@ -22,8 +22,8 @@ struct CharadesGameView: View {
     /// UI tests show the word so the screenshots have something to look at.
     private static let revealForTests = LaunchOptions.isUITesting && ProcessInfo.processInfo.arguments.contains("-revealAnswers")
     @State private var start = Date.now
-    /// The whole seconds on the clock: it changes once per second, so only the number redraws.
-    @State private var secondsLeft = 60
+    /// The whole seconds on the clock: it changes once per second, and only the clock reads it.
+    @State private var secondsLeft = SecondsLeft()
     @State private var clockTask: Task<Void, Never>?
     /// «Rendirse» rather than the clock running out.
     @State private var gaveUp = false
@@ -43,7 +43,7 @@ struct CharadesGameView: View {
                 case .ready:
                     wordCard(eyebrow: "Le toca a \(actor)", hint: "Solo \(actor) mira: mantén pulsada la carta")
                 case .acting:
-                    clock
+                    CharadesClock(seconds: secondsLeft, start: start, total: total, colors: colors, reduceMotion: reduceMotion)
                     wordCard(eyebrow: "\(actor) actúa", hint: "Mantén pulsado si se te olvida")
                 case .guessed:
                     result(title: "¡Acertado!", detail: "\(actor) reparte \(lexicon.sips(penalty)) a quien quiera.", symbol: "party.popper.fill",
@@ -108,28 +108,6 @@ struct CharadesGameView: View {
         .neonCard(colors, padding: 24)
     }
 
-    private var clock: some View {
-        let hurry = secondsLeft <= 10
-        return ZStack {
-            Circle().stroke(Neon.hairline, lineWidth: 12)
-            // The ring empties by itself; nothing else on screen is recalculated while it moves.
-            TimedRing(start: start, end: start.addingTimeInterval(total), lineWidth: 12,
-                      style: AngularGradient(colors: hurry ? [Neon.crimson, Neon.orange, Neon.crimson] : colors + [colors[0]], center: .center))
-                .id(start)
-            Text("\(secondsLeft)")
-                .font(.system(size: 52, weight: .black, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(hurry ? Neon.crimson : .primary)
-                .contentTransition(.numericText(countsDown: true))
-                .scaleEffect(hurry && !reduceMotion ? 1.08 : 1)
-                .motion(.snappy(duration: 0.3), value: secondsLeft)
-        }
-        .frame(width: 150, height: 150)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(secondsLeft == 1 ? "1 segundo" : "\(secondsLeft) segundos")
-        .accessibilityIdentifier("charades.clock")
-    }
-
     private func result(title: String, detail: String, symbol: String, celebrate: Bool = false) -> some View {
         VStack(spacing: 14) {
             Image(systemName: symbol)
@@ -186,7 +164,7 @@ struct CharadesGameView: View {
 
     private func begin() {
         start = .now
-        secondsLeft = Charades.remaining(elapsed: 0, total: total)
+        secondsLeft.value = Charades.remaining(elapsed: 0, total: total)
         // The phone never locks in the middle of a round, even with Pantalla siempre encendida off.
         UIApplication.shared.isIdleTimerDisabled = true
         Haptics.tap(.heavy)
@@ -200,8 +178,8 @@ struct CharadesGameView: View {
                 let left = total - elapsed
                 if left <= 0.02 { break }
                 let shown = Charades.remaining(elapsed: elapsed, total: total)
-                if shown != secondsLeft {
-                    secondsLeft = shown
+                if shown != secondsLeft.value {
+                    secondsLeft.value = shown
                     if Charades.isHurry(elapsed: elapsed, total: total) { Haptics.tick(intensity: 0.8) }
                 }
                 try? await Task.sleep(for: .seconds(max(0.05, left - Double(shown - 1))))
@@ -223,5 +201,37 @@ struct CharadesGameView: View {
             session.give(penalty, to: session.currentPlayer)
         }
         withAnimation { phase = guessed ? .guessed : .timeUp }
+    }
+}
+
+/// The round's clock: the ring empties by itself and the number changes once per second. A view of its own, so each
+/// second redraws only the clock, not the card and buttons around it.
+private struct CharadesClock: View {
+    let seconds: SecondsLeft
+    let start: Date
+    let total: Double
+    let colors: [Color]
+    let reduceMotion: Bool
+
+    var body: some View {
+        let secondsLeft = seconds.value
+        let hurry = secondsLeft <= 10
+        ZStack {
+            Circle().stroke(Neon.hairline, lineWidth: 12)
+            TimedRing(start: start, end: start.addingTimeInterval(total), lineWidth: 12,
+                      style: AngularGradient(colors: hurry ? [Neon.crimson, Neon.orange, Neon.crimson] : colors + [colors[0]], center: .center))
+                .id(start)
+            Text("\(secondsLeft)")
+                .font(.system(size: 52, weight: .black, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(hurry ? Neon.crimson : .primary)
+                .contentTransition(.numericText(countsDown: true))
+                .scaleEffect(hurry && !reduceMotion ? 1.08 : 1)
+                .motion(.snappy(duration: 0.3), value: secondsLeft)
+        }
+        .frame(width: 150, height: 150)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(secondsLeft == 1 ? "1 segundo" : "\(secondsLeft) segundos")
+        .accessibilityIdentifier("charades.clock")
     }
 }

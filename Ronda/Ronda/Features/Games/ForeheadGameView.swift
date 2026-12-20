@@ -30,8 +30,8 @@ struct ForeheadGameView: View {
     /// Brief full-card colour after each answer; new answers wait until it fades.
     @State private var flash: Forehead.Tilt?
     @State private var start = Date.now
-    /// The whole seconds on the clock: it changes once per second, so only the number redraws.
-    @State private var secondsLeft = 60
+    /// The whole seconds on the clock: it changes once per second, and only the clock reads it.
+    @State private var secondsLeft = SecondsLeft()
     @State private var clockTask: Task<Void, Never>?
     @State private var sensor = TiltSensor()
 
@@ -177,22 +177,8 @@ struct ForeheadGameView: View {
     }
 
     private var clock: some View {
-        let hurry = secondsLeft <= 10
-        return HStack(spacing: 12) {
-            // The ring empties by itself; the number changes once per second and nothing else is recalculated.
-            ZStack {
-                Circle().stroke(Neon.hairline, lineWidth: 7)
-                TimedRing(start: start, end: start.addingTimeInterval(total), lineWidth: 7,
-                          style: hurry ? Neon.crimson : (colors.first ?? Neon.amber))
-                    .id(start)
-                Text("\(secondsLeft)")
-                    .font(.system(size: 22, weight: .black, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(hurry ? Neon.crimson : .primary)
-                    .contentTransition(.numericText(countsDown: true))
-                    .motion(.snappy(duration: 0.3), value: secondsLeft)
-            }
-            .frame(width: 62, height: 62)
+        HStack(spacing: 12) {
+            ForeheadTimer(seconds: secondsLeft, start: start, total: total, tint: colors.first ?? Neon.amber)
             Label("\(correctCount)", systemImage: "checkmark.circle.fill")
                 .font(.title2.weight(.black))
                 .contentTransition(.numericText())
@@ -301,7 +287,7 @@ struct ForeheadGameView: View {
                 if Task.isCancelled { return }
             }
             start = .now
-            secondsLeft = Forehead.remaining(elapsed: 0, total: total)
+            secondsLeft.value = Forehead.remaining(elapsed: 0, total: total)
             Haptics.success()
             UIApplication.shared.isIdleTimerDisabled = true
             sensor.start()
@@ -312,8 +298,8 @@ struct ForeheadGameView: View {
                 let left = total - elapsed
                 if left <= 0.02 { break }
                 let shown = Forehead.remaining(elapsed: elapsed, total: total)
-                if shown != secondsLeft {
-                    secondsLeft = shown
+                if shown != secondsLeft.value {
+                    secondsLeft.value = shown
                     if Forehead.isHurry(elapsed: elapsed, total: total) { Haptics.tick(intensity: 0.8) }
                 }
                 try? await Task.sleep(for: .seconds(max(0.05, left - Double(shown - 1))))
@@ -353,5 +339,31 @@ struct ForeheadGameView: View {
     private func stop() {
         clockTask?.cancel()
         sensor.stop()
+    }
+}
+
+/// The ring empties by itself and the number changes once per second. A view of its own, so each second redraws only
+/// the clock, not the word card under it.
+private struct ForeheadTimer: View {
+    let seconds: SecondsLeft
+    let start: Date
+    let total: Double
+    let tint: Color
+
+    var body: some View {
+        let secondsLeft = seconds.value
+        let hurry = secondsLeft <= 10
+        ZStack {
+            Circle().stroke(Neon.hairline, lineWidth: 7)
+            TimedRing(start: start, end: start.addingTimeInterval(total), lineWidth: 7, style: hurry ? Neon.crimson : tint)
+                .id(start)
+            Text("\(secondsLeft)")
+                .font(.system(size: 22, weight: .black, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(hurry ? Neon.crimson : .primary)
+                .contentTransition(.numericText(countsDown: true))
+                .motion(.snappy(duration: 0.3), value: secondsLeft)
+        }
+        .frame(width: 62, height: 62)
     }
 }

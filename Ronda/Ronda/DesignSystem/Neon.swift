@@ -540,6 +540,14 @@ extension AnyTransition {
                            removal: .opacity.combined(with: .scale(scale: 0.95)))
     }
 
+    /// The games of Normal or Hot, as pages side by side in the order of the picker above them (Normal on the left):
+    /// switching slides one set out and the other in, following the lens. A move only: fading two screenfuls of glass
+    /// tiles at once would draw every one of them off screen again on every frame. Off screen on the widest iPhone.
+    static func modePage(_ mode: PartyMode, calm: Bool) -> AnyTransition {
+        guard !calm else { return .opacity }
+        return .offset(x: mode == .hot ? 460 : -460)
+    }
+
     static func flip(reduceMotion: Bool) -> AnyTransition {
         guard !reduceMotion else { return .opacity }
         return .asymmetric(

@@ -45,3 +45,11 @@ struct TimedRing<Style: ShapeStyle>: View {
         return min(1, max(0, date.timeIntervalSince(start) / span))
     }
 }
+
+/// The whole seconds left on a round's clock (Mímica, En la frente). Only the clock reads it: the number changing
+/// once per second redraws the clock alone, never the game screen around it.
+@MainActor
+@Observable
+final class SecondsLeft {
+    var value = 60
+}

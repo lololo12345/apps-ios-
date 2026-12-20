@@ -162,9 +162,9 @@ struct HomeView: View {
                 .motion(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.2).delay(Double(index) * 0.035), value: tilesVisible)
             }
         }
-        // Normal ⇄ Hot swaps the whole grid with a cross-fade instead of recolouring tiles in place.
+        // Normal ⇄ Hot swaps the whole grid instead of recolouring tiles in place: the games slide across like pages.
         .id(mode)
-        .transition(.opacity.combined(with: .scale(scale: 0.98)))
+        .transition(.modePage(mode, calm: reduceMotion))
     }
 
     /// Ajustes → Juegos visibles. If every game were hidden, the home would show them all rather than nothing.

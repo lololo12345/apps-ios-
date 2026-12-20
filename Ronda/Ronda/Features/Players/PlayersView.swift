@@ -5,12 +5,6 @@ struct PlayersView: View {
 
     @Environment(PartySession.self) private var session
     @Environment(\.dismiss) private var dismiss
-    @State private var draft = ""
-    @State private var rejected = false
-    /// A name that can't go in shakes the field, like a wrong password.
-    @State private var shakes: CGFloat = 0
-    @FocusState private var fieldFocused: Bool
-    @Environment(\.calmMotion) private var calmMotion
 
     var body: some View {
         ZStack {
@@ -29,46 +23,8 @@ struct PlayersView: View {
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
 
-                    HStack(spacing: 10) {
-                        TextField("Nombre", text: $draft)
-                            .textInputAutocapitalization(.words)
-                            .autocorrectionDisabled()
-                            .submitLabel(.next)
-                            .focused($fieldFocused)
-                            .onSubmit { add() }
-                            // The warning goes away as soon as the name is being fixed.
-                            .onChange(of: draft) { if rejected { withAnimation(.snappy) { rejected = false } } }
-                            .padding(.vertical, 12)
-                            .padding(.leading, 16)
-                            .accessibilityIdentifier("players.field")
-                        Button {
-                            add()
-                        } label: {
-                            Image(systemName: "plus").font(.headline).frame(width: 22, height: 22)
-                        }
-                        .buttonStyle(.glassProminent)
-                        .buttonBorderShape(.circle)
-                        .disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty)
-                        .padding(6)
-                        .accessibilityLabel("Añadir jugador")
-                        .accessibilityIdentifier("players.add")
-                    }
-                    // Plain glass: an interactive one would swallow taps on the + button inside it.
-                    .glassEffect(.regular, in: .capsule)
-                    .modifier(ShakeEffect(shakes: shakes, amplitude: calmMotion ? 0 : 8))
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets(top: 8, leading: Metrics.gutter, bottom: 8, trailing: Metrics.gutter))
-
-                    if rejected {
-                        Text(session.players.count >= PlayerRules.maxPlayers
-                             ? "Ya sois \(PlayerRules.maxPlayers): es el máximo de jugadores."
-                             : "Ese nombre ya está o no es válido.")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(Neon.orange.ink)
-                            .listRowBackground(Color.clear)
-                            .listRowSeparator(.hidden)
-                    }
+                    // Its own view: typing a name redraws the field, not the list of players under it.
+                    PlayerEntry()
                 }
 
                 Section {
@@ -132,11 +88,66 @@ struct PlayersView: View {
                 .padding(.bottom, 8)
             }
         }
-        .onAppear { fieldFocused = session.players.isEmpty }
     }
 
     /// One neon per seat around the table, repeating after seven.
     private static let seatColors: [Color] = [Neon.cyan, Neon.magenta, Neon.lime, Neon.amber, Neon.violet, Neon.orange, Neon.rose]
+
+}
+
+/// The name field and its warning: the draft lives here, so each letter typed redraws only this.
+private struct PlayerEntry: View {
+    @Environment(PartySession.self) private var session
+    @Environment(\.calmMotion) private var calmMotion
+    @State private var draft = ""
+    @State private var rejected = false
+    /// A name that can't go in shakes the field, like a wrong password.
+    @State private var shakes: CGFloat = 0
+    @FocusState private var fieldFocused: Bool
+
+    var body: some View {
+        HStack(spacing: 10) {
+            TextField("Nombre", text: $draft)
+                .textInputAutocapitalization(.words)
+                .autocorrectionDisabled()
+                .submitLabel(.next)
+                .focused($fieldFocused)
+                .onSubmit { add() }
+                // The warning goes away as soon as the name is being fixed.
+                .onChange(of: draft) { if rejected { withAnimation(.snappy) { rejected = false } } }
+                .padding(.vertical, 12)
+                .padding(.leading, 16)
+                .accessibilityIdentifier("players.field")
+            Button {
+                add()
+            } label: {
+                Image(systemName: "plus").font(.headline).frame(width: 22, height: 22)
+            }
+            .buttonStyle(.glassProminent)
+            .buttonBorderShape(.circle)
+            .disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty)
+            .padding(6)
+            .accessibilityLabel("Añadir jugador")
+            .accessibilityIdentifier("players.add")
+        }
+        // Plain glass: an interactive one would swallow taps on the + button inside it.
+        .glassEffect(.regular, in: .capsule)
+        .modifier(ShakeEffect(shakes: shakes, amplitude: calmMotion ? 0 : 8))
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets(top: 8, leading: Metrics.gutter, bottom: 8, trailing: Metrics.gutter))
+        .onAppear { fieldFocused = session.players.isEmpty }
+
+        if rejected {
+            Text(session.players.count >= PlayerRules.maxPlayers
+                 ? "Ya sois \(PlayerRules.maxPlayers): es el máximo de jugadores."
+                 : "Ese nombre ya está o no es válido.")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Neon.orange.ink)
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+        }
+    }
 
     private func add() {
         // The new name slides into the list instead of popping in.
