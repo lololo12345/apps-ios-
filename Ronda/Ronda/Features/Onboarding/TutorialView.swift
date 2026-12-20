@@ -325,6 +325,9 @@ private struct TableScene: View {
                         .padding(-6)
                         .opacity(up ? 1 : 0)
                 }
+                // The seats waiting their turn fade, but not the glass badge on them: faded glass would be drawn off
+                // screen again on every frame while the turn goes round.
+                .opacity(up ? 1 : 0.75)
                 .overlay(alignment: .topTrailing) {
                     Text("\(index + 1)")
                         .font(.caption2.weight(.heavy))
@@ -335,9 +338,9 @@ private struct TableScene: View {
             Text(Self.names[index])
                 .font(.caption.weight(.bold))
                 .foregroundStyle(up ? Color.primary : Color.secondary)
+                .opacity(up ? 1 : 0.75)
         }
         .scaleEffect(up ? 1.1 : 0.92)
-        .opacity(up ? 1 : 0.75)
     }
 }
 
