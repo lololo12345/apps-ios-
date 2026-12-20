@@ -4,8 +4,8 @@ import UIKit
 struct DuelsGameView: View {
     @Environment(PartySession.self) private var session
 
-    /// Chosen fighters in tap order; picking a third replaces the oldest pick.
-    @State private var picked: [UUID] = []
+    /// Chosen fighters in tap order, in an observable box: a tap redraws the chips and the button, not the duel list.
+    @State private var picks = DuelPicks()
     @State private var kind: Duel.Kind = .reflex
     @State private var fighters: (top: Player, bottom: Player)?
     @State private var lastResult: String?
@@ -19,7 +19,7 @@ struct DuelsGameView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     Text("Elige dos jugadores")
                         .font(.headline)
-                    PlayerPicker(players: session.players, selection: limitedSelection, accent: colors.first ?? Neon.magenta)
+                    PlayerPicker(players: session.players, selection: picks.selection, accent: colors.first ?? Neon.magenta)
 
                     Text("Elige el duelo")
                         .font(.headline)
@@ -66,10 +66,7 @@ struct DuelsGameView: View {
             }
             .scrollIndicators(.hidden)
         } controls: {
-            BigButton(title: "¡A luchar!", symbol: "bolt.fill", tint: colors.first ?? Neon.magenta, identifier: "duel.start") {
-                startDuel()
-            }
-            .disabled(picked.count != 2)
+            DuelStartButton(picks: picks, tint: colors.first ?? Neon.magenta) { startDuel() }
         }
         .fullScreenCover(isPresented: Binding(get: { fighters != nil }, set: { if !$0 { fighters = nil } })) {
             if let fighters {
@@ -80,19 +77,8 @@ struct DuelsGameView: View {
         }
     }
 
-    /// Picker binding that never holds more than two players.
-    private var limitedSelection: Binding<Set<UUID>> {
-        Binding {
-            Set(picked)
-        } set: { newValue in
-            picked.removeAll { !newValue.contains($0) }
-            for id in newValue where !picked.contains(id) { picked.append(id) }
-            while picked.count > 2 { picked.removeFirst() }
-        }
-    }
-
     private func startDuel() {
-        let chosen = picked.compactMap { id in session.players.first { $0.id == id } }
+        let chosen = picks.ids.compactMap { id in session.players.first { $0.id == id } }
         guard chosen.count == 2 else { return }
         Haptics.tap(.heavy)
         fighters = (chosen[0], chosen[1])
@@ -109,6 +95,33 @@ struct DuelsGameView: View {
             session.give(1, to: [top.id, bottom.id])
             lastResult = "Empate: \(top.name) y \(bottom.name) \(session.lexicon.soberMode ? "suman" : "beben") \(session.lexicon.sips(1))."
         }
+    }
+}
+
+/// The two fighters in tap order; picking a third replaces the oldest pick.
+@MainActor @Observable final class DuelPicks {
+    var ids: [UUID] = []
+
+    /// Picker binding that never holds more than two players.
+    var selection: Binding<Set<UUID>> {
+        Binding { Set(self.ids) } set: { newValue in
+            var ids = self.ids.filter { newValue.contains($0) }
+            for id in newValue where !ids.contains(id) { ids.append(id) }
+            while ids.count > 2 { ids.removeFirst() }
+            self.ids = ids
+        }
+    }
+}
+
+/// Start button that alone follows the picks, so choosing fighters leaves the rest of the screen alone.
+private struct DuelStartButton: View {
+    let picks: DuelPicks
+    let tint: Color
+    let action: () -> Void
+
+    var body: some View {
+        BigButton(title: "¡A luchar!", symbol: "bolt.fill", tint: tint, identifier: "duel.start", action: action)
+            .disabled(picks.ids.count != 2)
     }
 }
 
