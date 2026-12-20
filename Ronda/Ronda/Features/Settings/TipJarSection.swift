@@ -7,26 +7,26 @@ import SwiftUI
 struct TipJarSection: View {
     @Environment(TipJar.self) private var jar
     @Environment(\.purchase) private var purchase
+    @Environment(\.dynamicTypeSize) private var typeSize
     /// Tips already given when Ajustes opened: only a new one gets confetti.
     @State private var givenBefore: Int?
+    /// The tip tapped last: the confetti of its thanks bursts out of that tile.
+    @State private var tapped: Tip?
 
     var body: some View {
+        // Confetti for a tip given while Ajustes is open, not for the ones from before.
+        let celebrating = givenBefore.map { jar.given > $0 } ?? false
         GlassSection(title: "Invítame a un café", footer: footer, tint: Neon.amber) {
-            ForEach(Tip.allCases) { tip in
-                // Always tappable: it buys, asks the App Store again, or explains why it can't.
-                TipRow(tip: tip, price: jar.price(for: tip), open: jar.isOpen,
-                       enabled: jar.purchasing == nil, buying: jar.purchasing == tip) {
-                    Task { await jar.buy(tip) { try await purchase($0) } }
-                }
-            }
+            TipHero()
+            menu(celebrating: celebrating)
             if jar.status == .offline {
                 retry
             }
             if jar.given > 0 {
                 thanks
-                    // Every new tip, a burst of confetti from the heart.
+                    // A tip that arrives without a tap (an Ask to Buy approved later) celebrates from the heart.
                     .overlay(alignment: .leading) {
-                        if let givenBefore, jar.given > givenBefore {
+                        if celebrating && tapped == nil {
                             ConfettiBurst(colors: [Neon.rose, Neon.magenta, Neon.amber], count: 30)
                                 .frame(width: 30)
                                 .id(jar.given)
@@ -60,6 +60,35 @@ struct TipJarSection: View {
         }
     }
 
+    /// The four invitations as a little bar menu, two by two; one per line with the largest text sizes.
+    private func menu(celebrating: Bool) -> some View {
+        let perRow = typeSize.isAccessibilitySize ? 1 : 2
+        let rows = stride(from: 0, to: Tip.allCases.count, by: perRow).map { Array(Tip.allCases[$0..<min($0 + perRow, Tip.allCases.count)]) }
+        return VStack(spacing: 10) {
+            ForEach(rows, id: \.first) { row in
+                // Both tiles of a line as tall as the taller one.
+                HStack(spacing: 10) {
+                    ForEach(row) { tip in
+                        // Always tappable: it buys, asks the App Store again, or explains why it can't.
+                        TipTile(tip: tip, price: jar.price(for: tip), open: jar.isOpen,
+                                enabled: jar.purchasing == nil, buying: jar.purchasing == tip) {
+                            tapped = tip
+                            Task { await jar.buy(tip) { try await purchase($0) } }
+                        }
+                        .overlay {
+                            if celebrating && tapped == tip {
+                                ConfettiBurst(colors: tip.colors + [Neon.rose], count: 30)
+                                    .id(jar.given)
+                            }
+                        }
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
     private var explaining: Binding<Bool> {
         Binding {
             jar.explanation != nil
@@ -78,7 +107,7 @@ struct TipJarSection: View {
             if !jar.paymentsAllowed {
                 return "Las compras están desactivadas en este iPhone (Ajustes → Tiempo de uso). Ronda es gratis y sin anuncios igualmente."
             }
-            return "Ronda es gratis y sin anuncios. Si os alegra la noche, puedes invitarme a algo: lo cobra Apple como cualquier compra, es una propina y no desbloquea nada."
+            return "Lo cobra Apple como cualquier compra. Es una propina: no desbloquea nada y Ronda sigue igual."
         }
     }
 
@@ -125,9 +154,59 @@ struct TipJarSection: View {
     }
 }
 
-/// One tip: icon, name, a line about it and the price on a glass button. While the store is not open (loading,
-/// outside the App Store, no connection, purchases off) the price sits on clear glass instead of the coloured one.
-private struct TipRow: View {
+/// The top of the section: a cup that steams and why an invitation helps.
+private struct TipHero: View {
+    var body: some View {
+        HStack(spacing: 14) {
+            SteamingCup()
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Ronda es gratis y sin anuncios")
+                    .font(.headline)
+                Text("Si os ha alegrado la noche, puedes invitarme a algo: me ayuda a seguir escribiendo cartas y juegos nuevos.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("tips.hero")
+    }
+}
+
+/// A neon coffee cup with three wisps of steam that rise and fade, one after the other. Only tiny shapes move
+/// (an offset and an opacity each); still with calm motion and in UI tests.
+private struct SteamingCup: View {
+    @Environment(\.calmMotion) private var calmMotion
+    @State private var rising = false
+
+    var body: some View {
+        let moving = !calmMotion && !LaunchOptions.isUITesting
+        NeonBadge(symbol: "cup.and.saucer.fill", colors: [Neon.amber, Neon.orange], size: 50)
+            .overlay(alignment: .top) {
+                HStack(spacing: 5) {
+                    ForEach(0..<3, id: \.self) { index in
+                        Capsule()
+                            .fill(Color.primary.opacity(0.55))
+                            .frame(width: 2.5, height: index == 1 ? 11 : 8)
+                            .offset(y: rising ? -14 : 0)
+                            .opacity(moving ? (rising ? 0 : 0.8) : 0.5)
+                            .animation(moving ? .easeOut(duration: 1.7).repeatForever(autoreverses: false).delay(Double(index) * 0.55) : nil,
+                                       value: rising)
+                    }
+                }
+                .offset(y: -10)
+            }
+            .padding(.top, 10)
+            .onAppear { if moving { rising = true } }
+            .accessibilityHidden(true)
+    }
+}
+
+/// One invitation on the menu: icon, name, a line about it and its price. The whole tile is the button. While the
+/// store is not open (loading, outside the App Store, no connection, purchases off) the price sits on a clear tag
+/// instead of the coloured one.
+private struct TipTile: View {
     let tip: Tip
     let price: String
     let open: Bool
@@ -135,45 +214,78 @@ private struct TipRow: View {
     let buying: Bool
     let action: () -> Void
 
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
-        HStack(spacing: 10) {
-            RowLabel(title: tip.title, symbol: tip.symbol, colors: tip.colors, detail: tip.detail)
-            Spacer(minLength: 0)
-            Group {
-                if open {
-                    button.buttonStyle(.glassProminent)
-                } else {
-                    button.buttonStyle(.glass)
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        let first = tip.colors.first ?? Neon.amber
+        let last = tip.colors.last ?? first
+        let dark = scheme == .dark
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 10) {
+                NeonBadge(symbol: tip.symbol, colors: tip.colors, size: 40)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(tip.title)
+                        .font(.headline)
+                        .foregroundStyle(.primary)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
+                    Text(tip.detail)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(3)
                 }
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                priceTag
             }
-            .tint(tint)
-            .disabled(!enabled)
+            .padding(12)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background {
+                shape.fill(LinearGradient(colors: [first.opacity(dark ? 0.24 : 0.16), last.opacity(dark ? 0.07 : 0.05)],
+                                          startPoint: .topLeading, endPoint: .bottomTrailing))
+            }
+            .overlay {
+                shape.strokeBorder(LinearGradient(colors: [first.opacity(0.55), .white.opacity(dark ? 0.12 : 0.5), last.opacity(0.3)],
+                                                  startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.8)
+            }
+            .contentShape(shape)
+            // While another invitation is on its way, the rest wait, a little faded. Plain shapes, no glass: cheap.
+            .opacity(enabled || buying ? 1 : 0.55)
         }
+        .buttonStyle(PressableStyle())
+        .disabled(!enabled)
+        .accessibilityLabel("\(tip.title), \(price)")
+        .accessibilityHint(open ? "Invitar con una compra de Apple" : "Explica por qué aún no se puede invitar")
+        .accessibilityIdentifier("tip.\(tip.rawValue)")
     }
 
     private var tint: Color { tip.colors.first ?? Neon.amber }
 
-    private var button: some View {
-        Button(action: action) {
-            ZStack {
-                Text(price)
-                    .contentTransition(.numericText())
-                    .opacity(buying ? 0 : 1)
-                if buying {
-                    ProgressView()
-                        .controlSize(.small)
-                        .tint(open && !tint.isBright ? Color.white : Neon.ink)
-                }
+    private var priceTag: some View {
+        ZStack {
+            Text(price)
+                .contentTransition(.numericText())
+                .opacity(buying ? 0 : 1)
+            if buying {
+                ProgressView()
+                    .controlSize(.small)
+                    .tint(open && !tint.isBright ? Color.white : Neon.ink)
             }
-            .font(.subheadline.weight(.bold))
-            .monospacedDigit()
-            .lineLimit(1)
-            .fixedSize()
-            .foregroundStyle(open ? (tint.isBright ? Neon.ink : Color.white) : Color.secondary)
-            .frame(minWidth: 62)
         }
-        .accessibilityLabel("\(tip.title), \(price)")
-        .accessibilityHint(open ? "Invitar con una compra de Apple" : "Explica por qué aún no se puede invitar")
-        .accessibilityIdentifier("tip.\(tip.rawValue)")
+        .font(.subheadline.weight(.bold))
+        .monospacedDigit()
+        .lineLimit(1)
+        .foregroundStyle(open ? (tint.isBright ? Neon.ink : Color.white) : Color.secondary)
+        .padding(.vertical, 7)
+        .frame(maxWidth: .infinity)
+        .background {
+            Capsule().fill(open ? AnyShapeStyle(LinearGradient(colors: tip.colors, startPoint: .leading, endPoint: .trailing))
+                                : AnyShapeStyle(Color.primary.opacity(0.08)))
+        }
+        .overlay {
+            Capsule().strokeBorder(.white.opacity(open ? 0.4 : 0.14), lineWidth: 0.8)
+        }
     }
 }

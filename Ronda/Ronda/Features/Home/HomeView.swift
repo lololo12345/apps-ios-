@@ -33,12 +33,15 @@ struct HomeView: View {
                     if mode == .normal {
                         intensityPicker
                     }
+                    // The Hot cards come in from the right like the Hot games; they fade when they go.
                     if mode == .hot && !session.canUseHot {
                         lockedHot
+                            .transition(.asymmetric(insertion: .modePage(.hot, calm: reduceMotion), removal: .opacity))
                     } else if mode == .hot && !session.hotUnlocked {
                         HotConsentCard {
                             withAnimation(.smooth) { session.hotUnlocked = true }
                         }
+                        .transition(.asymmetric(insertion: .modePage(.hot, calm: reduceMotion), removal: .opacity))
                     } else {
                         grid(for: mode)
                     }

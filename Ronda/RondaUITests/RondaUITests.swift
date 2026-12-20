@@ -36,6 +36,13 @@ final class RondaUITests: XCTestCase {
             swipes += 1
         }
         XCTAssertTrue(tile.waitForExistence(timeout: 5), "Missing \(id)")
+        // A tile only half out of the bottom edge is «hittable», but a tap there can land on the edge of the screen
+        // or on its neighbour: the whole tile comes up first.
+        let bottom = app.windows.firstMatch.frame.maxY - 90
+        if tile.frame.maxY > bottom {
+            app.swipeUp(velocity: .slow)
+            Thread.sleep(forTimeInterval: 0.8)
+        }
         tile.tap()
         // On a cold simulator the first tap after launch is sometimes lost: one more try before failing.
         if !app.buttons["game.close"].waitForExistence(timeout: 5), tile.exists, tile.isHittable {
@@ -43,6 +50,8 @@ final class RondaUITests: XCTestCase {
         }
         XCTAssertTrue(app.buttons["game.close"].waitForExistence(timeout: 5), "\(id) did not open")
         if let expected, !app.buttons[expected].waitForExistence(timeout: 5), app.buttons["game.close"].exists {
+            // Which game opened instead, for the record.
+            snapshot("zz-wrong-game-\(id)", app)
             close(app)
             open(id, in: app)
             XCTAssertTrue(app.buttons[expected].waitForExistence(timeout: 5), "\(id) opened without \(expected)")
