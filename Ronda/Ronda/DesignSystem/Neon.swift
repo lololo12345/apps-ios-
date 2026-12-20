@@ -467,21 +467,19 @@ enum Haptics {
 
 // MARK: - Motion
 
-/// Card dealt from a deck: the new card rises off the deck below as it fades in, the old one slides away to the
-/// side whole. Flat transforms only: the cards are Liquid Glass, which renders badly turned at an angle (ghost
-/// edges) or in 3D. Only the incoming card fades: fading glass draws it off screen again on every frame, so the
-/// outgoing one simply leaves the screen.
+/// Card dealt from a deck: the old card is flicked away to the left as the next one slides in from the right and
+/// settles on the deck, like going through a pile of cards. Flat moves only: the cards are Liquid Glass, which
+/// renders badly turned at an angle (ghost edges) or in 3D, and is drawn off screen again on every frame while it
+/// fades. Both cards stay whole and opaque, and travel far enough apart never to overlap.
 struct DeckDealModifier: ViewModifier {
     var offset: CGFloat = 0
     var lift: CGFloat = 0
     var scale: CGFloat = 1
-    var opacity: Double = 1
 
     func body(content: Content) -> some View {
         content
             .scaleEffect(scale)
             .offset(x: offset, y: lift)
-            .opacity(opacity)
     }
 }
 
@@ -519,14 +517,14 @@ extension AnyTransition {
     /// Deck deal, or a plain cross-fade when Reduce Motion is on.
     static func deal(reduceMotion: Bool) -> AnyTransition {
         guard !reduceMotion else { return .opacity }
+        // Far enough to be fully off the widest iPhone at either end.
         return .asymmetric(
             insertion: .modifier(
-                active: DeckDealModifier(lift: 34, scale: 0.9, opacity: 0),
+                active: DeckDealModifier(offset: 480, lift: 14, scale: 0.92),
                 identity: DeckDealModifier()
             ),
-            // Far enough to be fully off the widest iPhone when it ends.
             removal: .modifier(
-                active: DeckDealModifier(offset: -480, lift: -20, scale: 0.9),
+                active: DeckDealModifier(offset: -480, lift: -14, scale: 0.92),
                 identity: DeckDealModifier()
             )
         )
