@@ -13,7 +13,6 @@ struct PromptGameView: View {
 
     @State private var deck = CardDeck()
     @State private var card: (text: String, involved: [Player])?
-    @State private var selection: Set<UUID> = []
     @State private var pointingPhase: PointingPhase = .question
     @State private var countdownTask: Task<Void, Never>?
     @State private var loaded = false
@@ -104,9 +103,8 @@ struct PromptGameView: View {
                 Text(lexicon.soberMode ? "¿Quién suma punto?" : "¿Quién ha bebido?")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.secondary)
-                PlayerPicker(players: session.players, selection: $selection, accent: colors.first ?? Neon.violet)
-                BigButton(title: "Siguiente", symbol: "arrow.right", tint: colors.first ?? Neon.violet, identifier: "prompt.next") {
-                    session.give(penalty, to: selection)
+                PickAndContinue(players: session.players, accent: colors.first ?? Neon.violet, identifier: "prompt.next") { picked in
+                    session.give(penalty, to: picked)
                     next(advanceTurn: false)
                 }
             }
@@ -117,12 +115,11 @@ struct PromptGameView: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
-                    PlayerPicker(players: session.players, selection: $selection, accent: colors.first ?? Neon.violet)
-                    BigButton(title: "Siguiente", symbol: "arrow.right", tint: colors.first ?? Neon.violet, identifier: "prompt.next") {
-                        session.give(penalty, to: selection)
+                    PickAndContinue(players: session.players, accent: colors.first ?? Neon.violet, requiresPick: true,
+                                    identifier: "prompt.next") { picked in
+                        session.give(penalty, to: picked)
                         next(advanceTurn: false)
                     }
-                    .disabled(selection.isEmpty)
                 } else {
                     BigButton(title: "3, 2, 1… ¡Señalad!", symbol: "hand.point.up.left.fill", tint: colors.first ?? Neon.violet, identifier: "prompt.point") {
                         startCountdown()
@@ -171,7 +168,6 @@ struct PromptGameView: View {
     }
 
     private func next(advanceTurn: Bool) {
-        selection = []
         pointingPhase = .question
         if advanceTurn { session.nextTurn() }
         withAnimation(.spring(duration: 0.45, bounce: 0.18)) { draw() }

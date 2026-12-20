@@ -207,17 +207,20 @@ struct ForeheadGameView: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
             ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 8)], spacing: 8) {
-                    ForEach(answers) { answer in
-                        Label(answer.word, systemImage: answer.correct ? "checkmark" : "xmark")
-                            .font(.footnote.weight(.semibold))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                            .foregroundStyle(answer.correct ? Neon.lime.ink : Color.secondary)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 8)
-                            .padding(.horizontal, 6)
-                            .glassEffect(.regular.tint((answer.correct ? Neon.lime : Color.gray).opacity(0.14)), in: .capsule)
+                // Every answer's glass in one pass (a round can bring twenty or more), never melting together.
+                GlassEffectContainer(spacing: 4) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 8)], spacing: 8) {
+                        ForEach(answers) { answer in
+                            Label(answer.word, systemImage: answer.correct ? "checkmark" : "xmark")
+                                .font(.footnote.weight(.semibold))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                                .foregroundStyle(answer.correct ? Neon.lime.ink : Color.secondary)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 8)
+                                .padding(.horizontal, 6)
+                                .glassEffect(.regular.tint((answer.correct ? Neon.lime : Color.gray).opacity(0.14)), in: .capsule)
+                        }
                     }
                 }
                 .padding(2)

@@ -175,10 +175,13 @@ private struct TipHero: View {
 }
 
 /// A neon coffee cup with three wisps of steam that rise and fade, one after the other. Only tiny shapes move
-/// (an offset and an opacity each); still with calm motion and in UI tests.
+/// (an offset and an opacity each); still with calm motion and in UI tests. It only steams while it is on screen:
+/// the section sits at the bottom of Ajustes, and an endless animation nobody sees would keep the iPhone redrawing
+/// 120 times a second while you change other settings.
 private struct SteamingCup: View {
     @Environment(\.calmMotion) private var calmMotion
     @State private var rising = false
+    @State private var onScreen = false
 
     var body: some View {
         let moving = !calmMotion && !LaunchOptions.isUITesting
@@ -191,14 +194,18 @@ private struct SteamingCup: View {
                             .frame(width: 2.5, height: index == 1 ? 11 : 8)
                             .offset(y: rising ? -14 : 0)
                             .opacity(moving ? (rising ? 0 : 0.8) : 0.5)
-                            .animation(moving ? .easeOut(duration: 1.7).repeatForever(autoreverses: false).delay(Double(index) * 0.55) : nil,
+                            // Leaving the screen sets `rising` back with no animation, which ends the endless one.
+                            .animation(moving && onScreen ? .easeOut(duration: 1.7).repeatForever(autoreverses: false).delay(Double(index) * 0.55) : nil,
                                        value: rising)
                     }
                 }
                 .offset(y: -10)
             }
             .padding(.top, 10)
-            .onAppear { if moving { rising = true } }
+            .onScrollVisibilityChange(threshold: 0.2) { visible in
+                onScreen = visible
+                rising = moving && visible
+            }
             .accessibilityHidden(true)
     }
 }

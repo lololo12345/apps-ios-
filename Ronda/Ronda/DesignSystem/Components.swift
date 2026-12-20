@@ -294,6 +294,14 @@ struct PlayerPicker: View {
     }
 
     private var grid: some View {
+        // One container for every chip: their glass is drawn in a single pass instead of one per player. Its
+        // spacing is smaller than the gap between chips, so they never melt into each other.
+        GlassEffectContainer(spacing: 4) {
+            chips
+        }
+    }
+
+    private var chips: some View {
         LazyVGrid(columns: columns, spacing: 8) {
             ForEach(players) { player in
                 let isOn = selection.contains(player.id)
@@ -326,6 +334,30 @@ struct PlayerPicker: View {
                 .accessibilityIdentifier("pick.\(player.name)")
             }
         }
+    }
+}
+
+/// «¿Quién ha bebido?»: the name chips and the button under them. The picked names live in here, so tapping a name
+/// redraws these controls only, never the card and the rest of the game above them.
+struct PickAndContinue: View {
+    let players: [Player]
+    var accent: Color = Neon.violet
+    /// The button's title for the current pick, e.g. «Empate: siguiente» while nobody is picked.
+    var title: (Set<UUID>) -> String = { _ in "Siguiente" }
+    var requiresPick = false
+    var identifier: String
+    let onContinue: (Set<UUID>) -> Void
+
+    @State private var selection: Set<UUID> = []
+
+    var body: some View {
+        PlayerPicker(players: players, selection: $selection, accent: accent)
+        BigButton(title: title(selection), symbol: "arrow.right", tint: accent, identifier: identifier) {
+            let picked = selection
+            selection = []
+            onContinue(picked)
+        }
+        .disabled(requiresPick && selection.isEmpty)
     }
 }
 

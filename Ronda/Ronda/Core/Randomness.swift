@@ -31,9 +31,19 @@ struct ShuffledDeck<Element> {
     /// Cards already played (`played` returns true) go to the back of the first round, so a new night starts with
     /// the ones nobody has seen yet. After that first round the deck reshuffles normally.
     init(_ items: [Element], played: (Element) -> Bool, using generator: inout some RandomNumberGenerator) {
+        self.init(items, playedAt: { played(items[$0]) }, using: &generator)
+    }
+
+    /// Same, asked by position: the caller can look up what it already worked out for each card, and every card is
+    /// asked once (a game opens with up to a thousand of them).
+    init(_ items: [Element], playedAt: (Int) -> Bool, using generator: inout some RandomNumberGenerator) {
         self.items = items
-        let fresh = items.indices.filter { !played(items[$0]) }
-        let old = items.indices.filter { played(items[$0]) }
+        var fresh: [Int] = []
+        var old: [Int] = []
+        fresh.reserveCapacity(items.count)
+        for index in items.indices {
+            if playedAt(index) { old.append(index) } else { fresh.append(index) }
+        }
         // `draw` takes from the end: old cards first in the array, fresh ones last.
         order = old.shuffled(using: &generator) + fresh.shuffled(using: &generator)
     }
@@ -145,11 +155,20 @@ struct CardDeck {
     init(_ cards: [String], key: String, memory: DeckMemory = .standard) {
         self.key = key
         self.memory = memory
+        var generator = SystemRandomNumberGenerator()
+        let stored = memory.seen(in: key)
+        // This runs as the game opens, while the zoom starts: nothing played yet means no fingerprints at all, and
+        // otherwise each card is fingerprinted once.
+        guard !stored.isEmpty else {
+            deck = ShuffledDeck(cards, playedAt: { _ in false }, using: &generator)
+            played = []
+            return
+        }
+        let prints = cards.map(DeckMemory.fingerprint)
         // Fingerprints of cards that are no longer in the deck (an edited card, a deleted custom one) are dropped,
         // so they never make the memory think the whole deck has come out before it really has.
-        let current = Set(cards.map(DeckMemory.fingerprint))
-        let seen = memory.seen(in: key).intersection(current)
-        deck = memory.deck(cards, played: seen)
+        let seen = stored.intersection(prints)
+        deck = ShuffledDeck(cards, playedAt: { seen.contains(prints[$0]) }, using: &generator)
         played = seen
     }
 

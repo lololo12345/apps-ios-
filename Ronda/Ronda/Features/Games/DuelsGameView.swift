@@ -23,28 +23,33 @@ struct DuelsGameView: View {
 
                     Text("Elige el duelo")
                         .font(.headline)
-                    ForEach(Duel.Kind.allCases) { item in
-                        Button {
-                            withAnimation(.snappy(duration: 0.22)) { kind = item }
-                            Haptics.select()
-                        } label: {
-                            HStack(spacing: 14) {
-                                Image(systemName: item.symbol)
-                                    .font(.title2)
-                                    .frame(width: 36)
-                                    .gradientText(colors)
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(item.title).font(.headline).foregroundStyle(.primary)
-                                    Text(item.instructions).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.leading)
+                    // The three cards' glass in one pass; spacing below the gap, so they stay apart.
+                    GlassEffectContainer(spacing: 8) {
+                        VStack(alignment: .leading, spacing: 18) {
+                            ForEach(Duel.Kind.allCases) { item in
+                                Button {
+                                    withAnimation(.snappy(duration: 0.22)) { kind = item }
+                                    Haptics.select()
+                                } label: {
+                                    HStack(spacing: 14) {
+                                        Image(systemName: item.symbol)
+                                            .font(.title2)
+                                            .frame(width: 36)
+                                            .gradientText(colors)
+                                        VStack(alignment: .leading, spacing: 3) {
+                                            Text(item.title).font(.headline).foregroundStyle(.primary)
+                                            Text(item.instructions).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.leading)
+                                        }
+                                        Spacer()
+                                        Image(systemName: kind == item ? "checkmark.circle.fill" : "circle")
+                                            .foregroundStyle(kind == item ? (colors.first ?? .white).ink : .secondary)
+                                    }
+                                    .neonCard(kind == item ? colors : [Neon.hairline, Neon.hairline], radius: 18, padding: 14)
                                 }
-                                Spacer()
-                                Image(systemName: kind == item ? "checkmark.circle.fill" : "circle")
-                                    .foregroundStyle(kind == item ? (colors.first ?? .white).ink : .secondary)
+                                .buttonStyle(PressableStyle())
+                                .accessibilityIdentifier("duel.kind.\(item.rawValue)")
                             }
-                            .neonCard(kind == item ? colors : [Neon.hairline, Neon.hairline], radius: 18, padding: 14)
                         }
-                        .buttonStyle(PressableStyle())
-                        .accessibilityIdentifier("duel.kind.\(item.rawValue)")
                     }
 
                     if let lastResult {

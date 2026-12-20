@@ -17,7 +17,6 @@ struct WouldRatherGameView: View {
     @State private var deck = CardDeck()
     @State private var dilemma: Dilemma?
     @State private var phase: Phase = .question
-    @State private var losers: Set<UUID> = []
     @State private var dealt = 0
     @State private var countdownTask: Task<Void, Never>?
 
@@ -120,8 +119,8 @@ struct WouldRatherGameView: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
-                PlayerPicker(players: session.players, selection: $losers, accent: colors[0])
-                BigButton(title: losers.isEmpty ? "Empate: siguiente" : "Siguiente", symbol: "arrow.right", tint: colors[0], identifier: "rather.next") {
+                PickAndContinue(players: session.players, accent: colors[0], title: { $0.isEmpty ? "Empate: siguiente" : "Siguiente" },
+                                identifier: "rather.next") { losers in
                     session.give(penalty, to: losers)
                     next()
                 }
@@ -142,7 +141,6 @@ struct WouldRatherGameView: View {
     }
 
     private func next() {
-        losers = []
         phase = .question
         withAnimation(.spring(duration: 0.45, bounce: 0.18)) { draw() }
     }

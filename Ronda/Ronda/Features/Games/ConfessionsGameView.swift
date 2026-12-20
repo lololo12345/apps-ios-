@@ -22,7 +22,9 @@ struct ConfessionsGameView: View {
     @State private var deck = CardDeck()
     @State private var prompt = ""
     @State private var phase: Phase = .prompt
-    @State private var draft = ""
+    /// What the writer is typing, in an object of its own: a key press redraws the field, its counter and «Enviar»,
+    /// not the whole game.
+    @State private var draft = ConfessionDraft()
     @State private var written: [Confession] = []
     @State private var shuffled: [Confession] = []
     @State private var guess: Set<UUID> = []
@@ -118,28 +120,7 @@ struct ConfessionsGameView: View {
             Text(lexicon.adapt(prompt))
                 .font(.system(.title3, design: .rounded, weight: .bold))
                 .fixedSize(horizontal: false, vertical: true)
-            TextField("Tu respuesta, en secreto…", text: $draft, axis: .vertical)
-                .lineLimit(2...4)
-                .font(.title3)
-                .padding(14)
-                .glassEffect(.regular.tint((colors.first ?? Neon.rose).opacity(0.12)), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .focused($typing)
-                .submitLabel(.send)
-                .onSubmit { send(step: step) }
-                .onChange(of: draft) { _, text in
-                    // A return key in the vertical field sends the answer instead of adding a line.
-                    if text.contains("\n") {
-                        draft = text.replacingOccurrences(of: "\n", with: "")
-                        send(step: step)
-                    } else if text.count > Confession.maxLength {
-                        draft = String(text.prefix(Confession.maxLength))
-                    }
-                }
-                .accessibilityIdentifier("confess.field")
-            Text("\(draft.count)/\(Confession.maxLength) · Nadie sabrá que es tuya… si no te pillan.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
+            ConfessionEntry(draft: draft, tint: colors.first ?? Neon.rose, typing: $typing) { send(step: step) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .neonCard(colors, padding: 22)
@@ -213,7 +194,7 @@ struct ConfessionsGameView: View {
         case .handover(let step):
             BigButton(title: "Soy \(writer(step)?.name ?? ""): escribir", symbol: "pencil.line", tint: tint, identifier: "confess.open") {
                 Haptics.tap(.medium)
-                draft = ""
+                draft.text = ""
                 withAnimation { phase = .writing(step) }
             }
         case .writing(let step):
@@ -222,10 +203,9 @@ struct ConfessionsGameView: View {
                     session.give(Confession.penalty, to: writer(step))
                     advance(after: step)
                 }
-                BigButton(title: "Enviar", symbol: "paperplane.fill", tint: tint, identifier: "confess.send") {
+                SendConfessionButton(draft: draft, tint: tint) {
                     send(step: step)
                 }
-                .disabled(Confession.clean(draft) == nil)
             }
         case .reading(let index):
             VStack(spacing: 12) {
@@ -258,7 +238,7 @@ struct ConfessionsGameView: View {
         written = []
         shuffled = []
         guess = []
-        draft = ""
+        draft.text = ""
         firstSeat = players.firstIndex { $0.id == session.currentPlayer?.id } ?? 0
         prompt = deck.draw() ?? prompt
         dealt += 1
@@ -267,14 +247,14 @@ struct ConfessionsGameView: View {
 
     private func send(step: Int) {
         guard case .writing(let current) = phase, current == step,
-              let text = Confession.clean(draft), let author = writer(step) else { return }
+              let text = Confession.clean(draft.text), let author = writer(step) else { return }
         written.append(Confession(author: author.id, text: text))
         Haptics.success()
         advance(after: step)
     }
 
     private func advance(after step: Int) {
-        draft = ""
+        draft.text = ""
         typing = false
         if step + 1 < players.count {
             withAnimation { phase = .handover(step + 1) }
@@ -300,5 +280,56 @@ struct ConfessionsGameView: View {
             Haptics.success()
         }
         withAnimation(.spring(duration: 0.45, bounce: 0.25)) { phase = .revealed(index, verdict) }
+    }
+}
+
+/// What the writer of a confession is typing.
+@MainActor @Observable
+final class ConfessionDraft {
+    var text = ""
+}
+
+/// The secret answer's field and its counter. Only these read the text as it is typed.
+private struct ConfessionEntry: View {
+    @Bindable var draft: ConfessionDraft
+    let tint: Color
+    var typing: FocusState<Bool>.Binding
+    let onSend: () -> Void
+
+    var body: some View {
+        TextField("Tu respuesta, en secreto…", text: $draft.text, axis: .vertical)
+            .lineLimit(2...4)
+            .font(.title3)
+            .padding(14)
+            .glassEffect(.regular.tint(tint.opacity(0.12)), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .focused(typing)
+            .submitLabel(.send)
+            .onSubmit(onSend)
+            .onChange(of: draft.text) { _, text in
+                // A return key in the vertical field sends the answer instead of adding a line.
+                if text.contains("\n") {
+                    draft.text = text.replacingOccurrences(of: "\n", with: "")
+                    onSend()
+                } else if text.count > Confession.maxLength {
+                    draft.text = String(text.prefix(Confession.maxLength))
+                }
+            }
+            .accessibilityIdentifier("confess.field")
+        Text("\(draft.text.count)/\(Confession.maxLength) · Nadie sabrá que es tuya… si no te pillan.")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .monospacedDigit()
+    }
+}
+
+/// «Enviar», on once there is something to send: the only part of the controls that follows the typing.
+private struct SendConfessionButton: View {
+    let draft: ConfessionDraft
+    let tint: Color
+    let action: () -> Void
+
+    var body: some View {
+        BigButton(title: "Enviar", symbol: "paperplane.fill", tint: tint, identifier: "confess.send", action: action)
+            .disabled(Confession.clean(draft.text) == nil)
     }
 }

@@ -139,6 +139,17 @@ struct HomeView: View {
     }
 
     private func grid(for mode: PartyMode) -> some View {
+        // One container for every tile, like the stats above: the glass of the whole grid is drawn in one pass while
+        // it scrolls, instead of one pass per tile. Its spacing is well under the gap, so tiles never melt together.
+        GlassEffectContainer(spacing: 4) {
+            tiles(for: mode)
+        }
+        // Normal ⇄ Hot swaps the whole grid instead of recolouring tiles in place: the games slide across like pages.
+        .id(mode)
+        .transition(.modePage(mode, calm: reduceMotion))
+    }
+
+    private func tiles(for mode: PartyMode) -> some View {
         LazyVGrid(columns: columns, spacing: 12) {
             ForEach(Array(visibleGames(for: mode).enumerated()), id: \.element) { index, kind in
                 let enabled = session.players.count >= kind.minimumPlayers
@@ -165,9 +176,6 @@ struct HomeView: View {
                 .motion(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.2).delay(Double(index) * 0.035), value: tilesVisible)
             }
         }
-        // Normal ⇄ Hot swaps the whole grid instead of recolouring tiles in place: the games slide across like pages.
-        .id(mode)
-        .transition(.modePage(mode, calm: reduceMotion))
     }
 
     /// Ajustes → Juegos visibles. If every game were hidden, the home would show them all rather than nothing.
