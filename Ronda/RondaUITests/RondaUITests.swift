@@ -587,7 +587,7 @@ final class RondaUITests: XCTestCase {
         app.buttons["tip.cafe"].tap()
         let alert = app.alerts.firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 5))
-        XCTAssertTrue(alert.staticTexts["Aún no se puede invitar desde aquí"].exists)
+        XCTAssertTrue(alert.staticTexts["Ahora no se puede invitar"].exists)
         snapshot("75-tips-why", app)
         // The button and its label both carry the identifier: the first of them.
         alert.buttons["Vale"].firstMatch.tap()

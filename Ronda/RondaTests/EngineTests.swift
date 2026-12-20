@@ -187,6 +187,15 @@ struct CardTextTests {
         }
     }
 
+    /// App Store review: no card speaks of someone «menor», which next to the Hot content could be read as a minor.
+    /// Age gaps are always «más joven», between adults.
+    @Test func noCardMentionsMinors() {
+        let roulette = (CardBank.rouletteNormal + CardBank.rouletteHot).flatMap { [$0.title, $0.detail] }
+        for text in CardBank.allCards + roulette {
+            #expect(text.range(of: "\\bmenor(es)?\\b", options: [.regularExpression, .caseInsensitive]) == nil, "\(text)")
+        }
+    }
+
     @Test func namesAreListedInSpanish() {
         #expect(["Ana", "Leo", "Sara"].spanishList == "Ana, Leo y Sara")
         #expect(["Ana", "Leo"].spanishList == "Ana y Leo")

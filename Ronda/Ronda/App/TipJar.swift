@@ -96,7 +96,7 @@ final class TipJar {
 
         var title: String {
             switch self {
-            case .notInStore: "Aún no se puede invitar desde aquí"
+            case .notInStore: "Ahora no se puede invitar"
             case .offline: "Sin conexión con la App Store"
             case .paymentsOff: "Las compras están desactivadas"
             }
@@ -105,7 +105,7 @@ final class TipJar {
         var message: String {
             switch self {
             case .notInStore:
-                "Apple solo cobra las invitaciones en Ronda descargada de la App Store. Esta copia no la ofrece la App Store (por ejemplo, si se ha instalado con Sideloadly o AltStore), así que aquí no se puede pagar. Ronda es gratis igualmente: ¡gracias por querer invitar!"
+                "La App Store no ofrece ahora mismo las invitaciones en este iPhone. Prueba otra vez más tarde. Ronda es gratis igualmente: ¡gracias por querer invitar!"
             case .offline:
                 "Comprueba la conexión a internet y vuelve a tocar la invitación."
             case .paymentsOff:

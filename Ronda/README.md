@@ -94,7 +94,9 @@ y **siempre se puede pasar** bebiendo.
 ## Invítame a un café
 Ronda es gratis y sin anuncios. En Ajustes hay un apartado para dejar una propina con compras dentro de la app de
 Apple: lo cobra Apple como cualquier compra (quien invita no ve los datos del desarrollador ni al revés), se puede
-repetir y no desbloquea nada.
+repetir y no desbloquea nada. Se presenta como una carta de bar: una taza que humea, las cuatro invitaciones en
+tarjetas de 2×2 (una por línea con el texto más grande) y, al invitar, confeti que sale de la tarjeta tocada y una
+fila de agradecimiento que cuenta las veces.
 
 | Propina | Precio | Product ID (consumible) |
 |---|---|---|
@@ -103,17 +105,38 @@ repetir y no desbloquea nada.
 | 🎉 Invita a la ronda | 4,99 € | `app.ronda.party.tip.ronda` |
 | 👑 Eres un crack | 9,99 € | `app.ronda.party.tip.crack` |
 
-Para activarlas al publicar en la App Store:
-1. Apple Developer Program y, en App Store Connect → *Acuerdos, impuestos y banca*, el acuerdo de
-   **apps de pago** firmado con los datos bancarios y fiscales (sin él las compras no cargan).
-2. En la app → *Monetización → Compras dentro de la app*, crea cuatro **consumibles** con esos Product ID exactos,
-   su precio, un nombre y una descripción en español, y una captura del apartado (la pide la revisión).
-3. Añádelas a la versión que envías a revisión (la primera compra dentro de la app tiene que ir con una versión).
+Las compras de Apple **solo cobran en Ronda descargada de la App Store** (o de TestFlight, con cuentas de prueba).
+En una copia instalada de otra forma, Apple no da los productos: el apartado muestra los precios de referencia
+sobre una etiqueta sin color y, al tocar una invitación, un aviso dice que ahora no se puede invitar. Sin conexión
+ofrece «Volver a intentarlo» y tocar una invitación también vuelve a preguntar a la App Store y la compra si
+responde; si las compras están desactivadas (Tiempo de uso), el aviso lo dice.
 
-Mientras tanto, o en una copia instalada fuera de la App Store (Sideloadly, AltStore), Apple no da los productos y
-no se puede cobrar nada: el apartado muestra los precios de referencia sobre cristal sin color y, al tocar una
-invitación, un aviso explica por qué. Sin conexión ofrece «Volver a intentarlo» y tocar una invitación también vuelve
-a preguntar a la App Store y la compra si responde; si las compras están desactivadas (Tiempo de uso), el aviso lo dice.
+### Activarlas en la App Store (paso a paso)
+1. **Apple Developer Program** (99 €/año) con tu Apple ID.
+2. App Store Connect → **Negocios** (*Acuerdos, impuestos y banca*): firma el acuerdo de **apps de pago** y rellena
+   la cuenta bancaria y los formularios fiscales. Hasta que su estado sea «Activo», las compras no cargan ni en
+   TestFlight.
+3. Crea la app en App Store Connect con el bundle id `app.ronda.party`.
+4. En la app → **Monetización → Compras dentro de la app** → «+» → **Consumible**, cuatro veces, con el *Product ID*
+   exacto de la tabla. En cada una: nombre de referencia, precio (0,99 / 2,99 / 4,99 / 9,99 €), y en
+   *Localización de la App Store* (español) el nombre y la descripción de `RondaTests/Tips.storekit`. En
+   *Información de revisión*, una captura del apartado (sirve `docs/screenshots/invitame.jpg` o una del
+   iPhone) y una nota: «Propinas opcionales; no desbloquean contenido».
+5. Cuando las cuatro estén «Listas para enviar», añádelas en la versión (apartado *Compras dentro de la app y
+   suscripciones*) y envía la versión a revisión: la primera vez, las compras se revisan junto con la app.
+6. Para probar antes de publicar: sube la build a **TestFlight** y compra con una cuenta de *Sandbox* (Usuarios y
+   acceso → Sandbox). No se cobra nada de verdad.
+
+### Lo demás que pide la App Store para Ronda
+- **Privacidad:** `Ronda/Resources/PrivacyInfo.xcprivacy` declara que no hay rastreo ni datos recogidos (el único
+  acceso «con motivo» es `UserDefaults`, para los datos de la propia app). En App Store Connect → *Privacidad de la
+  app*, responde «No se recogen datos».
+- **Política de privacidad:** App Store Connect pide una URL. El texto está en `docs/privacidad.md`: publícalo en
+  una página pública (por ejemplo, una página de GitHub Pages o de Notion) y pega su enlace.
+- **Clasificación por edades:** referencias frecuentes al alcohol y contenido sexual sugerente (Hot): marca esas
+  respuestas en el cuestionario; saldrá **18+**.
+- Ninguna carta habla de alguien «menor»: las diferencias de edad son siempre «más joven», entre adultos (lo
+  comprueba un test).
 
 Los precios se cargan al abrir la app, así Ajustes los enseña al momento. Todas las compras se terminan
 (`Transaction.finish`), también las que llegan más tarde (una compra aprobada por la familia o una que se cortó al

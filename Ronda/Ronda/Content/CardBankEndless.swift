@@ -985,7 +985,7 @@ extension CardBank {
         "Sexo en la nieve|Sexo en el desierto",
         "Que te quiten la ropa con los dientes|Que te la arranquen con las manos",
         "Hacerlo en un ascensor de cristal|Hacerlo en un probador con cortina",
-        "Que tu ligue sea mayor que tú|Que sea menor que tú",
+        "Que tu ligue sea mayor que tú|Que sea más joven que tú",
         "Ser recordado como el mejor beso|Ser recordado como la mejor noche",
         "Ver a tu ex con alguien nuevo|Que tu ex te vea con alguien nuevo",
         "Un striptease para toda la mesa|Un striptease solo para una persona de la mesa",

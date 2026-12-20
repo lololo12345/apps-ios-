@@ -100,7 +100,7 @@ struct TipJarSection: View {
     private var footer: String {
         switch jar.status {
         case .unavailable:
-            return "Las invitaciones se pagan con Apple y solo funcionan en Ronda descargada de la App Store. Ronda es gratis y sin anuncios igualmente."
+            return "Las invitaciones se pagan con Apple y ahora mismo la App Store no las ofrece aquí. Ronda es gratis y sin anuncios igualmente."
         case .offline:
             return "No se ha podido conectar con la App Store. Ronda es gratis y sin anuncios igualmente."
         case .loading, .ready:
