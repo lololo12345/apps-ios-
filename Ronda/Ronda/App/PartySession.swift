@@ -124,9 +124,11 @@ final class PartySession {
         if uiTesting {
             let fresh = ProcessInfo.processInfo.arguments.contains("-freshInstall")
             // `-longNames`: eight players with names as long as they can be, to check nothing gets cut.
-            let names = ProcessInfo.processInfo.arguments.contains("-longNames")
+            // `-twoPlayers`: only two, so the games that need three show as unavailable.
+            let arguments = ProcessInfo.processInfo.arguments
+            let names = arguments.contains("-longNames")
                 ? ["Maximiliano José", "Guadalupe Sofía", "Bartolomé Ruiz", "Esperanza Luz", "Cristóbal", "Inmaculada", "Leo", "Ana"]
-                : ["Ana", "Leo", "Sara", "Dani"]
+                : arguments.contains("-twoPlayers") ? ["Ana", "Leo"] : ["Ana", "Leo", "Sara", "Dani"]
             initialPlayers = fresh ? [] : names.map { Player(name: $0) }
             ledger = SipLedger()
             ageStatus = fresh ? nil : .adult

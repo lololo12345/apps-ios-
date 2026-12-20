@@ -683,6 +683,24 @@ final class RondaUITests: XCTestCase {
         XCTAssertTrue(again.buttons["settings.tutorial"].waitForExistence(timeout: 5))
     }
 
+    /// With only two players, the games that need three stay on the home screen, faded and locked.
+    @MainActor
+    func testTwoPlayersHome() {
+        let app = launch(["-twoPlayers"])
+        let locked = app.buttons["game.normal.mostLikely"]
+        XCTAssertTrue(locked.waitForExistence(timeout: 8))
+        XCTAssertFalse(locked.isEnabled)
+        XCTAssertTrue(app.buttons["game.normal.neverHave"].isEnabled)
+        Thread.sleep(forTimeInterval: 0.6)
+        snapshot("99-two-players", app)
+        app.terminate()
+
+        let light = launch(["-twoPlayers", "-appearance", "light"])
+        XCTAssertTrue(light.buttons["game.normal.mostLikely"].waitForExistence(timeout: 8))
+        Thread.sleep(forTimeInterval: 0.6)
+        snapshot("99-two-players-light", light)
+    }
+
     /// Eight players with names as long as the app allows (16 letters) and the largest text size before the
     /// accessibility ones: nothing may be cut or overlap.
     @MainActor

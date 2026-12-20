@@ -246,8 +246,10 @@ struct GameTile: View {
                 .offset(x: 8, y: 8)
                 .accessibilityHidden(true)
         }
-        .neonCard(colors, radius: 22, padding: 16, glow: 0.22)
+        // A game that needs more players fades its contents and its colours, never the glass itself: a faded pane of
+        // glass is drawn off screen again on every frame of the scroll.
         .opacity(enabled ? 1 : 0.45)
+        .neonCard(enabled ? colors : colors.map { $0.opacity(0.35) }, radius: 22, padding: 16, glow: enabled ? 0.22 : 0)
         .accessibilityElement(children: .combine)
     }
 }
