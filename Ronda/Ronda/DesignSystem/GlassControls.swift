@@ -102,6 +102,8 @@ struct GlassSection<Content: View>: View {
                 .font(.footnote.weight(.heavy))
                 .tracking(0.8)
                 .foregroundStyle(.secondary)
+                // «3 CARTAS TUYAS»: the number rolls when it changes.
+                .contentTransition(.numericText())
                 .padding(.horizontal, 8)
                 .accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) {
@@ -126,7 +128,9 @@ struct GlassSection<Content: View>: View {
                     .allowsHitTesting(false)
             }
             if let footer {
+                // A note that says something else melts into it instead of jumping.
                 Text(footer)
+                    .contentTransition(.opacity)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -215,6 +219,7 @@ struct ActionRow: View {
     let action: () -> Void
     /// Each tap plays the icon's gesture.
     @State private var taps = 0
+    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         Button {
@@ -228,6 +233,9 @@ struct ActionRow: View {
             .contentShape(.rect)
         }
         .buttonStyle(PressableStyle())
+        // Nothing to do («Orden original» with the games as they came): the row steps back.
+        .opacity(isEnabled ? 1 : 0.45)
+        .motion(.smooth(duration: 0.25), value: isEnabled)
     }
 }
 

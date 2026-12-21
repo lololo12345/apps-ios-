@@ -27,6 +27,7 @@ struct RouletteGameView: View {
                 Text("Gira \(session.currentPlayer?.name ?? "")")
                     .font(.title3.weight(.bold))
                     .gradientText(colors)
+                    .contentTransition(.opacity)
 
                 ZStack(alignment: .top) {
                     WheelView(titles: wheel.segments.map { session.lexicon.adapt($0.title) }, palette: palette)
@@ -125,9 +126,12 @@ struct RouletteGameView: View {
             let segment = wheel.segments[index]
             apply(segment, spinner: spinner)
             Haptics.success()
-            result = (segment, spinner)
-            spinning = false
-            session.nextTurn()
+            // All in one change: the prize comes out as the next name takes the turn and the button wakes up.
+            withAnimation(.spring(duration: 0.4, bounce: 0.3)) {
+                result = (segment, spinner)
+                spinning = false
+                session.nextTurn()
+            }
         }
     }
 

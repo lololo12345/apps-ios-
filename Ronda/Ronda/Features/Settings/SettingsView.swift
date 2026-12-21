@@ -114,7 +114,8 @@ private struct PenaltySettings: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("settings.penalty")
-            Toggle(isOn: $session.randomTurns) {
+            // The note below may take one more line: the page makes room for it smoothly.
+            Toggle(isOn: $session.randomTurns.animation(.smooth(duration: 0.3))) {
                 RowLabel(title: "Turnos al azar", symbol: "shuffle", colors: [Neon.cyan, Neon.violet],
                          trigger: session.randomTurns)
             }
@@ -280,7 +281,7 @@ private struct HotSettings: View {
                             ? "El aviso del modo Hot solo sale la primera vez."
                             : "El aviso del modo Hot sale cada vez que abres la app.",
                          tint: Neon.crimson) {
-                Toggle(isOn: $session.rememberHot) {
+                Toggle(isOn: $session.rememberHot.animation(.smooth(duration: 0.3))) {
                     RowLabel(title: "Recordar la confirmación Hot", symbol: "flame", colors: [Neon.crimson, Neon.magenta],
                              trigger: session.rememberHot)
                 }
@@ -330,7 +331,6 @@ private struct ResetSettings: View {
                 confirm = true
             }
             .disabled(untouched)
-            .opacity(untouched ? 0.45 : 1)
             .accessibilityIdentifier("settings.reset")
             .sensoryFeedback(.success, trigger: resets)
         }

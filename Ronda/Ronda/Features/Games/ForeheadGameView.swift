@@ -90,6 +90,8 @@ struct ForeheadGameView: View {
             Image(systemName: "brain.head.profile.fill")
                 .font(.system(size: 54, weight: .bold))
                 .gradientText(colors)
+                // It tilts to think… and gets it.
+                .idleIconMotion(.think, rest: 2.4)
             Text("Ponte el móvil en la frente")
                 .font(.system(.title, design: .rounded, weight: .bold))
                 .multilineTextAlignment(.center)

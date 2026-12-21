@@ -24,9 +24,11 @@ struct ScoreboardView: View {
                             .symbolEffect(.wiggle.byLayer, options: .repeat(.periodic(delay: 4)),
                                           isActive: !reduceMotion && !LaunchOptions.holdsStill)
                             .padding(.top, 40)
+                            .transition(.pop(calm: reduceMotion))
                         } else {
                             // Only who has something on the board climbs the podium: no medal for 0.
                             podium(Array(standings.prefix(3).filter { $0.sips > 0 }))
+                                .transition(.pop(calm: reduceMotion))
                             // One container for every row: their glass is drawn in a single pass. Its spacing is under
                             // the gap, so they only touch, like drops, while two of them swap places.
                             GlassEffectContainer(spacing: 4) {
@@ -36,6 +38,7 @@ struct ScoreboardView: View {
                                     }
                                 }
                             }
+                            .transition(.pop(calm: reduceMotion))
                             Text(summary(standings))
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
@@ -58,7 +61,8 @@ struct ScoreboardView: View {
             }
             .confirmationDialog("¿Reiniciar el marcador?", isPresented: $confirmReset, titleVisibility: .visible) {
                 Button("Reiniciar", role: .destructive) {
-                    session.resetLedger()
+                    // The podium steps back and the trophy takes its place, waiting for the next night.
+                    withAnimation(.smooth(duration: 0.4)) { session.resetLedger() }
                     Haptics.warning()
                 }
             }

@@ -146,7 +146,7 @@ struct CircleGameView: View {
             autoNote = notes.isEmpty ? nil : "Apuntado en el marcador · " + notes.joined(separator: " · ")
             game = current
             drawn = (result.card, rule, drawer, result.isFinalKing)
+            session.nextTurn()
         }
-        session.nextTurn()
     }
 }

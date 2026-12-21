@@ -229,8 +229,7 @@ struct ConfessionsGameView: View {
             let last = index + 1 >= shuffled.count
             BigButton(title: last ? "Otra pregunta" : "Siguiente confesión", symbol: "arrow.right", tint: tint, identifier: "confess.next") {
                 if last {
-                    session.nextTurn()
-                    newRound()
+                    newRound(passingTurn: true)
                 } else {
                     withAnimation { phase = .reading(index + 1) }
                 }
@@ -241,8 +240,9 @@ struct ConfessionsGameView: View {
     // MARK: - Round
 
     /// All in one change: the confession that leaves stays as it was instead of flashing the next question.
-    private func newRound(dealing: Bool = true) {
+    private func newRound(dealing: Bool = true, passingTurn: Bool = false) {
         withAnimation(dealing ? .default : nil) {
+            if passingTurn { session.nextTurn() }
             written = []
             shuffled = []
             draft.text = ""
@@ -268,8 +268,7 @@ struct ConfessionsGameView: View {
             withAnimation { phase = .handover(step + 1) }
         } else if written.isEmpty {
             // Everybody passed: next question.
-            session.nextTurn()
-            newRound()
+            newRound(passingTurn: true)
         } else {
             withAnimation {
                 shuffled = Confession.shuffled(written, using: &generator)

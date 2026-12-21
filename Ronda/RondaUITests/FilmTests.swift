@@ -12,6 +12,12 @@ final class FilmTests: XCTestCase {
     func testFilm() {
         Self.stopWaitingForStillness()
         let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-film", "-freshInstall"]
+        app.launch()
+        rest(2.5)
+        firstRun(app)
+        app.terminate()
+
         app.launchArguments = ["-uiTesting", "-film", "-revealAnswers"]
         app.launch()
         // The entrance, and the icons saying hello.
@@ -89,6 +95,25 @@ final class FilmTests: XCTestCase {
             tap("duel.kind.reflex", app, then: 0.8)
         }
         rest(1)
+    }
+
+    /// The first time the app opens: the age question, the pages that explain it and the players' names.
+    @MainActor
+    private func firstRun(_ app: XCUIApplication) {
+        tap("age.adult", app, then: 2)
+        app.swipeLeft()
+        rest(2)
+        for _ in 0..<3 { tap("tutorial.next", app, then: 2) }
+        tap("tutorial.start", app, then: 1.5)
+        let field = app.textFields["players.field"]
+        guard field.waitForExistence(timeout: 6) else { return XCTFail("Falta players.field") }
+        field.tap()
+        rest(0.8)
+        for name in ["Ana", "Leo", "Sara"] {
+            field.typeText(name + "\n")
+            rest(0.8)
+        }
+        tap("players.start", app, then: 3)
     }
 
     // MARK: - Hands

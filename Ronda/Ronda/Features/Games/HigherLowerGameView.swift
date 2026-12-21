@@ -22,6 +22,7 @@ struct HigherLowerGameView: View {
                 Text("Le toca a \(session.currentPlayer?.name ?? "—")")
                     .font(.title3.weight(.bold))
                     .gradientText(colors)
+                    .contentTransition(.opacity)
                     .accessibilityIdentifier("hl.player")
 
                 if let game {
@@ -38,6 +39,7 @@ struct HigherLowerGameView: View {
                             // A streak is on fire: the flame flickers.
                             Label {
                                 Text(game.streak == 1 ? "1 acierto" : "\(game.streak) aciertos seguidos")
+                                    .contentTransition(.numericText(value: Double(game.streak)))
                             } icon: {
                                 Image(systemName: "flame.fill")
                                     .iconMotion(.flare, trigger: game.streak)
@@ -91,24 +93,23 @@ struct HigherLowerGameView: View {
         var generator = SystemRandomNumberGenerator()
         let player = session.currentPlayer
         let result = current.guess(guess, using: &generator)
+        let name = player?.name ?? "Alguien"
+        if case .hit = result.outcome { Haptics.success() } else { Haptics.warning() }
+        // All in one change: the card turns over as the pot, the message and the turn move with it.
         withAnimation(.spring(duration: 0.6, bounce: 0.24)) {
             game = current
-        }
-        let name = player?.name ?? "Alguien"
-        switch result.outcome {
-        case .hit(let pot):
-            Haptics.success()
-            message = ("¡Acierto! \(result.card.fullName). El bote sube a \(session.lexicon.sips(pot)).", true)
-        case .miss(let drinks):
-            Haptics.warning()
-            session.give(drinks, to: player)
-            message = ("Fallo: \(result.card.fullName). \(name) \(session.lexicon.drink(drinks)).", false)
-            session.nextTurn()
-        case .tie(let drinks):
-            Haptics.warning()
-            session.give(drinks, to: player)
-            message = ("¡Empate! \(result.card.fullName). \(name) \(session.lexicon.drink(drinks)).", false)
-            session.nextTurn()
+            switch result.outcome {
+            case .hit(let pot):
+                message = ("¡Acierto! \(result.card.fullName). El bote sube a \(session.lexicon.sips(pot)).", true)
+            case .miss(let drinks):
+                session.give(drinks, to: player)
+                message = ("Fallo: \(result.card.fullName). \(name) \(session.lexicon.drink(drinks)).", false)
+                session.nextTurn()
+            case .tie(let drinks):
+                session.give(drinks, to: player)
+                message = ("¡Empate! \(result.card.fullName). \(name) \(session.lexicon.drink(drinks)).", false)
+                session.nextTurn()
+            }
         }
     }
 
@@ -116,9 +117,11 @@ struct HigherLowerGameView: View {
         guard var current = game else { return }
         let name = session.currentPlayer?.name ?? "Alguien"
         current.stand()
-        game = current
-        session.nextTurn()
         Haptics.tap(.medium)
-        message = ("\(name) se planta. El bote de \(session.lexicon.sips(max(1, current.pot))) pasa a \(session.currentPlayer?.name ?? "el siguiente").", true)
+        withAnimation(.spring(duration: 0.4, bounce: 0.25)) {
+            game = current
+            session.nextTurn()
+            message = ("\(name) se planta. El bote de \(session.lexicon.sips(max(1, current.pot))) pasa a \(session.currentPlayer?.name ?? "el siguiente").", true)
+        }
     }
 }

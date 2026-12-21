@@ -36,9 +36,8 @@ struct CustomCardsView: View {
                     }
                     .accessibilityIdentifier("custom.paste")
                 }
-                // A new list for every game and section: its own query, back to the first page.
+                // One pane for every game and section: the cards change inside it and it grows or shrinks to fit them.
                 CustomCardList(game: game, mode: mode, notice: $notice)
-                    .id("\(mode.rawValue).\(game.rawValue)")
             }
             .padding(.horizontal, Metrics.gutter)
             .padding(.top, 8)
@@ -155,10 +154,12 @@ private struct NewCardField: View {
                 draft = text.split(whereSeparator: \.isNewline).joined(separator: " ")
                 return
             }
-            CustomCard.insert(batch.cards, game: game, mode: mode, into: context)
+            withAnimation(.snappy) {
+                CustomCard.insert(batch.cards, game: game, mode: mode, into: context)
+                notice = CustomCardRules.summary(of: batch)
+            }
             draft = ""
             rejected = nil
-            withAnimation(.snappy) { notice = CustomCardRules.summary(of: batch) }
             if batch.cards.isEmpty { Haptics.warning() } else { Haptics.success() }
             return
         }
@@ -169,14 +170,17 @@ private struct NewCardField: View {
             Haptics.warning()
             return
         }
-        context.insert(CustomCard(game: game, mode: mode, text: card))
+        // The new card opens its place at the top of the list.
+        withAnimation(.snappy) {
+            context.insert(CustomCard(game: game, mode: mode, text: card))
+            if notice != nil { notice = nil }
+        }
         draft = ""
-        if notice != nil { notice = nil }
         Haptics.success()
     }
 }
 
-/// The group's cards for one game and section, newest first, a page at a time (every row is a pane of glass).
+/// The group's cards for one game and section, newest first, a page at a time.
 private struct CustomCardList: View {
     let game: GameKind
     let mode: PartyMode
@@ -236,6 +240,9 @@ private struct CustomCardList: View {
                 .accessibilityIdentifier("custom.clear")
             }
         }
+        // Another game or section starts again from its first page.
+        .onChange(of: game) { shown = Self.page }
+        .onChange(of: mode) { shown = Self.page }
         .confirmationDialog("¿Borrar todas tus cartas de \(game.title)?", isPresented: $confirmClear, titleVisibility: .visible) {
             Button("Borrar todas", role: .destructive) { clear() }
         } message: {
@@ -252,11 +259,16 @@ private struct CustomCardList: View {
                 withAnimation(.snappy) { context.delete(card) }
                 Haptics.select()
             } label: {
-                Image(systemName: "trash").font(.footnote.weight(.bold)).frame(width: 26, height: 26)
+                // Flat on purpose: a pane of glass per card, over the pane of the group, would cost more to draw than the
+                // rest of the screen put together.
+                Image(systemName: "trash")
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(Neon.crimson.ink)
+                    .frame(width: 34, height: 34)
+                    .background(Circle().fill(Neon.crimson.opacity(0.12)))
+                    .contentShape(Circle().inset(by: -5))
             }
-            .buttonStyle(.glass)
-            .buttonBorderShape(.circle)
-            .tint(Neon.crimson.ink)
+            .buttonStyle(PressableStyle())
             .accessibilityLabel("Borrar carta")
         }
     }
@@ -283,6 +295,7 @@ struct PasteCardsSheet: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Environment(PartySession.self) private var session
+    @Environment(\.calmMotion) private var calmMotion
     @State private var text = ""
     /// What the text gives, worked out when the text, the game or the section change (not on every redraw).
     @State private var batch = CustomCardRules.Batch()
@@ -415,7 +428,7 @@ struct PasteCardsSheet: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("paste.preview")
-            .transition(.opacity)
+            .transition(.pop(calm: calmMotion))
         }
     }
 

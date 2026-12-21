@@ -292,8 +292,7 @@ struct ImpostorGameView: View {
             }
         case .result:
             BigButton(title: "Otra ronda", symbol: "arrow.clockwise", tint: tint, identifier: "impostor.next") {
-                session.nextTurn()
-                newRound()
+                newRound(passingTurn: true)
             }
         }
     }
@@ -301,8 +300,9 @@ struct ImpostorGameView: View {
     // MARK: - Rules
 
     /// All in one change: the card that leaves keeps its own word instead of flashing the next round's.
-    private func newRound(dealing: Bool = true) {
+    private func newRound(dealing: Bool = true, passingTurn: Bool = false) {
         withAnimation(dealing ? .default : nil) {
+            if passingTurn { session.nextTurn() }
             accused = nil
             hasPeeked = Self.revealForTests
             firstSeat = players.firstIndex { $0.id == session.currentPlayer?.id } ?? 0

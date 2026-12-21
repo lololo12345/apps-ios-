@@ -305,7 +305,9 @@ struct SipBadge: View {
 
     var body: some View {
         Label {
+            // The pot rolls up like a counter.
             Text((prefix.map { $0 + " " } ?? "") + lexicon.sips(count))
+                .contentTransition(.numericText(value: Double(count)))
         } icon: {
             // The glass tips (the star of the points twinkles) when the stake changes: the pot of Mayor o menor grows
             // with every hit.
@@ -446,6 +448,7 @@ struct BigButton: View {
     let action: () -> Void
     /// Each tap plays the icon's own gesture: the arrow pushes forward, the check stamps, the hand waves.
     @State private var taps = 0
+    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         Button {
@@ -456,9 +459,12 @@ struct BigButton: View {
             Label {
                 // One line always: a long name («Soy Maximiliano: ver el punto») shrinks a little instead of
                 // making one button taller than its neighbour.
+                // «Elige a quien perdió» melts into «Bebe 3 sorbos» as a name is picked.
                 Text(title)
+                    .contentTransition(.opacity)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
+                    .motion(.smooth(duration: 0.2), value: title)
             } icon: {
                 if let symbol {
                     Image(systemName: symbol)
@@ -475,6 +481,8 @@ struct BigButton: View {
         }
         .modifier(BigButtonStyle(prominent: prominent))
         .tint(tint)
+        // Dim while it waits for a pick; it lights up the moment it can be used.
+        .motion(.smooth(duration: 0.22), value: isEnabled)
         .accessibilityIdentifier(identifier ?? title)
     }
 }

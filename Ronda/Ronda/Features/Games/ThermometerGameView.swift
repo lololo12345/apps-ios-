@@ -218,8 +218,7 @@ struct ThermometerGameView: View {
             }
         case .reveal:
             BigButton(title: "Siguiente: pasa el móvil", symbol: "arrow.right", tint: tint, identifier: "thermo.next") {
-                session.nextTurn()
-                newRound()
+                newRound(passingTurn: true)
             }
         }
     }
@@ -236,8 +235,9 @@ struct ThermometerGameView: View {
 
     /// All in one change: the dial that leaves keeps its scale and its point instead of flashing the next ones. The
     /// needle goes back to the middle once the next clue has been given.
-    private func newRound(dealing: Bool = true) {
+    private func newRound(dealing: Bool = true, passingTurn: Bool = false) {
         withAnimation(dealing ? .default : nil) {
+            if passingTurn { session.nextTurn() }
             drawSpectrum()
             target = Thermometer.target(using: &generator)
             dealt += 1

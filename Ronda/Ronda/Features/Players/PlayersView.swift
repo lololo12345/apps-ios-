@@ -69,6 +69,7 @@ struct PlayersView: View {
                 } header: {
                     if !session.players.isEmpty {
                         Text(session.players.count == 1 ? "1 jugador · añade al menos otro" : "\(session.players.count) jugadores · arrastra para cambiar el orden")
+                            .contentTransition(.numericText(value: Double(session.players.count)))
                     }
                 }
             }

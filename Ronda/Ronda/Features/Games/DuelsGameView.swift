@@ -59,8 +59,9 @@ struct DuelsGameView: View {
                         Label {
                             Text(lastResult)
                         } icon: {
+                            // Held up as the arena leaves and the result comes into view.
                             Image(systemName: "trophy.fill")
-                                .iconArrival(.lift)
+                                .iconArrival(.lift, trigger: fighters == nil ? 1 : 0)
                         }
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Neon.amber.ink)
@@ -249,9 +250,11 @@ struct DuelArena: View {
                 .font(.system(size: 80, weight: .black, design: .rounded))
                 .contentTransition(.numericText(countsDown: true))
                 .countdownBeat(value)
+                .transition(.pop(calm: calmMotion))
         case .waiting:
             Text(kind == .reflex ? "Espera al verde…" : "¡Atento!")
                 .font(.title3.weight(.semibold))
+                .transition(.pop(calm: calmMotion))
         case .live:
             switch kind {
             case .reflex:
@@ -273,6 +276,8 @@ struct DuelArena: View {
                         .font(.system(size: 52, weight: .black, design: .rounded))
                         .foregroundStyle(inkColor(round.ink))
                         .id(roundIndex)
+                        // Each word lands with a little spring; the last one is gone at once, so they never mix.
+                        .transition(calmMotion ? .identity : .asymmetric(insertion: .scale(scale: 0.7), removal: .identity))
                 }
             }
         case .finished(let result):
@@ -321,21 +326,22 @@ struct DuelArena: View {
             }
             switch kind {
             case .reflex:
-                phase = .waiting
+                withAnimation(.snappy(duration: 0.25)) { phase = .waiting }
                 try? await Task.sleep(for: .seconds(Double.random(in: 1.5...4.5)))
                 if Task.isCancelled || phase != .waiting { return }
+                // At once, never animated: the first to see it wins.
                 phase = .live
                 Haptics.tap(.heavy)
             case .taps:
                 tapsEnd = Date.now.addingTimeInterval(Duel.tapDuration)
-                phase = .live
+                withAnimation(.snappy(duration: 0.2)) { phase = .live }
                 try? await Task.sleep(for: .seconds(Duel.tapDuration))
                 if Task.isCancelled { return }
                 finish(Duel.resolveTaps(top: taps.top, bottom: taps.bottom))
             case .colors:
                 phase = .live
                 for index in rounds.indices {
-                    roundIndex = index
+                    withAnimation(.spring(duration: 0.24, bounce: 0.4)) { roundIndex = index }
                     try? await Task.sleep(for: .milliseconds(1100))
                     if Task.isCancelled || phase != .live { return }
                 }

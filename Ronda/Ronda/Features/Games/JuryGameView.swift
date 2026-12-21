@@ -237,8 +237,7 @@ struct JuryGameView: View {
             }
         case .results:
             BigButton(title: "Siguiente pregunta", symbol: "arrow.right", tint: tint, identifier: "jury.next") {
-                session.nextTurn()
-                newRound()
+                newRound(passingTurn: true)
             }
         }
     }
@@ -246,8 +245,9 @@ struct JuryGameView: View {
     // MARK: - Round
 
     /// All in one change: the results that leave keep their question and votes instead of flashing the next one.
-    private func newRound(dealing: Bool = true) {
+    private func newRound(dealing: Bool = true, passingTurn: Bool = false) {
         withAnimation(dealing ? .default : nil) {
+            if passingTurn { session.nextTurn() }
             tally = JuryTally()
             barsShown = false
             firstSeat = players.firstIndex { $0.id == session.currentPlayer?.id } ?? 0
