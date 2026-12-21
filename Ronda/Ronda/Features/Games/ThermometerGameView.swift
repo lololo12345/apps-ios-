@@ -258,6 +258,8 @@ struct ThermometerGameView: View {
 @Observable
 final class ThermoNeedle {
     var value = 50.0
+    /// The last step of 5 that vibrated. Not observed: crossing a step ticks the phone without redrawing anything.
+    @ObservationIgnored var lastTick = 10
 }
 
 /// Half dial from one end of the scale to the other. Shows the target bands, the needle, or both.
@@ -269,7 +271,6 @@ struct ThermoDial: View {
     var showsNeedle: Bool
     var interactive: Bool
 
-    @State private var lastTick = 10
     private let track: CGFloat = 34
 
     var body: some View {
@@ -304,8 +305,8 @@ struct ThermoDial: View {
                         guard interactive else { return }
                         needle.value = Thermometer.position(dx: value.location.x - radius, dy: value.location.y - radius)
                         let tick = Int(needle.value / 5)
-                        if tick != lastTick {
-                            lastTick = tick
+                        if tick != needle.lastTick {
+                            needle.lastTick = tick
                             Haptics.tick(intensity: 0.4)
                         }
                     },

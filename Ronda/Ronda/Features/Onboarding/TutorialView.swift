@@ -200,9 +200,9 @@ private struct TutorialPage: View {
 
     @ViewBuilder private var scene: some View {
         switch step {
-        case .welcome: WelcomeScene()
+        case .welcome: WelcomeScene(active: active)
         case .players: TableScene(active: active)
-        case .modes: ModesScene(canUseHot: canUseHot)
+        case .modes: ModesScene(active: active, canUseHot: canUseHot)
         case .play: CardScene(active: active, lexicon: lexicon)
         case .rules: RulesScene(active: active, sober: lexicon.soberMode)
         }
@@ -216,6 +216,7 @@ private func scenesMove(_ calm: Bool) -> Bool { !calm && !LaunchOptions.isUITest
 
 /// Page 1: the games orbit the name, slowly, each icon staying upright.
 private struct WelcomeScene: View {
+    let active: Bool
     @Environment(\.calmMotion) private var calmMotion
     @Environment(\.motionSpeed) private var speed
     @State private var turning = false
@@ -250,7 +251,10 @@ private struct WelcomeScene: View {
                 .font(.system(size: 50, weight: .black, design: .rounded))
                 .gradientText([Neon.magenta, Neon.violet, Neon.cyan])
         }
-        .onAppear { turning = scenesMove(calmMotion) }
+        // Starts the first time its page is on screen (not while it waits, preloaded, next door); once going, it
+        // keeps going, so swiping away never makes the ring jump back.
+        .onAppear { if active { turning = scenesMove(calmMotion) } }
+        .onChange(of: active) { if active && !turning { turning = scenesMove(calmMotion) } }
     }
 }
 
@@ -347,6 +351,7 @@ private struct TableScene: View {
 /// Page 3: Normal and Hot, two cards side by side, one a little higher, that float gently. Upright: Liquid Glass
 /// does not render well turned at an angle.
 private struct ModesScene: View {
+    let active: Bool
     let canUseHot: Bool
     @Environment(\.calmMotion) private var calmMotion
     @Environment(\.motionSpeed) private var speed
@@ -364,7 +369,9 @@ private struct ModesScene: View {
                 .offset(y: 18)
                 .animation(float) { $0.offset(y: floating ? 6 : -6) }
         }
-        .onAppear { floating = scenesMove(calmMotion) }
+        // Like the orbit: it starts when its page shows up, never while preloaded off screen.
+        .onAppear { if active { floating = scenesMove(calmMotion) } }
+        .onChange(of: active) { if active && !floating { floating = scenesMove(calmMotion) } }
     }
 
     private func modeCard(title: String, symbol: String, colors: [Color], chips: [String]) -> some View {

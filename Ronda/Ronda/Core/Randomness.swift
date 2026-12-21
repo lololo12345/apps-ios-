@@ -122,9 +122,11 @@ struct DeckMemory: @unchecked Sendable {
         guard let defaults else { return }
         played.insert(Self.fingerprint(card))
         if played.count >= deckSize { played = [] }
-        let list = Array(played), storage = storageKey(key)
+        // The set goes as it is (copying it is free) and becomes a list on the writer: dealing a card never walks
+        // a thousand fingerprints on the main thread.
+        let snapshot = played, storage = storageKey(key)
         nonisolated(unsafe) let target = defaults
-        Self.writer.async { target.set(list, forKey: storage) }
+        Self.writer.async { target.set(Array(snapshot), forKey: storage) }
     }
 
     func forgetAll() {
