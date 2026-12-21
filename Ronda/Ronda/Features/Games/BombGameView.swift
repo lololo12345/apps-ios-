@@ -59,6 +59,7 @@ struct BombGameView: View {
                     .frame(height: 230)
 
                 Text(statusText)
+                    .contentTransition(.opacity)
                     .font(.headline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)

@@ -322,9 +322,11 @@ struct ForeheadGameView: View {
 
     private func answer(_ tilt: Forehead.Tilt) {
         guard phase == .playing, flash == nil else { return }
-        answers.append(Answer(word: word, correct: tilt == .correct))
         if tilt == .correct { Haptics.success() } else { Haptics.warning() }
-        withAnimation(.snappy(duration: 0.2)) { flash = tilt }
+        withAnimation(.snappy(duration: 0.2)) {
+            answers.append(Answer(word: word, correct: tilt == .correct))
+            flash = tilt
+        }
         Task {
             try? await Task.sleep(for: .milliseconds(550))
             // If the clock ran out meanwhile, the next word is dealt for the next player instead (no card wasted).

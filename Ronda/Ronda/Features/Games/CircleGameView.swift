@@ -53,6 +53,7 @@ struct CircleGameView: View {
                             .transition(.flip(reduceMotion: reduceMotion))
                     }
                     .frame(height: 130 * 1.45)
+                    // One pane for every card: the new rule melts into it and the pane grows or shrinks to fit.
                     VStack(spacing: 8) {
                         if let drawer = drawn.drawer {
                             Text("Carta de \(drawer.name)".uppercased())
@@ -67,12 +68,14 @@ struct CircleGameView: View {
                             .font(.body)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
+                        // «Apuntado en el marcador…»
                         if let autoNote {
                             Text(autoNote)
                                 .font(.footnote.weight(.semibold))
                                 .foregroundStyle(Neon.amber.ink)
                         }
                     }
+                    .contentTransition(.opacity)
                     .frame(maxWidth: .infinity)
                     .neonCard(colors, padding: 18)
                     .transition(.pop(calm: reduceMotion))

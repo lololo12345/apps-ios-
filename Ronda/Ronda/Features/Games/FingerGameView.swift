@@ -73,21 +73,25 @@ struct FingerGameView: View {
             RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
                 .fill(.clear)
                 .neonCard(colors, padding: 0, glow: 0.18)
-            if empty {
-                VStack(spacing: 12) {
-                    Image(systemName: "hand.point.up.fill")
-                        .font(.system(size: 56, weight: .bold))
-                        .gradientText(colors)
-                        .idleIconMotion(.tap, rest: 1.2)
-                    Text("Poned todos un dedo aquí")
-                        .font(.system(.title2, design: .rounded, weight: .bold))
-                    Text("Y no os mováis…")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
+            // The invitation melts away under the first finger. Animated here alone: the circles never lag behind.
+            ZStack {
+                if empty {
+                    VStack(spacing: 12) {
+                        Image(systemName: "hand.point.up.fill")
+                            .font(.system(size: 56, weight: .bold))
+                            .gradientText(colors)
+                            .idleIconMotion(.tap, rest: 1.2)
+                        Text("Poned todos un dedo aquí")
+                            .font(.system(.title2, design: .rounded, weight: .bold))
+                        Text("Y no os mováis…")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                    }
+                    .transition(.opacity)
                 }
-                .allowsHitTesting(false)
-                .transition(.opacity)
             }
+            .motion(.smooth(duration: 0.2), value: empty)
+            .allowsHitTesting(false)
             FingerMarks(board: board, frozen: result == nil ? nil : frozen) { id in
                 fingerMark(id: id)
             }
@@ -196,11 +200,13 @@ struct FingerGameView: View {
                          3: CGPoint(x: size.width * 0.32, y: size.height * 0.7), 4: CGPoint(x: size.width * 0.7, y: size.height * 0.72)])
             }
         } else {
-            Text(fingerIDs.count < FingerPick.minimumFingers ? "Hacen falta al menos 2 dedos." : "Quietos…")
+            let ready = fingerIDs.count >= FingerPick.minimumFingers
+            Text(ready ? "Quietos…" : "Hacen falta al menos 2 dedos.")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.secondary)
-                .frame(height: 52)
                 .contentTransition(.opacity)
+                .motion(.smooth(duration: 0.2), value: ready)
+                .frame(height: 52)
         }
     }
 

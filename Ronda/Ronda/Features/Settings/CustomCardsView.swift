@@ -81,6 +81,8 @@ private struct NewCardField: View {
     @State private var rejected: String?
     /// A card that is already there shakes the field.
     @State private var shakes: CGFloat = 0
+    /// Cards added from here: the + turns once for each one, like the one for the players.
+    @State private var added = 0
     @Environment(\.calmMotion) private var calmMotion
 
     var body: some View {
@@ -108,6 +110,7 @@ private struct NewCardField: View {
                     add(draft)
                 } label: {
                     Image(systemName: "plus").font(.headline).frame(width: 22, height: 22)
+                        .iconMotion(.turn, trigger: added)
                 }
                 .buttonStyle(.glassProminent)
                 .buttonBorderShape(.circle)
@@ -160,7 +163,12 @@ private struct NewCardField: View {
             }
             draft = ""
             rejected = nil
-            if batch.cards.isEmpty { Haptics.warning() } else { Haptics.success() }
+            if batch.cards.isEmpty {
+                Haptics.warning()
+            } else {
+                added += 1
+                Haptics.success()
+            }
             return
         }
         guard let card = CustomCardRules.normalize(text, for: game) else { return }
@@ -176,6 +184,7 @@ private struct NewCardField: View {
             if notice != nil { notice = nil }
         }
         draft = ""
+        added += 1
         Haptics.success()
     }
 }

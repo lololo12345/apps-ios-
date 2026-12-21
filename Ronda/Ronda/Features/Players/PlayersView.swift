@@ -140,7 +140,14 @@ private struct PlayerEntry: View {
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
         .listRowInsets(EdgeInsets(top: 8, leading: Metrics.gutter, bottom: 8, trailing: Metrics.gutter))
-        .onAppear { fieldFocused = session.players.isEmpty }
+        // Nobody yet: the keyboard comes up by itself, once the screen has slid in. Two big movements at once would get
+        // in each other's way.
+        .task {
+            guard session.players.isEmpty else { return }
+            if !LaunchOptions.holdsStill { try? await Task.sleep(for: .milliseconds(600)) }
+            guard !Task.isCancelled else { return }
+            fieldFocused = true
+        }
 
         if rejected {
             Text(session.players.count >= PlayerRules.maxPlayers

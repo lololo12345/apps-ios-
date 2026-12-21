@@ -86,6 +86,7 @@ struct ThermometerGameView: View {
     private var dialCard: some View {
         VStack(spacing: 14) {
             Text(eyebrow.uppercased())
+                .contentTransition(.opacity)
                 .font(.footnote.weight(.heavy))
                 .tracking(1.2)
                 .gradientText(colors)

@@ -104,6 +104,7 @@ struct HomeView: View {
                     .font(.system(size: 40, weight: .black, design: .rounded))
                     .gradientText(session.mode == .hot ? [Neon.rose, Neon.crimson] : [Neon.magenta, Neon.cyan])
                 Text(session.mode == .hot ? "Modo Hot · solo adultos" : "La fiesta empieza aquí")
+                    .contentTransition(.opacity)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }

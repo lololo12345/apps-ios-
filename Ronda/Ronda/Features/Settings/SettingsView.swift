@@ -342,8 +342,10 @@ private struct ResetSettings: View {
     }
 
     private func reset() {
-        withAnimation(.smooth) { session.resetSettings() }
-        haptics = true
+        withAnimation(.smooth) {
+            session.resetSettings()
+            haptics = true
+        }
         Haptics.enabled = true
         resets += 1
     }
