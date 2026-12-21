@@ -125,7 +125,7 @@ struct ConfessionsGameView: View {
         .neonCard(colors, padding: 22)
         // The keyboard comes up once the card has landed: two big movements at once get in each other's way.
         .task {
-            if !LaunchOptions.isUITesting { try? await Task.sleep(for: .milliseconds(350)) }
+            if !LaunchOptions.holdsStill { try? await Task.sleep(for: .milliseconds(350)) }
             guard !Task.isCancelled else { return }
             typing = true
         }

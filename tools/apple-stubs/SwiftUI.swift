@@ -717,8 +717,13 @@ public struct SensoryFeedback: Equatable, Sendable { public static let success =
 public protocol NavigationTransition {}
 public struct ZoomNavigationTransition: NavigationTransition {}
 extension NavigationTransition where Self == ZoomNavigationTransition { public static func zoom(sourceID: some Hashable, in ns: Namespace.ID) -> Self { .init() } }
-public protocol MatchedTransitionSourceConfiguration {}
-public struct EmptyMatchedTransitionSourceConfiguration: MatchedTransitionSourceConfiguration { public func background(_ c: Color) -> some MatchedTransitionSourceConfiguration { self }; public func clipShape(_ s: RoundedRectangle) -> some MatchedTransitionSourceConfiguration { self } }
+public protocol MatchedTransitionSourceConfiguration: Sendable {}
+extension MatchedTransitionSourceConfiguration {
+    public func background(_ style: Color) -> some MatchedTransitionSourceConfiguration { self }
+    public func clipShape(_ shape: RoundedRectangle) -> some MatchedTransitionSourceConfiguration { self }
+    public func shadow(color: Color = .black, radius: CGFloat, x: CGFloat = 0, y: CGFloat = 0) -> some MatchedTransitionSourceConfiguration { self }
+}
+public struct EmptyMatchedTransitionSourceConfiguration: MatchedTransitionSourceConfiguration {}
 public struct MatchedGeometryProperties: OptionSet, Sendable { public let rawValue: Int; public init(rawValue: Int) { self.rawValue = rawValue }; public static let frame = Self(rawValue: 3), position = Self(rawValue: 1), size = Self(rawValue: 2) }
 public struct PresentationDetent: Hashable, Sendable { public static let medium = Self(), large = Self(); public static func height(_ h: CGFloat) -> Self { .large }; public static func fraction(_ f: CGFloat) -> Self { .large } }
 public protocol PresentationSizing {}

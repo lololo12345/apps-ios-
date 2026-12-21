@@ -1,0 +1,77 @@
+name: Película
+
+# Graba en vídeo el simulador mientras un test recorre la app (`<App>UITests/FilmTests.swift`), para mirar las transiciones
+# fotograma a fotograma sin un iPhone a mano. No comprueba nada ni bloquea la CI: solo se lanza a mano, o al cambiar
+# `.github/film-request` (su primera línea es la app).
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+    paths: [ ".github/film-request" ]
+
+concurrency:
+  group: film-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  film:
+    name: Grabar
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Which app
+        run: |
+          APP=$(head -1 .github/film-request | tr -cd 'A-Za-z0-9')
+          test -d "$APP/$APP.xcodeproj" && test -f "$APP/${APP}UITests/FilmTests.swift"
+          echo "APP=$APP" >> "$GITHUB_ENV"
+          sudo xcode-select -s /Applications/Xcode_26.6.app
+          SIM_ID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)["devices"]
+          for runtime in sorted((k for k in data if "iOS" in k), reverse=True):
+              for device in data[runtime]:
+                  if device["name"].startswith("iPhone 17 Pro"):
+                      print(device["udid"]); sys.exit(0)
+          ')
+          echo "SIM_ID=$SIM_ID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$SIM_ID" 2>/dev/null || true
+
+      - name: Build
+        run: |
+          cd "$APP"
+          xcodebuild build-for-testing -project "$APP.xcodeproj" -scheme "$APP" -destination "id=$SIM_ID" \
+            -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -40; exit 1; }
+
+      - name: Film
+        run: |
+          cd "$APP"
+          xcrun simctl bootstatus "$SIM_ID" -b
+          # The first launch on a cold simulator is slow: out of the film.
+          APP_PATH="DerivedData/Build/Products/Debug-iphonesimulator/$APP.app"
+          BUNDLE=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP_PATH/Info.plist")
+          xcrun simctl install "$SIM_ID" "$APP_PATH"
+          xcrun simctl launch "$SIM_ID" "$BUNDLE" -uiTesting || true
+          sleep 8
+          xcrun simctl terminate "$SIM_ID" "$BUNDLE" || true
+          xcrun simctl io "$SIM_ID" recordVideo --codec=h264 --force film.mp4 > record.log 2>&1 &
+          RECORDER=$!
+          sleep 2
+          TEST_RUNNER_FILM=1 xcodebuild test-without-building -project "$APP.xcodeproj" -scheme "$APP" \
+            -destination "id=$SIM_ID" -derivedDataPath DerivedData -only-testing:"${APP}UITests/FilmTests" \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "Test Case|error:|Tap|Swipe|Executed|skipped" | cut -c1-220 | tail -200 || true
+          kill -INT "$RECORDER"
+          wait "$RECORDER" || true
+          cat record.log
+          ls -lh film.mp4
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: film
+          path: ${{ env.APP }}/film.mp4
+          retention-days: 7

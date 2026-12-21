@@ -63,7 +63,7 @@ struct AgeGateView: View {
             .padding(.horizontal, 24)
             .padding(.bottom, 12)
         }
-        .onAppear { breathing = !calmMotion && !LaunchOptions.isUITesting }
-        .onChange(of: calmMotion) { _, calm in breathing = !calm && !LaunchOptions.isUITesting }
+        .onAppear { breathing = !calmMotion && !LaunchOptions.holdsStill }
+        .onChange(of: calmMotion) { _, calm in breathing = !calm && !LaunchOptions.holdsStill }
     }
 }

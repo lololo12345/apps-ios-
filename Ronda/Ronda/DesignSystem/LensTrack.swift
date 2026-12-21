@@ -141,7 +141,7 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
         if haptic { Haptics.select() }
         // A tapped option: the lens lifts as a bubble for the trip and drops in when it arrives. (Never in UI tests:
         // a screenshot must not catch it in the air.)
-        if glide && !calmMotion && !LaunchOptions.isUITesting {
+        if glide && !calmMotion && !LaunchOptions.holdsStill {
             drag.gliding = true
             glideTask?.cancel()
             glideTask = Task { [drag] in

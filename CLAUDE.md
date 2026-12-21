@@ -41,6 +41,8 @@
 4. Revisa SIEMPRE las capturas antes de entregar: `python3 -I tools/contact_sheet.py <carpeta> hoja.jpg`.
    Avisa solo de capturas casi vacías (a mitad de animación) o repetidas (un toque que no hizo nada); además, míralas:
    textos cortados, solapes, contraste, datos vacíos. Si algo se ve mal, se arregla antes de entregar.
+   Las transiciones no se ven en una captura: cambia `.github/film-request` (primera línea, la app) y `film.yml` graba en vídeo
+   el recorrido de `<App>UITests/FilmTests.swift`. Descarga el artefacto `film` y saca los fotogramas con `ffmpeg`.
 5. Entrega el `.ipa` solo de un commit con la CI en verde, y comprueba que el widget va dentro (`Payload/<App>.app/PlugIns`).
 6. Actualiza el README de la app con las mejores capturas (`<App>/docs/screenshots/`).
 
@@ -98,6 +100,9 @@
 - Al pasar de ronda, cambia TODO (datos, turno y fase) dentro del mismo `withAnimation`: lo que se cambia justo antes se
   aplica sin animar, y la carta que sale enseña un instante la palabra o la pregunta de la ronda siguiente.
 - Botones y tarjetas de cristal nunca aparecen con `.opacity` a secas: `.pop(calm:)`, `.controls(calm:)` o un movimiento.
+- Dentro de un `GlassEffectContainer`, el cristal sigue a su vista cuando se MUEVE, pero no cuando se ENCOGE (`scaleEffect`,
+  `scrollTransition` con escala, un estilo de botón que encoge): asoma un segundo borde por abajo y por la derecha. Ahí solo
+  desplazamientos y cambios de tamaño reales; los botones, con `GlassKeyStyle` (se hunden y se encienden, como en Ronda).
 - En un `ForEach`, los ids no pueden repetirse dentro del mismo contenedor (p. ej. huecos de calendario
   `0..<lead` y días `0..<30`): usa ids negativos o distintos, o faltarán celdas.
 - No cierres un `fullScreenCover` para abrir otro enseguida: cambia el contenido dentro del mismo (`.id(...)`).

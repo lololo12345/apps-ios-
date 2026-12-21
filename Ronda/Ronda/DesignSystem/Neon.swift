@@ -117,6 +117,8 @@ extension EnvironmentValues {
     @Entry var dimLights = false
     /// Ajustes → Animaciones.
     @Entry var motionSpeed = MotionSpeed.normal
+    /// A finger is on the button this view is part of (`GlassKeyStyle`): its badge gives way under it.
+    @Entry var glassKeyPressed = false
 }
 
 extension Transaction {
@@ -329,7 +331,7 @@ private struct CountdownBeat<Value: Equatable>: ViewModifier {
     @Environment(\.calmMotion) private var calmMotion
 
     func body(content: Content) -> some View {
-        if calmMotion || LaunchOptions.isUITesting {
+        if calmMotion || LaunchOptions.holdsStill {
             content
         } else {
             content.keyframeAnimator(initialValue: 1.0, trigger: value) { view, scale in
@@ -370,7 +372,7 @@ private struct AppearAnimation: ViewModifier {
             .onAppear {
                 guard !shown else { return }
                 // No cascade under UI tests: screenshots must never catch a card half-way in.
-                if LaunchOptions.isUITesting || reduceMotion {
+                if LaunchOptions.holdsStill || reduceMotion {
                     shown = true
                 } else {
                     withAnimation(.spring(duration: 0.55, bounce: 0.2).delay(delay)) { shown = true }
@@ -396,6 +398,41 @@ private struct PressScale<Label: View>: View {
     var body: some View {
         let animation = isPressed ? Animation.snappy(duration: 0.14) : .spring(duration: 0.4, bounce: 0.45)
         label.animation(speed.adjust(animation)) { $0.scaleEffect(isPressed ? 0.95 : 1) }
+    }
+}
+
+/// For buttons whose glass is drawn by a `GlassEffectContainer` (game tiles, name chips, the duels). The container moves
+/// each pane along with its button but never resizes it: shrunk like `PressableStyle`, the button would leave the edge of
+/// its own glass sticking out behind it. These sink a little and light up from inside instead, like a key of glass.
+struct GlassKeyStyle<S: Shape>: ButtonStyle {
+    let shape: S
+
+    func makeBody(configuration: Configuration) -> some View {
+        GlassKey(label: configuration.label, isPressed: configuration.isPressed, shape: shape)
+    }
+}
+
+private struct GlassKey<Label: View, S: Shape>: View {
+    let label: Label
+    let isPressed: Bool
+    let shape: S
+    @Environment(\.motionSpeed) private var speed
+
+    var body: some View {
+        // Down at once; back up with a little bounce.
+        let animation = isPressed ? Animation.snappy(duration: 0.12) : .spring(duration: 0.42, bounce: 0.45)
+        label
+            .environment(\.glassKeyPressed, isPressed)
+            .animation(speed.adjust(animation)) { key in
+                key
+                    .overlay {
+                        // White light on the night, a soft shade on the light page.
+                        shape.fill(Color.primary.opacity(0.13))
+                            .opacity(isPressed ? 1 : 0)
+                            .allowsHitTesting(false)
+                    }
+                    .offset(y: isPressed ? 3 : 0)
+            }
     }
 }
 

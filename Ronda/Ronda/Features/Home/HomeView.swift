@@ -174,6 +174,10 @@ private struct GamesPage: View {
             GlassEffectContainer(spacing: 4) {
                 tiles(games)
             }
+            // The first time, the whole grid lights up at once while each tile rises to its place. On the container, never
+            // on one tile: see `tiles`.
+            .opacity(settled ? 1 : 0)
+            .motion(reduceMotion ? nil : .easeOut(duration: 0.3), value: settled)
             Label("Mantén pulsado un juego y arrástralo para cambiarlo de sitio.", systemImage: "hand.draw.fill")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -193,8 +197,11 @@ private struct GamesPage: View {
             .accessibilityIdentifier("home.intensity")
     }
 
+    /// The container draws the glass of every tile and follows where each one goes, but not its size nor its opacity: a
+    /// tile here only ever moves. Scaled, it would leave the edge of its own glass sticking out behind it.
     private func tiles(_ games: [GameKind]) -> some View {
-        LazyVGrid(columns: columns, spacing: 12) {
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        return LazyVGrid(columns: columns, spacing: 12) {
             ForEach(Array(games.enumerated()), id: \.element) { index, kind in
                 let enabled = session.players.count >= kind.minimumPlayers
                 let game = ActiveGame(kind: kind, mode: mode)
@@ -203,9 +210,15 @@ private struct GamesPage: View {
                     route.game = game
                 } label: {
                     GameTile(kind: kind, mode: mode, enabled: enabled, lexicon: session.lexicon, cue: conductor.cue(for: kind))
-                        .matchedTransitionSource(id: game.id, in: zoom)
+                        // What grows into the game carries the tile's own colour and corners (its glass stays in the
+                        // grid, with the container), so the whole tile seems to lift off and to land back.
+                        .matchedTransitionSource(id: game.id, in: zoom) { source in
+                            source
+                                .background((kind.gradient(for: mode).first ?? Neon.violet).mix(with: Neon.canvas, by: 0.7))
+                                .clipShape(shape)
+                        }
                 }
-                .buttonStyle(PressableStyle())
+                .buttonStyle(GlassKeyStyle(shape: shape))
                 .disabled(!enabled)
                 // Hold and drag a tile onto another one: it takes that place and the rest make room, live.
                 .reorderable(kind, among: games, drag: drag, session: session, calm: reduceMotion, conductor: conductor) {
@@ -214,16 +227,13 @@ private struct GamesPage: View {
                 // Only a tile most of which can be seen ever moves its icon.
                 .onScrollVisibilityChange(threshold: 0.6) { conductor.setVisible(kind, in: mode, $0) }
                 .accessibilityIdentifier("game.\(mode.rawValue).\(kind.rawValue)")
-                // Tiles settle in as they scroll onto the screen. Scale only: a transform is free, while fading a glass
-                // tile would force an extra off-screen pass for every tile at the edges on every frame of the scroll.
+                // The rows give a little as they come onto the screen, like a spring let go, and catch up with the rest.
                 .scrollTransition(.interactive, axis: .vertical) { content, phase in
-                    content.scaleEffect(phase.isIdentity || reduceMotion ? 1 : 0.94)
+                    content.offset(y: reduceMotion ? 0 : CGFloat(phase.value) * 16)
                 }
-                // Staggered entrance the first time the home appears: each tile rises and grows into place.
-                .opacity(settled ? 1 : 0)
-                .scaleEffect(settled || reduceMotion ? 1 : 0.92)
-                .offset(y: settled || reduceMotion ? 0 : 22)
-                .motion(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.2).delay(Double(index) * 0.035), value: settled)
+                // Staggered entrance the first time the home appears: each tile rises into place after the one before.
+                .offset(y: settled || reduceMotion ? 0 : 48 + CGFloat(index) * 10)
+                .motion(reduceMotion ? nil : .spring(duration: 0.55, bounce: 0.18).delay(Double(index) * 0.035), value: settled)
             }
         }
     }
@@ -304,7 +314,7 @@ private struct HomeIcons: ViewModifier {
     @Environment(\.scenePhase) private var scenePhase
 
     func body(content: Content) -> some View {
-        let playing = route.game == nil && route.sheet == nil && !calmMotion && scenePhase == .active && !LaunchOptions.isUITesting
+        let playing = route.game == nil && route.sheet == nil && !calmMotion && scenePhase == .active && !LaunchOptions.holdsStill
         content.task(id: playing) {
             guard playing else { return }
             await conductor.run(speed: speed.symbolSpeed)

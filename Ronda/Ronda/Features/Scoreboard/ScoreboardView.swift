@@ -22,7 +22,7 @@ struct ScoreboardView: View {
                             )
                             // The empty trophy waits, looking around now and then.
                             .symbolEffect(.wiggle.byLayer, options: .repeat(.periodic(delay: 4)),
-                                          isActive: !reduceMotion && !LaunchOptions.isUITesting)
+                                          isActive: !reduceMotion && !LaunchOptions.holdsStill)
                             .padding(.top, 40)
                         } else {
                             // Only who has something on the board climbs the podium: no medal for 0.
@@ -91,7 +91,7 @@ struct ScoreboardView: View {
 
     /// The way up of a step or a bar when the scoreboard opens, `delay` seconds after the sheet starts to come up.
     private func rise(after delay: Double) -> Animation? {
-        reduceMotion ? nil : .spring(duration: 0.7, bounce: 0.25).delay(LaunchOptions.isUITesting ? 0 : delay)
+        reduceMotion ? nil : .spring(duration: 0.7, bounce: 0.25).delay(LaunchOptions.holdsStill ? 0 : delay)
     }
 
     private func step(_ standing: SipLedger.Standing) -> some View {

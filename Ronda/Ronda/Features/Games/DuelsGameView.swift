@@ -35,6 +35,7 @@ struct DuelsGameView: View {
                                     HStack(spacing: 14) {
                                         Image(systemName: item.symbol)
                                             .font(.title2)
+                                            .iconMotion(.fitting(item.symbol), whenever: kind == item)
                                             .frame(width: 36)
                                             .gradientText(colors)
                                         VStack(alignment: .leading, spacing: 3) {
@@ -43,11 +44,12 @@ struct DuelsGameView: View {
                                         }
                                         Spacer()
                                         Image(systemName: kind == item ? "checkmark.circle.fill" : "circle")
+                                            .contentTransition(.symbolEffect(.replace))
                                             .foregroundStyle(kind == item ? (colors.first ?? .white).ink : .secondary)
                                     }
                                     .neonCard(kind == item ? colors : [Neon.hairline, Neon.hairline], radius: 18, padding: 14)
                                 }
-                                .buttonStyle(PressableStyle())
+                                .buttonStyle(GlassKeyStyle(shape: RoundedRectangle(cornerRadius: 18, style: .continuous)))
                                 .accessibilityIdentifier("duel.kind.\(item.rawValue)")
                             }
                         }

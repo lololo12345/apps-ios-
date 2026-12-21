@@ -262,7 +262,7 @@ private struct FingerLanding: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .scaleEffect(landed || calmMotion || LaunchOptions.isUITesting ? 1 : 0.35)
+            .scaleEffect(landed || calmMotion || LaunchOptions.holdsStill ? 1 : 0.35)
             .motion(.spring(duration: 0.38, bounce: 0.45), value: landed)
             .onAppear { landed = true }
     }

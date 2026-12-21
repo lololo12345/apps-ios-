@@ -185,7 +185,7 @@ private struct SteamingCup: View {
     @State private var onScreen = false
 
     var body: some View {
-        let moving = !calmMotion && !LaunchOptions.isUITesting
+        let moving = !calmMotion && !LaunchOptions.holdsStill
         NeonBadge(symbol: "cup.and.saucer.fill", colors: [Neon.amber, Neon.orange], size: 50, motion: .tip, idleRest: 6, startDelay: 1)
             .overlay(alignment: .top) {
                 HStack(spacing: 5) {

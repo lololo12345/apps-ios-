@@ -361,7 +361,7 @@ private struct TargetBands: View {
     }
 
     private func band(_ halfWidth: Int, opacity: Double) -> some View {
-        let reach = open || calmMotion || LaunchOptions.isUITesting ? Double(halfWidth) : 0
+        let reach = open || calmMotion || LaunchOptions.holdsStill ? Double(halfWidth) : 0
         return DialArc.shape(Double(target) - reach, Double(target) + reach, track: track)
             // White in both appearances: the clue giver is told to aim for «la zona blanca».
             .stroke(Color.white.opacity(opacity), style: StrokeStyle(lineWidth: track, lineCap: .butt))

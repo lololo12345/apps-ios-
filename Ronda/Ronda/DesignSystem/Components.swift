@@ -219,7 +219,7 @@ struct PromptCardView: View {
             }
         }
         .neonCard(colors, padding: 26)
-        .overlay { LivingRim(colors: colors, paused: reduceMotion || LaunchOptions.isUITesting) }
+        .overlay { LivingRim(colors: colors, paused: reduceMotion || LaunchOptions.holdsStill) }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("prompt.card")
     }
@@ -256,11 +256,15 @@ struct DeckStack: View {
 
 /// A band of neon light that slowly runs around the card's edge. The conic gradient is drawn once and only its
 /// rotation is animated (a transform, no per-frame redraw), masked to a 2 pt rim: no blur and no body updates, so
-/// it costs almost nothing and runs at the display's full rate.
+/// it costs almost nothing and runs at the display's full rate. It goes round twice for each card and fades away:
+/// while the table talks the phone has nothing left to draw, so it stays cool and quick all night.
 private struct LivingRim: View {
     let colors: [Color]
     let paused: Bool
     @State private var turned = false
+    @State private var gone = false
+
+    private static let lap = 10.0
 
     var body: some View {
         let light = colors.first ?? Neon.violet
@@ -271,14 +275,23 @@ private struct LivingRim: View {
                                       center: .center))
                 .frame(width: side, height: side)
                 .rotationEffect(.degrees(turned ? 390 : 30))
-                .motion(turned ? .linear(duration: 10).repeatForever(autoreverses: false) : nil, value: turned)
+                .motion(turned ? .linear(duration: Self.lap).repeatForever(autoreverses: false) : nil, value: turned)
                 .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
         }
         .mask {
             RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous).strokeBorder(lineWidth: 2)
         }
-        .onAppear { turned = !paused }
-        .onChange(of: paused) { _, paused in turned = !paused }
+        .opacity(gone ? 0 : 1)
+        .motion(.easeOut(duration: 1.2), value: gone)
+        .task(id: paused) {
+            gone = false
+            turned = !paused
+            guard !paused, (try? await Task.sleep(for: .seconds(Self.lap * 2))) != nil else { return }
+            gone = true
+            // Once it can't be seen any more, it stops turning.
+            guard (try? await Task.sleep(for: .seconds(1.3))) != nil else { return }
+            turned = false
+        }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -372,7 +385,7 @@ struct PlayerPicker: View {
                         .overlay { Capsule().strokeBorder(isOn ? .white.opacity(0.35) : Neon.hairline, lineWidth: isOn ? 1 : 0.8) }
                         .motion(.snappy(duration: 0.22), value: isOn)
                 }
-                .buttonStyle(PressableStyle())
+                .buttonStyle(GlassKeyStyle(shape: Capsule()))
                 .accessibilityAddTraits(isOn ? .isSelected : [])
                 .accessibilityIdentifier("pick.\(player.name)")
             }
@@ -567,8 +580,12 @@ struct NeonBadge: View {
     /// Plays `motion` each time the home screen's conductor says so, instead of on its own clock.
     var cue: IconConductor.Cue?
     @Environment(\.dimLights) private var dimLights
+    @Environment(\.glassKeyPressed) private var pressed
+    @Environment(\.motionSpeed) private var speed
 
     var body: some View {
+        // Under the finger it gives way; let go, it springs back.
+        let press = pressed ? Animation.snappy(duration: 0.12) : .spring(duration: 0.5, bounce: 0.55)
         BadgeIcon(symbol: symbol, size: size, motion: motion, idleRest: idleRest, startDelay: startDelay, cue: cue)
             .frame(width: size, height: size)
             .background {
@@ -588,6 +605,7 @@ struct NeonBadge: View {
                     .offset(y: size * 0.08)
                     .allowsHitTesting(false)
             }
+            .animation(speed.adjust(press)) { $0.scaleEffect(pressed ? 0.86 : 1) }
             .accessibilityHidden(true)
     }
 }

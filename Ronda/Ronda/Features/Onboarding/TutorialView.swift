@@ -210,7 +210,7 @@ private struct TutorialPage: View {
 }
 
 /// Scenes only move outside UI tests (a screenshot must never catch them half-way) and without calm motion.
-private func scenesMove(_ calm: Bool) -> Bool { !calm && !LaunchOptions.isUITesting }
+private func scenesMove(_ calm: Bool) -> Bool { !calm && !LaunchOptions.holdsStill }
 
 // MARK: - Scenes
 

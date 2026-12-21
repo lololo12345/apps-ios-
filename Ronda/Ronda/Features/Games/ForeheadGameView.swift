@@ -292,7 +292,7 @@ struct ForeheadGameView: View {
             for value in stride(from: 3, through: 1, by: -1) {
                 withAnimation { phase = .countdown(value) }
                 Haptics.tap(.medium)
-                try? await Task.sleep(for: .milliseconds(LaunchOptions.isUITesting ? 300 : 900))
+                try? await Task.sleep(for: .milliseconds(LaunchOptions.holdsStill ? 300 : 900))
                 if Task.isCancelled { return }
             }
             start = .now

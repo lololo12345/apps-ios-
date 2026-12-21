@@ -9,6 +9,9 @@ enum AgeStatus: String, Codable, Sendable {
 enum LaunchOptions {
     /// Read once: the launch arguments never change, and this is checked from many view bodies.
     static let isUITesting = ProcessInfo.processInfo.arguments.contains("-uiTesting")
+    /// UI tests keep everything that moves by itself still (icons, delays, endless lights), so no screenshot catches it
+    /// half-way. The one that is filmed (`-film`) moves like the real app, with the tests' players and settings.
+    static let holdsStill = isUITesting && !ProcessInfo.processInfo.arguments.contains("-film")
     /// UI tests leave confetti out of their screenshots, except one run that checks how it looks.
     static let showsConfetti = ProcessInfo.processInfo.arguments.contains("-showConfetti")
     /// UI tests: every lens track shows its lens lifted (the clear bubble of a drag), to check how it looks.

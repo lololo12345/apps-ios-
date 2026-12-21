@@ -137,7 +137,7 @@ struct RouletteGameView: View {
     private func startTicks(from start: Double, to end: Double) {
         tickTask?.cancel()
         let haptics = Haptics.enabled
-        let flicks = !calmMotion && !LaunchOptions.isUITesting
+        let flicks = !calmMotion && !LaunchOptions.holdsStill
         guard haptics || flicks, !reduceMotion else { return }
         let slice = 360.0 / Double(wheel.segments.count)
         let crossings = max(1, Int((end - start) / slice))

@@ -190,7 +190,7 @@ private struct BombDrawing: View {
                 .fill(RadialGradient(colors: [Neon.orange.opacity(0.2 + heat * 0.6), Neon.crimson.opacity(heat * 0.25), .clear], center: .center, startRadius: 10, endRadius: 170))
                 .scaleEffect(0.9 + heat * 0.3)
                 .motion(.easeInOut(duration: 0.4), value: heat)
-            if phase == .exploded && !reduceMotion && !LaunchOptions.isUITesting {
+            if phase == .exploded && !reduceMotion && !LaunchOptions.holdsStill {
                 ShockWave()
             }
             // One font size for both: the blast grows with a transform (a font size can't animate, it jumps), and

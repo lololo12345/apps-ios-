@@ -105,7 +105,7 @@ private struct IconMotionOnChange<Trigger: Equatable>: ViewModifier {
     @State private var plays = 0.0
 
     func body(content: Content) -> some View {
-        if calmMotion || LaunchOptions.isUITesting {
+        if calmMotion || LaunchOptions.holdsStill {
             content
         } else if gesture == .crowd {
             // The people of a group hop one after another: the layers of the symbol, which only the system can move.
@@ -144,7 +144,7 @@ private struct IconArrival: ViewModifier {
         content
             .iconMotion(gesture, trigger: plays)
             .task(id: trigger) {
-                guard !calmMotion, !LaunchOptions.isUITesting,
+                guard !calmMotion, !LaunchOptions.holdsStill,
                       (try? await Task.sleep(for: .seconds(delay / speed.symbolSpeed))) != nil else { return }
                 plays += 1
             }
@@ -162,7 +162,7 @@ private struct IdleIconMotion: ViewModifier {
     @State private var plays = 0
 
     func body(content: Content) -> some View {
-        let playing = active && !resting && !calmMotion && !LaunchOptions.isUITesting
+        let playing = active && !resting && !calmMotion && !LaunchOptions.holdsStill
         content
             .iconMotion(gesture, trigger: plays)
             .task(id: playing) {
@@ -186,7 +186,7 @@ private struct FlameFlicker: ViewModifier {
     func body(content: Content) -> some View {
         content
             .symbolEffect(.breathe.pulse.byLayer, options: .repeat(.continuous).speed(1.3 * speed.symbolSpeed),
-                          isActive: !resting && !calmMotion && !LaunchOptions.isUITesting)
+                          isActive: !resting && !calmMotion && !LaunchOptions.holdsStill)
             .idleIconMotion(.flare, rest: 3.4, delay: 1.2)
     }
 }

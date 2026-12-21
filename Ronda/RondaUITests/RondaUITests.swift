@@ -537,6 +537,8 @@ final class RondaUITests: XCTestCase {
         let soft = app.buttons["intensity.soft"]
         let party = app.buttons["intensity.party"]
         XCTAssertTrue(party.waitForExistence(timeout: 8))
+        // The first test of the run opens the app on a cold simulator: the home finishes coming in before the drag.
+        Thread.sleep(forTimeInterval: 1.5)
         let (from, to) = party.isSelected ? (party, soft) : (soft, party)
         drag(from, to: to)
         drag(to, to: from)

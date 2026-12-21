@@ -30,6 +30,8 @@ public func XCTAssertLessThanOrEqual<T: Comparable>(_ a: @autoclosure () throws 
 public func XCTAssertNil(_ e: @autoclosure () throws -> Any?, _ m: @autoclosure () -> String = "", file: StaticString = #filePath, line: UInt = #line) {}
 public func XCTAssertNotNil(_ e: @autoclosure () throws -> Any?, _ m: @autoclosure () -> String = "", file: StaticString = #filePath, line: UInt = #line) {}
 public func XCTFail(_ m: String = "", file: StaticString = #filePath, line: UInt = #line) {}
+public func XCTSkipUnless(_ e: @autoclosure () throws -> Bool, _ m: @autoclosure () -> String? = nil, file: StaticString = #filePath, line: UInt = #line) throws {}
+public func XCTSkipIf(_ e: @autoclosure () throws -> Bool, _ m: @autoclosure () -> String? = nil, file: StaticString = #filePath, line: UInt = #line) throws {}
 public struct XCUIGestureVelocity: Sendable { public static let slow = Self(), fast = Self(), `default` = Self() }
 @MainActor public protocol XCUIElementTypeQueryProvider {
 }

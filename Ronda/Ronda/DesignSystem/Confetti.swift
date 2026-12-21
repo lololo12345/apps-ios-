@@ -15,7 +15,7 @@ struct ConfettiBurst: View {
     @Environment(\.calmMotion) private var calmMotion
 
     var body: some View {
-        if !calmMotion && (!LaunchOptions.isUITesting || LaunchOptions.showsConfetti) {
+        if !calmMotion && (!LaunchOptions.holdsStill || LaunchOptions.showsConfetti) {
             ConfettiPieces(colors: colors, count: count)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
@@ -37,7 +37,7 @@ private struct ConfettiPieces: View {
     var body: some View {
         ZStack {
             ForEach(pieces) { piece in
-                if LaunchOptions.isUITesting {
+                if LaunchOptions.holdsStill {
                     ConfettiPieceView.frozen(piece)
                 } else {
                     ConfettiPieceView(piece: piece, fired: fired)
