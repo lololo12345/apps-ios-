@@ -8,6 +8,7 @@ struct TipJarSection: View {
     @Environment(TipJar.self) private var jar
     @Environment(\.purchase) private var purchase
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.calmMotion) private var calmMotion
     /// Tips already given when Ajustes opened: only a new one gets confetti.
     @State private var givenBefore: Int?
     /// The tip tapped last: the confetti of its thanks bursts out of that tile.
@@ -32,7 +33,7 @@ struct TipJarSection: View {
                                 .id(jar.given)
                         }
                     }
-                    .transition(.scale(scale: 0.9).combined(with: .opacity))
+                    .transition(.pop(calm: calmMotion))
             }
             if let notice = jar.notice {
                 Label(notice, systemImage: "info.circle.fill")
@@ -135,7 +136,7 @@ struct TipJarSection: View {
             Image(systemName: "heart.fill")
                 .font(.system(size: 20, weight: .bold))
                 .foregroundStyle(LinearGradient(colors: [Neon.rose, Neon.magenta], startPoint: .top, endPoint: .bottom))
-                .iconMotion(.bounce, trigger: jar.given)
+                .iconMotion(.heartbeat, trigger: jar.given)
                 .frame(width: 30)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
@@ -185,7 +186,7 @@ private struct SteamingCup: View {
 
     var body: some View {
         let moving = !calmMotion && !LaunchOptions.isUITesting
-        NeonBadge(symbol: "cup.and.saucer.fill", colors: [Neon.amber, Neon.orange], size: 50)
+        NeonBadge(symbol: "cup.and.saucer.fill", colors: [Neon.amber, Neon.orange], size: 50, motion: .tip, idleRest: 6, startDelay: 1)
             .overlay(alignment: .top) {
                 HStack(spacing: 5) {
                     ForEach(0..<3, id: \.self) { index in

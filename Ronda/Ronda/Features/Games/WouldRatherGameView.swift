@@ -52,7 +52,7 @@ struct WouldRatherGameView: View {
                             .gradientText(colors)
                             .contentTransition(.numericText(countsDown: true))
                             .countdownBeat(value)
-                            .transition(.scale.combined(with: .opacity))
+                            .transition(.pop(calm: reduceMotion))
                     } else if phase == .pick {
                         Label("¡Votad ya! Arriba A, abajo B", systemImage: "hand.raised.fill")
                             .font(.headline)

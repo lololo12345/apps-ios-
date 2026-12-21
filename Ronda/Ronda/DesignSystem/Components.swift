@@ -59,7 +59,7 @@ struct GameScaffold<Content: View, Controls: View>: View {
                             showRules = true
                         } label: {
                             Image(systemName: "questionmark").font(.headline).frame(width: 24, height: 24)
-                                .iconMotion(.wiggle, trigger: showRules)
+                                .iconMotion(.pop, trigger: showRules)
                         }
                         .buttonStyle(.glass)
                         .buttonBorderShape(.circle)
@@ -90,7 +90,7 @@ struct GameScaffold<Content: View, Controls: View>: View {
     }
 }
 
-/// The game's icon in the bar, which follows the game: it makes its gesture when something happens (the turn
+/// The game's icon in the bar, which follows the game: it makes its gesture when the game opens and when something happens (the turn
 /// passes, someone drinks or scores), and only if nothing has happened for a good while does it move by itself, now
 /// and then, as a reminder. A view of its own: the turn and the tally redraw this icon, not the game. The bomb's
 /// flame always flickers.
@@ -106,10 +106,11 @@ private struct GameBarIcon: View {
 
     var body: some View {
         let beat = Beat(turn: session.turn.current, sips: session.ledger.total)
-        let isFlame = IconMotion.isFlame(game.symbol)
         Image(systemName: game.symbol)
-            .iconMotion(game.iconMotion, trigger: isFlame ? nil : beat)
-            .idleIconMotion(game.iconMotion, rest: 9, active: dozing && !isFlame)
+            .iconMotion(game.iconMotion, trigger: beat)
+            // Says hello once the tile has finished growing into the game.
+            .iconArrival(game.iconMotion, delay: 0.75)
+            .idleIconMotion(game.iconMotion, rest: 9, active: dozing)
             .flameFlicker(game.symbol)
             // Every beat wakes it up; after 20 quiet seconds it starts dozing off.
             .task(id: beat) {
@@ -288,9 +289,14 @@ struct SipBadge: View {
     var prefix: String?
 
     var body: some View {
-        Label((prefix.map { $0 + " " } ?? "") + lexicon.sips(count), systemImage: lexicon.drinkSymbol)
-            // The glass hops when the stake changes (the pot of Mayor o menor grows with every hit).
-            .iconMotion(.bounce, trigger: count)
+        Label {
+            Text((prefix.map { $0 + " " } ?? "") + lexicon.sips(count))
+        } icon: {
+            // The glass tips (the star of the points twinkles) when the stake changes: the pot of Mayor o menor grows
+            // with every hit.
+            Image(systemName: lexicon.drinkSymbol)
+                .iconMotion(.fitting(lexicon.drinkSymbol), trigger: count)
+        }
             .font(.subheadline.weight(.bold))
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
@@ -423,7 +429,7 @@ struct BigButton: View {
     /// Taps closer together than this are ignored, so a double tap never skips a card or a turn.
     var cooldown: Double = 0.35
     let action: () -> Void
-    /// Each tap makes the icon bounce.
+    /// Each tap plays the icon's own gesture: the arrow pushes forward, the check stamps, the hand waves.
     @State private var taps = 0
 
     var body: some View {
@@ -441,7 +447,7 @@ struct BigButton: View {
             } icon: {
                 if let symbol {
                     Image(systemName: symbol)
-                        .iconMotion(.bounce, trigger: taps)
+                        .iconMotion(.fitting(symbol), trigger: taps)
                         // «Encender la mecha», «Todos estamos de acuerdo»: the flame on the button is alight.
                         .flameFlicker(symbol)
                 }
@@ -455,6 +461,18 @@ struct BigButton: View {
         .modifier(BigButtonStyle(prominent: prominent))
         .tint(tint)
         .accessibilityIdentifier(identifier ?? title)
+    }
+}
+
+/// Two big buttons side by side («Pasa» and «Ha contestado»): their glass is drawn in one pass. The spacing of the
+/// container is well under the gap, so they never melt into each other.
+struct ButtonRow<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        GlassEffectContainer(spacing: 4) {
+            HStack(spacing: 10) { content }
+        }
     }
 }
 
@@ -538,42 +556,18 @@ struct NeonBadge: View {
     let symbol: String
     let colors: [Color]
     var size: CGFloat = 46
-    /// The icon's own gesture, played by itself now and then (`idleRest` seconds apart). Flames always flicker.
-    var motion: IconMotion?
+    /// The icon's own gesture, played by itself now and then (`idleRest` seconds apart). Without one it keeps still
+    /// (flames always flicker).
+    var motion: IconGesture?
     var idleRest: Double = 8
     /// How long it waits before its first gesture: neighbours wake up one after another, in a wave.
-    var startDelay: Double = 0
+    var startDelay: Double = 0.6
     /// Plays `motion` each time the home screen's conductor says so, instead of on its own clock.
     var cue: IconConductor.Cue?
     @Environment(\.dimLights) private var dimLights
-    @Environment(\.iconsResting) private var resting
-    @State private var awake = false
 
     var body: some View {
-        let isFlame = IconMotion.isFlame(symbol)
-        // Flames flicker on their own; every other conducted icon waits for its cue.
-        let conducted = cue != nil && !isFlame
-        Image(systemName: symbol)
-            .font(.system(size: size * 0.44, weight: .bold))
-            .foregroundStyle(.white)
-            // A dark copy one point lower instead of a shadow: same look, no blur pass while tiles scroll and scale.
-            .background {
-                Image(systemName: symbol)
-                    .font(.system(size: size * 0.44, weight: .bold))
-                    .foregroundStyle(.black.opacity(0.2))
-                    .offset(y: 1)
-            }
-            // On both copies at once, so the shadow moves with the icon. The circle under them stays still.
-            .flameFlicker(symbol)
-            .iconMotion(motion ?? .bounce, trigger: conducted ? cue?.plays ?? 0 : 0)
-            .idleIconMotion(motion ?? .bounce, rest: idleRest, active: !conducted && awake && !isFlame)
-            // Wakes up after its delay each time it shows up or the screen over it goes away; sleeps while covered.
-            .task(id: resting) {
-                guard motion != nil, cue == nil, !LaunchOptions.isUITesting else { return }
-                awake = false
-                guard !resting, (try? await Task.sleep(for: .seconds(startDelay))) != nil else { return }
-                awake = true
-            }
+        BadgeIcon(symbol: symbol, size: size, motion: motion, idleRest: idleRest, startDelay: startDelay, cue: cue)
             .frame(width: size, height: size)
             .background {
                 ZStack {
@@ -596,6 +590,41 @@ struct NeonBadge: View {
     }
 }
 
+/// The symbol of a badge. A view of its own: a gesture redraws the symbol, never the lights of the badge around it.
+private struct BadgeIcon: View {
+    let symbol: String
+    let size: CGFloat
+    let motion: IconGesture?
+    let idleRest: Double
+    let startDelay: Double
+    let cue: IconConductor.Cue?
+
+    var body: some View {
+        if let motion, let cue {
+            icon.iconMotion(motion, trigger: cue.plays)
+        } else if let motion {
+            icon.idleIconMotion(motion, rest: idleRest, delay: startDelay)
+        } else {
+            icon
+        }
+    }
+
+    private var icon: some View {
+        Image(systemName: symbol)
+            .font(.system(size: size * 0.44, weight: .bold))
+            .foregroundStyle(.white)
+            // A dark copy one point lower instead of a shadow: same look, no blur pass while tiles scroll and scale.
+            .background {
+                Image(systemName: symbol)
+                    .font(.system(size: size * 0.44, weight: .bold))
+                    .foregroundStyle(.black.opacity(0.2))
+                    .offset(y: 1)
+            }
+            // On both copies at once, so the shadow moves with the icon. The circle under them stays still.
+            .flameFlicker(symbol)
+    }
+}
+
 /// Number + label in a small neon tile ("4 · Jugadores"). Numbers roll when they change.
 struct StatTile: View {
     let value: String
@@ -610,8 +639,8 @@ struct StatTile: View {
             Image(systemName: symbol)
                 .font(.subheadline.weight(.bold))
                 .gradientText(colors)
-                // Hops when its number changes: someone joins, drinks, or it's someone else's turn.
-                .iconMotion(.bounce, trigger: value)
+                // Plays when its number changes: someone joins, drinks, or it's someone else's turn.
+                .iconMotion(.fitting(symbol), trigger: value)
                 .flameFlicker(symbol)
             ViewThatFits(in: .horizontal) {
                 valueText(value)

@@ -20,15 +20,20 @@ struct ScoreboardView: View {
                                 systemImage: "trophy",
                                 description: Text("Jugad un poco: cada vez que alguien \(session.lexicon.soberMode ? "sume puntos" : "beba"), aparecerá aquí.")
                             )
-                            // The empty trophy waits, shaking now and then.
-                            .idleIconMotion(.wiggle, rest: 4)
+                            // The empty trophy waits, looking around now and then.
+                            .symbolEffect(.wiggle.byLayer, options: .repeat(.periodic(delay: 4)),
+                                          isActive: !reduceMotion && !LaunchOptions.isUITesting)
                             .padding(.top, 40)
                         } else {
                             // Only who has something on the board climbs the podium: no medal for 0.
                             podium(Array(standings.prefix(3).filter { $0.sips > 0 }))
-                            VStack(spacing: 8) {
-                                ForEach(standings, id: \.player.id) { standing in
-                                    row(standing, max: standings.first?.sips ?? 1)
+                            // One container for every row: their glass is drawn in a single pass. Its spacing is under
+                            // the gap, so they only touch, like drops, while two of them swap places.
+                            GlassEffectContainer(spacing: 4) {
+                                VStack(spacing: 8) {
+                                    ForEach(Array(standings.enumerated()), id: \.element.player.id) { index, standing in
+                                        row(standing, max: standings.first?.sips ?? 1, index: index)
+                                    }
                                 }
                             }
                             Text(summary(standings))
@@ -62,24 +67,31 @@ struct ScoreboardView: View {
         // Gold page, gold buttons: Cerrar, Reiniciar and the «−» of each row read on the amber glass.
         .tint(Neon.amber.ink)
         .onAppear {
-            guard !grown else { return }
-            withAnimation(reduceMotion ? nil : .spring(duration: 0.7, bounce: 0.25).delay(0.15)) { grown = true }
+            // Each step and each bar rises with its own delay (`rise`).
+            grown = true
         }
     }
 
     private func podium(_ top: [SipLedger.Standing]) -> some View {
         // Classic podium order: 2nd, 1st, 3rd. A step nobody has earned yet keeps its place empty, so the first one
         // stays in the middle even when only one or two players have points.
-        HStack(alignment: .bottom, spacing: 10) {
-            ForEach([1, 0, 2], id: \.self) { index in
-                if top.indices.contains(index) {
-                    step(top[index])
-                } else {
-                    Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+        GlassEffectContainer(spacing: 6) {
+            HStack(alignment: .bottom, spacing: 10) {
+                ForEach([1, 0, 2], id: \.self) { index in
+                    if top.indices.contains(index) {
+                        step(top[index])
+                    } else {
+                        Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+                    }
                 }
             }
         }
         .padding(.top, 10)
+    }
+
+    /// The way up of a step or a bar when the scoreboard opens, `delay` seconds after the sheet starts to come up.
+    private func rise(after delay: Double) -> Animation? {
+        reduceMotion ? nil : .spring(duration: 0.7, bounce: 0.25).delay(LaunchOptions.isUITesting ? 0 : delay)
     }
 
     private func step(_ standing: SipLedger.Standing) -> some View {
@@ -91,6 +103,9 @@ struct ScoreboardView: View {
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         return VStack(spacing: 6) {
             Text(["🥇", "🥈", "🥉"][rank]).font(.largeTitle)
+                // The medal pops out once its step is up.
+                .scaleEffect(grown ? 1 : 0.2, anchor: .bottom)
+                .motion(rise(after: 0.45 + Double(2 - rank) * 0.16), value: grown)
             podiumName(standing.player.name)
             shape
                 .fill(LinearGradient(colors: [.white.opacity(0.28), .clear, Neon.magenta.opacity(0.45)], startPoint: .top, endPoint: .bottom))
@@ -108,6 +123,8 @@ struct ScoreboardView: View {
                 }
         }
         .frame(maxWidth: .infinity)
+        // Like a real podium: third first, then second, and the winner last.
+        .motion(rise(after: 0.15 + Double(2 - rank) * 0.16), value: grown)
         .accessibilityElement(children: .combine)
     }
 
@@ -130,7 +147,7 @@ struct ScoreboardView: View {
         .multilineTextAlignment(.center)
     }
 
-    private func row(_ standing: SipLedger.Standing, max: Int) -> some View {
+    private func row(_ standing: SipLedger.Standing, max: Int, index: Int) -> some View {
         HStack(spacing: 12) {
             Text("\(standing.position)")
                 .font(.subheadline.weight(.heavy).monospacedDigit())
@@ -146,6 +163,7 @@ struct ScoreboardView: View {
                 Capsule()
                     .fill(Neon.amber.gradient)
                     .scaleEffect(x: max > 0 && grown ? CGFloat(standing.sips) / CGFloat(max) : 0.001, anchor: .leading)
+                    .motion(rise(after: 0.25 + Double(min(index, 8)) * 0.05), value: grown)
                     .background(Capsule().fill(Color.primary.opacity(0.08)))
                     .frame(height: 6)
             }
@@ -158,18 +176,27 @@ struct ScoreboardView: View {
                 withAnimation(.snappy) { session.undoSip(for: standing.player) }
                 Haptics.select()
             } label: {
+                // A plain disc: glass on top of glass is one more pane per player, and both would melt together.
                 Image(systemName: "minus")
                     .font(.footnote.weight(.bold))
-                    .frame(width: 28, height: 28)
+                    .foregroundStyle(Neon.amber.ink)
+                    .frame(width: 36, height: 36)
+                    .background {
+                        Circle().fill(Color.primary.opacity(0.10))
+                            .overlay(Circle().strokeBorder(Color.primary.opacity(0.14), lineWidth: 0.8))
+                    }
+                    .frame(width: 44, height: 44)
+                    .contentShape(.rect)
             }
-            .buttonStyle(.glass)
-            .buttonBorderShape(.circle)
+            .buttonStyle(PressableStyle())
             .disabled(standing.sips == 0)
+            .opacity(standing.sips == 0 ? 0.4 : 1)
             .accessibilityLabel("Quitar 1 a \(standing.player.name)")
             .accessibilityIdentifier("undo.\(standing.player.name)")
         }
-        .padding(.vertical, 10)
-        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .padding(.leading, 14)
+        .padding(.trailing, 10)
         .glassEffect(.regular.tint(Neon.amber.opacity(standing.position == 1 ? 0.16 : 0.06)), in: .rect(cornerRadius: 18, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 18, style: .continuous)

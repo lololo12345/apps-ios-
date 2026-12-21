@@ -6,17 +6,27 @@ struct ActiveGame: Identifiable, Hashable {
     var id: String { "\(mode.rawValue)-\(kind.rawValue)" }
 }
 
+/// What is open over the home screen. An object of its own, not state of the screen: opening a game or a sheet redraws
+/// only what presents it, never the grid of tiles underneath, right when the zoom starts and every frame counts.
+@MainActor
+@Observable
+final class HomeRoute {
+    enum Sheet: String, Identifiable {
+        case players, scoreboard, settings
+        var id: String { rawValue }
+    }
+
+    var game: ActiveGame?
+    var sheet: Sheet?
+}
+
 struct HomeView: View {
     @Environment(PartySession.self) private var session
     @Environment(\.calmMotion) private var reduceMotion
     @Environment(\.motionSpeed) private var speed
-    @Environment(\.scenePhase) private var scenePhase
     @Namespace private var zoom
     @State private var tilesVisible = false
-    @State private var activeGame: ActiveGame?
-    @State private var showPlayers = false
-    @State private var showScoreboard = false
-    @State private var showSettings = false
+    @State private var route = HomeRoute()
     /// Decides which game icon moves, and when.
     @State private var conductor = IconConductor()
     /// The tile being dragged to another place.
@@ -24,14 +34,10 @@ struct HomeView: View {
     /// The group has just accepted the Hot section: its card leaves like a page turned, and the games come in.
     @State private var consentAccepted = false
 
-    private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
-
     var body: some View {
-        @Bindable var session = session
         let mode = session.mode
         ZStack {
-            NightBackground(colors: mode == .hot ? [Neon.crimson, Neon.magenta] : [Neon.violet, Neon.cyan])
-                .motion(.smooth(duration: 0.5), value: mode)
+            HomeBackground(mode: mode)
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
@@ -42,16 +48,18 @@ struct HomeView: View {
                     // in and out with it, as one piece. Moves only: no pane of glass is ever faded.
                     if mode == .hot && !session.canUseHot {
                         lockedHot
-                            .transition(.modePage(.hot, calm: reduceMotion))
+                            .transition(.modePage(.hot, calm: reduceMotion, speed: speed))
                     } else if mode == .hot && !session.hotUnlocked {
                         HotConsentCard {
                             // The card first learns how it will leave; the games come in on the next update.
                             consentAccepted = true
                         }
-                        .transition(.asymmetric(insertion: .modePage(.hot, calm: reduceMotion),
-                                                removal: consentAccepted && !reduceMotion ? .move(edge: .leading) : .modePage(.hot, calm: reduceMotion)))
+                        .transition(consentTransition)
                     } else {
-                        page(for: mode)
+                        // Normal ⇄ Hot swaps the whole page instead of recolouring tiles in place.
+                        GamesPage(mode: mode, settled: tilesVisible, route: route, conductor: conductor, drag: drag, zoom: zoom)
+                            .id(mode)
+                            .transition(.modePage(mode, calm: reduceMotion, speed: speed))
                     }
                 }
                 .padding(.horizontal, Metrics.gutter)
@@ -63,51 +71,27 @@ struct HomeView: View {
         }
         .onChange(of: consentAccepted) { _, accepted in
             guard accepted else { return }
-            withAnimation(.smooth(duration: 0.45)) { session.hotUnlocked = true }
+            withAnimation(.page) { session.hotUnlocked = true }
         }
         // A new section greets with a wave of its icons once it has slid in.
         .onChange(of: mode) {
             conductor.touched(quiet: 0)
             conductor.wave()
         }
-        // The icons play only while the home screen is really in front: not under a game or a sheet, not in the
-        // background, never with calm motion or in UI tests. Each time it comes back, a wave says hello.
-        .task(id: conducting) {
-            guard conducting else { return }
-            await conductor.run(speed: speed.symbolSpeed)
-        }
-        // A game covers the home screen: its icons stop moving underneath, and wake up in a wave when it closes.
-        // Set inside the cover's modifier, so the game itself never inherits it.
-        .environment(\.iconsResting, activeGame != nil)
-        .fullScreenCover(item: $activeGame) { game in
-            // Native zoom: the tile grows into the game and shrinks back when closing.
-            GameRouter(game: game)
-                .navigationTransition(.zoom(sourceID: game.id, in: zoom))
-        }
+        .modifier(HomeIcons(route: route, conductor: conductor))
+        .modifier(HomePresentations(route: route, zoom: zoom))
         .onAppear {
             guard !tilesVisible else { return }
             withAnimation(reduceMotion ? nil : .smooth(duration: 0.5)) { tilesVisible = true }
         }
-        .sheet(isPresented: $showPlayers) {
-            NavigationStack {
-                PlayersView()
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Listo") { showPlayers = false }
-                        }
-                    }
-            }
-            // Each sheet is a root of its own: it gets the display settings (Animaciones, Luz tenue…) again.
-            .displaySettings(session)
-        }
-        .sheet(isPresented: $showScoreboard) {
-            ScoreboardView()
-                .displaySettings(session)
-        }
-        .sheet(isPresented: $showSettings) {
-            SettingsView()
-                .displaySettings(session)
-        }
+    }
+
+    /// The Hot warning comes in from its side of the picker. Accepted, it leaves by the left as the games come in after
+    /// it; otherwise (back to Normal) it goes back where it came from.
+    private var consentTransition: AnyTransition {
+        let side = AnyTransition.modePage(.hot, calm: reduceMotion, speed: speed)
+        guard consentAccepted, !reduceMotion else { return side }
+        return .asymmetric(insertion: side, removal: AnyTransition.move(edge: .leading).animation(speed.adjust(.page)))
     }
 
     // MARK: - Sections
@@ -125,12 +109,12 @@ struct HomeView: View {
             Spacer()
             GlassEffectContainer(spacing: 8) {
                 HStack(spacing: 8) {
-                    HeaderIconButton(symbol: "person.2.fill", label: "Jugadores", id: "home.players", motion: .bounce,
-                                     tint: headerTint) { showPlayers = true }
-                    HeaderIconButton(symbol: "trophy.fill", label: "Marcador", id: "home.scoreboard", motion: .wiggle,
-                                     tint: headerTint) { showScoreboard = true }
-                    HeaderIconButton(symbol: "gearshape.fill", label: "Ajustes", id: "home.settings", motion: .rotate,
-                                     tint: headerTint) { showSettings = true }
+                    HeaderIconButton(symbol: "person.2.fill", label: "Jugadores", id: "home.players",
+                                     tint: headerTint) { route.sheet = .players }
+                    HeaderIconButton(symbol: "trophy.fill", label: "Marcador", id: "home.scoreboard",
+                                     tint: headerTint) { route.sheet = .scoreboard }
+                    HeaderIconButton(symbol: "gearshape.fill", label: "Ajustes", id: "home.settings",
+                                     tint: headerTint) { route.sheet = .settings }
                 }
             }
         }
@@ -149,6 +133,55 @@ struct HomeView: View {
                               identifier: { "mode.\($0.rawValue)" })
     }
 
+    private var lockedHot: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "lock.fill").font(.largeTitle).foregroundStyle(Neon.crimson)
+            Text("El apartado Hot es solo para mayores de edad.")
+                .font(.headline)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .neonCard([Neon.crimson, Neon.magenta])
+    }
+}
+
+/// One section of the home: Suave/Fiesta (Normal only) and its games. A view of its own that only reads what its tiles
+/// show: whatever opens over the home screen, or happens in a game, leaves it as it is.
+private struct GamesPage: View {
+    let mode: PartyMode
+    /// The home has appeared: the tiles are in their places (they rise one after another the first time).
+    let settled: Bool
+    let route: HomeRoute
+    let conductor: IconConductor
+    let drag: TileDrag
+    let zoom: Namespace.ID
+
+    @Environment(PartySession.self) private var session
+    @Environment(\.calmMotion) private var reduceMotion
+
+    private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+
+    var body: some View {
+        let games = visibleGames
+        let movable = games.filter { session.players.count >= $0.minimumPlayers }
+        VStack(alignment: .leading, spacing: 20) {
+            if mode == .normal {
+                intensityPicker
+            }
+            // One container for every tile, like the stats above: the glass of the whole grid is drawn in one pass
+            // while it scrolls, instead of one pass per tile. Its spacing is well under the gap, so tiles never melt.
+            GlassEffectContainer(spacing: 4) {
+                tiles(games)
+            }
+            Label("Mantén pulsado un juego y arrástralo para cambiarlo de sitio.", systemImage: "hand.draw.fill")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity)
+                .accessibilityIdentifier("home.reorderHint")
+        }
+        .onChange(of: [games, movable], initial: true) { conductor.show(games, movable: movable, section: mode) }
+    }
+
     private var intensityPicker: some View {
         @Bindable var session = session
         return GlassSegmented(options: Intensity.allCases, selection: $session.intensity, compact: true,
@@ -159,44 +192,14 @@ struct HomeView: View {
             .accessibilityIdentifier("home.intensity")
     }
 
-    /// Whether the game icons may move right now.
-    private var conducting: Bool {
-        activeGame == nil && !showPlayers && !showScoreboard && !showSettings && !reduceMotion
-            && scenePhase == .active && !LaunchOptions.isUITesting
-    }
-
-    /// One section: Suave/Fiesta (Normal only) and its games.
-    private func page(for mode: PartyMode) -> some View {
-        let games = visibleGames(for: mode)
-        return VStack(alignment: .leading, spacing: 20) {
-            if mode == .normal {
-                intensityPicker
-            }
-            // One container for every tile, like the stats above: the glass of the whole grid is drawn in one pass
-            // while it scrolls, instead of one pass per tile. Its spacing is well under the gap, so tiles never melt.
-            GlassEffectContainer(spacing: 4) {
-                tiles(games, mode: mode)
-            }
-            Label("Mantén pulsado un juego y arrástralo para cambiarlo de sitio.", systemImage: "hand.draw.fill")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity)
-                .accessibilityIdentifier("home.reorderHint")
-        }
-        .onChange(of: games, initial: true) { _, games in conductor.order = games }
-        // Normal ⇄ Hot swaps the whole page instead of recolouring tiles in place: it slides across like a page.
-        .id(mode)
-        .transition(.modePage(mode, calm: reduceMotion))
-    }
-
-    private func tiles(_ games: [GameKind], mode: PartyMode) -> some View {
+    private func tiles(_ games: [GameKind]) -> some View {
         LazyVGrid(columns: columns, spacing: 12) {
             ForEach(Array(games.enumerated()), id: \.element) { index, kind in
                 let enabled = session.players.count >= kind.minimumPlayers
                 let game = ActiveGame(kind: kind, mode: mode)
                 Button {
                     Haptics.tap(.medium)
-                    activeGame = game
+                    route.game = game
                 } label: {
                     GameTile(kind: kind, mode: mode, enabled: enabled, lexicon: session.lexicon, cue: conductor.cue(for: kind))
                         .matchedTransitionSource(id: game.id, in: zoom)
@@ -208,7 +211,7 @@ struct HomeView: View {
                     TileDragPreview(kind: kind, mode: mode)
                 }
                 // Only a tile most of which can be seen ever moves its icon.
-                .onScrollVisibilityChange(threshold: 0.6) { conductor.setVisible(kind, $0 && enabled) }
+                .onScrollVisibilityChange(threshold: 0.6) { conductor.setVisible(kind, in: mode, $0) }
                 .accessibilityIdentifier("game.\(mode.rawValue).\(kind.rawValue)")
                 // Tiles settle in as they scroll onto the screen. Scale only: a transform is free, while fading a glass
                 // tile would force an extra off-screen pass for every tile at the edges on every frame of the scroll.
@@ -216,31 +219,94 @@ struct HomeView: View {
                     content.scaleEffect(phase.isIdentity || reduceMotion ? 1 : 0.94)
                 }
                 // Staggered entrance the first time the home appears: each tile rises and grows into place.
-                .opacity(tilesVisible ? 1 : 0)
-                .scaleEffect(tilesVisible || reduceMotion ? 1 : 0.92)
-                .offset(y: tilesVisible || reduceMotion ? 0 : 22)
-                .motion(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.2).delay(Double(index) * 0.035), value: tilesVisible)
+                .opacity(settled ? 1 : 0)
+                .scaleEffect(settled || reduceMotion ? 1 : 0.92)
+                .offset(y: settled || reduceMotion ? 0 : 22)
+                .motion(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.2).delay(Double(index) * 0.035), value: settled)
             }
         }
     }
 
     /// Ajustes → Juegos visibles, in the group's order. If every game were hidden, the home would show them all
     /// rather than nothing.
-    private func visibleGames(for mode: PartyMode) -> [GameKind] {
+    private var visibleGames: [GameKind] {
         let all = session.games(for: mode)
         let shown = all.filter { !session.hiddenGames.contains($0) }
         return shown.isEmpty ? all : shown
     }
+}
 
-    private var lockedHot: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "lock.fill").font(.largeTitle).foregroundStyle(Neon.crimson)
-            Text("El apartado Hot es solo para mayores de edad.")
-                .font(.headline)
-                .multilineTextAlignment(.center)
+/// The night behind the home: cool lights in Normal, warm ones in Hot. Both are drawn once and stay as they are;
+/// switching only fades the warm one over the other, instead of painting the whole screen again on every frame while
+/// two pages of glass slide on top.
+private struct HomeBackground: View {
+    let mode: PartyMode
+
+    var body: some View {
+        ZStack {
+            NightBackground(colors: [Neon.violet, Neon.cyan])
+            NightBackground(colors: [Neon.crimson, Neon.magenta])
+                .opacity(mode == .hot ? 1 : 0)
         }
-        .frame(maxWidth: .infinity)
-        .neonCard([Neon.crimson, Neon.magenta])
+        .motion(.smooth(duration: 0.5), value: mode)
+    }
+}
+
+/// The game or the sheet open over the home. A modifier of its own: it is the only thing redrawn when one opens.
+private struct HomePresentations: ViewModifier {
+    @Bindable var route: HomeRoute
+    let zoom: Namespace.ID
+    @Environment(PartySession.self) private var session
+
+    func body(content: Content) -> some View {
+        content
+            // A game covers the home screen: the flames under it stop too. Set inside the cover's modifier, so the game
+            // itself never inherits it.
+            .environment(\.iconsResting, route.game != nil)
+            .fullScreenCover(item: $route.game) { game in
+                // Native zoom: the tile grows into the game and shrinks back when closing.
+                GameRouter(game: game)
+                    .navigationTransition(.zoom(sourceID: game.id, in: zoom))
+            }
+            .sheet(item: $route.sheet) { sheet in
+                Group {
+                    switch sheet {
+                    case .players:
+                        NavigationStack {
+                            PlayersView()
+                                .toolbar {
+                                    ToolbarItem(placement: .confirmationAction) {
+                                        Button("Listo") { route.sheet = nil }
+                                    }
+                                }
+                        }
+                    case .scoreboard:
+                        ScoreboardView()
+                    case .settings:
+                        SettingsView()
+                    }
+                }
+                // Each sheet is a root of its own: it gets the display settings (Animaciones, Luz tenue…) again.
+                .displaySettings(session)
+            }
+    }
+}
+
+/// Lets the game icons play only while the home screen is really in front: not under a game or a sheet, not in the
+/// background, never with calm motion or in UI tests. Each time it comes back, a wave says hello.
+private struct HomeIcons: ViewModifier {
+    let route: HomeRoute
+    let conductor: IconConductor
+    @Environment(\.calmMotion) private var calmMotion
+    @Environment(\.motionSpeed) private var speed
+    @Environment(\.scenePhase) private var scenePhase
+
+    func body(content: Content) -> some View {
+        let playing = route.game == nil && route.sheet == nil && !calmMotion && scenePhase == .active && !LaunchOptions.isUITesting
+        content.task(id: playing) {
+            guard playing else { return }
+            await conductor.run(speed: speed.symbolSpeed)
+        }
     }
 }
 
@@ -276,13 +342,12 @@ private struct TileDragPreview: View {
     }
 }
 
-/// A round glass button of the home bar. Its icon plays its gesture on every tap (the people hop, the trophy shakes,
-/// the gear turns), with the tap count kept here: a tap never recalculates the home screen.
+/// A round glass button of the home bar. Its icon plays its gesture on every tap (the people hop, the trophy is held
+/// up, the gear turns), with the tap count kept here: a tap never recalculates the home screen.
 private struct HeaderIconButton: View {
     let symbol: String
     let label: String
     let id: String
-    let motion: IconMotion
     let tint: Color
     let action: () -> Void
     @State private var taps = 0
@@ -295,7 +360,7 @@ private struct HeaderIconButton: View {
             Image(systemName: symbol)
                 .font(.headline)
                 .frame(width: 24, height: 24)
-                .iconMotion(motion, trigger: taps)
+                .iconMotion(.fitting(symbol), trigger: taps)
         }
         .buttonStyle(.glass)
         .buttonBorderShape(.circle)
@@ -385,10 +450,14 @@ struct HotConsentCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Label("Antes de entrar", systemImage: "flame.fill")
-                .flameFlicker("flame.fill")
-                .font(.title3.weight(.bold))
-                .foregroundStyle(Neon.rose.ink)
+            Label {
+                Text("Antes de entrar")
+            } icon: {
+                Image(systemName: "flame.fill")
+                    .flameFlicker("flame.fill")
+            }
+            .font(.title3.weight(.bold))
+            .foregroundStyle(Neon.rose.ink)
             VStack(alignment: .leading, spacing: 10) {
                 consentLine("person.badge.shield.checkmark.fill", "Todos los que jugáis sois mayores de edad.")
                 consentLine("hand.thumbsup.fill", "Todo el grupo quiere jugar al modo Hot.")

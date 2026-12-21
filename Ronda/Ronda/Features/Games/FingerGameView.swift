@@ -77,7 +77,7 @@ struct FingerGameView: View {
                     Image(systemName: "hand.point.up.fill")
                         .font(.system(size: 56, weight: .bold))
                         .gradientText(colors)
-                        .idleIconMotion(.bounce, rest: 1.2)
+                        .idleIconMotion(.tap, rest: 1.2)
                     Text("Poned todos un dedo aquí")
                         .font(.system(.title2, design: .rounded, weight: .bold))
                     Text("Y no os mováis…")

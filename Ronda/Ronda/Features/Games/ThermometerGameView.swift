@@ -64,7 +64,7 @@ struct ThermometerGameView: View {
             Image(systemName: "thermometer.medium")
                 .font(.system(size: 54, weight: .bold))
                 .gradientText(colors)
-                .idleIconMotion(.pulse, rest: 0.4)
+                .idleIconMotion(.rise, rest: 1.6)
             Text("Pasa el móvil a \(giver)")
                 .font(.system(.title, design: .rounded, weight: .bold))
                 .multilineTextAlignment(.center)

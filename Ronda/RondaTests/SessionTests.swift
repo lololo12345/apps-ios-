@@ -52,10 +52,45 @@ struct SessionTests {
         #expect(rests.allSatisfy { (5...11).contains($0) })
         // Neighbouring tiles never rest the same time, so they don't move together.
         for (one, next) in zip(rests, rests.dropFirst()) { #expect(one != next) }
-        #expect(IconMotion.isFlame(GameKind.bomb.symbol))
-        #expect(IconMotion.isFlame(PartyMode.hot.symbol))
-        #expect(!GameKind.allCases.filter { $0 != .bomb }.contains { IconMotion.isFlame($0.symbol) })
+        #expect(IconGesture.isFlame(GameKind.bomb.symbol))
+        #expect(IconGesture.isFlame(PartyMode.hot.symbol))
+        #expect(!GameKind.allCases.filter { $0 != .bomb }.contains { IconGesture.isFlame($0.symbol) })
         #expect(MotionSpeed.fast.symbolSpeed > MotionSpeed.normal.symbolSpeed)
+    }
+
+    @Test func everyIconGestureStartsAndEndsAtRest() {
+        for gesture in IconGesture.allCases {
+            #expect(gesture.pose(at: 0) == .rest && gesture.pose(at: 1) == .rest)
+            #expect((0.4...1.6).contains(gesture.duration))
+            // Frame by frame at 120 Hz: no jumps, nothing out of its place, and it settles where it started.
+            let frames = Int(gesture.duration * 120)
+            var last = IconPose.rest
+            var smooth = true, inPlace = true
+            for frame in 1...frames {
+                let pose = frame == frames ? gesture.pose(at: 0.999999) : gesture.pose(at: Double(frame) / Double(frames))
+                let jump = max(abs(pose.x - last.x), abs(pose.y - last.y), abs(pose.scaleX - last.scaleX),
+                               abs(pose.scaleY - last.scaleY), abs(pose.lean - last.lean))
+                if jump > 0.15 || abs(pose.angle - last.angle) > 20 || abs(pose.flip - last.flip) > 12 { smooth = false }
+                if max(abs(pose.x), abs(pose.y)) > 0.35 || max(pose.scaleX, pose.scaleY) > 1.35 { inPlace = false }
+                last = pose
+            }
+            #expect(smooth, "\(gesture) jumps")
+            #expect(inPlace, "\(gesture) goes too far")
+            let turn = abs((last.angle + last.flip).truncatingRemainder(dividingBy: 360))
+            #expect(min(turn, 360 - turn) < 0.1 && abs(last.x) < 0.01 && abs(last.y) < 0.01, "\(gesture) ends crooked")
+        }
+    }
+
+    @Test func iconsActOutWhatTheyAre() {
+        // No two games share a gesture.
+        #expect(Set(GameKind.allCases.map(\.iconMotion)).count == GameKind.allCases.count)
+        #expect(GameKind.roulette.iconMotion == .spin && GameKind.paranoia.iconMotion == .blink)
+        #expect(GameKind.neverHave.iconMotion == .wave && GameKind.dares.iconMotion == .heartbeat)
+        // The same symbol makes the same gesture on a button or in Ajustes, and any other one hops.
+        #expect(IconGesture.fitting("arrow.right") == .nudge && IconGesture.fitting("arrow.counterclockwise") == .turnBack)
+        #expect(IconGesture.fitting("arrow.up") == .soar && IconGesture.fitting("arrow.up.arrow.down") == .climb)
+        #expect(IconGesture.fitting("checkmark") == .stamp && IconGesture.fitting("gearshape.fill") == .turn)
+        #expect(IconGesture.fitting("tortoise") == .hop)
     }
 
     @Test func appearanceStartsDarkAndIsRemembered() {

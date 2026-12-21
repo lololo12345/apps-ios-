@@ -53,7 +53,12 @@ struct DuelsGameView: View {
                     }
 
                     if let lastResult {
-                        Label(lastResult, systemImage: "trophy.fill")
+                        Label {
+                            Text(lastResult)
+                        } icon: {
+                            Image(systemName: "trophy.fill")
+                                .iconArrival(.lift)
+                        }
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(Neon.amber.ink)
                             .id(lastResult)
@@ -167,7 +172,7 @@ struct DuelArena: View {
             .ignoresSafeArea()
 
             if case .finished = phase {
-                HStack(spacing: 10) {
+                ButtonRow {
                     BigButton(title: "Volver", symbol: "arrow.uturn.left", tint: Neon.magenta, prominent: false, identifier: "duel.back") {
                         dismiss()
                     }
@@ -176,7 +181,7 @@ struct DuelArena: View {
                     }
                 }
                 .padding(.horizontal, 32)
-                .transition(.scale(scale: 0.8).combined(with: .opacity))
+                .transition(.pop(calm: calmMotion))
             }
         }
         .statusBarHidden()

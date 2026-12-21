@@ -483,15 +483,20 @@ struct DeckDealModifier: ViewModifier {
     }
 }
 
-/// Card turned over around the vertical axis.
-struct FlipModifier: ViewModifier {
-    let angle: Double
-    let opacity: Double
+/// One face of a card turned over around the vertical axis. Two of them turn together, half a turn apart, and each is
+/// seen only while it faces the table: the old card goes edge-on and the new one comes round, like a real card.
+struct FlipModifier: ViewModifier, Animatable {
+    var angle: Double
+
+    nonisolated var animatableData: Double {
+        get { angle }
+        set { angle = newValue }
+    }
 
     func body(content: Content) -> some View {
         content
-            .rotation3DEffect(.degrees(angle), axis: (x: 0, y: 1, z: 0), perspective: 0.6)
-            .opacity(opacity)
+            .rotation3DEffect(.degrees(angle), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
+            .opacity(abs(angle) < 90 ? 1 : 0)
     }
 }
 
@@ -511,6 +516,11 @@ struct ShakeEffect: GeometryEffect {
         let x = sin(progress * .pi * 8) * amplitude * damping
         return ProjectionTransform(CGAffineTransform(translationX: x, y: 0))
     }
+}
+
+extension Animation {
+    /// One page for the next: quick to start, settling softly, with no bounce, like a page turned by hand.
+    static let page = Animation.spring(duration: 0.48, bounce: 0)
 }
 
 extension AnyTransition {
@@ -542,16 +552,27 @@ extension AnyTransition {
     /// The games of Normal or Hot, as pages side by side in the order of the picker above them (Normal on the left):
     /// switching slides one set out and the other in, following the lens. A move only: fading two screenfuls of glass
     /// tiles at once would draw every one of them off screen again on every frame. Off screen on the widest iPhone.
-    static func modePage(_ mode: PartyMode, calm: Bool) -> AnyTransition {
+    /// The pace is the page's own: the lens of the picker bounces as it lands, a whole screen of cards must not.
+    static func modePage(_ mode: PartyMode, calm: Bool, speed: MotionSpeed) -> AnyTransition {
         guard !calm else { return .opacity }
-        return .offset(x: mode == .hot ? 460 : -460)
+        return .offset(x: mode == .hot ? 460 : -460).animation(speed.adjust(.page))
     }
 
     static func flip(reduceMotion: Bool) -> AnyTransition {
         guard !reduceMotion else { return .opacity }
         return .asymmetric(
-            insertion: .modifier(active: FlipModifier(angle: -90, opacity: 0), identity: FlipModifier(angle: 0, opacity: 1)),
-            removal: .modifier(active: FlipModifier(angle: 90, opacity: 0), identity: FlipModifier(angle: 0, opacity: 1))
+            insertion: .modifier(active: FlipModifier(angle: -180), identity: FlipModifier(angle: 0)),
+            removal: .modifier(active: FlipModifier(angle: 180), identity: FlipModifier(angle: 0))
         )
+    }
+
+    /// A result that lands on the screen (the prize of the roulette, a verdict, a winner): it springs up into place and,
+    /// when it goes, just shrinks away. It is see-through only for an instant, whatever the length of the spring: a
+    /// pane of glass is drawn off screen again on every frame while it fades.
+    static func pop(calm: Bool) -> AnyTransition {
+        guard !calm else { return .opacity }
+        let fade = AnyTransition.opacity.animation(.easeOut(duration: 0.14))
+        return .asymmetric(insertion: .scale(scale: 0.8).combined(with: .offset(y: 20)).combined(with: fade),
+                           removal: .scale(scale: 0.9).combined(with: fade))
     }
 }

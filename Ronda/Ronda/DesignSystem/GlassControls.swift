@@ -37,7 +37,7 @@ struct GlassSegmented<Value: Hashable & Identifiable>: View {
         return HStack(spacing: 6) {
             if let symbol = symbol(option) {
                 Image(systemName: symbol)
-                    .iconMotion(.bounce, trigger: highlighted)
+                    .iconMotion(.fitting(symbol), whenever: highlighted)
                     // The Hot flame of Normal ⇄ Hot is always alight.
                     .flameFlicker(symbol)
             }
@@ -144,16 +144,15 @@ struct RowLabel: View {
     var colors: [Color] = [Neon.violet, Neon.magenta]
     /// Optional second line under the title.
     var detail: String? = nil
-    /// The icon plays `motion` whenever this changes: the row's switch flipped, another option chosen, a tap.
+    /// The icon plays its gesture whenever this changes: the row's switch flipped, another option chosen, a tap.
     var trigger: AnyHashable? = nil
-    var motion: IconMotion = .bounce
 
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: symbol)
                 .font(.system(size: 14, weight: .bold))
                 .foregroundStyle((colors.first ?? Neon.violet).isBright ? Neon.ink : Color.white)
-                .iconMotion(motion, trigger: trigger)
+                .iconMotion(.fitting(symbol), trigger: trigger)
                 .flameFlicker(symbol)
                 .frame(width: 30, height: 30)
                 .background {
@@ -213,7 +212,6 @@ struct ActionRow: View {
     let title: String
     let symbol: String
     var colors: [Color] = [Neon.violet, Neon.magenta]
-    var motion: IconMotion = .bounce
     let action: () -> Void
     /// Each tap plays the icon's gesture.
     @State private var taps = 0
@@ -224,7 +222,7 @@ struct ActionRow: View {
             action()
         } label: {
             HStack {
-                RowLabel(title: title, symbol: symbol, colors: colors, trigger: taps, motion: motion)
+                RowLabel(title: title, symbol: symbol, colors: colors, trigger: taps)
                 Spacer(minLength: 0)
             }
             .contentShape(.rect)

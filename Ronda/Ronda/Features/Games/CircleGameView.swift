@@ -31,7 +31,13 @@ struct CircleGameView: View {
                     HStack(spacing: 14) {
                         Label(game.cardsLeft == 1 ? "1 carta" : "\(game.cardsLeft) cartas", systemImage: "rectangle.stack.fill")
                             .contentTransition(.numericText(countsDown: true))
-                        Label("Reyes: \(game.kingsDrawn)/4", systemImage: "crown.fill")
+                        Label {
+                            Text("Reyes: \(game.kingsDrawn)/4")
+                        } icon: {
+                            // Another king: the crown is held up.
+                            Image(systemName: "crown.fill")
+                                .iconMotion(.lift, trigger: game.kingsDrawn)
+                        }
                             .foregroundStyle(game.kingsDrawn >= 3 ? Neon.crimson : .secondary)
                             .contentTransition(.numericText())
                     }
@@ -75,6 +81,8 @@ struct CircleGameView: View {
                         Image(systemName: "suit.club.fill")
                             .font(.system(size: 64))
                             .gradientText(colors)
+                            // The club turns over now and then, like the cards about to come out.
+                            .idleIconMotion(.flip, rest: 2.6)
                         Text("Las cartas están en círculo. Por turnos, sacad una y cumplid su norma.")
                             .font(.callout)
                             .foregroundStyle(.secondary)
@@ -84,7 +92,7 @@ struct CircleGameView: View {
                 }
                 Spacer(minLength: 0)
             }
-            .motion(.spring(duration: 0.45, bounce: 0.3), value: drawn?.card)
+            .motion(.spring(duration: 0.6, bounce: 0.24), value: drawn?.card)
         } controls: {
             VStack(spacing: 10) {
                 if game?.isFinished == true {
@@ -134,7 +142,7 @@ struct CircleGameView: View {
         }
         autoNote = notes.isEmpty ? nil : "Apuntado en el marcador · " + notes.joined(separator: " · ")
         result.isFinalKing ? Haptics.boom() : Haptics.tap(.medium)
-        withAnimation(.spring(duration: 0.5, bounce: 0.2)) {
+        withAnimation(.spring(duration: 0.6, bounce: 0.24)) {
             game = current
             drawn = (result.card, rule, drawer, result.isFinalKing)
         }

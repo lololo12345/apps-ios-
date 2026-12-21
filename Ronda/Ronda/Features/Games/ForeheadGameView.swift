@@ -52,11 +52,11 @@ struct ForeheadGameView: View {
                         .transition(.deal(reduceMotion: reduceMotion))
                 case .countdown(let value):
                     countdownCard(value)
-                        .transition(.scale(scale: 0.92).combined(with: .opacity))
+                        .transition(.pop(calm: reduceMotion))
                 case .playing:
                     clock
                     wordCard
-                        .transition(.scale(scale: 0.92).combined(with: .opacity))
+                        .transition(.pop(calm: reduceMotion))
                 case .done:
                     summary
                         .transition(.deal(reduceMotion: reduceMotion))
@@ -159,7 +159,7 @@ struct ForeheadGameView: View {
                 Label(flash == .correct ? "¡Sí!" : "Paso", systemImage: flash == .correct ? "checkmark.circle.fill" : "arrow.uturn.right.circle.fill")
                     .font(.system(size: 48, weight: .black, design: .rounded))
                     .foregroundStyle(.black.opacity(0.85))
-                    .transition(.scale(scale: 0.8).combined(with: .opacity))
+                    .transition(.pop(calm: reduceMotion))
             }
         }
         .frame(maxWidth: .infinity, minHeight: 300)
@@ -257,7 +257,7 @@ struct ForeheadGameView: View {
         case .countdown:
             Color.clear.frame(height: 52)
         case .playing:
-            HStack(spacing: 10) {
+            ButtonRow {
                 BigButton(title: "Pasar", symbol: "arrow.uturn.right", tint: Neon.orange, prominent: false, identifier: "forehead.pass", cooldown: 0.2) {
                     answer(.pass)
                 }

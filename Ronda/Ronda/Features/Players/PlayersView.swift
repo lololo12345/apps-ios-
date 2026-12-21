@@ -103,7 +103,7 @@ private struct PlayerEntry: View {
     @State private var rejected = false
     /// A name that can't go in shakes the field, like a wrong password.
     @State private var shakes: CGFloat = 0
-    /// Players added from here: the + hops for each one.
+    /// Players added from here: the + turns once for each one.
     @State private var added = 0
     @FocusState private var fieldFocused: Bool
 
@@ -124,7 +124,7 @@ private struct PlayerEntry: View {
                 add()
             } label: {
                 Image(systemName: "plus").font(.headline).frame(width: 22, height: 22)
-                    .iconMotion(.bounce, trigger: added)
+                    .iconMotion(.turn, trigger: added)
             }
             .buttonStyle(.glassProminent)
             .buttonBorderShape(.circle)

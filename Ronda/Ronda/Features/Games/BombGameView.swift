@@ -49,7 +49,7 @@ struct BombGameView: View {
                         .multilineTextAlignment(.center)
                         .minimumScaleFactor(0.6)
                         .id(category)
-                        .transition(.opacity)
+                        .transition(.pop(calm: reduceMotion))
                         .accessibilityIdentifier("bomb.category")
                 }
                 .frame(maxWidth: .infinity)
@@ -190,6 +190,9 @@ private struct BombDrawing: View {
                 .fill(RadialGradient(colors: [Neon.orange.opacity(0.2 + heat * 0.6), Neon.crimson.opacity(heat * 0.25), .clear], center: .center, startRadius: 10, endRadius: 170))
                 .scaleEffect(0.9 + heat * 0.3)
                 .motion(.easeInOut(duration: 0.4), value: heat)
+            if phase == .exploded && !reduceMotion && !LaunchOptions.isUITesting {
+                ShockWave()
+            }
             // One font size for both: the blast grows with a transform (a font size can't animate, it jumps), and
             // drawn at the big size and scaled down, the emoji stays sharp.
             Text(phase == .exploded ? "💥" : "💣")
@@ -200,6 +203,30 @@ private struct BombDrawing: View {
                 .motion(.spring(duration: 0.4, bounce: 0.4), value: phase)
                 .accessibilityLabel(phase == .exploded ? "La bomba ha explotado" : "Bomba")
         }
+    }
+}
+
+/// Two rings of light that burst out of the bomb and fade as they grow: transforms and an opacity on plain strokes, once.
+private struct ShockWave: View {
+    @State private var burst = false
+
+    var body: some View {
+        ZStack {
+            ring(Neon.amber, width: 10, size: 3.4, delay: 0)
+            ring(Neon.crimson, width: 6, size: 2.6, delay: 0.09)
+        }
+        .onAppear { burst = true }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func ring(_ color: Color, width: CGFloat, size: CGFloat, delay: Double) -> some View {
+        Circle()
+            .strokeBorder(color, lineWidth: width)
+            .frame(width: 150, height: 150)
+            .scaleEffect(burst ? size : 0.4)
+            .opacity(burst ? 0 : 0.9)
+            .motion(.easeOut(duration: 0.7).delay(delay), value: burst)
     }
 }
 

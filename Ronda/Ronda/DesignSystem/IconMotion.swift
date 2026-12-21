@@ -1,36 +1,13 @@
 import SwiftUI
 
-/// How an icon moves. Every one is an SF Symbol effect: the system's symbol renderer plays it on the icon's own
-/// layers, so nothing around the icon is measured or drawn again and the screen keeps its full 120 Hz. All of them
-/// stay still with calm motion (Reduce Motion, Efectos ligeros, ahorro de batería, Animaciones → Sin) and in UI tests,
-/// where a screenshot must never catch an icon half-way; «Rápidas» plays them faster.
-enum IconMotion: Sendable {
-    /// Hops, layer by layer where the symbol has layers (the three people of «¿Quién es más probable?» one after another).
-    case bounce
-    /// Shakes from side to side, like a hand waving.
-    case wiggle
-    /// Turns round, like the roulette.
-    case rotate
-    /// Fades and comes back, like an eye blinking.
-    case pulse
-    /// Swells and settles, slowly, like breathing. Only when it plays by itself: played once, it hops instead.
-    case breathe
-
-    /// Flames get a flicker of their own instead (`flameFlicker`).
-    static func isFlame(_ symbol: String) -> Bool { symbol.hasPrefix("flame") }
-}
+/// How icons move. The gestures themselves are in `Core/IconGesture.swift` (only numbers); here they become a single
+/// transform on the icon, so nothing around it is measured, laid out or drawn again while it plays and the screen keeps
+/// its full 120 Hz. All of them stay still with calm motion (Reduce Motion, Efectos ligeros, ahorro de batería,
+/// Animaciones → Sin) and in UI tests, where a screenshot must never catch an icon half-way; «Rápidas» plays them faster.
 
 extension GameKind {
-    /// Each game's icon has a gesture of its own: the hand waves, the roulette turns, the eye blinks, the head thinks…
-    var iconMotion: IconMotion {
-        switch self {
-        case .neverHave, .charades, .duels, .circle, .finger: .wiggle
-        case .roulette: .rotate
-        case .paranoia, .thermometer: .pulse
-        case .dares, .forehead: .breathe
-        case .mostLikely, .truthOrDrink, .bomb, .higherLower, .wouldRather, .impostor, .jury, .confessions: .bounce
-        }
-    }
+    /// Each game's icon acts out what it is: the hand waves, the roulette spins, the eye blinks, the heart beats…
+    var iconMotion: IconGesture { IconGesture.fitting(symbol) }
 
     /// Seconds of rest between two plays where icons move by themselves (the welcome pages): different for
     /// neighbouring games, so they take turns instead of moving all at once. The home screen has its conductor.
@@ -40,91 +17,176 @@ extension GameKind {
     }
 }
 
+extension IconGesture {
+    /// Flames also flicker for as long as they are on screen (`flameFlicker`).
+    static func isFlame(_ symbol: String) -> Bool { symbol.hasPrefix("flame") }
+}
+
 extension EnvironmentValues {
     /// True while something covers the screen (a game over the home screen): the icons under it stop moving, so the
-    /// phone never animates what nobody can see. They start again, in a wave, when the screen shows up again.
+    /// phone never animates what nobody can see. They start again when the screen shows up again.
     @Entry var iconsResting = false
 }
 
 extension MotionSpeed {
-    /// How fast symbol effects play: «Rápidas» like every other animation.
+    /// How fast symbol effects play and how short the pauses are: «Rápidas» like every other animation.
     var symbolSpeed: Double { self == .fast ? MotionSpeed.fastFactor : 1 }
 }
 
 extension View {
-    /// Plays `motion` once every time `trigger` changes: a tap, a new value, a setting switched on.
-    func iconMotion<Trigger: Equatable>(_ motion: IconMotion, trigger: Trigger) -> some View {
-        modifier(IconMotionOnChange(motion: motion, trigger: trigger))
+    /// Plays `gesture` once every time `trigger` changes: a tap, a new value, a setting switched on.
+    func iconMotion<Trigger: Equatable>(_ gesture: IconGesture, trigger: Trigger) -> some View {
+        modifier(IconMotionOnChange(gesture: gesture, trigger: trigger))
     }
 
-    /// Plays `motion` by itself, now and then, while the icon is on screen, resting `rest` seconds between plays.
-    func idleIconMotion(_ motion: IconMotion, rest: Double, active: Bool = true) -> some View {
-        modifier(IdleIconMotion(motion: motion, rest: rest, active: active))
+    /// Plays `gesture` each time `isOn` becomes true: the option just chosen moves, the one left behind stays still.
+    func iconMotion(_ gesture: IconGesture, whenever isOn: Bool) -> some View {
+        modifier(IconMotionWhenOn(gesture: gesture, isOn: isOn))
     }
 
-    /// A flame flickers, for as long as it's on screen, like a real one. Any other symbol is left as it is.
+    /// Plays `gesture` once when the icon arrives (as its card settles), and again every time `trigger` changes: the
+    /// lock of each new voter, the party popper of a result.
+    func iconArrival(_ gesture: IconGesture, trigger: Int = 0, delay: Double = 0.34) -> some View {
+        modifier(IconArrival(gesture: gesture, trigger: trigger, delay: delay))
+    }
+
+    /// Plays `gesture` by itself, now and then, while the icon is on screen: the first time after `delay` seconds, then
+    /// resting about `rest` seconds between plays (never exactly the same, so it doesn't feel like a machine).
+    func idleIconMotion(_ gesture: IconGesture, rest: Double, delay: Double = 0.6, active: Bool = true) -> some View {
+        modifier(IdleIconMotion(gesture: gesture, rest: rest, delay: delay, active: active))
+    }
+
+    /// A flame flickers for as long as it's on screen, and now and then a breath of air sways it. Any other symbol is
+    /// left as it is, with nothing attached.
+    @ViewBuilder
     func flameFlicker(_ symbol: String?) -> some View {
-        modifier(FlameFlicker(isFlame: symbol.map(IconMotion.isFlame) ?? false))
+        if let symbol, IconGesture.isFlame(symbol) {
+            modifier(FlameFlicker())
+        } else {
+            self
+        }
+    }
+}
+
+/// The icon at one instant of its gesture. `progress` goes from n to n + 1 in each play, at a steady pace: the
+/// gesture has its own timing inside. Resting, it changes nothing.
+private struct IconGestureEffect: GeometryEffect {
+    var progress: Double
+    let gesture: IconGesture
+
+    nonisolated var animatableData: Double {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    nonisolated func effectValue(size: CGSize) -> ProjectionTransform {
+        let pose = gesture.pose(at: progress - progress.rounded(.down))
+        guard pose != .rest else { return ProjectionTransform() }
+        let side = min(size.width, size.height)
+        let foot = CGPoint(x: size.width * CGFloat(gesture.anchor.x), y: size.height * CGFloat(gesture.anchor.y))
+        let place = CGPoint(x: foot.x + CGFloat(pose.x) * side, y: foot.y + CGFloat(pose.y) * side)
+        let width = CGFloat(pose.scaleX * cos(pose.flip * .pi / 180))
+        // In this order: the foot goes to the origin; the icon stretches and flips, leans, turns, and goes to its place.
+        let transform = CGAffineTransform(translationX: -foot.x, y: -foot.y)
+            .concatenating(CGAffineTransform(scaleX: width, y: CGFloat(pose.scaleY)))
+            .concatenating(CGAffineTransform(a: 1, b: 0, c: CGFloat(-pose.lean), d: 1, tx: 0, ty: 0))
+            .concatenating(CGAffineTransform(rotationAngle: CGFloat(pose.angle * .pi / 180)))
+            .concatenating(CGAffineTransform(translationX: place.x, y: place.y))
+        return ProjectionTransform(transform)
     }
 }
 
 private struct IconMotionOnChange<Trigger: Equatable>: ViewModifier {
-    let motion: IconMotion
+    let gesture: IconGesture
     let trigger: Trigger
     @Environment(\.calmMotion) private var calmMotion
     @Environment(\.motionSpeed) private var speed
+    /// Plays so far. Playing again before the last one ends goes on from where the icon is, without a jump.
+    @State private var plays = 0.0
 
     func body(content: Content) -> some View {
         if calmMotion || LaunchOptions.isUITesting {
             content
+        } else if gesture == .crowd {
+            // The people of a group hop one after another: the layers of the symbol, which only the system can move.
+            content.symbolEffect(.bounce.byLayer, options: .speed(speed.symbolSpeed), value: trigger)
         } else {
-            let options = SymbolEffectOptions.speed(speed.symbolSpeed)
-            switch motion {
-            case .bounce, .breathe: content.symbolEffect(.bounce.byLayer, options: options, value: trigger)
-            case .wiggle: content.symbolEffect(.wiggle.byLayer, options: options, value: trigger)
-            case .rotate: content.symbolEffect(.rotate.wholeSymbol, options: options, value: trigger)
-            case .pulse: content.symbolEffect(.pulse.byLayer, options: options, value: trigger)
-            }
+            content
+                .modifier(IconGestureEffect(progress: plays, gesture: gesture).ignoredByLayout())
+                .onChange(of: trigger) {
+                    withAnimation(.linear(duration: gesture.duration)) { plays += 1 }
+                }
         }
+    }
+}
+
+private struct IconMotionWhenOn: ViewModifier {
+    let gesture: IconGesture
+    let isOn: Bool
+    @State private var plays = 0
+
+    func body(content: Content) -> some View {
+        content
+            .iconMotion(gesture, trigger: plays)
+            .onChange(of: isOn) { if isOn { plays += 1 } }
+    }
+}
+
+private struct IconArrival: ViewModifier {
+    let gesture: IconGesture
+    let trigger: Int
+    let delay: Double
+    @Environment(\.calmMotion) private var calmMotion
+    @Environment(\.motionSpeed) private var speed
+    @State private var plays = 0
+
+    func body(content: Content) -> some View {
+        content
+            .iconMotion(gesture, trigger: plays)
+            .task(id: trigger) {
+                guard !calmMotion, !LaunchOptions.isUITesting,
+                      (try? await Task.sleep(for: .seconds(delay / speed.symbolSpeed))) != nil else { return }
+                plays += 1
+            }
     }
 }
 
 private struct IdleIconMotion: ViewModifier {
-    let motion: IconMotion
+    let gesture: IconGesture
     let rest: Double
+    let delay: Double
     let active: Bool
     @Environment(\.calmMotion) private var calmMotion
     @Environment(\.motionSpeed) private var speed
     @Environment(\.iconsResting) private var resting
+    @State private var plays = 0
 
     func body(content: Content) -> some View {
         let playing = active && !resting && !calmMotion && !LaunchOptions.isUITesting
-        // The rest is part of the effect: the renderer waits on its own, with no timer in the app.
-        let options = SymbolEffectOptions.repeat(.periodic(delay: rest)).speed(speed.symbolSpeed)
-        switch motion {
-        case .bounce: content.symbolEffect(.bounce.byLayer, options: options, isActive: playing)
-        case .wiggle: content.symbolEffect(.wiggle.byLayer, options: options, isActive: playing)
-        case .rotate: content.symbolEffect(.rotate.wholeSymbol, options: options, isActive: playing)
-        case .pulse: content.symbolEffect(.pulse.byLayer, options: options, isActive: playing)
-        case .breathe: content.symbolEffect(.breathe.byLayer, options: options, isActive: playing)
-        }
+        content
+            .iconMotion(gesture, trigger: plays)
+            .task(id: playing) {
+                guard playing else { return }
+                var pause = delay
+                while (try? await Task.sleep(for: .seconds(pause / speed.symbolSpeed))) != nil {
+                    plays += 1
+                    pause = gesture.duration + rest * .random(in: 0.8...1.2)
+                }
+            }
     }
 }
 
-/// The flame breathes layer by layer, the inner tongue out of step with the outer one: it flickers like a real
-/// flame, without ever drawing the icon again.
+/// The flame breathes layer by layer, the inner tongue out of step with the outer one, drawn by the system's symbol
+/// renderer; every few seconds it also licks upwards and sways.
 private struct FlameFlicker: ViewModifier {
-    let isFlame: Bool
     @Environment(\.calmMotion) private var calmMotion
     @Environment(\.motionSpeed) private var speed
     @Environment(\.iconsResting) private var resting
 
     func body(content: Content) -> some View {
-        if isFlame {
-            content.symbolEffect(.breathe.pulse.byLayer, options: .repeat(.continuous).speed(1.3 * speed.symbolSpeed),
-                                 isActive: !resting && !calmMotion && !LaunchOptions.isUITesting)
-        } else {
-            content
-        }
+        content
+            .symbolEffect(.breathe.pulse.byLayer, options: .repeat(.continuous).speed(1.3 * speed.symbolSpeed),
+                          isActive: !resting && !calmMotion && !LaunchOptions.isUITesting)
+            .idleIconMotion(.flare, rest: 3.4, delay: 1.2)
     }
 }

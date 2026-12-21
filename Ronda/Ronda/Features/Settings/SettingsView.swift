@@ -4,6 +4,9 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(PartySession.self) private var session
     @Environment(\.dismiss) private var dismiss
+    /// Groups below the first screen that are already built (all of them: `Self.laterGroups`).
+    @State private var built = 0
+    private static let laterGroups = 6
 
     var body: some View {
         NavigationStack {
@@ -18,18 +21,27 @@ struct SettingsView: View {
                     PenaltySettings()
                     TimeSettings()
                     ScreenSettings()
-                    ContentSettings()
-                    HotSettings()
-                    HelpSettings()
-                    ResetSettings()
-                    TipJarSection()
-                    ResponsibilitySettings()
+                    // The sheet comes up carrying only what can be seen; the rest is built once it has settled, one
+                    // group at a time, so neither the way up nor a quick scroll waits for a whole page of glass.
+                    if built >= 1 { ContentSettings() }
+                    if built >= 2 { HotSettings() }
+                    if built >= 3 { HelpSettings() }
+                    if built >= 4 { ResetSettings() }
+                    if built >= 5 { TipJarSection() }
+                    if built >= 6 { ResponsibilitySettings() }
                 }
                 .padding(.horizontal, Metrics.gutter)
                 .padding(.top, 8)
                 .padding(.bottom, 32)
             }
             .scrollIndicators(.hidden)
+            .task {
+                guard built < Self.laterGroups, (try? await Task.sleep(for: .milliseconds(420))) != nil else { return }
+                while built < Self.laterGroups, !Task.isCancelled {
+                    built += 1
+                    try? await Task.sleep(for: .milliseconds(30))
+                }
+            }
             .background(NightBackground(colors: [Neon.violet, Neon.cyan]))
             // The title lives in the content (ScreenTitle): the bar only holds «Listo».
             .navigationBarTitleDisplayMode(.inline)
@@ -121,7 +133,7 @@ private struct TimeSettings: View {
                      tint: Neon.cyan) {
             HStack(spacing: 10) {
                 RowLabel(title: "Rondas", symbol: "timer", colors: [Neon.violet, Neon.cyan],
-                         trigger: session.roundLength, motion: .wiggle)
+                         trigger: session.roundLength)
                 Spacer(minLength: 0)
                 GlassSegmented(options: RoundLength.allCases, selection: $session.roundLength, compact: true,
                                title: \.title, colors: { _ in [Neon.violet, Neon.cyan] },
@@ -132,7 +144,7 @@ private struct TimeSettings: View {
             .accessibilityIdentifier("settings.roundLength")
             HStack(spacing: 10) {
                 RowLabel(title: "Mecha", symbol: "burst.fill", colors: [Neon.crimson, Neon.orange],
-                         trigger: session.fuseLength, motion: .wiggle)
+                         trigger: session.fuseLength)
                 Spacer(minLength: 0)
                 GlassSegmented(options: FuseLength.allCases, selection: $session.fuseLength, compact: true,
                                title: \.title, colors: { _ in [Neon.crimson, Neon.orange] },
@@ -155,7 +167,7 @@ private struct ScreenSettings: View {
                      tint: Neon.violet) {
             Toggle(isOn: $session.keepAwake) {
                 RowLabel(title: "Pantalla siempre encendida", symbol: "sun.max.fill", colors: [Neon.amber, Neon.orange],
-                         trigger: session.keepAwake, motion: .rotate)
+                         trigger: session.keepAwake)
             }
             .accessibilityIdentifier("settings.keepAwake")
             Toggle(isOn: $session.fullScreenGames) {
@@ -171,23 +183,23 @@ private struct ScreenSettings: View {
             .accessibilityIdentifier("settings.largeCards")
             Toggle(isOn: $session.dimLights) {
                 RowLabel(title: "Luz tenue", symbol: "sun.min.fill", colors: [Neon.violet, Neon.cyan],
-                         detail: "Para jugar con las luces apagadas", trigger: session.dimLights, motion: .pulse)
+                         detail: "Para jugar con las luces apagadas", trigger: session.dimLights)
             }
             .accessibilityIdentifier("settings.dimLights")
             Toggle(isOn: $session.lightEffects) {
                 RowLabel(title: "Efectos ligeros", symbol: "leaf.fill", colors: [Neon.lime, Neon.cyan],
                          detail: session.savingBattery ? "Activados ahora por el modo de bajo consumo" : nil,
-                         trigger: session.lightEffects, motion: .wiggle)
+                         trigger: session.lightEffects)
             }
             .accessibilityIdentifier("settings.lightEffects")
             Toggle(isOn: $session.autoSaver) {
                 RowLabel(title: "Ahorro automático", symbol: "battery.25", colors: [Neon.lime, Neon.amber],
-                         detail: "Efectos ligeros solos en modo de bajo consumo", trigger: session.autoSaver, motion: .pulse)
+                         detail: "Efectos ligeros solos en modo de bajo consumo", trigger: session.autoSaver)
             }
             .accessibilityIdentifier("settings.autoSaver")
             VStack(alignment: .leading, spacing: 12) {
                 RowLabel(title: "Animaciones", symbol: "wand.and.stars", colors: [Neon.magenta, Neon.violet],
-                         trigger: session.motionSpeed, motion: .wiggle)
+                         trigger: session.motionSpeed)
                 GlassSegmented(options: MotionSpeed.allCases, selection: $session.motionSpeed, compact: true,
                                title: \.title,
                                colors: { speed in
@@ -230,12 +242,11 @@ private struct ContentSettings: View {
             .accessibilityIdentifier("settings.customCards")
             Toggle(isOn: $haptics) {
                 RowLabel(title: "Vibraciones", symbol: "iphone.radiowaves.left.and.right", colors: [Neon.violet, Neon.cyan],
-                         trigger: haptics, motion: .wiggle)
+                         trigger: haptics)
             }
             .onChange(of: haptics) { _, on in Haptics.enabled = on }
             .accessibilityIdentifier("settings.haptics")
-            ActionRow(title: "Empezar las cartas desde cero", symbol: "arrow.counterclockwise", colors: [Neon.orange, Neon.amber],
-                      motion: .wiggle) {
+            ActionRow(title: "Empezar las cartas desde cero", symbol: "arrow.counterclockwise", colors: [Neon.orange, Neon.amber]) {
                 DeckMemory.standard.forgetAll()
                 cardsReset += 1
             }
@@ -315,8 +326,7 @@ private struct ResetSettings: View {
                         ? "Todos los ajustes están como venían."
                         : "Deja todos los ajustes como venían. Los jugadores, el marcador y tus cartas no se tocan.",
                      tint: Neon.orange) {
-            ActionRow(title: "Restablecer ajustes", symbol: "arrow.uturn.backward", colors: [Neon.orange, Neon.crimson],
-                      motion: .wiggle) {
+            ActionRow(title: "Restablecer ajustes", symbol: "arrow.uturn.backward", colors: [Neon.orange, Neon.crimson]) {
                 confirm = true
             }
             .disabled(untouched)
@@ -392,7 +402,7 @@ struct GameVisibilityView: View {
                             HStack(spacing: 10) {
                                 // Each game's icon makes its own gesture when it's shown or hidden.
                                 RowLabel(title: kind.title, symbol: kind.symbol, colors: kind.gradient(for: .normal),
-                                         trigger: session.hiddenGames.contains(kind), motion: kind.iconMotion)
+                                         trigger: session.hiddenGames.contains(kind))
                                 Spacer(minLength: 0)
                                 // The grip says the row can be picked up.
                                 Image(systemName: "line.3.horizontal")
@@ -410,7 +420,7 @@ struct GameVisibilityView: View {
                     }
                 }
                 GlassSection(title: "Orden", footer: "Vuelve a poner los juegos como venían en la app.", tint: Neon.violet) {
-                    ActionRow(title: "Orden original", symbol: "arrow.up.arrow.down", colors: [Neon.violet, Neon.cyan], motion: .wiggle) {
+                    ActionRow(title: "Orden original", symbol: "arrow.up.arrow.down", colors: [Neon.violet, Neon.cyan]) {
                         withAnimation(calmMotion ? nil : .snappy) { session.resetGameOrder() }
                         Haptics.select()
                     }

@@ -78,7 +78,7 @@ struct RouletteGameView: View {
                     }
                     .frame(maxWidth: .infinity)
                     .neonCard(colors, padding: 16)
-                    .transition(.scale(scale: 0.9).combined(with: .opacity))
+                    .transition(.pop(calm: calmMotion))
                     .accessibilityIdentifier("roulette.result")
                 }
                 Spacer(minLength: 0)

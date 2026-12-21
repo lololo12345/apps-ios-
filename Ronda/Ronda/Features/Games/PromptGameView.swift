@@ -53,7 +53,7 @@ struct PromptGameView: View {
                         .gradientText(colors)
                         .contentTransition(.numericText(countsDown: true))
                         .countdownBeat(value)
-                        .transition(.scale.combined(with: .opacity))
+                        .transition(.pop(calm: reduceMotion))
                         .accessibilityLabel("Cuenta atrás \(value)")
                 } else {
                     SipBadge(count: penalty, lexicon: lexicon, prefix: badgePrefix)
@@ -129,7 +129,7 @@ struct PromptGameView: View {
             }
         case .truthOrDrink, .dares:
             let target = card?.involved.first ?? session.currentPlayer
-            HStack(spacing: 10) {
+            ButtonRow {
                 BigButton(title: lexicon.soberMode ? "Pasa: +\(lexicon.amount(penalty))" : "Pasa: bebe \(lexicon.amount(penalty))", tint: Neon.amber, prominent: false, identifier: "prompt.pass") {
                     session.give(penalty, to: target)
                     Haptics.tap(.medium)

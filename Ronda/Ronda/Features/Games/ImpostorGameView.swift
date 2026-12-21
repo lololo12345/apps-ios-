@@ -150,7 +150,7 @@ struct ImpostorGameView: View {
                         Image(systemName: "hand.tap.fill")
                             .font(.system(size: 34, weight: .bold))
                             .gradientText(colors)
-                            .idleIconMotion(.bounce, rest: 1.2)
+                            .idleIconMotion(.tap, rest: 1.2)
                         Text("Mantén pulsado para ver tu papel")
                             .font(.headline)
                             .foregroundStyle(.secondary)
@@ -177,7 +177,7 @@ struct ImpostorGameView: View {
             Image(systemName: symbol)
                 .font(.system(size: 50, weight: .bold))
                 .gradientText(colors)
-                .iconMotion(.bounce, trigger: phase)
+                .iconArrival(.fitting(symbol))
             Text(title)
                 .font(.system(.title, design: .rounded, weight: .bold))
                 .multilineTextAlignment(.center)
@@ -217,7 +217,7 @@ struct ImpostorGameView: View {
             Image(systemName: symbol)
                 .font(.system(size: 56, weight: .bold))
                 .gradientText(colors)
-                .iconMotion(.bounce, trigger: phase)
+                .iconArrival(.fitting(symbol))
             Text(title)
                 .font(.system(.largeTitle, design: .rounded, weight: .black))
             Text(detail)
@@ -280,7 +280,7 @@ struct ImpostorGameView: View {
                 }
             }
         case .caught:
-            HStack(spacing: 10) {
+            ButtonRow {
                 BigButton(title: "No la sabe", tint: tint, prominent: false, identifier: "impostor.missed") {
                     finish(ImpostorRound.outcome(accusedImpostor: true, impostorGuessedWord: false))
                 }

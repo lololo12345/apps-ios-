@@ -18,9 +18,13 @@ final class IconConductor {
     }
 
     @ObservationIgnored private var cues: [GameKind: Cue] = [:]
-    /// Games of the section on screen, in the order of the grid.
-    @ObservationIgnored var order: [GameKind] = []
-    @ObservationIgnored private var visible: Set<GameKind> = []
+    /// The section on screen, its games in the order of the grid, and those that may move (enough players).
+    @ObservationIgnored private var section = PartyMode.normal
+    @ObservationIgnored private var order: [GameKind] = []
+    @ObservationIgnored private var movable: Set<GameKind> = []
+    /// Tiles on screen, kept apart for each section: while one slides out and the other in, both have tiles for the
+    /// same games, and the ones leaving must not switch off the ones arriving.
+    @ObservationIgnored private var onScreen: [PartyMode: Set<GameKind>] = [:]
     @ObservationIgnored private var scrolling = false
     @ObservationIgnored private var quietUntil = Date.distantPast
     @ObservationIgnored private var lastTouch = Date.now
@@ -34,9 +38,16 @@ final class IconConductor {
         return cue
     }
 
+    /// The games on the home screen changed: another section, another order, more or fewer players.
+    func show(_ games: [GameKind], movable: [GameKind], section: PartyMode) {
+        self.section = section
+        order = games
+        self.movable = Set(movable)
+    }
+
     /// A tile came on screen or left it.
-    func setVisible(_ kind: GameKind, _ isVisible: Bool) {
-        if isVisible { visible.insert(kind) } else { visible.remove(kind) }
+    func setVisible(_ kind: GameKind, in section: PartyMode, _ isVisible: Bool) {
+        if isVisible { onScreen[section, default: []].insert(kind) } else { onScreen[section]?.remove(kind) }
     }
 
     /// The list started or stopped scrolling.
@@ -65,7 +76,7 @@ final class IconConductor {
                 waveWanted = false
                 // Lets the tiles settle (entrance, slide, zoom back from a game) before greeting.
                 guard await pause(0.6 / speed) else { return }
-                for kind in candidates() {
+                for kind in order.filter(visible.contains) {
                     if waveWanted || isQuiet { break }
                     play(kind)
                     guard await pause(0.14 / speed) else { return }
@@ -88,9 +99,8 @@ final class IconConductor {
         idle < 20 ? 2.2 : idle < 90 ? 4.5 : 9
     }
 
-    private func candidates() -> [GameKind] {
-        order.filter(visible.contains)
-    }
+    /// The icons that can move now: on screen, in the section showing, with enough players.
+    private var visible: Set<GameKind> { (onScreen[section] ?? []).intersection(movable) }
 
     /// The next icon to move: any tile on screen but the last one and its neighbours (beside, above and below it
     /// in the two columns). With only the last one or its neighbours on screen, any of them but the last; with only

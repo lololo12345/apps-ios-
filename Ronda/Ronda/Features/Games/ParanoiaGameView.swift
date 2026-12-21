@@ -66,7 +66,7 @@ struct ParanoiaGameView: View {
             Image(systemName: symbol)
                 .font(.system(size: 54, weight: .bold))
                 .gradientText(colors)
-                .idleIconMotion(.pulse, rest: 0.4)
+                .idleIconMotion(.fitting(symbol), rest: 1.8)
             Text(title)
                 .font(.system(.title, design: .rounded, weight: .bold))
                 .multilineTextAlignment(.center)
@@ -107,7 +107,7 @@ struct ParanoiaGameView: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.secondary)
                 PlayerPick(players: session.players, single: true, accent: colors[0]) { named in
-                    HStack(spacing: 10) {
+                    ButtonRow {
                         BigButton(title: "Que siga en secreto", tint: colors[0], prominent: false, identifier: "paranoia.keep") {
                             Haptics.select()
                             next()

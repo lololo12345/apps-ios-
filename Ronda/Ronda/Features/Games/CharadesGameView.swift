@@ -113,7 +113,7 @@ struct CharadesGameView: View {
             Image(systemName: symbol)
                 .font(.system(size: 60, weight: .bold))
                 .gradientText(colors)
-                .iconMotion(.bounce, trigger: phase)
+                .iconArrival(.fitting(symbol))
             Text(title)
                 .font(.system(.largeTitle, design: .rounded, weight: .black))
             Text(detail)
@@ -126,7 +126,7 @@ struct CharadesGameView: View {
         .overlay {
             if celebrate { ConfettiBurst(colors: colors) }
         }
-        .transition(.scale(scale: 0.9).combined(with: .opacity))
+        .transition(.pop(calm: reduceMotion))
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("charades.result")
     }
@@ -145,7 +145,7 @@ struct CharadesGameView: View {
                 }
             }
         case .acting:
-            HStack(spacing: 10) {
+            ButtonRow {
                 BigButton(title: "Rendirse", tint: Neon.amber, prominent: false, identifier: "charades.giveUp") {
                     finish(guessed: false, gaveUp: true)
                 }

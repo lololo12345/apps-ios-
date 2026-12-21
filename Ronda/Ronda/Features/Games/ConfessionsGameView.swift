@@ -95,7 +95,7 @@ struct ConfessionsGameView: View {
             Image(systemName: "envelope.fill")
                 .font(.system(size: 50, weight: .bold))
                 .gradientText(colors)
-                .iconMotion(.bounce, trigger: step)
+                .iconArrival(.letter, trigger: step)
             Text("Pasa el móvil a \(writer(step)?.name ?? "alguien")")
                 .font(.system(.title, design: .rounded, weight: .bold))
                 .multilineTextAlignment(.center)
@@ -161,7 +161,7 @@ struct ConfessionsGameView: View {
                 .overlay {
                     if verdict == .caught { ConfettiBurst(colors: colors) }
                 }
-                .transition(.scale(scale: 0.9).combined(with: .opacity))
+                .transition(.pop(calm: reduceMotion))
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("confess.verdict")
             }
@@ -197,7 +197,7 @@ struct ConfessionsGameView: View {
                 withAnimation { phase = .writing(step) }
             }
         case .writing(let step):
-            HStack(spacing: 10) {
+            ButtonRow {
                 BigButton(title: lexicon.soberMode ? "Paso: +\(lexicon.amount(Confession.penalty))" : "Paso: bebo \(lexicon.amount(Confession.penalty))", tint: tint, prominent: false, identifier: "confess.pass") {
                     session.give(Confession.penalty, to: writer(step))
                     advance(after: step)

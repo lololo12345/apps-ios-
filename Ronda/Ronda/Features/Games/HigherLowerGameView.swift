@@ -36,8 +36,13 @@ struct HigherLowerGameView: View {
                         SipBadge(count: max(1, game.pot), lexicon: session.lexicon, prefix: session.lexicon.soberMode ? "Si fallas, sumas" : "Si fallas, bebes")
                         if game.streak > 0 {
                             // A streak is on fire: the flame flickers.
-                            Label(game.streak == 1 ? "1 acierto" : "\(game.streak) aciertos seguidos", systemImage: "flame.fill")
-                                .flameFlicker("flame.fill")
+                            Label {
+                                Text(game.streak == 1 ? "1 acierto" : "\(game.streak) aciertos seguidos")
+                            } icon: {
+                                Image(systemName: "flame.fill")
+                                    .iconMotion(.flare, trigger: game.streak)
+                                    .flameFlicker("flame.fill")
+                            }
                                 .font(.subheadline.weight(.bold))
                                 .foregroundStyle(Neon.amber.ink)
                         }
@@ -50,16 +55,16 @@ struct HigherLowerGameView: View {
                         .font(.headline)
                         .foregroundStyle(message.good ? Neon.lime.ink : Neon.orange.ink)
                         .multilineTextAlignment(.center)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
                         .id(message.text)
+                        .transition(.pop(calm: reduceMotion))
                 }
                 Spacer(minLength: 0)
             }
-            .motion(.spring(duration: 0.45, bounce: 0.3), value: game?.current)
-            .motion(.smooth(duration: 0.25), value: message?.text)
+            .motion(.spring(duration: 0.6, bounce: 0.24), value: game?.current)
+            .motion(.spring(duration: 0.4, bounce: 0.25), value: message?.text)
         } controls: {
             VStack(spacing: 10) {
-                HStack(spacing: 10) {
+                ButtonRow {
                     BigButton(title: "Menor", symbol: "arrow.down", tint: Neon.cyan, identifier: "hl.lower") { guess(.lower) }
                     BigButton(title: "Mayor", symbol: "arrow.up", tint: Neon.amber, identifier: "hl.higher") { guess(.higher) }
                 }
@@ -85,7 +90,7 @@ struct HigherLowerGameView: View {
         var generator = SystemRandomNumberGenerator()
         let player = session.currentPlayer
         let result = current.guess(guess, using: &generator)
-        withAnimation(.spring(duration: 0.5, bounce: 0.2)) {
+        withAnimation(.spring(duration: 0.6, bounce: 0.24)) {
             game = current
         }
         let name = player?.name ?? "Alguien"

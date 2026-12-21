@@ -65,6 +65,8 @@ y **siempre se puede pasar** bebiendo.
 - **Marcador** de sorbos por jugador con podio y reinicio. La app apunta sola lo que puede saber
   (quién falla en Mayor o menor, quién pierde un duelo, las normas del Círculo y la Ruleta…).
 - **Orden en la mesa:** los jugadores se apuntan en el orden en que estáis sentados, así funcionan «izquierda» y «derecha».
+- **Los juegos, a vuestro gusto:** se mantiene pulsado un juego en el inicio y se arrastra a otro sitio; los demás hacen
+  hueco al momento. También en Ajustes → Juegos visibles, con «Orden original» para volver a como venía.
 - **Más de 12.200 cartas:** Yo nunca (268 Suave, 294 Fiesta, 1.149 Hot), ¿Quién es más probable? (192 / 226 / 687),
   Verdad o trago (193 / 230 / 736), 696 retos Hot, ¿Qué prefieres? (205 / 538 Hot), Paranoia (164 / 444 Hot),
   Mímica (298 / 421 Hot), El Impostor (749 palabras / 589 Hot), En la frente (469 / 493 Hot), Termómetro (292 escalas / 318 Hot),
@@ -153,14 +155,19 @@ de Liquid Glass que se puede arrastrar como los de iOS 26: al deslizarla se leva
 transparente (más grande que la barra, con la opción encima, nítida y ampliada), sigue el dedo y cae con un rebote en
 la opción más cercana al soltar. Al arrastrar solo se redibuja la lente, no las opciones.
 
+Cada icono hace un gesto propio, según lo que es (`Core/IconGesture.swift`, solo números y con tests): la mano saluda, el
+ojo parpadea, la ruleta coge impulso y frena, el corazón late. En el inicio los dirige `IconConductor`: se mueve uno cada
+vez, solo los que se ven y nunca dos vecinos seguidos, quietos al desplazar y más tranquilos cuanto más tiempo sin tocar.
+Las pantallas cambian como páginas, solo con movimiento, y abrir un juego no redibuja nada del inicio.
+
 Empieza en modo oscuro (se juega de noche y una pantalla blanca en mitad de la mesa rompería el ambiente),
 pero en Ajustes → Apariencia se puede pasar a claro o a automático.
 
 ## Tests
 | Suite | Qué cubre |
 |---|---|
-| `RondaTests` | Barajas sin repetición, nombres y orden en la mesa, marcador con empates, textos con jugadores, modo sin alcohol, Mayor o menor, El Círculo (el cuarto Rey), mecha de la bomba, duelos, ruleta (cae donde debe y respeta los pesos), contenido suficiente y sin duplicados, cartas propias (también listas pegadas de un chat: números, viñetas, varias por línea, relleno y repetidas), persistencia de la sesión, los ajustes de pantalla (animaciones, ahorro automático, restablecer) y las propinas con una tienda local de StoreKit (compra, reembolso, compra con permiso de la familia y fallo). |
-| `RondaUITests` | Primer arranque (edad y Cómo se juega, también en claro, para menores y desde Ajustes), los juegos del apartado Normal con el marcador, ¿Qué prefieres?, Paranoia y Mímica (Normal y Hot), el apartado Hot con el consentimiento, los ajustes con el modo sin alcohol, la pantalla completa, la luz tenue, las animaciones y restablecer, las propinas (también sin App Store y sin conexión), arrastrar la lente de cristal entre opciones, pegar una lista en Mis cartas, la lista de jugadores y una mesa de 8 con nombres de 16 letras y la letra al máximo (XXXL). |
+| `RondaTests` | Barajas sin repetición, nombres y orden en la mesa, marcador con empates, textos con jugadores, modo sin alcohol, Mayor o menor, El Círculo (el cuarto Rey), mecha de la bomba, duelos, ruleta (cae donde debe y respeta los pesos), contenido suficiente y sin duplicados, cartas propias (también listas pegadas de un chat: números, viñetas, varias por línea, relleno y repetidas), persistencia de la sesión, los ajustes de pantalla (animaciones, ahorro automático, restablecer) y los gestos de los iconos (empiezan y acaban en reposo, sin saltos), el orden de los juegos y las propinas con una tienda local de StoreKit (compra, reembolso, compra con permiso de la familia y fallo). |
+| `RondaUITests` | Primer arranque (edad y Cómo se juega, también en claro, para menores y desde Ajustes), los juegos del apartado Normal con el marcador, ¿Qué prefieres?, Paranoia y Mímica (Normal y Hot), el apartado Hot con el consentimiento, los ajustes con el modo sin alcohol, la pantalla completa, la luz tenue, las animaciones y restablecer, las propinas (también sin App Store y sin conexión), arrastrar la lente de cristal entre opciones, cambiar un juego de sitio arrastrándolo, pegar una lista en Mis cartas, la lista de jugadores y una mesa de 8 con nombres de 16 letras y la letra al máximo (XXXL). |
 
 ## Ejecutar
 Abre `Ronda.xcodeproj`, elige tu equipo y un *Bundle Identifier* propio en *Signing & Capabilities* y pulsa ⌘R.
