@@ -240,7 +240,9 @@ private struct WelcomeScene: View {
             ZStack {
                 ForEach(Array(Self.games.enumerated()), id: \.offset) { index, game in
                     let angle = Double(index) / Double(Self.games.count) * 360
-                    NeonBadge(symbol: game.symbol, colors: game.gradient(for: .normal), size: 44)
+                    // Each game makes its own gesture as it goes round, like on the home screen.
+                    NeonBadge(symbol: game.symbol, colors: game.gradient(for: .normal), size: 44,
+                              motion: game.iconMotion, idleRest: game.idleRest)
                         .animation(orbit) { $0.rotationEffect(.degrees(-angle - turn)) }
                         .offset(y: -Self.radius)
                         .rotationEffect(.degrees(angle))

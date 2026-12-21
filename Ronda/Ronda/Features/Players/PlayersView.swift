@@ -103,6 +103,8 @@ private struct PlayerEntry: View {
     @State private var rejected = false
     /// A name that can't go in shakes the field, like a wrong password.
     @State private var shakes: CGFloat = 0
+    /// Players added from here: the + hops for each one.
+    @State private var added = 0
     @FocusState private var fieldFocused: Bool
 
     var body: some View {
@@ -122,6 +124,7 @@ private struct PlayerEntry: View {
                 add()
             } label: {
                 Image(systemName: "plus").font(.headline).frame(width: 22, height: 22)
+                    .iconMotion(.bounce, trigger: added)
             }
             .buttonStyle(.glassProminent)
             .buttonBorderShape(.circle)
@@ -154,6 +157,7 @@ private struct PlayerEntry: View {
         if withAnimation(.snappy, { session.addPlayer(named: draft) }) {
             draft = ""
             rejected = false
+            added += 1
             Haptics.tap()
         } else if !draft.trimmingCharacters(in: .whitespaces).isEmpty {
             withAnimation(.snappy) { rejected = true }

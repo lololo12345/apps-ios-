@@ -97,27 +97,20 @@ struct HomeView: View {
             Spacer()
             GlassEffectContainer(spacing: 8) {
                 HStack(spacing: 8) {
-                    headerButton("person.2.fill", label: "Jugadores", id: "home.players") { showPlayers = true }
-                    headerButton("trophy.fill", label: "Marcador", id: "home.scoreboard") { showScoreboard = true }
-                    headerButton("gearshape.fill", label: "Ajustes", id: "home.settings") { showSettings = true }
+                    HeaderIconButton(symbol: "person.2.fill", label: "Jugadores", id: "home.players", motion: .bounce,
+                                     tint: headerTint) { showPlayers = true }
+                    HeaderIconButton(symbol: "trophy.fill", label: "Marcador", id: "home.scoreboard", motion: .wiggle,
+                                     tint: headerTint) { showScoreboard = true }
+                    HeaderIconButton(symbol: "gearshape.fill", label: "Ajustes", id: "home.settings", motion: .rotate,
+                                     tint: headerTint) { showSettings = true }
                 }
             }
         }
         .padding(.top, 8)
     }
 
-    private func headerButton(_ symbol: String, label: String, id: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol).font(.headline).frame(width: 24, height: 24)
-        }
-        .buttonStyle(.glass)
-        .buttonBorderShape(.circle)
-        // Icons follow the section: violet at night, rose in Hot (never violet on the red background).
-        .tint((session.mode == .hot ? Neon.rose : Neon.violet).ink)
-        .motion(.smooth(duration: 0.3), value: session.mode)
-        .accessibilityLabel(label)
-        .accessibilityIdentifier(id)
-    }
+    /// Icons follow the section: violet at night, rose in Hot (never violet on the red background).
+    private var headerTint: Color { (session.mode == .hot ? Neon.rose : Neon.violet).ink }
 
     /// Normal ⇄ Hot on Liquid Glass: the tinted lens glides to the chosen section and takes its colours.
     private var modePicker: some View {
@@ -196,6 +189,36 @@ struct HomeView: View {
     }
 }
 
+/// A round glass button of the home bar. Its icon plays its gesture on every tap (the people hop, the trophy shakes,
+/// the gear turns), with the tap count kept here: a tap never recalculates the home screen.
+private struct HeaderIconButton: View {
+    let symbol: String
+    let label: String
+    let id: String
+    let motion: IconMotion
+    let tint: Color
+    let action: () -> Void
+    @State private var taps = 0
+
+    var body: some View {
+        Button {
+            taps += 1
+            action()
+        } label: {
+            Image(systemName: symbol)
+                .font(.headline)
+                .frame(width: 24, height: 24)
+                .iconMotion(motion, trigger: taps)
+        }
+        .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
+        .tint(tint)
+        .motion(.smooth(duration: 0.3), value: tint)
+        .accessibilityLabel(label)
+        .accessibilityIdentifier(id)
+    }
+}
+
 /// Players, the tally and whose turn it is, in three small neon tiles. A view of its own: a sip given during a game
 /// redraws these three tiles, not the whole home screen waiting under the game.
 private struct HomeStats: View {
@@ -233,7 +256,8 @@ struct GameTile: View {
     var body: some View {
         let colors = kind.gradient(for: mode)
         VStack(alignment: .leading, spacing: 10) {
-            NeonBadge(symbol: kind.symbol, colors: colors)
+            // Every game makes its own gesture now and then: the hand waves, the roulette turns, the eye blinks.
+            NeonBadge(symbol: kind.symbol, colors: colors, motion: kind.iconMotion, idleRest: kind.idleRest)
             Spacer(minLength: 0)
             Text(kind.title)
                 .font(.headline)
@@ -272,6 +296,7 @@ struct HotConsentCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Label("Antes de entrar", systemImage: "flame.fill")
+                .flameFlicker("flame.fill")
                 .font(.title3.weight(.bold))
                 .foregroundStyle(Neon.rose.ink)
             VStack(alignment: .leading, spacing: 10) {

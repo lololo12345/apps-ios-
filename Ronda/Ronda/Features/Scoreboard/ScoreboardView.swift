@@ -20,6 +20,8 @@ struct ScoreboardView: View {
                                 systemImage: "trophy",
                                 description: Text("Jugad un poco: cada vez que alguien \(session.lexicon.soberMode ? "sume puntos" : "beba"), aparecerá aquí.")
                             )
+                            // The empty trophy waits, shaking now and then.
+                            .idleIconMotion(.wiggle, rest: 4)
                             .padding(.top, 40)
                         } else {
                             // Only who has something on the board climbs the podium: no medal for 0.

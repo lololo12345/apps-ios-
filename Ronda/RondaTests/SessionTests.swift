@@ -47,6 +47,17 @@ struct SessionTests {
         #expect(!TutorialStep.rules.message(sober: true, canUseHot: false).contains("sin alcohol"))
     }
 
+    @Test func gameIconsMoveInTurnsAndOnlyFlamesFlicker() {
+        let rests = GameKind.allCases.map(\.idleRest)
+        #expect(rests.allSatisfy { (5...11).contains($0) })
+        // Neighbouring tiles never rest the same time, so they don't move together.
+        for (one, next) in zip(rests, rests.dropFirst()) { #expect(one != next) }
+        #expect(IconMotion.isFlame(GameKind.bomb.symbol))
+        #expect(IconMotion.isFlame(PartyMode.hot.symbol))
+        #expect(!GameKind.allCases.filter { $0 != .bomb }.contains { IconMotion.isFlame($0.symbol) })
+        #expect(MotionSpeed.fast.symbolSpeed > MotionSpeed.normal.symbolSpeed)
+    }
+
     @Test func appearanceStartsDarkAndIsRemembered() {
         let defaults = makeDefaults()
         let session = PartySession(defaults: defaults, uiTesting: false)

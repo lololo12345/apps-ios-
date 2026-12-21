@@ -34,12 +34,17 @@ struct GameScaffold<Content: View, Controls: View>: View {
 
                         Spacer()
                         HStack(spacing: 8) {
+                            // The game's own gesture, now and then, all game long; the bomb's flame flickers.
                             Image(systemName: game.symbol)
+                                .idleIconMotion(game.iconMotion, rest: 7, active: !IconMotion.isFlame(game.symbol))
+                                .flameFlicker(game.symbol)
                             Text(game.barTitle)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.7)
                             if mode == .hot {
-                                Image(systemName: "flame.fill").foregroundStyle(Neon.crimson)
+                                Image(systemName: "flame.fill")
+                                    .foregroundStyle(Neon.crimson)
+                                    .flameFlicker("flame.fill")
                             }
                         }
                         .font(.headline)
@@ -57,6 +62,7 @@ struct GameScaffold<Content: View, Controls: View>: View {
                             showRules = true
                         } label: {
                             Image(systemName: "questionmark").font(.headline).frame(width: 24, height: 24)
+                                .iconMotion(.wiggle, trigger: showRules)
                         }
                         .buttonStyle(.glass)
                         .buttonBorderShape(.circle)
@@ -256,6 +262,8 @@ struct SipBadge: View {
 
     var body: some View {
         Label((prefix.map { $0 + " " } ?? "") + lexicon.sips(count), systemImage: lexicon.drinkSymbol)
+            // The glass hops when the stake changes (the pot of Mayor o menor grows with every hit).
+            .iconMotion(.bounce, trigger: count)
             .font(.subheadline.weight(.bold))
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
@@ -407,6 +415,8 @@ struct BigButton: View {
                 if let symbol {
                     Image(systemName: symbol)
                         .symbolEffect(.bounce.up.byLayer, value: taps)
+                        // «Encender la mecha», «Todos estamos de acuerdo»: the flame on the button is alight.
+                        .flameFlicker(symbol)
                 }
             }
             .font(.headline)
@@ -501,6 +511,9 @@ struct NeonBadge: View {
     let symbol: String
     let colors: [Color]
     var size: CGFloat = 46
+    /// The icon's own gesture, played by itself now and then (`idleRest` seconds apart). Flames always flicker.
+    var motion: IconMotion?
+    var idleRest: Double = 8
     @Environment(\.dimLights) private var dimLights
 
     var body: some View {
@@ -514,6 +527,9 @@ struct NeonBadge: View {
                     .foregroundStyle(.black.opacity(0.2))
                     .offset(y: 1)
             }
+            // On both copies at once, so the shadow moves with the icon. The circle under them stays still.
+            .flameFlicker(symbol)
+            .idleIconMotion(motion ?? .bounce, rest: idleRest, active: motion != nil && !IconMotion.isFlame(symbol))
             .frame(width: size, height: size)
             .background {
                 ZStack {
@@ -550,6 +566,9 @@ struct StatTile: View {
             Image(systemName: symbol)
                 .font(.subheadline.weight(.bold))
                 .gradientText(colors)
+                // Hops when its number changes: someone joins, drinks, or it's someone else's turn.
+                .iconMotion(.bounce, trigger: value)
+                .flameFlicker(symbol)
             ViewThatFits(in: .horizontal) {
                 valueText(value)
                 if let compactValue { valueText(compactValue) }

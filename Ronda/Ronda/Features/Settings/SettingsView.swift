@@ -69,7 +69,8 @@ private struct GameSettings: View {
                         : "En modo sin alcohol los sorbos se convierten en puntos y prendas.",
                      tint: Neon.amber) {
             Toggle(isOn: $session.soberPreference) {
-                RowLabel(title: "Modo sin alcohol", symbol: "star.fill", colors: [Neon.amber, Neon.orange])
+                RowLabel(title: "Modo sin alcohol", symbol: "star.fill", colors: [Neon.amber, Neon.orange],
+                         trigger: session.soberPreference)
             }
             .disabled(session.ageStatus == .minor)
             .accessibilityIdentifier("settings.sober")
@@ -86,7 +87,8 @@ private struct PenaltySettings: View {
                      footer: "\(session.lexicon.adapt(session.penaltyLevel.detail)) \(session.randomTurns ? "Le toca a alguien al azar, sin repetir hasta que hayáis jugado todos." : "Los turnos siguen el orden en que estáis sentados.")",
                      tint: Neon.orange) {
             VStack(alignment: .leading, spacing: 12) {
-                RowLabel(title: "Castigos", symbol: "flame.fill", colors: [Neon.orange, Neon.crimson])
+                RowLabel(title: "Castigos", symbol: "flame.fill", colors: [Neon.orange, Neon.crimson],
+                         trigger: session.penaltyLevel)
                 GlassSegmented(options: PenaltyLevel.allCases, selection: $session.penaltyLevel, compact: true,
                                title: \.title,
                                colors: { level in
@@ -101,7 +103,8 @@ private struct PenaltySettings: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("settings.penalty")
             Toggle(isOn: $session.randomTurns) {
-                RowLabel(title: "Turnos al azar", symbol: "shuffle", colors: [Neon.cyan, Neon.violet])
+                RowLabel(title: "Turnos al azar", symbol: "shuffle", colors: [Neon.cyan, Neon.violet],
+                         trigger: session.randomTurns)
             }
             .accessibilityIdentifier("settings.randomTurns")
         }
@@ -117,7 +120,8 @@ private struct TimeSettings: View {
                      footer: "Rondas: lo que dura cada turno de Mímica y En la frente. Mecha: cuánto puede tardar en explotar La Bomba.",
                      tint: Neon.cyan) {
             HStack(spacing: 10) {
-                RowLabel(title: "Rondas", symbol: "timer", colors: [Neon.violet, Neon.cyan])
+                RowLabel(title: "Rondas", symbol: "timer", colors: [Neon.violet, Neon.cyan],
+                         trigger: session.roundLength, motion: .wiggle)
                 Spacer(minLength: 0)
                 GlassSegmented(options: RoundLength.allCases, selection: $session.roundLength, compact: true,
                                title: \.title, colors: { _ in [Neon.violet, Neon.cyan] },
@@ -127,7 +131,8 @@ private struct TimeSettings: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("settings.roundLength")
             HStack(spacing: 10) {
-                RowLabel(title: "Mecha", symbol: "burst.fill", colors: [Neon.crimson, Neon.orange])
+                RowLabel(title: "Mecha", symbol: "burst.fill", colors: [Neon.crimson, Neon.orange],
+                         trigger: session.fuseLength, motion: .wiggle)
                 Spacer(minLength: 0)
                 GlassSegmented(options: FuseLength.allCases, selection: $session.fuseLength, compact: true,
                                title: \.title, colors: { _ in [Neon.crimson, Neon.orange] },
@@ -149,35 +154,40 @@ private struct ScreenSettings: View {
                      footer: "Luz tenue baja los brillos de colores para jugar a oscuras. Efectos ligeros quita las luces que se mueven y los brillos: va mejor en iPhones antiguos y gasta menos batería. La cuenta atrás y la ruleta siempre van a su ritmo, elijas las animaciones que elijas.",
                      tint: Neon.violet) {
             Toggle(isOn: $session.keepAwake) {
-                RowLabel(title: "Pantalla siempre encendida", symbol: "sun.max.fill", colors: [Neon.amber, Neon.orange])
+                RowLabel(title: "Pantalla siempre encendida", symbol: "sun.max.fill", colors: [Neon.amber, Neon.orange],
+                         trigger: session.keepAwake, motion: .rotate)
             }
             .accessibilityIdentifier("settings.keepAwake")
             Toggle(isOn: $session.fullScreenGames) {
                 RowLabel(title: "Pantalla completa al jugar", symbol: "arrow.up.left.and.arrow.down.right",
-                         colors: [Neon.cyan, Neon.violet], detail: "Sin hora ni batería encima del juego")
+                         colors: [Neon.cyan, Neon.violet], detail: "Sin hora ni batería encima del juego",
+                         trigger: session.fullScreenGames)
             }
             .accessibilityIdentifier("settings.fullScreen")
             Toggle(isOn: $session.largeCards) {
-                RowLabel(title: "Letra grande en las cartas", symbol: "textformat.size", colors: [Neon.violet, Neon.magenta])
+                RowLabel(title: "Letra grande en las cartas", symbol: "textformat.size", colors: [Neon.violet, Neon.magenta],
+                         trigger: session.largeCards)
             }
             .accessibilityIdentifier("settings.largeCards")
             Toggle(isOn: $session.dimLights) {
                 RowLabel(title: "Luz tenue", symbol: "sun.min.fill", colors: [Neon.violet, Neon.cyan],
-                         detail: "Para jugar con las luces apagadas")
+                         detail: "Para jugar con las luces apagadas", trigger: session.dimLights, motion: .pulse)
             }
             .accessibilityIdentifier("settings.dimLights")
             Toggle(isOn: $session.lightEffects) {
                 RowLabel(title: "Efectos ligeros", symbol: "leaf.fill", colors: [Neon.lime, Neon.cyan],
-                         detail: session.savingBattery ? "Activados ahora por el modo de bajo consumo" : nil)
+                         detail: session.savingBattery ? "Activados ahora por el modo de bajo consumo" : nil,
+                         trigger: session.lightEffects, motion: .wiggle)
             }
             .accessibilityIdentifier("settings.lightEffects")
             Toggle(isOn: $session.autoSaver) {
                 RowLabel(title: "Ahorro automático", symbol: "battery.25", colors: [Neon.lime, Neon.amber],
-                         detail: "Efectos ligeros solos en modo de bajo consumo")
+                         detail: "Efectos ligeros solos en modo de bajo consumo", trigger: session.autoSaver, motion: .pulse)
             }
             .accessibilityIdentifier("settings.autoSaver")
             VStack(alignment: .leading, spacing: 12) {
-                RowLabel(title: "Animaciones", symbol: "wand.and.stars", colors: [Neon.magenta, Neon.violet])
+                RowLabel(title: "Animaciones", symbol: "wand.and.stars", colors: [Neon.magenta, Neon.violet],
+                         trigger: session.motionSpeed, motion: .wiggle)
                 GlassSegmented(options: MotionSpeed.allCases, selection: $session.motionSpeed, compact: true,
                                title: \.title,
                                colors: { speed in
@@ -219,11 +229,13 @@ private struct ContentSettings: View {
             }
             .accessibilityIdentifier("settings.customCards")
             Toggle(isOn: $haptics) {
-                RowLabel(title: "Vibraciones", symbol: "iphone.radiowaves.left.and.right", colors: [Neon.violet, Neon.cyan])
+                RowLabel(title: "Vibraciones", symbol: "iphone.radiowaves.left.and.right", colors: [Neon.violet, Neon.cyan],
+                         trigger: haptics, motion: .wiggle)
             }
             .onChange(of: haptics) { _, on in Haptics.enabled = on }
             .accessibilityIdentifier("settings.haptics")
-            ActionRow(title: "Empezar las cartas desde cero", symbol: "arrow.counterclockwise", colors: [Neon.orange, Neon.amber]) {
+            ActionRow(title: "Empezar las cartas desde cero", symbol: "arrow.counterclockwise", colors: [Neon.orange, Neon.amber],
+                      motion: .wiggle) {
                 DeckMemory.standard.forgetAll()
                 cardsReset += 1
             }
@@ -258,7 +270,8 @@ private struct HotSettings: View {
                             : "El aviso del modo Hot sale cada vez que abres la app.",
                          tint: Neon.crimson) {
                 Toggle(isOn: $session.rememberHot) {
-                    RowLabel(title: "Recordar la confirmación Hot", symbol: "flame", colors: [Neon.crimson, Neon.magenta])
+                    RowLabel(title: "Recordar la confirmación Hot", symbol: "flame", colors: [Neon.crimson, Neon.magenta],
+                             trigger: session.rememberHot)
                 }
                 .accessibilityIdentifier("settings.rememberHot")
             }
@@ -302,7 +315,8 @@ private struct ResetSettings: View {
                         ? "Todos los ajustes están como venían."
                         : "Deja todos los ajustes como venían. Los jugadores, el marcador y tus cartas no se tocan.",
                      tint: Neon.orange) {
-            ActionRow(title: "Restablecer ajustes", symbol: "arrow.uturn.backward", colors: [Neon.orange, Neon.crimson]) {
+            ActionRow(title: "Restablecer ajustes", symbol: "arrow.uturn.backward", colors: [Neon.orange, Neon.crimson],
+                      motion: .wiggle) {
                 confirm = true
             }
             .disabled(untouched)
@@ -371,7 +385,9 @@ struct GameVisibilityView: View {
                              tint: Neon.cyan) {
                     ForEach(GameKind.allCases) { kind in
                         Toggle(isOn: binding(for: kind)) {
-                            RowLabel(title: kind.title, symbol: kind.symbol, colors: kind.gradient(for: .normal))
+                            // Each game's icon makes its own gesture when it's shown or hidden.
+                            RowLabel(title: kind.title, symbol: kind.symbol, colors: kind.gradient(for: .normal),
+                                     trigger: session.hiddenGames.contains(kind), motion: kind.iconMotion)
                         }
                         .disabled(isLastVisible(kind))
                         .accessibilityIdentifier("visible.\(kind.rawValue)")
