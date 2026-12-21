@@ -2196,7 +2196,7 @@ extension CardBank {
         "Unas botas por encima de la rodilla",
     ]
 
-    static let spectrumNormal: [String] = [
+    static let spectrumNormal: [String] = spectrumNormalVerbena + [
         "Frío|Caliente",
         "Barato|Caro",
         "Aburrido|Divertido",
@@ -2737,7 +2737,7 @@ extension CardBank {
         "Peor mensaje a un ex|Mejor mensaje a un ex",
     ]
 
-    static let juryNormal: [String] = [
+    static let juryNormal: [String] = juryNormalVerbena + [
         "¿Quién tiene la risa más contagiosa?",
         "¿Quién es el más pesado cuando bebe?",
         "¿Quién sería el peor compañero de piso?",
@@ -3529,7 +3529,7 @@ extension CardBank {
         "¿Quién ha hecho la mejor maleta para una escapada de sexo?",
     ]
 
-    static let fingerNormal: [String] = [
+    static let fingerNormal: [String] = fingerNormalVerbena + [
         "Bebe 2 sorbos.",
         "Bebe 3 sorbos y elige a alguien que beba contigo.",
         "Reparte 3 sorbos como quieras.",
@@ -3896,7 +3896,7 @@ extension CardBank {
         "Te libras: elige a dos que se besen por ti.",
     ]
 
-    static let confessionsNormal: [String] = [
+    static let confessionsNormal: [String] = confessionsNormalVerbena + [
         "Tu peor cita, en una frase.",
         "Lo más raro que has buscado en internet.",
         "Lo más vergonzoso que te ha pasado en público.",

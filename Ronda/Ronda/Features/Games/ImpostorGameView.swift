@@ -150,7 +150,7 @@ struct ImpostorGameView: View {
                         Image(systemName: "hand.tap.fill")
                             .font(.system(size: 34, weight: .bold))
                             .gradientText(colors)
-                            .symbolEffect(.pulse, options: .repeating, isActive: !reduceMotion && !LaunchOptions.isUITesting)
+                            .idleIconMotion(.bounce, rest: 1.2)
                         Text("Mantén pulsado para ver tu papel")
                             .font(.headline)
                             .foregroundStyle(.secondary)

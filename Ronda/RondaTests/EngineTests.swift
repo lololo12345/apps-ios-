@@ -143,8 +143,11 @@ struct CardTextTests {
         #expect(!sober.adapt("Brindis general: bebe toda la mesa.").contains("bebe"))
         #expect(sober.adapt("Elige a alguien: os quitáis una prenda, o bebéis 3 cada uno.") == "Elige a alguien: os quitáis una prenda, o sumáis 3 cada uno.")
         #expect(sober.adapt("Todos los demás beben 1 a tu salud.") == "Todos los demás suman 1 a tu salud.")
+        #expect(sober.adapt("Reparte 3 sorbos como quieras.") == "Reparte 3 puntos como quieras.")
+        #expect(sober.adapt("Reparte 1 sorbo.") == "Reparte 1 punto.")
+        #expect(sober.adapt("Reparte 3 entre quien quieras.") == "Reparte puntos: 3 entre quien quieras.")
         // In alcohol-free mode no card ever tells anyone to drink a number of sips.
-        let drinkOrders = ["bebe ", "Bebe ", "bebes ", "Bebes ", "bebéis ", "bebed ", "beben ", "o beber ", "o beba "]
+        let drinkOrders = ["bebe ", "Bebe ", "bebes ", "Bebes ", "bebéis ", "bebed ", "beben ", "beban ", "o beber ", "beba "]
         for card in CardBank.allCards {
             let text = sober.adapt(card)
             for order in drinkOrders {
@@ -589,8 +592,27 @@ struct ContentTests {
         #expect(CardBank.neverHot.count >= 480 && CardBank.truthHot.count >= 340 && CardBank.mostLikelyHot.count >= 320)
     }
 
+    @Test func normalDecksAreBigAndClean() {
+        #expect(CardBank.neverSoft.count >= 260 && CardBank.neverParty.count >= 290 && CardBank.mostLikelySoft.count >= 190)
+        #expect(CardBank.mostLikelyParty.count >= 220 && CardBank.truthSoft.count >= 190 && CardBank.truthParty.count >= 225)
+        #expect(CardBank.wouldRatherNormal.count >= 200 && CardBank.paranoiaNormal.count >= 160 && CardBank.fingerNormal.count >= 160)
+        #expect(CardBank.confessionsNormal.count >= 235 && CardBank.charadesNormal.count >= 295 && CardBank.juryNormal.count >= 350)
+        let verbena = CardBank.neverSoftVerbena + CardBank.neverPartyVerbena + CardBank.mostLikelySoftVerbena
+            + CardBank.mostLikelyPartyVerbena + CardBank.truthSoftVerbena + CardBank.truthPartyVerbena
+            + CardBank.paranoiaNormalVerbena + CardBank.fingerNormalVerbena + CardBank.confessionsNormalVerbena
+            + CardBank.juryNormalVerbena + CardBank.charadesNormalVerbena + CardBank.bombNormalVerbena
+        // Normal mode is what a sober table (or a younger one) plays: nothing sexual in the new batch.
+        let adult = ["sexo", "sexual", "desnud", "lencer", "condón", "orgasm", "porno", "erótic", "excitad"]
+        for card in verbena {
+            #expect(!adult.contains { card.lowercased().contains($0) }, "\(card)")
+        }
+        for card in CardBank.wouldRatherNormalVerbena + CardBank.spectrumNormalVerbena {
+            #expect(card.split(separator: "|").count == 2, "\(card)")
+        }
+    }
+
     @Test func hotDecksAreHuge() {
-        #expect(CardBank.allCards.count >= 11700)
+        #expect(CardBank.allCards.count >= 12200)
         #expect(CardBank.neverHot.count >= 1140 && CardBank.mostLikelyHot.count >= 680 && CardBank.truthHot.count >= 730)
         #expect(CardBank.daresHot.count >= 690 && CardBank.wouldRatherHot.count >= 530 && CardBank.paranoiaHot.count >= 440)
         #expect(CardBank.charadesHot.count >= 420 && CardBank.bombHot.count >= 350 && CardBank.impostorHot.count >= 580)

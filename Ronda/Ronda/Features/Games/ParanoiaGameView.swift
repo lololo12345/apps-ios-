@@ -66,7 +66,7 @@ struct ParanoiaGameView: View {
             Image(systemName: symbol)
                 .font(.system(size: 54, weight: .bold))
                 .gradientText(colors)
-                .symbolEffect(.pulse, options: .repeating, isActive: !reduceMotion && !LaunchOptions.isUITesting)
+                .idleIconMotion(.pulse, rest: 0.4)
             Text(title)
                 .font(.system(.title, design: .rounded, weight: .bold))
                 .multilineTextAlignment(.center)

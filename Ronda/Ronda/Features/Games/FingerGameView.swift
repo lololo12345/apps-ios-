@@ -6,7 +6,6 @@ struct FingerGameView: View {
     let mode: PartyMode
 
     @Environment(PartySession.self) private var session
-    @Environment(\.calmMotion) private var reduceMotion
 
     private enum Result: Equatable {
         case one(Int)
@@ -78,7 +77,7 @@ struct FingerGameView: View {
                     Image(systemName: "hand.point.up.fill")
                         .font(.system(size: 56, weight: .bold))
                         .gradientText(colors)
-                        .symbolEffect(.pulse, options: .repeating, isActive: !reduceMotion && !LaunchOptions.isUITesting)
+                        .idleIconMotion(.bounce, rest: 1.2)
                     Text("Poned todos un dedo aquí")
                         .font(.system(.title2, design: .rounded, weight: .bold))
                     Text("Y no os mováis…")

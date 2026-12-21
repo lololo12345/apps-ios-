@@ -235,7 +235,7 @@ extension CardBank {
 
     // MARK: - ¿Qué prefieres? (opción A | opción B)
 
-    static let wouldRatherNormal: [String] = wouldRatherNormalEndless + [
+    static let wouldRatherNormal: [String] = wouldRatherNormalVerbena + wouldRatherNormalEndless + [
         "Poder volar|Poder hacerte invisible",
         "No volver a usar el móvil|No volver a ver series",
         "Vivir en la playa|Vivir en la montaña",
@@ -373,7 +373,7 @@ extension CardBank {
 
     // MARK: - Paranoia (se lee en secreto y se contesta con un nombre de la mesa)
 
-    static let paranoiaNormal: [String] = paranoiaNormalEndless + [
+    static let paranoiaNormal: [String] = paranoiaNormalVerbena + paranoiaNormalEndless + [
         "¿Quién de la mesa sería el primero en morir en una película de terror?",
         "¿Quién de la mesa tiene más secretos?",
         "¿Quién de la mesa ronca más fuerte?",
@@ -491,7 +491,7 @@ extension CardBank {
 
     // MARK: - Mímica (palabras para representar sin hablar)
 
-    static let charadesNormal: [String] = charadesNormalEndless + [
+    static let charadesNormal: [String] = charadesNormalVerbena + charadesNormalEndless + [
         "Superman", "Hacer surf", "Un pingüino", "Cambiar un pañal", "Montar en bicicleta", "Un astronauta",
         "Freír un huevo", "Titanic", "Un mago", "Tender la ropa", "Jugar al tenis", "Un dinosaurio",
         "Hacerse un selfie", "El Rey León", "Un fantasma", "Pescar", "Un robot", "Ir en moto",

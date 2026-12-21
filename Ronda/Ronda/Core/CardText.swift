@@ -63,6 +63,10 @@ struct Lexicon: Sendable {
             }
             // Short labels that end in the verb («La minoría bebe»).
             if result.hasSuffix(" bebe") { result = String(result.dropLast(4)) + "suma" }
+            // «Reparte 3 sorbos» already says the unit: «Reparte 3 puntos», not «Reparte puntos: 3 puntos».
+            if result.contains("Reparte puntos: ") {
+                result = result.replacingOccurrences(of: #"Reparte puntos: (\d+ puntos?)"#, with: "Reparte $1", options: .regularExpression)
+            }
         }
         return level.scaleAmounts(in: result)
     }
