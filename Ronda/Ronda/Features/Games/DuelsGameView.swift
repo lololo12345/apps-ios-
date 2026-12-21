@@ -139,6 +139,7 @@ struct DuelArena: View {
     var keepAwake = true
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.calmMotion) private var calmMotion
 
     private enum Phase: Equatable {
         case countdown(Int)
