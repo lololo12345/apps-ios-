@@ -55,6 +55,7 @@ struct ForeheadGameView: View {
                         .transition(.pop(calm: reduceMotion))
                 case .playing:
                     clock
+                        .transition(.pop(calm: reduceMotion))
                     wordCard
                         .transition(.pop(calm: reduceMotion))
                 case .done:
@@ -167,6 +168,8 @@ struct ForeheadGameView: View {
             if let flashColor {
                 RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
                     .fill(flashColor)
+                    // Over the card's own margin: the colour fills it up to the rim.
+                    .padding(-24)
                     .transition(.opacity)
             }
         }
@@ -267,10 +270,13 @@ struct ForeheadGameView: View {
             }
         case .done:
             BigButton(title: "Siguiente jugador", symbol: "arrow.right", tint: tint, identifier: "forehead.next") {
-                session.nextTurn()
-                answers = []
-                word = deck.draw() ?? word
-                withAnimation { phase = .ready }
+                // All in one change: the summary that leaves keeps its player and its answers.
+                withAnimation {
+                    session.nextTurn()
+                    answers = []
+                    word = deck.draw() ?? word
+                    phase = .ready
+                }
             }
         }
     }

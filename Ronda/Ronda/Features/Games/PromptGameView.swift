@@ -57,6 +57,7 @@ struct PromptGameView: View {
                         .accessibilityLabel("Cuenta atrás \(value)")
                 } else {
                     SipBadge(count: penalty, lexicon: lexicon, prefix: badgePrefix)
+                        .transition(.pop(calm: reduceMotion))
                 }
                 Spacer(minLength: 8)
             }
@@ -109,8 +110,8 @@ struct PromptGameView: View {
                 }
             }
         case .mostLikely:
-            VStack(spacing: 12) {
-                if pointingPhase == .pick {
+            if pointingPhase == .pick {
+                VStack(spacing: 12) {
                     Text("¿A quién habéis señalado más? (si hay empate, marca a todos)")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.secondary)
@@ -120,12 +121,12 @@ struct PromptGameView: View {
                         session.give(penalty, to: picked)
                         next(advanceTurn: false)
                     }
-                } else {
-                    BigButton(title: "3, 2, 1… ¡Señalad!", symbol: "hand.point.up.left.fill", tint: colors.first ?? Neon.violet, identifier: "prompt.point") {
-                        startCountdown()
-                    }
-                    .disabled(pointingPhase != .question)
                 }
+            } else {
+                BigButton(title: "3, 2, 1… ¡Señalad!", symbol: "hand.point.up.left.fill", tint: colors.first ?? Neon.violet, identifier: "prompt.point") {
+                    startCountdown()
+                }
+                .disabled(pointingPhase != .question)
             }
         case .truthOrDrink, .dares:
             let target = card?.involved.first ?? session.currentPlayer
@@ -168,22 +169,25 @@ struct PromptGameView: View {
     }
 
     private func next(advanceTurn: Bool) {
-        pointingPhase = .question
-        if advanceTurn { session.nextTurn() }
-        withAnimation(.spring(duration: 0.45, bounce: 0.18)) { draw() }
+        // All in one change: the card that leaves stays as it was, and the buttons go with it.
+        withAnimation(.spring(duration: 0.45, bounce: 0.18)) {
+            pointingPhase = .question
+            if advanceTurn { session.nextTurn() }
+            draw()
+        }
     }
 
     private func startCountdown() {
         countdownTask?.cancel()
         countdownTask = Task {
             for value in stride(from: 3, through: 1, by: -1) {
-                pointingPhase = .countdown(value)
+                withAnimation(.spring(duration: 0.3)) { pointingPhase = .countdown(value) }
                 Haptics.tap(.medium)
                 try? await Task.sleep(for: .milliseconds(800))
                 if Task.isCancelled { return }
             }
             Haptics.success()
-            pointingPhase = .pick
+            withAnimation(.spring(duration: 0.4, bounce: 0.15)) { pointingPhase = .pick }
         }
     }
 }

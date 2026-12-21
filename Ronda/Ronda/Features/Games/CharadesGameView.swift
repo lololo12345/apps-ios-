@@ -18,6 +18,8 @@ struct CharadesGameView: View {
 
     @State private var deck = CardDeck()
     @State private var word = ""
+    /// Counts the words dealt: each one is a new card.
+    @State private var dealt = 0
     @State private var phase: Phase = .ready
     /// UI tests show the word so the screenshots have something to look at.
     private static let revealForTests = LaunchOptions.isUITesting && ProcessInfo.processInfo.arguments.contains("-revealAnswers")
@@ -40,11 +42,17 @@ struct CharadesGameView: View {
             VStack(spacing: 22) {
                 Spacer(minLength: 4)
                 switch phase {
-                case .ready:
-                    wordCard(eyebrow: "Le toca a \(actor)", hint: "Solo \(actor) mira: mantén pulsada la carta")
-                case .acting:
-                    CharadesClock(seconds: secondsLeft, start: start, total: total, colors: colors, reduceMotion: reduceMotion)
-                    wordCard(eyebrow: "\(actor) actúa", hint: "Mantén pulsado si se te olvida")
+                case .ready, .acting:
+                    // The same card all along: when the round starts it moves down to make room for the clock.
+                    let acting = phase == .acting
+                    if acting {
+                        CharadesClock(seconds: secondsLeft, start: start, total: total, colors: colors, reduceMotion: reduceMotion)
+                            .transition(.pop(calm: reduceMotion))
+                    }
+                    wordCard(eyebrow: acting ? "\(actor) actúa" : "Le toca a \(actor)",
+                             hint: acting ? "Mantén pulsado si se te olvida" : "Solo \(actor) mira: mantén pulsada la carta")
+                        .id(dealt)
+                        .transition(.deal(reduceMotion: reduceMotion))
                 case .guessed:
                     result(title: "¡Acertado!", detail: "\(actor) reparte \(lexicon.sips(penalty)) a quien quiera.", symbol: "party.popper.fill",
                            celebrate: true)
@@ -141,7 +149,7 @@ struct CharadesGameView: View {
                 }
                 BigButton(title: "Otra palabra", symbol: "shuffle", tint: colors[0], prominent: false, identifier: "charades.skip") {
                     Haptics.select()
-                    word = deck.draw() ?? word
+                    withAnimation(.spring(duration: 0.42, bounce: 0.16)) { dealWord() }
                 }
             }
         case .acting:
@@ -155,11 +163,19 @@ struct CharadesGameView: View {
             }
         case .guessed, .timeUp:
             BigButton(title: "Siguiente actor", symbol: "arrow.right", tint: colors[0], identifier: "charades.next") {
-                session.nextTurn()
-                word = deck.draw() ?? word
-                withAnimation { phase = .ready }
+                // All in one change: the result that leaves keeps its actor and its word instead of flashing the next.
+                withAnimation {
+                    session.nextTurn()
+                    dealWord()
+                    phase = .ready
+                }
             }
         }
+    }
+
+    private func dealWord() {
+        word = deck.draw() ?? word
+        dealt += 1
     }
 
     private func begin() {

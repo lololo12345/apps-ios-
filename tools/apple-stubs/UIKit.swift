@@ -1,0 +1,169 @@
+// Minimal stand-in for UIKit (plus the CoreGraphics and QuartzCore pieces the apps use): only signatures, so the
+// screens can be type-checked on Linux. Nothing here runs.
+@_exported import Foundation
+
+public struct CGAffineTransform: Equatable, Sendable {
+    public var a: CGFloat, b: CGFloat, c: CGFloat, d: CGFloat, tx: CGFloat, ty: CGFloat
+    public init() { a = 1; b = 0; c = 0; d = 1; tx = 0; ty = 0 }
+    public init(a: CGFloat, b: CGFloat, c: CGFloat, d: CGFloat, tx: CGFloat, ty: CGFloat) {
+        self.a = a; self.b = b; self.c = c; self.d = d; self.tx = tx; self.ty = ty
+    }
+    public init(translationX: CGFloat, y: CGFloat) { self.init() }
+    public init(scaleX: CGFloat, y: CGFloat) { self.init() }
+    public init(rotationAngle: CGFloat) { self.init() }
+    public static let identity = CGAffineTransform()
+    public func concatenating(_ other: CGAffineTransform) -> CGAffineTransform { self }
+    public func translatedBy(x: CGFloat, y: CGFloat) -> CGAffineTransform { self }
+    public func scaledBy(x: CGFloat, y: CGFloat) -> CGAffineTransform { self }
+    public func rotated(by angle: CGFloat) -> CGAffineTransform { self }
+    public func inverted() -> CGAffineTransform { self }
+}
+public enum CGLineCap: Sendable { case butt, round, square }
+public enum CGLineJoin: Sendable { case miter, round, bevel }
+public final class CGPath: @unchecked Sendable {}
+public final class CGColor: @unchecked Sendable {}
+public final class CGImage: @unchecked Sendable {}
+public final class CGContext {}
+
+open class NSItemProvider: NSObject, @unchecked Sendable {
+    public override init() {}
+    public init(object: NSObject) {}
+}
+
+@MainActor open class UIResponder: NSObject {
+    public nonisolated override init() {}
+    open func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {}
+    open func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {}
+    open func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {}
+    open func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {}
+    open func resignFirstResponder() -> Bool { true }
+    open func becomeFirstResponder() -> Bool { true }
+}
+@MainActor public final class UITouch: NSObject {
+    public func location(in view: UIView?) -> CGPoint { .zero }
+    public var timestamp: TimeInterval { 0 }
+}
+@MainActor public final class UIEvent: NSObject {}
+
+public final class UIColor: NSObject, @unchecked Sendable {
+    public init(red: CGFloat, green: CGFloat, blue: CGFloat, alpha: CGFloat) {}
+    public init(hue: CGFloat, saturation: CGFloat, brightness: CGFloat, alpha: CGFloat) {}
+    public init(white: CGFloat, alpha: CGFloat) {}
+    public init(dynamicProvider: @escaping @Sendable (UITraitCollection) -> UIColor) {}
+    public init(_ color: AnyHashable) {}
+    public static let white = UIColor(white: 1, alpha: 1), black = UIColor(white: 0, alpha: 1), clear = UIColor(white: 0, alpha: 0)
+    public static let systemBackground = UIColor.white, label = UIColor.black
+    public func withAlphaComponent(_ alpha: CGFloat) -> UIColor { self }
+    @discardableResult public func getRed(_ r: UnsafeMutablePointer<CGFloat>?, green: UnsafeMutablePointer<CGFloat>?, blue: UnsafeMutablePointer<CGFloat>?, alpha: UnsafeMutablePointer<CGFloat>?) -> Bool { true }
+    @discardableResult public func getHue(_ h: UnsafeMutablePointer<CGFloat>?, saturation: UnsafeMutablePointer<CGFloat>?, brightness: UnsafeMutablePointer<CGFloat>?, alpha: UnsafeMutablePointer<CGFloat>?) -> Bool { true }
+    public func resolvedColor(with traits: UITraitCollection) -> UIColor { self }
+}
+public enum UIUserInterfaceStyle: Int, Sendable { case unspecified, light, dark }
+public final class UITraitCollection: NSObject, @unchecked Sendable {
+    public var userInterfaceStyle: UIUserInterfaceStyle { .dark }
+    public init(userInterfaceStyle: UIUserInterfaceStyle) {}
+}
+public final class UIImage: NSObject, @unchecked Sendable {
+    public init?(named: String) { nil }
+    public init?(systemName: String) { nil }
+    public init?(data: Data) { nil }
+    public var size: CGSize { .zero }
+}
+@MainActor open class UIView: UIResponder {
+    public nonisolated override init() { super.init() }
+    public nonisolated init(frame: CGRect) { super.init() }
+    public var isMultipleTouchEnabled: Bool { get { false } set {} }
+    public var backgroundColor: UIColor? { get { nil } set {} }
+    public var bounds: CGRect { get { .zero } set {} }
+    public var frame: CGRect { get { .zero } set {} }
+    public var isUserInteractionEnabled: Bool { get { true } set {} }
+    public var alpha: CGFloat { get { 1 } set {} }
+    public var transform: CGAffineTransform { get { .identity } set {} }
+    public var window: UIWindow? { nil }
+    public func addSubview(_ view: UIView) {}
+    public func addGestureRecognizer(_ recognizer: UIGestureRecognizer) {}
+    open func layoutSubviews() {}
+    public func setNeedsLayout() {}
+}
+@MainActor open class UIScrollView: UIView { public var panGestureRecognizer: UIPanGestureRecognizer { fatalError() } }
+@MainActor public final class UIWindow: UIView { public var windowScene: UIWindowScene? { nil }; public var screen: UIScreen { UIScreen() } }
+@MainActor public final class UIScreen: NSObject { public nonisolated override init() {}; public var maximumFramesPerSecond: Int { 120 }; public var bounds: CGRect { .zero } }
+@MainActor open class UIScene: UIResponder {}
+@MainActor public final class UIWindowScene: UIScene { public var screen: UIScreen { UIScreen() } }
+
+@MainActor public protocol UIGestureRecognizerDelegate: AnyObject {
+    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRequireFailureOf otherGestureRecognizer: UIGestureRecognizer) -> Bool
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool
+}
+extension UIGestureRecognizerDelegate {
+    public func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool { true }
+    public func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool { false }
+    public func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRequireFailureOf otherGestureRecognizer: UIGestureRecognizer) -> Bool { false }
+    public func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool { false }
+}
+@MainActor open class UIGestureRecognizer: NSObject {
+    public enum State: Int, Sendable { case possible, began, changed, ended, cancelled, failed; public static let recognized = State.ended }
+    public nonisolated override init() {}
+    public init(target: Any?, action: Any?) {}
+    public weak var delegate: (any UIGestureRecognizerDelegate)?
+    public var isEnabled = true
+    public var state: State = .possible
+    public var view: UIView? { nil }
+    public var cancelsTouchesInView = true
+    public func location(in view: UIView?) -> CGPoint { .zero }
+    open func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {}
+    open func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {}
+    open func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {}
+}
+@MainActor open class UIPanGestureRecognizer: UIGestureRecognizer {
+    public func translation(in view: UIView?) -> CGPoint { .zero }
+    public func velocity(in view: UIView?) -> CGPoint { .zero }
+}
+@MainActor open class UITapGestureRecognizer: UIGestureRecognizer {}
+@MainActor open class UILongPressGestureRecognizer: UIGestureRecognizer { public var minimumPressDuration: TimeInterval = 0.5 }
+
+@MainActor public class UIFeedbackGenerator: NSObject {
+    public nonisolated override init() {}
+    public func prepare() {}
+}
+@MainActor public final class UIImpactFeedbackGenerator: UIFeedbackGenerator {
+    public enum FeedbackStyle: Int, Sendable { case light, medium, heavy, soft, rigid }
+    public init(style: FeedbackStyle) {}
+    public func impactOccurred() {}
+    public func impactOccurred(intensity: CGFloat) {}
+}
+@MainActor public final class UISelectionFeedbackGenerator: UIFeedbackGenerator { public init(_: Void = ()) {}; public func selectionChanged() {} }
+@MainActor public final class UINotificationFeedbackGenerator: UIFeedbackGenerator {
+    public enum FeedbackType: Int, Sendable { case success, warning, error }
+    public init(_: Void = ()) {}
+    public func notificationOccurred(_ type: FeedbackType) {}
+}
+@MainActor open class UIApplication: UIResponder {
+    public static var shared: UIApplication { fatalError() }
+    public var isIdleTimerDisabled = false
+    public var alternateIconName: String? { nil }
+    public var supportsAlternateIcons: Bool { true }
+    public func setAlternateIconName(_ name: String?) async throws {}
+    public var connectedScenes: Set<UIScene> { [] }
+    public func open(_ url: URL) async -> Bool { true }
+    public nonisolated static let openSettingsURLString = ""
+    public nonisolated static let didReceiveMemoryWarningNotification = Notification.Name("")
+    public nonisolated static let didBecomeActiveNotification = Notification.Name("")
+    public nonisolated static let willResignActiveNotification = Notification.Name("")
+}
+@MainActor public final class UIPasteboard: NSObject { public static var general: UIPasteboard { fatalError() }; public var string: String?; public var hasStrings: Bool { true } }
+@MainActor public final class UIDevice: NSObject { public static var current: UIDevice { fatalError() }; public var name: String { "" }; public var systemVersion: String { "" } }
+public enum UIAccessibility {
+    @MainActor public static var isReduceMotionEnabled: Bool { false }
+    @MainActor public static var isVoiceOverRunning: Bool { false }
+}
+@MainActor public final class UIImpactStub {}
+public enum UIKeyboardType: Int, Sendable { case `default`, asciiCapable, numberPad, decimalPad }
+
+// Foundation on Darwin has these; swift-corelibs-foundation does not.
+extension ProcessInfo { public var isLowPowerModeEnabled: Bool { false }; public enum ThermalState: Int, Sendable { case nominal, fair, serious, critical }; public var thermalState: ThermalState { .nominal } }
+extension NSNotification.Name { public static let NSProcessInfoPowerStateDidChange = NSNotification.Name("") }
+extension Array { public mutating func move(fromOffsets source: IndexSet, toOffset destination: Int) {}; public mutating func remove(atOffsets offsets: IndexSet) {} }
+extension NSString { public func size(withAttributes a: [NSAttributedString.Key: Any]? = nil) -> CGSize { .zero } }

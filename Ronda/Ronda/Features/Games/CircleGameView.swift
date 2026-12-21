@@ -38,8 +38,8 @@ struct CircleGameView: View {
                             Image(systemName: "crown.fill")
                                 .iconMotion(.lift, trigger: game.kingsDrawn)
                         }
-                            .foregroundStyle(game.kingsDrawn >= 3 ? Neon.crimson : .secondary)
-                            .contentTransition(.numericText())
+                        .foregroundStyle(game.kingsDrawn >= 3 ? Neon.crimson : .secondary)
+                        .contentTransition(.numericText())
                     }
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.secondary)
@@ -75,6 +75,7 @@ struct CircleGameView: View {
                     }
                     .frame(maxWidth: .infinity)
                     .neonCard(colors, padding: 18)
+                    .transition(.pop(calm: reduceMotion))
                     .accessibilityIdentifier("circle.rule")
                 } else {
                     VStack(spacing: 10) {
@@ -140,9 +141,9 @@ struct CircleGameView: View {
                 notes.append("\(target.name): +\(session.lexicon.amount(1))")
             }
         }
-        autoNote = notes.isEmpty ? nil : "Apuntado en el marcador · " + notes.joined(separator: " · ")
         result.isFinalKing ? Haptics.boom() : Haptics.tap(.medium)
         withAnimation(.spring(duration: 0.6, bounce: 0.24)) {
+            autoNote = notes.isEmpty ? nil : "Apuntado en el marcador · " + notes.joined(separator: " · ")
             game = current
             drawn = (result.card, rule, drawer, result.isFinalKing)
         }

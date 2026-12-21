@@ -66,7 +66,7 @@ struct ConfessionsGameView: View {
             guard prompt.isEmpty else { return }
             deck = CardDeck(PromptDecks.prompts(for: .confessions, mode: mode, intensity: session.intensity),
                             key: DeckKey.of("confessions", mode: mode.rawValue, intensity: session.intensity.rawValue))
-            newRound()
+            newRound(dealing: false)
             Haptics.prepare()
         }
     }
@@ -123,7 +123,12 @@ struct ConfessionsGameView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .neonCard(colors, padding: 22)
-        .onAppear { typing = true }
+        // The keyboard comes up once the card has landed: two big movements at once get in each other's way.
+        .task {
+            if !LaunchOptions.isUITesting { try? await Task.sleep(for: .milliseconds(350)) }
+            guard !Task.isCancelled else { return }
+            typing = true
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("confess.writing")
     }
@@ -186,8 +191,10 @@ struct ConfessionsGameView: View {
                 }
                 BigButton(title: "Otra pregunta", symbol: "shuffle", tint: tint, prominent: false, identifier: "confess.skip") {
                     Haptics.select()
-                    prompt = deck.draw() ?? prompt
-                    withAnimation { dealt += 1 }
+                    withAnimation {
+                        prompt = deck.draw() ?? prompt
+                        dealt += 1
+                    }
                 }
             }
         case .handover(let step):
@@ -233,14 +240,17 @@ struct ConfessionsGameView: View {
 
     // MARK: - Round
 
-    private func newRound() {
-        written = []
-        shuffled = []
-        draft.text = ""
-        firstSeat = players.firstIndex { $0.id == session.currentPlayer?.id } ?? 0
-        prompt = deck.draw() ?? prompt
-        dealt += 1
-        withAnimation { phase = .prompt }
+    /// All in one change: the confession that leaves stays as it was instead of flashing the next question.
+    private func newRound(dealing: Bool = true) {
+        withAnimation(dealing ? .default : nil) {
+            written = []
+            shuffled = []
+            draft.text = ""
+            firstSeat = players.firstIndex { $0.id == session.currentPlayer?.id } ?? 0
+            prompt = deck.draw() ?? prompt
+            dealt += 1
+            phase = .prompt
+        }
     }
 
     private func send(step: Int) {
@@ -261,8 +271,10 @@ struct ConfessionsGameView: View {
             session.nextTurn()
             newRound()
         } else {
-            shuffled = Confession.shuffled(written, using: &generator)
-                withAnimation { phase = .reading(0) }
+            withAnimation {
+                shuffled = Confession.shuffled(written, using: &generator)
+                phase = .reading(0)
+            }
         }
     }
 

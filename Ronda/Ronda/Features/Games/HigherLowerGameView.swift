@@ -43,8 +43,9 @@ struct HigherLowerGameView: View {
                                     .iconMotion(.flare, trigger: game.streak)
                                     .flameFlicker("flame.fill")
                             }
-                                .font(.subheadline.weight(.bold))
-                                .foregroundStyle(Neon.amber.ink)
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(Neon.amber.ink)
+                            .transition(.pop(calm: reduceMotion))
                         }
                     }
                     .accessibilityIdentifier("hl.pot")
@@ -72,7 +73,7 @@ struct HigherLowerGameView: View {
                     BigButton(title: "Plantarse y pasar el bote", symbol: "hand.raised.fill", tint: Neon.lime, prominent: false, identifier: "hl.stand") {
                         stand()
                     }
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .transition(.pop(calm: reduceMotion))
                 }
                 Text("Orden: As · 2–7 · Sota · Caballo · Rey. Si sale igual, cuenta como fallo.")
                     .font(.caption)

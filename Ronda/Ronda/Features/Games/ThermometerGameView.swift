@@ -52,7 +52,7 @@ struct ThermometerGameView: View {
             guard spectrum == nil else { return }
             deck = CardDeck(PromptDecks.prompts(for: .thermometer, mode: mode, intensity: session.intensity),
                             key: DeckKey.of("thermometer", mode: mode.rawValue, intensity: session.intensity.rawValue))
-            newRound()
+            newRound(dealing: false)
             Haptics.prepare()
         }
     }
@@ -200,7 +200,10 @@ struct ThermometerGameView: View {
                 }
                 BigButton(title: "Otra escala", symbol: "shuffle", tint: tint, prominent: false, identifier: "thermo.skip") {
                     Haptics.select()
-                    drawSpectrum()
+                    withAnimation(.spring(duration: 0.42, bounce: 0.16)) {
+                        drawSpectrum()
+                        dealt += 1
+                    }
                 }
             }
         case .target:
@@ -231,12 +234,15 @@ struct ThermometerGameView: View {
         } while spectrum == nil && tries < 3
     }
 
-    private func newRound() {
-        drawSpectrum()
-        target = Thermometer.target(using: &generator)
-        needle.value = 50
-        dealt += 1
-        withAnimation { phase = .handover }
+    /// All in one change: the dial that leaves keeps its scale and its point instead of flashing the next ones. The
+    /// needle goes back to the middle once the next clue has been given.
+    private func newRound(dealing: Bool = true) {
+        withAnimation(dealing ? .default : nil) {
+            drawSpectrum()
+            target = Thermometer.target(using: &generator)
+            dealt += 1
+            phase = .handover
+        }
     }
 
     private func lock() {
@@ -278,16 +284,11 @@ struct ThermoDial: View {
             let width = proxy.size.width
             let radius = width / 2
             ZStack {
-                arc(0, 100)
+                DialArc.shape(0, 100, track: track)
                     .stroke(AngularGradient(colors: colors, center: .center, startAngle: .degrees(180), endAngle: .degrees(360)),
                             style: StrokeStyle(lineWidth: track, lineCap: .butt))
                     .opacity(target == nil ? 1 : 0.55)
-                if let target {
-                    band(target, Thermometer.near, opacity: 0.35)
-                    band(target, Thermometer.close, opacity: 0.6)
-                    band(target, Thermometer.bullseye, opacity: 1)
-                        .accessibilityIdentifier("thermo.target")
-                }
+                if let target { TargetBands(target: target, track: track) }
                 if showsNeedle {
                     NeedleHand(needle: needle, length: radius - 22)
                         .transition(.opacity)
@@ -330,15 +331,38 @@ struct ThermoDial: View {
         .accessibilityIdentifier("thermo.dial")
     }
 
+}
+
+private enum DialArc {
     /// The upper half of a circle, from `from` to `to` on the 0–100 scale (0 = left end).
-    private func arc(_ from: Double, _ to: Double) -> some Shape {
+    static func shape(_ from: Double, _ to: Double, track: CGFloat) -> some Shape {
         Circle()
             .inset(by: track / 2)
             .trim(from: 0.5 + max(0, from) / 200, to: 0.5 + min(100, to) / 200)
     }
+}
 
-    private func band(_ center: Int, _ halfWidth: Int, opacity: Double) -> some View {
-        arc(Double(center - halfWidth), Double(center + halfWidth))
+/// The secret zone: three white bands that open like a fan from the point as they show up, for the clue giver and for
+/// the table when the guess is in.
+private struct TargetBands: View {
+    let target: Int
+    let track: CGFloat
+    @Environment(\.calmMotion) private var calmMotion
+    @State private var open = false
+
+    var body: some View {
+        ZStack {
+            band(Thermometer.near, opacity: 0.35)
+            band(Thermometer.close, opacity: 0.6)
+            band(Thermometer.bullseye, opacity: 1)
+        }
+        .motion(.spring(duration: 0.6, bounce: 0.2).delay(0.12), value: open)
+        .onAppear { open = true }
+    }
+
+    private func band(_ halfWidth: Int, opacity: Double) -> some View {
+        let reach = open || calmMotion || LaunchOptions.isUITesting ? Double(halfWidth) : 0
+        return DialArc.shape(Double(target) - reach, Double(target) + reach, track: track)
             // White in both appearances: the clue giver is told to aim for «la zona blanca».
             .stroke(Color.white.opacity(opacity), style: StrokeStyle(lineWidth: track, lineCap: .butt))
     }

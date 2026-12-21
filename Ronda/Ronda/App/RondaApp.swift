@@ -1,4 +1,3 @@
-import SwiftData
 import SwiftUI
 import UIKit
 
@@ -6,18 +5,9 @@ import UIKit
 struct RondaApp: App {
     @State private var session = PartySession()
     @State private var tipJar = TipJar()
-    private let container: ModelContainer
 
     init() {
-        let schema = Schema([CustomCard.self])
-        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: LaunchOptions.isUITesting, cloudKitDatabase: .none)
-        if let container = try? ModelContainer(for: schema, configurations: configuration) {
-            self.container = container
-        } else {
-            // Custom cards are a nice-to-have: if the store cannot be opened, keep playing with an in-memory one.
-            // An in-memory store with a static schema cannot fail.
-            self.container = try! ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true))
-        }
+        CardStore.warmUp()
     }
 
     var body: some Scene {
@@ -31,6 +21,12 @@ struct RondaApp: App {
                     guard !LaunchOptions.isUnitTesting else { return }
                     await tipJar.start()
                 }
+                // The phone's vibration motor wakes up once the first screen has settled: the first tap finds it
+                // ready, and opening a game never stops for it.
+                .task {
+                    try? await Task.sleep(for: .milliseconds(700))
+                    Haptics.prepare()
+                }
                 // Earlier builds let you pick another icon. They are no longer in the app: whoever chose one gets the
                 // main icon back, once (iOS shows its «icon changed» notice).
                 .task {
@@ -42,7 +38,6 @@ struct RondaApp: App {
                 .preferredColorScheme(session.appearance.colorScheme)
                 .tint(Neon.violet)
         }
-        .modelContainer(container)
     }
 }
 

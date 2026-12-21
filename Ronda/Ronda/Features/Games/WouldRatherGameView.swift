@@ -58,8 +58,10 @@ struct WouldRatherGameView: View {
                             .font(.headline)
                             .padding(.horizontal, 14).padding(.vertical, 8)
                             .glassEffect(.regular.tint(colors[0].opacity(0.25)), in: .capsule)
+                            .transition(.pop(calm: reduceMotion))
                     } else {
                         SipBadge(count: penalty, lexicon: lexicon, prefix: lexicon.soberMode ? "La minoría suma" : "La minoría bebe")
+                            .transition(.pop(calm: reduceMotion))
                     }
                 }
                 .frame(height: 90)
@@ -141,21 +143,23 @@ struct WouldRatherGameView: View {
     }
 
     private func next() {
-        phase = .question
-        withAnimation(.spring(duration: 0.45, bounce: 0.18)) { draw() }
+        withAnimation(.spring(duration: 0.45, bounce: 0.18)) {
+            phase = .question
+            draw()
+        }
     }
 
     private func startCountdown() {
         countdownTask?.cancel()
         countdownTask = Task {
             for value in stride(from: 3, through: 1, by: -1) {
-                phase = .countdown(value)
+                withAnimation(.spring(duration: 0.3)) { phase = .countdown(value) }
                 Haptics.tap(.medium)
                 try? await Task.sleep(for: .milliseconds(750))
                 if Task.isCancelled { return }
             }
             Haptics.success()
-            phase = .pick
+            withAnimation(.spring(duration: 0.4, bounce: 0.15)) { phase = .pick }
         }
     }
 }

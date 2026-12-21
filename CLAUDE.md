@@ -33,6 +33,9 @@
 2. La lógica va en `<App>Kit/` (solo Foundation). `tools/check_swift.sh <App>` comprueba en segundos la sintaxis de
    TODOS los archivos Swift de la app (pantallas, tests, widget) y compila el Kit: úsalo antes de cada push.
    Para probar contenido y generadores a fondo: `tools/check_swift.sh --run <App> script.swift`.
+   `tools/check_types.sh <App>` comprueba además los TIPOS de las pantallas y los tests en unos 10 segundos (con copias de las firmas
+   de Apple en `tools/apple-stubs/`): pásalo también antes de cada push. Si dice «cannot find X» de algo que existe en iOS,
+   añade su firma ahí.
 3. Push a `main`: la CI solo compila y prueba las apps que han cambiado (`tools/ci_plan.py`). Si cambian `tools/`
    (generador, plantillas), genera y prueba solo «Plantilla»; si cambia `ios.yml`, prueba todas las apps.
 4. Revisa SIEMPRE las capturas antes de entregar: `python3 -I tools/contact_sheet.py <carpeta> hoja.jpg`.
@@ -92,6 +95,9 @@
 - Solo se tocan las apps ya entregadas si el usuario lo pide expresamente.
 
 **SwiftUI que da problemas**
+- Al pasar de ronda, cambia TODO (datos, turno y fase) dentro del mismo `withAnimation`: lo que se cambia justo antes se
+  aplica sin animar, y la carta que sale enseña un instante la palabra o la pregunta de la ronda siguiente.
+- Botones y tarjetas de cristal nunca aparecen con `.opacity` a secas: `.pop(calm:)`, `.controls(calm:)` o un movimiento.
 - En un `ForEach`, los ids no pueden repetirse dentro del mismo contenedor (p. ej. huecos de calendario
   `0..<lead` y días `0..<30`): usa ids negativos o distintos, o faltarán celdas.
 - No cierres un `fullScreenCover` para abrir otro enseguida: cambia el contenido dentro del mismo (`.id(...)`).

@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 struct ActiveGame: Identifiable, Hashable {
@@ -284,6 +285,7 @@ private struct HomePresentations: ViewModifier {
                         ScoreboardView()
                     case .settings:
                         SettingsView()
+                            .modelContainer(CardStore.container)
                     }
                 }
                 // Each sheet is a root of its own: it gets the display settings (Animaciones, Luz tenue…) again.

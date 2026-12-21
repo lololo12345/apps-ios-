@@ -73,7 +73,7 @@ struct ImpostorGameView: View {
             guard round == nil else { return }
             deck = CardDeck(PromptDecks.prompts(for: .impostor, mode: mode, intensity: session.intensity),
                             key: DeckKey.of("impostor", mode: mode.rawValue, intensity: session.intensity.rawValue))
-            newRound()
+            newRound(dealing: false)
             Haptics.prepare()
         }
     }
@@ -261,8 +261,10 @@ struct ImpostorGameView: View {
             BigButton(title: last ? "Todos lo han visto" : "Visto. Pasa a \(name(seat(for: step + 1)))",
                       symbol: last ? "checkmark" : "arrow.right", tint: tint, identifier: "impostor.seen") {
                 Haptics.tap(.medium)
-                hasPeeked = Self.revealForTests
-                withAnimation { phase = last ? .clues : .deal(step + 1) }
+                withAnimation {
+                    hasPeeked = Self.revealForTests
+                    phase = last ? .clues : .deal(step + 1)
+                }
             }
             .disabled(!hasPeeked)
         case .clues:
@@ -298,17 +300,20 @@ struct ImpostorGameView: View {
 
     // MARK: - Rules
 
-    private func newRound() {
-        accused = nil
-        hasPeeked = Self.revealForTests
-        firstSeat = players.firstIndex { $0.id == session.currentPlayer?.id } ?? 0
-        var tries = 0
-        repeat {
-            round = deck.draw().flatMap { ImpostorRound(card: $0, playerCount: players.count, using: &generator) }
-            tries += 1
-        } while round == nil && tries < 3
-        dealt += 1
-        withAnimation { phase = .deal(0) }
+    /// All in one change: the card that leaves keeps its own word instead of flashing the next round's.
+    private func newRound(dealing: Bool = true) {
+        withAnimation(dealing ? .default : nil) {
+            accused = nil
+            hasPeeked = Self.revealForTests
+            firstSeat = players.firstIndex { $0.id == session.currentPlayer?.id } ?? 0
+            var tries = 0
+            repeat {
+                round = deck.draw().flatMap { ImpostorRound(card: $0, playerCount: players.count, using: &generator) }
+                tries += 1
+            } while round == nil && tries < 3
+            dealt += 1
+            phase = .deal(0)
+        }
     }
 
     private func accuse(_ choice: UUID?) {

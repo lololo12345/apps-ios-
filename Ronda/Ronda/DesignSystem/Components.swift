@@ -10,6 +10,7 @@ struct GameScaffold<Content: View, Controls: View>: View {
     @ViewBuilder let controls: Controls
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.calmMotion) private var calmMotion
     @Environment(PartySession.self) private var session
     @State private var showRules = false
 
@@ -76,6 +77,7 @@ struct GameScaffold<Content: View, Controls: View>: View {
                 controls
                     .padding(.horizontal, Metrics.gutter)
                     .padding(.bottom, 12)
+                    .transition(.controls(calm: calmMotion))
             }
         }
         // Close and help buttons take the game's own colour instead of the app's violet.
@@ -90,10 +92,10 @@ struct GameScaffold<Content: View, Controls: View>: View {
     }
 }
 
-/// The game's icon in the bar, which follows the game: it makes its gesture when the game opens and when something happens (the turn
-/// passes, someone drinks or scores), and only if nothing has happened for a good while does it move by itself, now
-/// and then, as a reminder. A view of its own: the turn and the tally redraw this icon, not the game. The bomb's
-/// flame always flickers.
+/// The game's icon in the bar, which follows the game: it makes its gesture when the game opens and when something
+/// happens (the turn passes, someone drinks or scores), and only if nothing has happened for a good while does it move
+/// by itself, now and then, as a reminder. A view of its own: the turn and the tally redraw this icon, not the game.
+/// The bomb's flame always flickers.
 private struct GameBarIcon: View {
     let game: GameKind
     @Environment(PartySession.self) private var session
@@ -297,10 +299,10 @@ struct SipBadge: View {
             Image(systemName: lexicon.drinkSymbol)
                 .iconMotion(.fitting(lexicon.drinkSymbol), trigger: count)
         }
-            .font(.subheadline.weight(.bold))
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .glassEffect(.regular.tint(Neon.amber.opacity(0.25)), in: .capsule)
+        .font(.subheadline.weight(.bold))
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .glassEffect(.regular.tint(Neon.amber.opacity(0.25)), in: .capsule)
     }
 }
 

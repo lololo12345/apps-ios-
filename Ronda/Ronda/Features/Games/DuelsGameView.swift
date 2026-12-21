@@ -3,6 +3,7 @@ import UIKit
 
 struct DuelsGameView: View {
     @Environment(PartySession.self) private var session
+    @Environment(\.calmMotion) private var calmMotion
 
     /// Chosen fighters in tap order, in an observable box: a tap redraws the chips and the button, not the duel list.
     @State private var picks = DuelPicks()
@@ -59,10 +60,10 @@ struct DuelsGameView: View {
                             Image(systemName: "trophy.fill")
                                 .iconArrival(.lift)
                         }
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Neon.amber.ink)
-                            .id(lastResult)
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Neon.amber.ink)
+                        .id(lastResult)
+                        .transition(.pop(calm: calmMotion))
                     }
                 }
                 .padding(.vertical, 12)
@@ -78,6 +79,8 @@ struct DuelsGameView: View {
                 DuelArena(kind: kind, top: fighters.top, bottom: fighters.bottom, onResult: { result in
                     finish(result, top: fighters.top, bottom: fighters.bottom)
                 }, keepAwake: session.keepAwake)
+                // A root of its own: it gets the display settings (Animaciones, Efectos ligeros…) again.
+                .displaySettings(session)
             }
         }
     }
@@ -274,6 +277,7 @@ struct DuelArena: View {
             Text(resultText(result, side: side))
                 .font(.system(size: 34, weight: .black, design: .rounded))
                 .multilineTextAlignment(.center)
+                .transition(.pop(calm: calmMotion))
                 // Confetti on the winner's half.
                 .overlay {
                     if result == .winner(side) { ConfettiBurst(colors: [Neon.lime, Neon.amber, Neon.cyan]) }
@@ -308,7 +312,7 @@ struct DuelArena: View {
         rounds = Duel.colorRounds(using: &generator)
         task = Task {
             for value in stride(from: 3, through: 1, by: -1) {
-                phase = .countdown(value)
+                withAnimation(.snappy(duration: 0.25)) { phase = .countdown(value) }
                 Haptics.tap(.medium)
                 try? await Task.sleep(for: .milliseconds(700))
                 if Task.isCancelled { return }

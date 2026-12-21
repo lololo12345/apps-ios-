@@ -129,9 +129,12 @@ struct ParanoiaGameView: View {
     }
 
     private func next() {
-        session.nextTurn()
-        dealt += 1
-        question = deck.draw() ?? question
-        withAnimation { phase = .handover }
+        // All in one change: the card that leaves keeps its own question instead of flashing the next one.
+        withAnimation {
+            session.nextTurn()
+            question = deck.draw() ?? question
+            dealt += 1
+            phase = .handover
+        }
     }
 }

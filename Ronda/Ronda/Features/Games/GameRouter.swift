@@ -18,7 +18,9 @@ struct GameRouter: View {
     private var content: some View {
         switch game.kind {
         case .neverHave, .mostLikely, .truthOrDrink, .dares:
+            // The only games that mix in the group's own cards.
             PromptGameView(kind: game.kind, mode: game.mode)
+                .modelContainer(CardStore.container)
         case .bomb:
             BombGameView(mode: game.mode)
         case .higherLower:

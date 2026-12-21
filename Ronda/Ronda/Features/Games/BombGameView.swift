@@ -135,7 +135,7 @@ struct BombGameView: View {
     private func light() {
         var generator = SystemRandomNumberGenerator()
         let timing = BombFuse(using: &generator, range: session.fuseLength.range)
-        phase = .burning
+        withAnimation(.smooth(duration: 0.3)) { phase = .burning }
         fuse.ticks = 0
         Haptics.tap(.heavy)
         // The phone never locks while the bomb is ticking, even with Pantalla siempre encendida off.

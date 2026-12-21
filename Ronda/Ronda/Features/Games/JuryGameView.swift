@@ -59,7 +59,7 @@ struct JuryGameView: View {
             guard question.isEmpty else { return }
             deck = CardDeck(PromptDecks.prompts(for: .jury, mode: mode, intensity: session.intensity),
                             key: DeckKey.of("jury", mode: mode.rawValue, intensity: session.intensity.rawValue))
-            newRound()
+            newRound(dealing: false)
             Haptics.prepare()
         }
     }
@@ -215,8 +215,10 @@ struct JuryGameView: View {
                 }
                 BigButton(title: "Otra pregunta", symbol: "shuffle", tint: tint, prominent: false, identifier: "jury.skip") {
                     Haptics.select()
-                    question = deck.draw() ?? question
-                    withAnimation { dealt += 1 }
+                    withAnimation {
+                        question = deck.draw() ?? question
+                        dealt += 1
+                    }
                 }
             }
         case .handover(let step):
@@ -243,13 +245,16 @@ struct JuryGameView: View {
 
     // MARK: - Round
 
-    private func newRound() {
-        tally = JuryTally()
-        barsShown = false
-        firstSeat = players.firstIndex { $0.id == session.currentPlayer?.id } ?? 0
-        question = deck.draw() ?? question
-        dealt += 1
-        withAnimation { phase = .question }
+    /// All in one change: the results that leave keep their question and votes instead of flashing the next one.
+    private func newRound(dealing: Bool = true) {
+        withAnimation(dealing ? .default : nil) {
+            tally = JuryTally()
+            barsShown = false
+            firstSeat = players.firstIndex { $0.id == session.currentPlayer?.id } ?? 0
+            question = deck.draw() ?? question
+            dealt += 1
+            phase = .question
+        }
     }
 
     private func cast(step: Int, choice: UUID?) {

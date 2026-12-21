@@ -6,6 +6,7 @@ struct FingerGameView: View {
     let mode: PartyMode
 
     @Environment(PartySession.self) private var session
+    @Environment(\.calmMotion) private var calmMotion
 
     private enum Result: Equatable {
         case one(Int)
@@ -141,11 +142,13 @@ struct FingerGameView: View {
                 Image(systemName: "star.fill")
                     .font(.system(size: 30, weight: .black))
                     .foregroundStyle(.black.opacity(0.8))
+                    .iconArrival(.fitting("star.fill"))
             }
         }
         .scaleEffect(scale)
         .opacity(chosen == false ? 0.35 : 1)
         .motion(.spring(duration: 0.45, bounce: 0.35), value: result)
+        .modifier(FingerLanding())
     }
 
     private func resultBanner(_ result: Result) -> some View {
@@ -173,7 +176,7 @@ struct FingerGameView: View {
         .overlay {
             if case .one = result { ConfettiBurst(colors: colors, count: 28) }
         }
-        .transition(.move(edge: .bottom).combined(with: .opacity))
+        .transition(.pop(calm: calmMotion))
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("finger.result")
     }
@@ -239,12 +242,29 @@ struct FingerGameView: View {
     private func reset() {
         Haptics.select()
         countdown?.cancel()
-        task = deck.draw() ?? task
-        frozen = [:]
-        // Fingers still on the glass carry on: the next round starts as soon as they move or someone else joins.
-        fingerIDs = []
-        board.points = [:]
-        withAnimation { result = nil }
+        // All in one change: the result that leaves keeps its challenge instead of flashing the next one.
+        withAnimation {
+            task = deck.draw() ?? task
+            frozen = [:]
+            // Fingers still on the glass carry on: the next round starts as soon as they move or someone else joins.
+            fingerIDs = []
+            board.points = [:]
+            result = nil
+        }
+    }
+}
+
+/// The circle springs open under the finger that has just landed. Its own animation: the circle's place is never
+/// animated, so it follows the finger to the millimetre.
+private struct FingerLanding: ViewModifier {
+    @Environment(\.calmMotion) private var calmMotion
+    @State private var landed = false
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(landed || calmMotion || LaunchOptions.isUITesting ? 1 : 0.35)
+            .motion(.spring(duration: 0.38, bounce: 0.45), value: landed)
+            .onAppear { landed = true }
     }
 }
 

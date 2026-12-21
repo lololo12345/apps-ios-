@@ -566,6 +566,16 @@ extension AnyTransition {
         )
     }
 
+    /// The buttons of one moment of a game for those of the next («¡Empezar!» → «Rendirse · ¡Acertado!»): the old ones
+    /// are gone at once and the new ones rise into their place. A smaller step than `pop`, since they change on every
+    /// card, and see-through only for an instant too.
+    static func controls(calm: Bool) -> AnyTransition {
+        guard !calm else { return .opacity }
+        return .asymmetric(insertion: .scale(scale: 0.95).combined(with: .offset(y: 14))
+                               .combined(with: AnyTransition.opacity.animation(.easeOut(duration: 0.16))),
+                           removal: .scale(scale: 0.97).combined(with: AnyTransition.opacity.animation(.easeOut(duration: 0.1))))
+    }
+
     /// A result that lands on the screen (the prize of the roulette, a verdict, a winner): it springs up into place and,
     /// when it goes, just shrinks away. It is see-through only for an instant, whatever the length of the spring: a
     /// pane of glass is drawn off screen again on every frame while it fades.
