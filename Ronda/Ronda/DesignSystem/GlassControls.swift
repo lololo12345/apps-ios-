@@ -37,7 +37,7 @@ struct GlassSegmented<Value: Hashable & Identifiable>: View {
         return HStack(spacing: 6) {
             if let symbol = symbol(option) {
                 Image(systemName: symbol)
-                    .symbolEffect(.bounce, value: highlighted)
+                    .iconMotion(.bounce, trigger: highlighted)
                     // The Hot flame of Normal ⇄ Hot is always alight.
                     .flameFlicker(symbol)
             }

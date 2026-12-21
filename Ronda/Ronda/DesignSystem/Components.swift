@@ -414,7 +414,7 @@ struct BigButton: View {
             } icon: {
                 if let symbol {
                     Image(systemName: symbol)
-                        .symbolEffect(.bounce.up.byLayer, value: taps)
+                        .iconMotion(.bounce, trigger: taps)
                         // «Encender la mecha», «Todos estamos de acuerdo»: the flame on the button is alight.
                         .flameFlicker(symbol)
                 }
@@ -514,7 +514,11 @@ struct NeonBadge: View {
     /// The icon's own gesture, played by itself now and then (`idleRest` seconds apart). Flames always flicker.
     var motion: IconMotion?
     var idleRest: Double = 8
+    /// How long it waits before its first gesture: neighbours wake up one after another, in a wave.
+    var startDelay: Double = 0
     @Environment(\.dimLights) private var dimLights
+    @Environment(\.iconsResting) private var resting
+    @State private var awake = false
 
     var body: some View {
         Image(systemName: symbol)
@@ -529,7 +533,14 @@ struct NeonBadge: View {
             }
             // On both copies at once, so the shadow moves with the icon. The circle under them stays still.
             .flameFlicker(symbol)
-            .idleIconMotion(motion ?? .bounce, rest: idleRest, active: motion != nil && !IconMotion.isFlame(symbol))
+            .idleIconMotion(motion ?? .bounce, rest: idleRest, active: awake && !IconMotion.isFlame(symbol))
+            // Wakes up after its delay each time it shows up or the screen over it goes away; sleeps while covered.
+            .task(id: resting) {
+                guard motion != nil, !LaunchOptions.isUITesting else { return }
+                awake = false
+                guard !resting, (try? await Task.sleep(for: .seconds(startDelay))) != nil else { return }
+                awake = true
+            }
             .frame(width: size, height: size)
             .background {
                 ZStack {

@@ -113,7 +113,7 @@ struct CharadesGameView: View {
             Image(systemName: symbol)
                 .font(.system(size: 60, weight: .bold))
                 .gradientText(colors)
-                .symbolEffect(.bounce, value: phase)
+                .iconMotion(.bounce, trigger: phase)
             Text(title)
                 .font(.system(.largeTitle, design: .rounded, weight: .black))
             Text(detail)

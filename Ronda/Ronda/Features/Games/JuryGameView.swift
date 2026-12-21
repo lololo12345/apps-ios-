@@ -80,7 +80,8 @@ struct JuryGameView: View {
             Image(systemName: "lock.fill")
                 .font(.system(size: 50, weight: .bold))
                 .gradientText(colors)
-                .symbolEffect(.bounce, value: step)
+                // Each new voter: the lock shakes.
+                .iconMotion(.wiggle, trigger: step)
             Text("Pasa el móvil a \(voter(step)?.name ?? "alguien")")
                 .font(.system(.title, design: .rounded, weight: .bold))
                 .multilineTextAlignment(.center)

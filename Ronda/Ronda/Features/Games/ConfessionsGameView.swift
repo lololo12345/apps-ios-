@@ -95,7 +95,7 @@ struct ConfessionsGameView: View {
             Image(systemName: "envelope.fill")
                 .font(.system(size: 50, weight: .bold))
                 .gradientText(colors)
-                .symbolEffect(.bounce, value: step)
+                .iconMotion(.bounce, trigger: step)
             Text("Pasa el móvil a \(writer(step)?.name ?? "alguien")")
                 .font(.system(.title, design: .rounded, weight: .bold))
                 .multilineTextAlignment(.center)

@@ -135,7 +135,7 @@ struct TipJarSection: View {
             Image(systemName: "heart.fill")
                 .font(.system(size: 20, weight: .bold))
                 .foregroundStyle(LinearGradient(colors: [Neon.rose, Neon.magenta], startPoint: .top, endPoint: .bottom))
-                .symbolEffect(.bounce, value: jar.given)
+                .iconMotion(.bounce, trigger: jar.given)
                 .frame(width: 30)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {

@@ -51,6 +51,9 @@ struct HomeView: View {
             }
             .scrollIndicators(.hidden)
         }
+        // A game covers the home screen: its icons stop moving underneath, and wake up in a wave when it closes.
+        // Set inside the cover's modifier, so the game itself never inherits it.
+        .environment(\.iconsResting, activeGame != nil)
         .fullScreenCover(item: $activeGame) { game in
             // Native zoom: the tile grows into the game and shrinks back when closing.
             GameRouter(game: game)
@@ -151,7 +154,9 @@ struct HomeView: View {
                     Haptics.tap(.medium)
                     activeGame = game
                 } label: {
-                    GameTile(kind: kind, mode: mode, enabled: enabled, lexicon: session.lexicon)
+                    // The first screenful wakes up one tile after another, after the tiles have settled.
+                    GameTile(kind: kind, mode: mode, enabled: enabled, lexicon: session.lexicon,
+                             iconDelay: 0.45 + Double(index % 8) * 0.09)
                         .matchedTransitionSource(id: game.id, in: zoom)
                 }
                 .buttonStyle(PressableStyle())
@@ -252,12 +257,15 @@ struct GameTile: View {
     let mode: PartyMode
     let enabled: Bool
     var lexicon = Lexicon(soberMode: false)
+    var iconDelay: Double = 0
 
     var body: some View {
         let colors = kind.gradient(for: mode)
         VStack(alignment: .leading, spacing: 10) {
             // Every game makes its own gesture now and then: the hand waves, the roulette turns, the eye blinks.
-            NeonBadge(symbol: kind.symbol, colors: colors, motion: kind.iconMotion, idleRest: kind.idleRest)
+            // A game that needs more players stays still, like its faded tile.
+            NeonBadge(symbol: kind.symbol, colors: colors, motion: enabled ? kind.iconMotion : nil, idleRest: kind.idleRest,
+                      startDelay: iconDelay)
             Spacer(minLength: 0)
             Text(kind.title)
                 .font(.headline)

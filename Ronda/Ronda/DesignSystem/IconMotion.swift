@@ -40,6 +40,12 @@ extension GameKind {
     }
 }
 
+extension EnvironmentValues {
+    /// True while something covers the screen (a game over the home screen): the icons under it stop moving, so the
+    /// phone never animates what nobody can see. They start again, in a wave, when the screen shows up again.
+    @Entry var iconsResting = false
+}
+
 extension MotionSpeed {
     /// How fast symbol effects play: «Rápidas» like every other animation.
     var symbolSpeed: Double { self == .fast ? MotionSpeed.fastFactor : 1 }
@@ -89,9 +95,10 @@ private struct IdleIconMotion: ViewModifier {
     let active: Bool
     @Environment(\.calmMotion) private var calmMotion
     @Environment(\.motionSpeed) private var speed
+    @Environment(\.iconsResting) private var resting
 
     func body(content: Content) -> some View {
-        let playing = active && !calmMotion && !LaunchOptions.isUITesting
+        let playing = active && !resting && !calmMotion && !LaunchOptions.isUITesting
         // The rest is part of the effect: the renderer waits on its own, with no timer in the app.
         let options = SymbolEffectOptions.repeat(.periodic(delay: rest)).speed(speed.symbolSpeed)
         switch motion {
@@ -110,11 +117,12 @@ private struct FlameFlicker: ViewModifier {
     let isFlame: Bool
     @Environment(\.calmMotion) private var calmMotion
     @Environment(\.motionSpeed) private var speed
+    @Environment(\.iconsResting) private var resting
 
     func body(content: Content) -> some View {
         if isFlame {
             content.symbolEffect(.breathe.pulse.byLayer, options: .repeat(.continuous).speed(1.3 * speed.symbolSpeed),
-                                 isActive: !calmMotion && !LaunchOptions.isUITesting)
+                                 isActive: !resting && !calmMotion && !LaunchOptions.isUITesting)
         } else {
             content
         }
