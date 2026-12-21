@@ -530,12 +530,13 @@ extension AnyTransition {
         )
     }
 
-    /// One whole screen for another (age → players → home): the old one sinks back as the new one comes forward,
-    /// like opening an app. Transforms and opacity only.
+    /// One whole screen for the next (age → welcome → players → home): the new one slides in from the right edge as
+    /// the old one leaves by the left, side by side like the pages of the welcome, so the whole way reads as one
+    /// swipe forward. Moves only: two screenfuls of glass are never faded, which would draw both off screen again
+    /// on every frame.
     static func screen(calm: Bool) -> AnyTransition {
         guard !calm else { return .opacity }
-        return .asymmetric(insertion: .opacity.combined(with: .scale(scale: 1.05)),
-                           removal: .opacity.combined(with: .scale(scale: 0.95)))
+        return .asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading))
     }
 
     /// The games of Normal or Hot, as pages side by side in the order of the picker above them (Normal on the left):

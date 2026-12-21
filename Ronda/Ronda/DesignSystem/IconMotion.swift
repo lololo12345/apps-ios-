@@ -32,8 +32,8 @@ extension GameKind {
         }
     }
 
-    /// Seconds of rest between two plays on the home screen: different for neighbouring games, so the tiles take
-    /// turns instead of moving all at once.
+    /// Seconds of rest between two plays where icons move by themselves (the welcome pages): different for
+    /// neighbouring games, so they take turns instead of moving all at once. The home screen has its conductor.
     var idleRest: Double {
         let index = GameKind.allCases.firstIndex(of: self) ?? 0
         return 5 + Double(index * 5 % 9) * 0.75

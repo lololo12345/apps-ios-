@@ -42,6 +42,7 @@ final class PartySession {
         static let round = "roundLength"
         static let fuse = "fuseLength"
         static let hidden = "hiddenGames"
+        static let order = "gameOrder"
         static let randomTurns = "randomTurns"
         static let keepAwake = "keepAwake"
         static let largeCards = "largeCards"
@@ -91,6 +92,9 @@ final class PartySession {
     var fuseLength: FuseLength { didSet { save(fuseLength.rawValue, Key.fuse) } }
     /// Games the group has hidden from the home screen.
     var hiddenGames: Set<GameKind> { didSet { save(hiddenGames.map(\.rawValue).sorted(), Key.hidden) } }
+    /// The order of the games on the home screen, as the group left it (empty: the app's own order). Saved in the
+    /// background: a tile dragged across the grid moves it several times.
+    var gameOrder: [GameKind] { didSet { persistOrder() } }
     var randomTurns: Bool { didSet { save(randomTurns, Key.randomTurns) } }
     /// The screen never dims while a game is open.
     var keepAwake: Bool { didSet { save(keepAwake, Key.keepAwake) } }
@@ -141,6 +145,7 @@ final class PartySession {
             roundLength = .normal
             fuseLength = .normal
             hiddenGames = []
+            gameOrder = []
             randomTurns = false
             keepAwake = true
             largeCards = false
@@ -168,6 +173,7 @@ final class PartySession {
             roundLength = RoundLength(rawValue: defaults.integer(forKey: Key.round)) ?? .normal
             fuseLength = defaults.string(forKey: Key.fuse).flatMap(FuseLength.init(rawValue:)) ?? .normal
             hiddenGames = Set((defaults.stringArray(forKey: Key.hidden) ?? []).compactMap(GameKind.init(rawValue:)))
+            gameOrder = (defaults.stringArray(forKey: Key.order) ?? []).compactMap(GameKind.init(rawValue:))
             randomTurns = defaults.bool(forKey: Key.randomTurns)
             keepAwake = defaults.object(forKey: Key.keepAwake) as? Bool ?? true
             largeCards = defaults.bool(forKey: Key.largeCards)
@@ -234,6 +240,32 @@ final class PartySession {
         players.move(fromOffsets: source, toOffset: destination)
     }
 
+    // MARK: Games
+
+    /// The games of a section, in the group's order.
+    func games(for mode: PartyMode) -> [GameKind] {
+        GameOrder.games(for: mode, order: gameOrder)
+    }
+
+    /// A game dragged onto another one's place.
+    func moveGame(_ kind: GameKind, to target: GameKind) {
+        let moved = GameOrder.moving(kind, to: target, in: gameOrder)
+        // Back to the app's own order: stored as such, so «Orden original» and Restablecer know it.
+        let order = moved == GameKind.standardOrder ? [] : moved
+        if order != gameOrder { gameOrder = order }
+    }
+
+    /// One place earlier (-1) or later (+1) among `shown`, the games as they are on screen (VoiceOver's way to move).
+    func moveGame(_ kind: GameKind, by step: Int, among shown: [GameKind]) {
+        guard let index = shown.firstIndex(of: kind), shown.indices.contains(index + step) else { return }
+        moveGame(kind, to: shown[index + step])
+    }
+
+    /// Ajustes → Juegos visibles → Orden original.
+    func resetGameOrder() {
+        if !gameOrder.isEmpty { gameOrder = [] }
+    }
+
     // MARK: Turns & sips
 
     func nextTurn() {
@@ -295,6 +327,7 @@ final class PartySession {
         if roundLength != fresh.roundLength { roundLength = fresh.roundLength }
         if fuseLength != fresh.fuseLength { fuseLength = fresh.fuseLength }
         if hiddenGames != fresh.hiddenGames { hiddenGames = fresh.hiddenGames }
+        if gameOrder != fresh.gameOrder { gameOrder = fresh.gameOrder }
         if randomTurns != fresh.randomTurns { randomTurns = fresh.randomTurns }
         if keepAwake != fresh.keepAwake { keepAwake = fresh.keepAwake }
         if largeCards != fresh.largeCards { largeCards = fresh.largeCards }
@@ -311,6 +344,7 @@ final class PartySession {
         let fresh = PartySession.Defaults()
         return appearance == fresh.appearance && soberPreference == fresh.soberPreference && penaltyLevel == fresh.penaltyLevel
             && roundLength == fresh.roundLength && fuseLength == fresh.fuseLength && hiddenGames == fresh.hiddenGames
+            && GameOrder.isStandard(gameOrder)
             && randomTurns == fresh.randomTurns && keepAwake == fresh.keepAwake && largeCards == fresh.largeCards
             && rememberHot == fresh.rememberHot && lightEffects == fresh.lightEffects && dimLights == fresh.dimLights
             && motionSpeed == fresh.motionSpeed && autoSaver == fresh.autoSaver && fullScreenGames == fresh.fullScreenGames
@@ -324,6 +358,7 @@ final class PartySession {
         var roundLength = RoundLength.normal
         var fuseLength = FuseLength.normal
         var hiddenGames: Set<GameKind> = []
+        var gameOrder: [GameKind] = []
         var randomTurns = false
         var keepAwake = true
         var largeCards = false
@@ -341,6 +376,16 @@ final class PartySession {
     private func save(_ value: Any?, _ key: String) {
         guard !LaunchOptions.isUITesting else { return }
         if let value { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
+    }
+
+    private func persistOrder() {
+        guard !LaunchOptions.isUITesting else { return }
+        let names = gameOrder.map(\.rawValue)
+        let key = Key.order
+        nonisolated(unsafe) let target = defaults
+        Self.writer.async {
+            if names.isEmpty { target.removeObject(forKey: key) } else { target.set(names, forKey: key) }
+        }
     }
 
     private func persistPlayers() {

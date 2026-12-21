@@ -34,10 +34,7 @@ struct GameScaffold<Content: View, Controls: View>: View {
 
                         Spacer()
                         HStack(spacing: 8) {
-                            // The game's own gesture, now and then, all game long; the bomb's flame flickers.
-                            Image(systemName: game.symbol)
-                                .idleIconMotion(game.iconMotion, rest: 7, active: !IconMotion.isFlame(game.symbol))
-                                .flameFlicker(game.symbol)
+                            GameBarIcon(game: game)
                             Text(game.barTitle)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.7)
@@ -90,6 +87,36 @@ struct GameScaffold<Content: View, Controls: View>: View {
         // Ajustes → Pantalla siempre encendida: the phone never locks in the middle of a round.
         .onAppear { UIApplication.shared.isIdleTimerDisabled = session.keepAwake }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+    }
+}
+
+/// The game's icon in the bar, which follows the game: it makes its gesture when something happens (the turn
+/// passes, someone drinks or scores), and only if nothing has happened for a good while does it move by itself, now
+/// and then, as a reminder. A view of its own: the turn and the tally redraw this icon, not the game. The bomb's
+/// flame always flickers.
+private struct GameBarIcon: View {
+    let game: GameKind
+    @Environment(PartySession.self) private var session
+    @State private var dozing = false
+
+    private struct Beat: Equatable {
+        let turn: Int
+        let sips: Int
+    }
+
+    var body: some View {
+        let beat = Beat(turn: session.turn.current, sips: session.ledger.total)
+        let isFlame = IconMotion.isFlame(game.symbol)
+        Image(systemName: game.symbol)
+            .iconMotion(game.iconMotion, trigger: isFlame ? nil : beat)
+            .idleIconMotion(game.iconMotion, rest: 9, active: dozing && !isFlame)
+            .flameFlicker(game.symbol)
+            // Every beat wakes it up; after 20 quiet seconds it starts dozing off.
+            .task(id: beat) {
+                dozing = false
+                guard (try? await Task.sleep(for: .seconds(20))) != nil else { return }
+                dozing = true
+            }
     }
 }
 
@@ -516,11 +543,16 @@ struct NeonBadge: View {
     var idleRest: Double = 8
     /// How long it waits before its first gesture: neighbours wake up one after another, in a wave.
     var startDelay: Double = 0
+    /// Plays `motion` each time the home screen's conductor says so, instead of on its own clock.
+    var cue: IconConductor.Cue?
     @Environment(\.dimLights) private var dimLights
     @Environment(\.iconsResting) private var resting
     @State private var awake = false
 
     var body: some View {
+        let isFlame = IconMotion.isFlame(symbol)
+        // Flames flicker on their own; every other conducted icon waits for its cue.
+        let conducted = cue != nil && !isFlame
         Image(systemName: symbol)
             .font(.system(size: size * 0.44, weight: .bold))
             .foregroundStyle(.white)
@@ -533,10 +565,11 @@ struct NeonBadge: View {
             }
             // On both copies at once, so the shadow moves with the icon. The circle under them stays still.
             .flameFlicker(symbol)
-            .idleIconMotion(motion ?? .bounce, rest: idleRest, active: awake && !IconMotion.isFlame(symbol))
+            .iconMotion(motion ?? .bounce, trigger: conducted ? cue?.plays ?? 0 : 0)
+            .idleIconMotion(motion ?? .bounce, rest: idleRest, active: !conducted && awake && !isFlame)
             // Wakes up after its delay each time it shows up or the screen over it goes away; sleeps while covered.
             .task(id: resting) {
-                guard motion != nil, !LaunchOptions.isUITesting else { return }
+                guard motion != nil, cue == nil, !LaunchOptions.isUITesting else { return }
                 awake = false
                 guard !resting, (try? await Task.sleep(for: .seconds(startDelay))) != nil else { return }
                 awake = true

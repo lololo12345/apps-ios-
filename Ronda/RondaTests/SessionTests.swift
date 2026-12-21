@@ -149,6 +149,73 @@ struct SessionTests {
         #expect(PartySession(defaults: makeDefaults(), uiTesting: true).hasDefaultSettings)
     }
 
+    @Test func gamesCanBePutInAnyOrder() {
+        // Both sections follow one order, each with its own games, as the app came.
+        #expect(GameOrder.complete([]) == GameKind.standardOrder)
+        #expect(Set(GameKind.standardOrder) == Set(GameKind.allCases) && GameKind.standardOrder.count == GameKind.allCases.count)
+        #expect(!GameKind.games(for: .normal).contains(.dares) && GameKind.games(for: .hot).contains(.dares))
+        #expect(!GameKind.games(for: .hot).contains(.duels) && !GameKind.games(for: .hot).contains(.higherLower))
+        // A tile dropped on another takes its place; the ones in between shift towards where it was.
+        let forward = GameOrder.moving(.neverHave, to: .truthOrDrink, in: [])
+        #expect(Array(forward.prefix(3)) == [.mostLikely, .truthOrDrink, .neverHave])
+        let back = GameOrder.moving(.roulette, to: .neverHave, in: [])
+        #expect(GameOrder.games(for: .normal, order: back).first == .roulette)
+        #expect(GameOrder.games(for: .hot, order: back).first == .roulette)
+        #expect(GameOrder.moving(.bomb, to: .bomb, in: []) == GameKind.standardOrder)
+        // An order saved before a game existed still holds every game once, the new one next to its neighbour.
+        let old = GameOrder.complete([.roulette, .neverHave, .neverHave])
+        #expect(old.count == GameKind.allCases.count && Set(old) == Set(GameKind.allCases))
+        #expect(Array(old.prefix(3)) == [.roulette, .neverHave, .mostLikely])
+
+        let defaults = makeDefaults()
+        let session = PartySession(defaults: defaults, uiTesting: false)
+        session.moveGame(.charades, to: .neverHave)
+        #expect(session.games(for: .normal).first == .charades)
+        #expect(!session.hasDefaultSettings)
+        // VoiceOver moves one place at a time, among the games on screen.
+        session.moveGame(.charades, by: 1, among: session.games(for: .normal))
+        #expect(Array(session.games(for: .normal).prefix(2)) == [.neverHave, .charades])
+        session.moveGame(.neverHave, by: -1, among: session.games(for: .normal))
+        #expect(session.games(for: .normal).first == .neverHave)
+        // Remembered after the app closes.
+        #expect(PartySession(defaults: defaults, uiTesting: false).games(for: .normal) == session.games(for: .normal))
+        // Moved back by hand to where the app had it: the order counts as the original again.
+        session.moveGame(.charades, to: .paranoia)
+        #expect(session.gameOrder.isEmpty && GameOrder.isStandard(session.gameOrder))
+        session.moveGame(.bomb, to: .mostLikely)
+        session.resetGameOrder()
+        #expect(session.games(for: .hot) == GameKind.games(for: .hot))
+        #expect(session.hasDefaultSettings)
+        // Restablecer ajustes puts it back too.
+        session.moveGame(.jury, to: .neverHave)
+        session.resetSettings()
+        #expect(session.gameOrder.isEmpty && session.hasDefaultSettings)
+    }
+
+    @Test func homeIconsTakeTurnsWithSense() {
+        let order = GameKind.games(for: .normal)
+        let all = Set(order)
+        var generator = SystemRandomNumberGenerator()
+        // Never the icon that just moved, nor one beside, above or below it in the two columns.
+        for _ in 0..<200 {
+            let last = order.randomElement(using: &generator)
+            let next = IconConductor.nextSolo(order: order, visible: all, after: last, using: &generator)
+            let gap = abs((order.firstIndex(of: next!) ?? 0) - (order.firstIndex(of: last!) ?? 0))
+            #expect(gap > 2)
+        }
+        // Only tiles on screen move.
+        let onScreen: Set<GameKind> = [.neverHave, .mostLikely, .truthOrDrink, .impostor]
+        for _ in 0..<50 {
+            let next = IconConductor.nextSolo(order: order, visible: onScreen, after: .neverHave, using: &generator)
+            #expect(next.map(onScreen.contains) == true && next != .neverHave)
+        }
+        #expect(IconConductor.nextSolo(order: order, visible: [.bomb], after: .bomb, using: &generator) == .bomb)
+        #expect(IconConductor.nextSolo(order: order, visible: [], after: nil, using: &generator) == nil)
+        // Calmer the longer nobody touches the phone.
+        #expect(IconConductor.rest(idle: 0) < IconConductor.rest(idle: 30))
+        #expect(IconConductor.rest(idle: 30) < IconConductor.rest(idle: 300))
+    }
+
     @Test func newDisplaySettingsAreRemembered() {
         let defaults = makeDefaults()
         let first = PartySession(defaults: defaults, uiTesting: false)

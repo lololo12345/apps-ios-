@@ -373,25 +373,49 @@ private struct ResponsibilitySettings: View {
     }
 }
 
-/// Ajustes → Juegos visibles: hide the games the group never plays.
+/// Ajustes → Juegos visibles: hide the games the group never plays, and put the others in the order it likes.
 struct GameVisibilityView: View {
     @Environment(PartySession.self) private var session
+    @Environment(\.calmMotion) private var calmMotion
+    @State private var drag = TileDrag()
 
     var body: some View {
+        let order = GameOrder.complete(session.gameOrder)
         ScrollView {
             VStack(spacing: 16) {
                 ScreenTitle(title: "Juegos visibles", colors: [Neon.cyan, Neon.violet])
-                GlassSection(title: "Juegos", footer: "Los juegos ocultos no salen en el inicio. Siempre queda al menos uno a la vista.",
+                GlassSection(title: "Juegos",
+                             footer: "Los juegos ocultos no salen en el inicio. Siempre queda al menos uno a la vista. Mantén pulsado un juego y arrástralo para cambiarlo de sitio, aquí o en el inicio.",
                              tint: Neon.cyan) {
-                    ForEach(GameKind.allCases) { kind in
+                    ForEach(order) { kind in
                         Toggle(isOn: binding(for: kind)) {
-                            // Each game's icon makes its own gesture when it's shown or hidden.
-                            RowLabel(title: kind.title, symbol: kind.symbol, colors: kind.gradient(for: .normal),
-                                     trigger: session.hiddenGames.contains(kind), motion: kind.iconMotion)
+                            HStack(spacing: 10) {
+                                // Each game's icon makes its own gesture when it's shown or hidden.
+                                RowLabel(title: kind.title, symbol: kind.symbol, colors: kind.gradient(for: .normal),
+                                         trigger: session.hiddenGames.contains(kind), motion: kind.iconMotion)
+                                Spacer(minLength: 0)
+                                // The grip says the row can be picked up.
+                                Image(systemName: "line.3.horizontal")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.tertiary)
+                                    .accessibilityHidden(true)
+                            }
                         }
                         .disabled(isLastVisible(kind))
+                        .contentShape(.rect)
+                        .reorderable(kind, among: order, drag: drag, session: session, calm: calmMotion) {
+                            RowDragPreview(kind: kind)
+                        }
                         .accessibilityIdentifier("visible.\(kind.rawValue)")
                     }
+                }
+                GlassSection(title: "Orden", footer: "Vuelve a poner los juegos como venían en la app.", tint: Neon.violet) {
+                    ActionRow(title: "Orden original", symbol: "arrow.up.arrow.down", colors: [Neon.violet, Neon.cyan], motion: .wiggle) {
+                        withAnimation(calmMotion ? nil : .snappy) { session.resetGameOrder() }
+                        Haptics.select()
+                    }
+                    .disabled(GameOrder.isStandard(session.gameOrder))
+                    .accessibilityIdentifier("visible.resetOrder")
                 }
             }
             .padding(.horizontal, Metrics.gutter)
@@ -414,5 +438,18 @@ struct GameVisibilityView: View {
     /// The last game still showing cannot be hidden.
     private func isLastVisible(_ kind: GameKind) -> Bool {
         !session.hiddenGames.contains(kind) && session.hiddenGames.count >= GameKind.allCases.count - 1
+    }
+}
+
+/// What follows the finger while a game is dragged in Juegos visibles: its row on a solid card.
+private struct RowDragPreview: View {
+    let kind: GameKind
+
+    var body: some View {
+        RowLabel(title: kind.title, symbol: kind.symbol, colors: kind.gradient(for: .normal))
+            .padding(.horizontal, 14)
+            .padding(.vertical, 11)
+            .frame(width: 300, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Neon.surfaceRaised))
     }
 }

@@ -150,12 +150,23 @@ enum GameKind: String, CaseIterable, Identifiable, Codable, Sendable {
         }
     }
 
-    /// Games whose content changes between sections, and which games belong to each section.
-    static func games(for mode: PartyMode) -> [GameKind] {
+    /// Every game, in the order the app comes with. Both sections follow it (each one with its own games), so a game
+    /// moved in one section keeps its place in the other.
+    static let standardOrder: [GameKind] = [.neverHave, .mostLikely, .truthOrDrink, .dares, .impostor, .jury, .confessions,
+                                            .forehead, .thermometer, .finger, .wouldRather, .paranoia, .charades, .bomb,
+                                            .higherLower, .circle, .duels, .roulette]
+
+    /// The section a game can be played in.
+    func belongs(to mode: PartyMode) -> Bool {
         switch mode {
-        case .normal: [.neverHave, .mostLikely, .truthOrDrink, .impostor, .jury, .confessions, .forehead, .thermometer, .finger, .wouldRather, .paranoia, .charades, .bomb, .higherLower, .circle, .duels, .roulette]
-        case .hot: [.neverHave, .mostLikely, .truthOrDrink, .dares, .impostor, .jury, .confessions, .forehead, .thermometer, .finger, .wouldRather, .paranoia, .charades, .bomb, .roulette, .circle]
+        case .normal: self != .dares
+        case .hot: self != .higherLower && self != .duels
         }
+    }
+
+    /// Which games belong to each section, in the order the app comes with.
+    static func games(for mode: PartyMode) -> [GameKind] {
+        standardOrder.filter { $0.belongs(to: mode) }
     }
 
     var supportsCustomCards: Bool {

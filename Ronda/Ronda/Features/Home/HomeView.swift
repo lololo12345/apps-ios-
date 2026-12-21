@@ -9,12 +9,20 @@ struct ActiveGame: Identifiable, Hashable {
 struct HomeView: View {
     @Environment(PartySession.self) private var session
     @Environment(\.calmMotion) private var reduceMotion
+    @Environment(\.motionSpeed) private var speed
+    @Environment(\.scenePhase) private var scenePhase
     @Namespace private var zoom
     @State private var tilesVisible = false
     @State private var activeGame: ActiveGame?
     @State private var showPlayers = false
     @State private var showScoreboard = false
     @State private var showSettings = false
+    /// Decides which game icon moves, and when.
+    @State private var conductor = IconConductor()
+    /// The tile being dragged to another place.
+    @State private var drag = TileDrag()
+    /// The group has just accepted the Hot section: its card leaves like a page turned, and the games come in.
+    @State private var consentAccepted = false
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
@@ -30,26 +38,43 @@ struct HomeView: View {
                     header
                     HomeStats().appearAnimation(order: 1)
                     modePicker.appearAnimation(order: 2)
-                    if mode == .normal {
-                        intensityPicker
-                    }
-                    // The Hot cards come in from the right like the Hot games; they fade when they go.
+                    // Each section is a page: what belongs to it (Suave/Fiesta, the Hot cards, the games) slides
+                    // in and out with it, as one piece. Moves only: no pane of glass is ever faded.
                     if mode == .hot && !session.canUseHot {
                         lockedHot
-                            .transition(.asymmetric(insertion: .modePage(.hot, calm: reduceMotion), removal: .opacity))
+                            .transition(.modePage(.hot, calm: reduceMotion))
                     } else if mode == .hot && !session.hotUnlocked {
                         HotConsentCard {
-                            withAnimation(.smooth) { session.hotUnlocked = true }
+                            // The card first learns how it will leave; the games come in on the next update.
+                            consentAccepted = true
                         }
-                        .transition(.asymmetric(insertion: .modePage(.hot, calm: reduceMotion), removal: .opacity))
+                        .transition(.asymmetric(insertion: .modePage(.hot, calm: reduceMotion),
+                                                removal: consentAccepted && !reduceMotion ? .move(edge: .leading) : .modePage(.hot, calm: reduceMotion)))
                     } else {
-                        grid(for: mode)
+                        page(for: mode)
                     }
                 }
                 .padding(.horizontal, Metrics.gutter)
                 .padding(.bottom, 32)
             }
             .scrollIndicators(.hidden)
+            // The icons keep still while the list moves.
+            .onScrollPhaseChange { _, phase in conductor.setScrolling(phase.isScrolling) }
+        }
+        .onChange(of: consentAccepted) { _, accepted in
+            guard accepted else { return }
+            withAnimation(.smooth(duration: 0.45)) { session.hotUnlocked = true }
+        }
+        // A new section greets with a wave of its icons once it has slid in.
+        .onChange(of: mode) {
+            conductor.touched(quiet: 0)
+            conductor.wave()
+        }
+        // The icons play only while the home screen is really in front: not under a game or a sheet, not in the
+        // background, never with calm motion or in UI tests. Each time it comes back, a wave says hello.
+        .task(id: conducting) {
+            guard conducting else { return }
+            await conductor.run(speed: speed.symbolSpeed)
         }
         // A game covers the home screen: its icons stop moving underneath, and wake up in a wave when it closes.
         // Set inside the cover's modifier, so the game itself never inherits it.
@@ -134,33 +159,56 @@ struct HomeView: View {
             .accessibilityIdentifier("home.intensity")
     }
 
-    private func grid(for mode: PartyMode) -> some View {
-        // One container for every tile, like the stats above: the glass of the whole grid is drawn in one pass while
-        // it scrolls, instead of one pass per tile. Its spacing is well under the gap, so tiles never melt together.
-        GlassEffectContainer(spacing: 4) {
-            tiles(for: mode)
+    /// Whether the game icons may move right now.
+    private var conducting: Bool {
+        activeGame == nil && !showPlayers && !showScoreboard && !showSettings && !reduceMotion
+            && scenePhase == .active && !LaunchOptions.isUITesting
+    }
+
+    /// One section: Suave/Fiesta (Normal only) and its games.
+    private func page(for mode: PartyMode) -> some View {
+        let games = visibleGames(for: mode)
+        return VStack(alignment: .leading, spacing: 20) {
+            if mode == .normal {
+                intensityPicker
+            }
+            // One container for every tile, like the stats above: the glass of the whole grid is drawn in one pass
+            // while it scrolls, instead of one pass per tile. Its spacing is well under the gap, so tiles never melt.
+            GlassEffectContainer(spacing: 4) {
+                tiles(games, mode: mode)
+            }
+            Label("Mantén pulsado un juego y arrástralo para cambiarlo de sitio.", systemImage: "hand.draw.fill")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity)
+                .accessibilityIdentifier("home.reorderHint")
         }
-        // Normal ⇄ Hot swaps the whole grid instead of recolouring tiles in place: the games slide across like pages.
+        .onChange(of: games, initial: true) { _, games in conductor.order = games }
+        // Normal ⇄ Hot swaps the whole page instead of recolouring tiles in place: it slides across like a page.
         .id(mode)
         .transition(.modePage(mode, calm: reduceMotion))
     }
 
-    private func tiles(for mode: PartyMode) -> some View {
+    private func tiles(_ games: [GameKind], mode: PartyMode) -> some View {
         LazyVGrid(columns: columns, spacing: 12) {
-            ForEach(Array(visibleGames(for: mode).enumerated()), id: \.element) { index, kind in
+            ForEach(Array(games.enumerated()), id: \.element) { index, kind in
                 let enabled = session.players.count >= kind.minimumPlayers
                 let game = ActiveGame(kind: kind, mode: mode)
                 Button {
                     Haptics.tap(.medium)
                     activeGame = game
                 } label: {
-                    // The first screenful wakes up one tile after another, after the tiles have settled.
-                    GameTile(kind: kind, mode: mode, enabled: enabled, lexicon: session.lexicon,
-                             iconDelay: 0.45 + Double(index % 8) * 0.09)
+                    GameTile(kind: kind, mode: mode, enabled: enabled, lexicon: session.lexicon, cue: conductor.cue(for: kind))
                         .matchedTransitionSource(id: game.id, in: zoom)
                 }
                 .buttonStyle(PressableStyle())
                 .disabled(!enabled)
+                // Hold and drag a tile onto another one: it takes that place and the rest make room, live.
+                .reorderable(kind, among: games, drag: drag, session: session, calm: reduceMotion, conductor: conductor) {
+                    TileDragPreview(kind: kind, mode: mode)
+                }
+                // Only a tile most of which can be seen ever moves its icon.
+                .onScrollVisibilityChange(threshold: 0.6) { conductor.setVisible(kind, $0 && enabled) }
                 .accessibilityIdentifier("game.\(mode.rawValue).\(kind.rawValue)")
                 // Tiles settle in as they scroll onto the screen. Scale only: a transform is free, while fading a glass
                 // tile would force an extra off-screen pass for every tile at the edges on every frame of the scroll.
@@ -176,10 +224,12 @@ struct HomeView: View {
         }
     }
 
-    /// Ajustes → Juegos visibles. If every game were hidden, the home would show them all rather than nothing.
+    /// Ajustes → Juegos visibles, in the group's order. If every game were hidden, the home would show them all
+    /// rather than nothing.
     private func visibleGames(for mode: PartyMode) -> [GameKind] {
-        let shown = GameKind.games(for: mode).filter { !session.hiddenGames.contains($0) }
-        return shown.isEmpty ? GameKind.games(for: mode) : shown
+        let all = session.games(for: mode)
+        let shown = all.filter { !session.hiddenGames.contains($0) }
+        return shown.isEmpty ? all : shown
     }
 
     private var lockedHot: some View {
@@ -191,6 +241,38 @@ struct HomeView: View {
         }
         .frame(maxWidth: .infinity)
         .neonCard([Neon.crimson, Neon.magenta])
+    }
+}
+
+/// What follows the finger while a tile is dragged: the tile's face on a solid card. Plain shapes, no glass, which
+/// a drag preview could not show over whatever lies under it.
+private struct TileDragPreview: View {
+    let kind: GameKind
+    let mode: PartyMode
+
+    var body: some View {
+        let colors = kind.gradient(for: mode)
+        VStack(alignment: .leading, spacing: 10) {
+            NeonBadge(symbol: kind.symbol, colors: colors)
+            Spacer(minLength: 0)
+            Text(kind.title)
+                .font(.headline)
+                .foregroundStyle(.white)
+                .lineLimit(2)
+        }
+        .padding(16)
+        .frame(width: 170, height: 150, alignment: .topLeading)
+        .background {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(LinearGradient(colors: [(colors.first ?? Neon.violet).opacity(0.55), Neon.surface],
+                                     startPoint: .topLeading, endPoint: .bottomTrailing))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .strokeBorder(LinearGradient(colors: [colors.first ?? Neon.violet, .white.opacity(0.3), colors.last ?? Neon.cyan],
+                                                     startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2)
+                }
+        }
+        .environment(\.colorScheme, .dark)
     }
 }
 
@@ -257,15 +339,15 @@ struct GameTile: View {
     let mode: PartyMode
     let enabled: Bool
     var lexicon = Lexicon(soberMode: false)
-    var iconDelay: Double = 0
+    /// The home screen's conductor tells the icon when to move.
+    var cue: IconConductor.Cue?
 
     var body: some View {
         let colors = kind.gradient(for: mode)
         VStack(alignment: .leading, spacing: 10) {
-            // Every game makes its own gesture now and then: the hand waves, the roulette turns, the eye blinks.
+            // Every game makes its own gesture when its turn comes: the hand waves, the roulette turns, the eye blinks.
             // A game that needs more players stays still, like its faded tile.
-            NeonBadge(symbol: kind.symbol, colors: colors, motion: enabled ? kind.iconMotion : nil, idleRest: kind.idleRest,
-                      startDelay: iconDelay)
+            NeonBadge(symbol: kind.symbol, colors: colors, motion: enabled ? kind.iconMotion : nil, cue: enabled ? cue : nil)
             Spacer(minLength: 0)
             Text(kind.title)
                 .font(.headline)

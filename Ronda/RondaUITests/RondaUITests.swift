@@ -476,6 +476,59 @@ final class RondaUITests: XCTestCase {
         snapshot("72-settings-reset", app)
     }
 
+    /// A game held and dragged onto another one takes its place on the home screen, and stays there. Ajustes →
+    /// Juegos visibles shows the same order and «Orden original» puts the app's own back.
+    @MainActor
+    func testReorderGames() {
+        let app = launch()
+        let never = app.buttons["game.normal.neverHave"]
+        let truth = app.buttons["game.normal.truthOrDrink"]
+        XCTAssertTrue(never.waitForExistence(timeout: 8) && truth.waitForExistence(timeout: 3))
+        // The tiles finish coming in before one is picked up.
+        Thread.sleep(forTimeInterval: 1.2)
+        let first = never.frame
+        XCTAssertLessThan(first.minY, truth.frame.minY)
+        truth.press(forDuration: 1.2, thenDragTo: never, withVelocity: .slow, thenHoldForDuration: 1.0)
+        // Verdad o trago takes the first place (top left) and Yo nunca makes room.
+        var tries = 0
+        while abs(truth.frame.minY - first.minY) > 4 && tries < 25 {
+            Thread.sleep(forTimeInterval: 0.2)
+            tries += 1
+        }
+        if abs(truth.frame.minY - first.minY) > 4 { snapshot("zz-reorder-not-taken", app) }
+        XCTAssertEqual(truth.frame.minY, first.minY, accuracy: 4)
+        XCTAssertEqual(truth.frame.minX, first.minX, accuracy: 4)
+        XCTAssertLessThan(never.frame.minY, first.minY + 4)
+        Thread.sleep(forTimeInterval: 0.6)
+        snapshot("68a-home-reordered", app)
+
+        // The same order in Ajustes → Juegos visibles, until «Orden original».
+        app.buttons["home.settings"].tap()
+        let visible = app.buttons["settings.visibleGames"]
+        XCTAssertTrue(visible.waitForExistence(timeout: 5))
+        reveal(visible, in: app)
+        visible.tap()
+        let neverRow = app.switches["visible.neverHave"]
+        let truthRow = app.switches["visible.truthOrDrink"]
+        XCTAssertTrue(neverRow.waitForExistence(timeout: 5) && truthRow.waitForExistence(timeout: 3))
+        XCTAssertLessThan(truthRow.frame.minY, neverRow.frame.minY)
+        Thread.sleep(forTimeInterval: 0.5)
+        snapshot("68b-visible-order", app)
+        let reset = app.buttons["visible.resetOrder"]
+        reveal(reset, in: app)
+        XCTAssertTrue(reset.isEnabled)
+        reset.tap()
+        wait(for: [expectation(for: NSPredicate(format: "isEnabled == false"), evaluatedWith: reset)], timeout: 5)
+        XCTAssertLessThan(neverRow.frame.minY, truthRow.frame.minY)
+        let back = app.navigationBars.buttons.element(boundBy: 0)
+        if back.waitForExistence(timeout: 3) { back.tap() }
+        XCTAssertTrue(app.buttons["Listo"].waitForExistence(timeout: 5))
+        app.buttons["Listo"].tap()
+        XCTAssertTrue(never.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.8)
+        XCTAssertLessThan(never.frame.minY, truth.frame.minY)
+    }
+
     /// The glass lens follows the finger: dragged from one option to another, it settles there (on the home screen
     /// and inside the scrolling Ajustes sheet). Then Mis cartas takes a whole pasted list and splits it into cards.
     @MainActor

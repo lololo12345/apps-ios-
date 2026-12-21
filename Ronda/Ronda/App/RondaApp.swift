@@ -68,8 +68,9 @@ struct RootView: View {
                     .transition(.screen(calm: calmMotion))
             }
         }
-        .motion(.smooth(duration: 0.4), value: session.ageStatus)
-        .motion(.smooth(duration: 0.4), value: session.tutorialSeen)
-        .motion(.smooth(duration: 0.4), value: session.setupDone && session.players.count >= 2)
+        // The pace of a page turned by hand: quick to start, settling softly, with no bounce.
+        .motion(.spring(duration: 0.55, bounce: 0), value: session.ageStatus)
+        .motion(.spring(duration: 0.55, bounce: 0), value: session.tutorialSeen)
+        .motion(.spring(duration: 0.55, bounce: 0), value: session.setupDone && session.players.count >= 2)
     }
 }
