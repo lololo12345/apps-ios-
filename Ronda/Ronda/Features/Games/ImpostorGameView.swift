@@ -28,7 +28,8 @@ struct ImpostorGameView: View {
     /// First player to see their role this round (index in table order).
     @State private var firstSeat = 0
     @State private var hasPeeked = ImpostorGameView.revealForTests
-    @State private var accused: Set<UUID> = []
+    /// Who the table accused, stored once the vote is in: picking a player only redraws the picker (PlayerPick).
+    @State private var accused: UUID?
     @State private var dealt = 0
     @State private var generator = SeededGenerator(seed: LaunchOptions.isUITesting ? 7 : UInt64.random(in: 0...UInt64.max))
 
@@ -92,7 +93,7 @@ struct ImpostorGameView: View {
     /// resting on the card only redraws the card.
     private func roleCard(step: Int) -> some View {
         PressToPeek(alwaysShown: Self.revealForTests, onPress: {
-            hasPeeked = true
+            if !hasPeeked { hasPeeked = true }
             Haptics.select()
         }) { peeking in
             roleCardFace(step: step, peeking: peeking)
@@ -241,7 +242,7 @@ struct ImpostorGameView: View {
     }
 
     private var accusedName: String {
-        players.first { accused.contains($0.id) }?.name ?? "alguien"
+        players.first { $0.id == accused }?.name ?? "alguien"
     }
 
     /// «beben 2» / «suman 2 puntos»
@@ -271,11 +272,12 @@ struct ImpostorGameView: View {
             }
         case .vote:
             VStack(spacing: 12) {
-                PlayerPicker(players: players, selection: $accused, single: true, accent: tint)
-                BigButton(title: "Acusar", symbol: "exclamationmark.bubble.fill", tint: tint, identifier: "impostor.accuse") {
-                    accuse()
+                PlayerPick(players: players, single: true, accent: tint) { pick in
+                    BigButton(title: "Acusar", symbol: "exclamationmark.bubble.fill", tint: tint, identifier: "impostor.accuse") {
+                        accuse(pick.wrappedValue.first)
+                    }
+                    .disabled(pick.wrappedValue.isEmpty)
                 }
-                .disabled(accused.isEmpty)
             }
         case .caught:
             HStack(spacing: 10) {
@@ -297,7 +299,7 @@ struct ImpostorGameView: View {
     // MARK: - Rules
 
     private func newRound() {
-        accused = []
+        accused = nil
         hasPeeked = Self.revealForTests
         firstSeat = players.firstIndex { $0.id == session.currentPlayer?.id } ?? 0
         var tries = 0
@@ -309,8 +311,9 @@ struct ImpostorGameView: View {
         withAnimation { phase = .deal(0) }
     }
 
-    private func accuse() {
-        guard let round, let seat = players.firstIndex(where: { accused.contains($0.id) }) else { return }
+    private func accuse(_ choice: UUID?) {
+        guard let round, let choice, let seat = players.firstIndex(where: { $0.id == choice }) else { return }
+        accused = choice
         if round.isImpostor(seat) {
             Haptics.success()
             withAnimation { phase = .caught }
