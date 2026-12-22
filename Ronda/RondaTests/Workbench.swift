@@ -339,6 +339,132 @@ struct Workbench {
         try await open("Yo nunca sobre la portada", .cover, over: home, GameRouter(game: ActiveGame(kind: .neverHave, mode: .normal)))
     }
 
+    /// The price of each thing that screens are made of: sixty of each, on sixty little boxes. What to use less of.
+    @Test func thePriceOfEachThing() async throws {
+        note("  imagen    total  primera   (sesenta de cada)")
+        let box = Rectangle().fill(Neon.violet).frame(width: 40, height: 40)
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        let colors = GameKind.neverHave.gradient(for: .normal)
+        func many<Piece: View>(@ViewBuilder _ piece: @escaping (Int) -> Piece) -> some View {
+            EvenGrid(columns: .fixed(6), spacing: 8) { ForEach(0..<60, id: \.self) { piece($0) } }
+        }
+        try await time("nada", many { _ in Color.clear.frame(width: 40, height: 40) })
+        try await time("cajas", many { _ in box })
+        try await time("+ opacity", many { _ in box.opacity(0.5) })
+        try await time("+ offset", many { _ in box.offset(x: 2) })
+        try await time("+ posed", many { _ in box.posed(x: 2) })
+        try await time("+ rotationEffect", many { _ in box.rotationEffect(.degrees(8)) })
+        try await time("+ scaleEffect", many { _ in box.scaleEffect(0.9) })
+        try await time("+ padding", many { _ in box.padding(2) })
+        try await time("+ frame", many { _ in box.frame(maxWidth: .infinity, minHeight: 42) })
+        try await time("+ background", many { _ in box.background { box } })
+        try await time("+ overlay", many { _ in box.overlay { box } })
+        try await time("+ clipShape", many { _ in box.clipShape(shape) })
+        try await time("+ allowsHitTesting", many { _ in box.allowsHitTesting(false) })
+        try await time("+ accessibilityHidden", many { _ in box.accessibilityHidden(true) })
+        try await time("+ accessibilityLabel", many { _ in box.accessibilityLabel("Una caja") })
+        try await time("+ accessibilityIdentifier", many { _ in box.accessibilityIdentifier("caja") })
+        try await time("+ accessibilityElement(combine)", many { _ in box.accessibilityElement(children: .combine) })
+        try await time("+ environment", many { _ in box.environment(\.largeCards, true) })
+        try await time("+ transition", many { _ in box.transition(.opacity) })
+        try await time("+ animation(value:)", many { _ in box.animation(.smooth, value: 1) })
+        try await time("+ motion(value:)", many { _ in box.motion(.smooth, value: 1) })
+        try await time("+ id", many { box.id("caja \($0)") })
+        try await time("+ onChange", many { box.onChange(of: $0) {} })
+        try await time("+ onAppear", many { _ in box.onAppear {} })
+        try await time("+ task", many { _ in box.task {} })
+        try await time("+ onGeometryChange", many { _ in box.onGeometryChange(for: CGSize.self) { $0.size } action: { _ in } })
+        try await time("+ contentShape", many { _ in box.contentShape(.rect) })
+        try await time("+ disabled", many { _ in box.disabled(false) })
+        try await time("+ geometryGroup", many { _ in box.geometryGroup() })
+        try await time("+ tint", many { _ in box.tint(Neon.rose) })
+        try await time("+ onTapGesture", many { _ in box.onTapGesture {} })
+        try await time("GeometryReader con una caja", many { _ in GeometryReader { _ in box }.frame(height: 40) })
+        try await time("HStack con una caja", many { _ in HStack { box } })
+        try await time("Group(subviews:) con una caja", many { _ in Group(subviews: box) { $0 } })
+        try await time("botón sin estilo", many { _ in Button {} label: { box }.buttonStyle(.plain) })
+        try await time("botón de cristal", many { _ in Button {} label: { box }.buttonStyle(GlassKeyStyle()) })
+        try await time("texto", many { Text(verbatim: "Ana \($0)") })
+        try await time("texto en degradado", many { Text(verbatim: "Ana \($0)").gradientText(colors) })
+        try await time("texto que se encoge", many { Text(verbatim: "Ana \($0)").lineLimit(1).minimumScaleFactor(0.7) })
+        try await time("frase", many { Text(verbatim: "Ana \($0)").phrase($0) })
+        try await time("número que rueda", many { Rolling($0) })
+        try await time("número que rueda entero", many { Rolling($0, whole: true) })
+        try await time("etiqueta", many { Label("Ana \($0)", systemImage: "star.fill") })
+        try await time("símbolo", many { _ in Image(systemName: "star.fill") })
+        try await time("símbolo en degradado", many { _ in Image(systemName: "star.fill").gradientText(colors) })
+        try await time("símbolo con su gesto", many { Image(systemName: "star.fill").iconMotion(.fitting("star.fill"), trigger: $0) })
+        try await time("llama", many { _ in Image(systemName: "flame.fill").flameFlicker("flame.fill") })
+        try await time("cristal", many { _ in Color.clear.frame(width: 40, height: 40).glassPane(in: shape) })
+        try await time("cristal con color", many { _ in Color.clear.frame(width: 40, height: 40).glassPane(Neon.violet.opacity(0.16), in: shape) })
+        try await time("borde", many { _ in Rim(colors, in: .rounded(12)).frame(width: 40, height: 40) })
+        try await time("luz", many { _ in SoftLight(colors: colors).frame(width: 40, height: 40) })
+        try await time("tarjeta", many { _ in Color.clear.frame(width: 30, height: 30).neonCard(colors, radius: 12, padding: 5) })
+        try await time("placa", many { _ in IconPlate(.badge, side: 40, colors: colors).frame(width: 40, height: 40) })
+        try await time("insignia", many { _ in NeonBadge(symbol: "star.fill", colors: colors, size: 40) })
+        try await time("interruptor", many { _ in Toggle("Luz", isOn: .constant(true)).labelsHidden() })
+    }
+
+    /// The first time anything opens, iOS has to get to know everything in it: that is most of what somebody waits for the first time they tap a
+    /// game. How much of it can be done beforehand, where nobody sees it: every other game is made once out of sight, and then all of them open.
+    ///
+    /// It only means something in an app that has not shown anything yet, so each half is asked for by its name:
+    /// `banco: theFirstTime theFirstTimeOfTheOthers`.
+    @Test func theFirstTime() async throws { try await openEverything(preparing: 0) }
+
+    @Test func theFirstTimeOfTheOthers() async throws { try await openEverything(preparing: 1) }
+
+    private func openEverything(preparing half: Int) async throws {
+        note("  aparte  imagen  segunda   (hacerlo sin enseñarlo; su primera imagen; y la segunda vez)")
+        for (index, kind) in GameKind.allCases.enumerated() {
+            try await firstTime("juego: \(kind.title)", prepared: index % 2 == half, GameRouter(game: ActiveGame(kind: kind, mode: .normal)))
+        }
+        try await firstTime("Ajustes", prepared: half == 0, SettingsView())
+        try await firstTime("¿Quién juega?", prepared: half == 1, NavigationStack { PlayersView() })
+        try await firstTime("Marcador", prepared: half == 0, ScoreboardView())
+    }
+
+    private func firstTime(_ name: String, prepared: Bool, _ view: some View) async throws {
+        let window = try Self.stage()
+        var aside = 0.0
+        if prepared {
+            let start = Self.worked()
+            // Made and laid out as if it were on the screen, in no window at all: nothing in it knows that it has appeared.
+            let host = UIHostingController(rootView: view.displaySettings(session).environment(session).environment(tips).modelContainer(CardStore.container))
+            host.view.frame = window.bounds
+            host.view.layoutIfNeeded()
+            CATransaction.flush()
+            aside = Self.worked() - start
+        }
+        var firsts: [Double] = []
+        for _ in 0..<2 {
+            try await Task.sleep(for: .milliseconds(120))
+            let window = try Self.stage()
+            let start = Self.worked()
+            show(view, in: window)
+            firsts.append(Self.worked() - start)
+            try await Task.sleep(for: .milliseconds(250))
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        note(String(format: "%8.1f %7.1f %8.1f  %@%@", aside, firsts[0], firsts[1], name as NSString, prepared ? " (preparado)" : ""))
+    }
+
+    /// Whether what is made in no window finds out: a game would deal its first card, and nobody has opened it.
+    @Test func whatNobodySees() async throws {
+        final class Witness { var seen: [String] = [] }
+        let witness = Witness()
+        let host = UIHostingController(rootView: Text("hola")
+            .onAppear { witness.seen.append("onAppear") }
+            .task { witness.seen.append("task") }
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { witness.seen.append("medida \(Int($0.width))") })
+        host.view.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
+        host.view.layoutIfNeeded()
+        CATransaction.flush()
+        try await Task.sleep(for: .milliseconds(400))
+        note("sin ventana ha pasado: \(witness.seen.isEmpty ? "nada" : witness.seen.joined(separator: ", ")); capas: \(host.view.layer.sublayers?.count ?? 0)")
+    }
+
     /// - Parameters:
     ///   - room: what is there all the time.
     ///   - beyond: what comes over it and goes away again, five times. The first one, when all of it is new, does not count.

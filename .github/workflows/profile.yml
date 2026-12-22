@@ -11,7 +11,8 @@ name: Perfil
 #       la pantalla cada toque, qué capas se dibujan de nuevo y qué hacía en cada milisegundo de las pasadas largas
 #       (`tools/profile/pass_report.py`). Dice CUÁNDO, y con él dentro la app va a su paso. Si solo está esta línea, no se toman muestras.
 #   «banco»  el banco de pruebas (`<App>Tests/Workbench.swift`): cuánto cuesta poner en la pantalla cada pieza, una a una. Dice QUÉ
-#       aligerar. Sin una línea «solo:», tampoco se toman muestras. «banco: theSheets whatOpeningCosts» mide solo eso, en diez minutos.
+#       aligerar. Sin una línea «solo:», tampoco se toman muestras. «banco: theSheets whatOpeningCosts» mide solo eso, cada cosa en una app
+#       recién abierta.
 #
 # Lanzado a mano, con `pide` se mide otra cosa sin tocar ese archivo: las mismas líneas, separadas con «|».
 on:
@@ -24,8 +25,9 @@ on:
     branches: [ "main" ]
     paths: [ ".github/profile-request" ]
 
+# Una petición nueva sustituye a otra igual que esté a medias; dos distintas van cada una por su lado.
 concurrency:
-  group: profile-${{ github.ref }}
+  group: profile-${{ github.ref }}-${{ inputs.pide }}
   cancel-in-progress: true
 
 permissions:
@@ -86,15 +88,15 @@ jobs:
           BENCH=$(sed -n '/^banco/p' ../.github/profile-request)
           if [ -n "$BENCH" ]; then
             echo "::group::banco de pruebas"
-            PIECES=()
-            for PIECE in $(sed 's/^banco:* *//' <<< "$BENCH"); do
-              case "$PIECE" in *\)) ;; *) PIECE="$PIECE()" ;; esac
-              PIECES+=("-only-testing:${APP}Tests/Workbench/$PIECE")
+            # Each piece that is asked for by its name, in an app that has just been opened; all of them together, in the same one.
+            PIECES=$(sed 's/^banco:* *//' <<< "$BENCH")
+            for PIECE in ${PIECES:-todo}; do
+              ONLY_THIS="${APP}Tests/Workbench"
+              case "$PIECE" in todo) ;; *\)) ONLY_THIS="$ONLY_THIS/$PIECE" ;; *) ONLY_THIS="$ONLY_THIS/$PIECE()" ;; esac
+              # On the simulator itself, never on copies of it: they ran everything twice, and all at once.
+              TEST_RUNNER_BENCH="$PWD/perfil/banco.txt" xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM_ID" \
+                -parallel-testing-enabled NO "-only-testing:$ONLY_THIS" >> perfil/banco.log 2>&1 || true
             done
-            if [ ${#PIECES[@]} -eq 0 ]; then PIECES=("-only-testing:${APP}Tests/Workbench"); fi
-            # On the simulator itself, never on copies of it: they ran everything twice, and all at once.
-            TEST_RUNNER_BENCH="$PWD/perfil/banco.txt" xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM_ID" \
-              -parallel-testing-enabled NO "${PIECES[@]}" > perfil/banco.log 2>&1 || true
             grep -E "error:|issue|Executed|Test run" perfil/banco.log | cut -c1-200 | sort -u | head -10 || true
             cat perfil/banco.txt || true
             echo "::endgroup::"

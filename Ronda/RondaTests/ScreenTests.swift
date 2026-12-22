@@ -257,6 +257,22 @@ struct ScreenTests {
         #expect(half.x == 10 && half.y == 20 && half.stretch == CGSize(width: 2, height: 3))
     }
 
+    /// The places of the options come from the width of the track, not from measuring them: they fill it from end to end, all alike, and
+    /// the finger chooses the one it is on, or the last one on its side when it goes past the end.
+    @Test(arguments: [1, 2, 3, 5]) func theOptionsOfAPickerFillItsTrack(count: Int) {
+        let row = LensRow(size: CGSize(width: 337, height: 40), count: count, spacing: 4)
+        let places = (0..<count).map(row.option)
+        #expect(abs(places[0].minX) < 0.01 && abs(places[count - 1].maxX - 337) < 0.01)
+        for (index, place) in places.enumerated() {
+            #expect(abs(place.width - places[0].width) < 0.01 && place.height == 40)
+            if index > 0 { #expect(abs(place.minX - places[index - 1].maxX - 4) < 0.01) }
+            for x in [place.minX + 0.5, place.midX, place.maxX - 0.5] { #expect(row.nearest(to: x) == index) }
+        }
+        #expect(row.nearest(to: -80) == 0 && row.nearest(to: 900) == count - 1)
+        // Asked before anyone knows how wide it is.
+        #expect(LensRow(size: .zero, count: count, spacing: 4).nearest(to: 30) == 0)
+    }
+
     /// The beat of a countdown starts and ends at the size of the number, and never jumps.
     @Test func aBeatStartsAndEndsWhereTheNumberIs() {
         #expect(BeatEffect.scale(at: 0) == 1 && BeatEffect.scale(at: 3) == 1)

@@ -153,6 +153,7 @@ public final class UIGraphicsImageRenderer: NSObject {
     public func image(actions: (UIGraphicsImageRendererContext) -> Void) -> UIImage { UIImage(data: Data())! }
 }
 open class CALayer: NSObject {
+    public var sublayers: [CALayer]? { get { nil } set {} }
     public override init() { super.init() }
     public var frame: CGRect { get { .zero } set {} }
     public var bounds: CGRect { get { .zero } set {} }
@@ -255,6 +256,7 @@ public final class UIBezierPath: NSObject {
 }
 @MainActor open class UIViewController: UIResponder {
     public var viewIfLoaded: UIView? { nil }
+    public var view: UIView! { get { nil } set {} }
 }
 @MainActor public final class UIViewPropertyAnimator: NSObject {
     public init(duration: TimeInterval, controlPoint1: CGPoint, controlPoint2: CGPoint, animations: (() -> Void)? = nil) {}
