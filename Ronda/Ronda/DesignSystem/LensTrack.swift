@@ -17,6 +17,7 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
     private let spacing: CGFloat
     private let bubbleShape: AnyShape
     private let liftScale: CGSize
+    private let touched: @MainActor () -> Void
     private let select: @MainActor (Value) -> Void
     private let label: (Value) -> String
     private let identifier: (Value) -> String
@@ -37,12 +38,15 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
     /// - Parameters:
     ///   - bubble: the outline of the clear glass the lens turns into while lifted.
     ///   - liftScale: how much bigger than its option the lifted bubble is (it can stand out of the track).
+    ///   - touched: a finger has just landed on the track, before anyone knows what it will do. Whatever the choice may
+    ///     bring can be made ready while it is still down.
     ///   - select: called when the finger lets go on another option; the control stores it, with its animation.
     ///   - segment: an option; `highlighted` is the one under the lens (it follows the finger while sliding), and
     ///     `lifted` says the lens over it is the clear bubble rather than the tinted glass.
     ///   - lens: the glass under the highlighted option; `lifted` while it's dragged or travelling.
     init(options: [Value], selection: Value, spacing: CGFloat = 4,
          bubble: AnyShape = AnyShape(Capsule()), liftScale: CGSize = CGSize(width: 1.1, height: 1.35),
+         touched: @escaping @MainActor () -> Void = {},
          select: @escaping @MainActor (Value) -> Void,
          label: @escaping (Value) -> String,
          identifier: @escaping (Value) -> String,
@@ -53,6 +57,7 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
         self.spacing = spacing
         self.bubbleShape = bubble
         self.liftScale = liftScale
+        self.touched = touched
         self.select = select
         self.label = label
         self.identifier = identifier
@@ -93,7 +98,7 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
             guard isEnabled else { return }
             choose(options[LensPlacement.nearest(to: location, in: frames, count: options.count)], glide: true)
         }
-        .gesture(SidewaysPan.Representable(enabled: isEnabled) { point in
+        .gesture(SidewaysPan.Representable(enabled: isEnabled, landed: touched) { point in
             slide(to: point, chosen: chosen)
         } ended: { point in
             drag.point = nil
@@ -285,6 +290,14 @@ private struct LensBubble: View {
 /// and the scroll view around it waits for it to give up first: an up-and-down drag fails it at once and scrolls as
 /// always. (A SwiftUI DragGesture there would keep the screen from scrolling whenever a drag started on a picker.)
 private final class SidewaysPan: UIPanGestureRecognizer, UIGestureRecognizerDelegate {
+    var landed: @MainActor () -> Void = {}
+
+    /// Asked for each finger as it lands, whether it will be a tap, a drag or the start of a scroll.
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        landed()
+        return true
+    }
+
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
         let moved = translation(in: view)
         return abs(moved.x) > abs(moved.y)
@@ -298,6 +311,8 @@ private final class SidewaysPan: UIPanGestureRecognizer, UIGestureRecognizerDele
 
     struct Representable: UIGestureRecognizerRepresentable {
         let enabled: Bool
+        /// A finger has just landed on the track.
+        let landed: @MainActor () -> Void
         /// The finger in the track, on every move.
         let moved: @MainActor (CGPoint) -> Void
         /// Where the finger let go, or nil if the drag was cancelled.
@@ -306,11 +321,13 @@ private final class SidewaysPan: UIPanGestureRecognizer, UIGestureRecognizerDele
         func makeUIGestureRecognizer(context: Context) -> SidewaysPan {
             let pan = SidewaysPan()
             pan.delegate = pan
+            pan.landed = landed
             pan.isEnabled = enabled
             return pan
         }
 
         func updateUIGestureRecognizer(_ recognizer: SidewaysPan, context: Context) {
+            recognizer.landed = landed
             recognizer.isEnabled = enabled
         }
 

@@ -551,9 +551,10 @@ enum Haptics {
         guard enabled else { return }
         Task {
             try? await Task.sleep(for: .milliseconds(600))
-            light.prepare()
-            rigid.prepare()
+            // All of them: each one is made the first time it is needed, and that must not be the tap that opens a game.
+            for impact in [light, medium, heavy, rigid] { impact.prepare() }
             selection.prepare()
+            notification.prepare()
         }
     }
 }

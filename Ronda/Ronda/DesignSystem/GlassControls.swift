@@ -12,11 +12,13 @@ struct GlassSegmented<Value: Hashable & Identifiable>: View {
     /// The lens takes the colours of the option it sits on.
     let colors: (Value) -> [Color]
     let identifier: (Value) -> String
+    /// A finger has just landed on the control (see `LensTrack`).
+    var touched: @MainActor () -> Void = {}
 
     @Environment(\.calmMotion) private var calmMotion
 
     var body: some View {
-        LensTrack(options: options, selection: selection, spacing: compact ? 2 : 4,
+        LensTrack(options: options, selection: selection, spacing: compact ? 2 : 4, touched: touched,
                   select: { option in
                       withAnimation(calmMotion ? .smooth(duration: 0.2) : .bouncy(duration: 0.42, extraBounce: 0.12)) {
                           selection = option

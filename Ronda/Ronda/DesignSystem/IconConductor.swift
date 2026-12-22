@@ -20,15 +20,20 @@ final class IconConductor {
         fileprivate(set) var plays = 0
     }
 
-    @ObservationIgnored private var cues: [GameKind: Cue] = [:]
-    /// The section on screen, its games in the order of the grid, and those that may move (enough players).
+    private struct Badge: Hashable {
+        let kind: GameKind
+        let section: PartyMode
+    }
+
+    @ObservationIgnored private var cues: [Badge: Cue] = [:]
+    /// The section on screen. Everything about the tiles is kept apart for each one: both are always there, side by side,
+    /// with tiles for the same games.
     @ObservationIgnored private var section = PartyMode.normal
-    @ObservationIgnored private var order: [GameKind] = []
-    @ObservationIgnored private var movable: Set<GameKind> = []
-    /// Tiles on screen, kept apart for each section: while one slides out and the other in, both have tiles for the
-    /// same games, and the ones leaving must not switch off the ones arriving.
+    /// The games of each section in the order of the grid, and those that may move (enough players).
+    @ObservationIgnored private var orders: [PartyMode: [GameKind]] = [:]
+    @ObservationIgnored private var movable: [PartyMode: Set<GameKind>] = [:]
     @ObservationIgnored private var onScreen: [PartyMode: Set<GameKind>] = [:]
-    @ObservationIgnored private var scrolling = false
+    @ObservationIgnored private var isScrolling = false
     @ObservationIgnored private var quietUntil = Date.distantPast
     @ObservationIgnored private var lastTouch = Date.now
     @ObservationIgnored private var last: GameKind?
@@ -38,19 +43,22 @@ final class IconConductor {
     /// The game just opened: the next wave starts from its tile.
     @ObservationIgnored private var source: GameKind?
 
-    func cue(for kind: GameKind) -> Cue {
-        if let cue = cues[kind] { return cue }
+    func cue(for kind: GameKind, in section: PartyMode) -> Cue {
+        let badge = Badge(kind: kind, section: section)
+        if let cue = cues[badge] { return cue }
         let cue = Cue()
-        cues[kind] = cue
+        cues[badge] = cue
         return cue
     }
 
-    /// The games on the home screen changed: another section, another order, more or fewer players.
-    func show(_ games: [GameKind], movable: [GameKind], section: PartyMode) {
-        self.section = section
-        order = games
-        self.movable = Set(movable)
+    /// The games of a section changed: another order, more or fewer players.
+    func show(_ games: [GameKind], movable: [GameKind], in section: PartyMode) {
+        orders[section] = games
+        self.movable[section] = Set(movable)
     }
+
+    /// Another section shows.
+    func enter(_ section: PartyMode) { self.section = section }
 
     /// A tile came on screen or left it.
     func setVisible(_ kind: GameKind, in section: PartyMode, _ isVisible: Bool) {
@@ -59,7 +67,7 @@ final class IconConductor {
 
     /// The list started or stopped scrolling.
     func setScrolling(_ isScrolling: Bool) {
-        scrolling = isScrolling
+        self.isScrolling = isScrolling
         touched(quiet: 1.2)
     }
 
@@ -116,15 +124,17 @@ final class IconConductor {
 
     // MARK: - Choosing
 
-    private var isQuiet: Bool { scrolling || Date.now < quietUntil }
+    private var isQuiet: Bool { isScrolling || Date.now < quietUntil }
 
     /// Seconds between two gestures, `idle` seconds after the last touch: lively for a while, then calmer and calmer.
     nonisolated static func rest(idle: TimeInterval) -> Double {
         idle < 20 ? 2.2 : idle < 90 ? 4.5 : 9
     }
 
+    private var order: [GameKind] { orders[section] ?? [] }
+
     /// The icons that can move now: on screen, in the section showing, with enough players.
-    private var visible: Set<GameKind> { (onScreen[section] ?? []).intersection(movable) }
+    private var visible: Set<GameKind> { (onScreen[section] ?? []).intersection(movable[section] ?? []) }
 
     /// The steps of a wave, and the icons that move in each: the tile it starts from, those round it, those round these…
     /// From no tile in particular, one after another, as they are in the grid.
@@ -159,7 +169,7 @@ final class IconConductor {
 
     private func play(_ kind: GameKind) {
         last = kind
-        cue(for: kind).plays += 1
+        cue(for: kind, in: section).plays += 1
     }
 
     /// Sleeps; false once the task is cancelled.

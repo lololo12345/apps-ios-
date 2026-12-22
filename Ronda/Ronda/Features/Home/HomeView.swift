@@ -34,6 +34,9 @@ struct HomeView: View {
     @State private var drag = TileDrag()
     /// The group has just accepted the Hot section: its card leaves like a page turned, and the games come in.
     @State private var consentAccepted = false
+    /// The sections already made. The one showing comes first; the other, as soon as a finger lands on the picker: by the time
+    /// it lets go the page is ready, and all that is left is to slide it in.
+    @State private var made: Set<PartyMode> = []
 
     var body: some View {
         let mode = session.mode
@@ -46,21 +49,17 @@ struct HomeView: View {
                     HomeStats(route: route).appearAnimation(order: 1)
                     modePicker.appearAnimation(order: 2)
                     // Each section is a page: what belongs to it (Suave/Fiesta, the Hot cards, the games) slides
-                    // in and out with it, as one piece. Moves only: no pane of glass is ever faded.
-                    if mode == .hot && !session.canUseHot {
-                        lockedHot
-                            .transition(.modePage(.hot, calm: reduceMotion, speed: speed))
-                    } else if mode == .hot && !session.hotUnlocked {
-                        HotConsentCard {
-                            // The card first learns how it will leave; the games come in on the next update.
-                            consentAccepted = true
+                    // in and out with it, as one piece. Both are always there, side by side: changing section only moves
+                    // them. Nothing is made at that moment, and no pane of glass is ever faded.
+                    SectionPages {
+                        if mode == .normal || made.contains(.normal) {
+                            page(.normal)
+                                .modifier(SectionPage(section: .normal, showing: mode == .normal))
                         }
-                        .transition(consentTransition)
-                    } else {
-                        // Normal ⇄ Hot swaps the whole page instead of recolouring tiles in place.
-                        GamesPage(mode: mode, settled: tilesVisible, route: route, conductor: conductor, drag: drag, zoom: zoom)
-                            .id(mode)
-                            .transition(.modePage(mode, calm: reduceMotion, speed: speed))
+                        if mode == .hot || made.contains(.hot) {
+                            hotPage
+                                .modifier(SectionPage(section: .hot, showing: mode == .hot))
+                        }
                     }
                 }
                 .padding(.horizontal, Metrics.gutter)
@@ -75,7 +74,10 @@ struct HomeView: View {
             withAnimation(.page) { session.hotUnlocked = true }
         }
         // A new section greets with a wave of its icons once it has slid in.
-        .onChange(of: mode) {
+        .onChange(of: mode, initial: true) { before, now in
+            made.insert(now)
+            conductor.enter(now)
+            guard before != now else { return }
             conductor.touched(quiet: 0)
             conductor.wave()
         }
@@ -87,15 +89,36 @@ struct HomeView: View {
         }
     }
 
-    /// The Hot warning comes in from its side of the picker. Accepted, it leaves by the left as the games come in after
-    /// it; otherwise (back to Normal) it goes back where it came from.
+    // MARK: - Sections
+
+    private func page(_ section: PartyMode) -> some View {
+        GamesPage(mode: section, settled: tilesVisible, route: route, conductor: conductor, drag: drag, zoom: zoom)
+    }
+
+    /// The Hot section: its warning the first time, then its games.
+    private var hotPage: some View {
+        ZStack(alignment: .top) {
+            if !session.canUseHot {
+                lockedHot
+            } else if !session.hotUnlocked {
+                HotConsentCard {
+                    // The card first learns how it will leave; the games come in on the next update.
+                    consentAccepted = true
+                }
+                .transition(consentTransition)
+            } else {
+                page(.hot)
+                    .transition(.modePage(.hot, calm: reduceMotion, speed: speed))
+            }
+        }
+    }
+
+    /// Accepted, the Hot warning leaves by the left as the games come in after it, like a page turned.
     private var consentTransition: AnyTransition {
         let side = AnyTransition.modePage(.hot, calm: reduceMotion, speed: speed)
         guard consentAccepted, !reduceMotion else { return side }
         return .asymmetric(insertion: side, removal: AnyTransition.move(edge: .leading).animation(speed.adjust(.page)))
     }
-
-    // MARK: - Sections
 
     private var header: some View {
         HStack(alignment: .center) {
@@ -132,7 +155,8 @@ struct HomeView: View {
         return GlassSegmented(options: PartyMode.allCases, selection: $session.mode,
                               title: \.title, symbol: { $0.symbol },
                               colors: { $0 == .hot ? [Neon.crimson, Neon.magenta] : [Neon.violet, Neon.cyan] },
-                              identifier: { "mode.\($0.rawValue)" })
+                              identifier: { "mode.\($0.rawValue)" },
+                              touched: { made = Set(PartyMode.allCases) })
     }
 
     private var lockedHot: some View {
@@ -147,8 +171,111 @@ struct HomeView: View {
     }
 }
 
+/// The sections of the home, one over another: as tall as the one that shows, whatever the other one measures.
+private struct SectionPages: Layout {
+    /// Marks the section that shows.
+    struct Showing: LayoutValueKey {
+        static let defaultValue = false
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        subviews.first { $0[Showing.self] }?.sizeThatFits(proposal) ?? .zero
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for page in subviews {
+            page.place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(width: bounds.width, height: nil))
+        }
+    }
+}
+
+/// A section in its place beside the other, in the order of the picker above them: Normal on the left, Hot on the right.
+/// The one that does not show waits just off screen, still and out of reach.
+private struct SectionPage: ViewModifier {
+    let section: PartyMode
+    let showing: Bool
+    @Environment(\.calmMotion) private var calmMotion
+    @Environment(\.idleMotion) private var idleMotion
+    @Environment(\.motionSpeed) private var speed
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.idleMotion, idleMotion && showing)
+            // Off screen on the widest iPhone. With calm motion they fade in place instead.
+            .offset(x: showing || calmMotion ? 0 : section == .hot ? 460 : -460)
+            .opacity(showing || !calmMotion ? 1 : 0)
+            // The pace is the page's own: the lens of the picker bounces as it lands, a whole screen of cards must not.
+            .motion(calmMotion ? .smooth(duration: 0.2) : .page, value: showing)
+            .allowsHitTesting(showing)
+            .accessibilityHidden(!showing)
+            .transition(arrival)
+            .layoutValue(key: SectionPages.Showing.self, value: showing)
+    }
+
+    /// Made in the very change that shows it (VoiceOver chose it, with no finger on the picker), it comes in all the same.
+    private var arrival: AnyTransition {
+        showing ? .modePage(section, calm: calmMotion, speed: speed) : .identity
+    }
+}
+
+/// The games in two columns, the two tiles of a row as tall as the taller one. Not a lazy grid, on purpose: there are
+/// fifteen tiles at most, and making a row while the list flies by is just what makes a frame late.
+private struct TileColumns: Layout {
+    var spacing: CGFloat = 12
+
+    /// How tall each tile is by itself, measured once for each width.
+    struct Cache {
+        var width: CGFloat?
+        var heights: [CGFloat] = []
+    }
+
+    func makeCache(subviews: Subviews) -> Cache { Cache() }
+
+    /// The tiles have changed: they are measured again.
+    func updateCache(_ cache: inout Cache, subviews: Subviews) { cache = Cache() }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGSize {
+        let width = proposal.replacingUnspecifiedDimensions().width
+        measure(subviews, width: width, cache: &cache)
+        let rows = rows(subviews)
+        let tiles = rows.reduce(CGFloat.zero) { $0 + tallest($1, cache) }
+        return CGSize(width: width, height: tiles + spacing * CGFloat(max(0, rows.count - 1)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) {
+        measure(subviews, width: bounds.width, cache: &cache)
+        let column = columnWidth(bounds.width)
+        var top = bounds.minY
+        for row in rows(subviews) {
+            let height = tallest(row, cache)
+            for index in row {
+                let left = index == row.lowerBound ? bounds.minX : bounds.maxX - column
+                // The taller one stays as it measured itself; the one beside it stretches to match.
+                let stretched = cache.heights[index] < height ? height : nil
+                subviews[index].place(at: CGPoint(x: left, y: top), anchor: .topLeading,
+                                      proposal: ProposedViewSize(width: column, height: stretched))
+            }
+            top += height + spacing
+        }
+    }
+
+    private func columnWidth(_ width: CGFloat) -> CGFloat { max(0, (width - spacing) / 2) }
+
+    private func rows(_ subviews: Subviews) -> [Range<Int>] {
+        stride(from: 0, to: subviews.count, by: 2).map { $0..<min($0 + 2, subviews.count) }
+    }
+
+    private func tallest(_ row: Range<Int>, _ cache: Cache) -> CGFloat { cache.heights[row].max() ?? 0 }
+
+    private func measure(_ subviews: Subviews, width: CGFloat, cache: inout Cache) {
+        guard cache.width != width || cache.heights.count != subviews.count else { return }
+        let tile = ProposedViewSize(width: columnWidth(width), height: nil)
+        cache = Cache(width: width, heights: subviews.map { $0.sizeThatFits(tile).height })
+    }
+}
+
 /// One section of the home: Suave/Fiesta (Normal only) and its games. A view of its own that only reads what its tiles
-/// show: whatever opens over the home screen, or happens in a game, leaves it as it is.
+/// show: whatever opens over the home screen, or happens in a game, leaves it as it is, and so does the change of section.
 private struct GamesPage: View {
     let mode: PartyMode
     /// The home has appeared: the tiles are in their places (they rise one after another the first time).
@@ -160,8 +287,6 @@ private struct GamesPage: View {
 
     @Environment(PartySession.self) private var session
     @Environment(\.calmMotion) private var reduceMotion
-
-    private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
     var body: some View {
         let games = visibleGames
@@ -191,7 +316,7 @@ private struct GamesPage: View {
                 .frame(maxWidth: .infinity)
                 .accessibilityIdentifier("home.reorderHint")
         }
-        .onChange(of: [games, movable], initial: true) { conductor.show(games, movable: movable, section: mode) }
+        .onChange(of: [games, movable], initial: true) { conductor.show(games, movable: movable, in: mode) }
     }
 
     private var intensityPicker: some View {
@@ -208,7 +333,7 @@ private struct GamesPage: View {
     /// tile here only ever moves. Scaled, it would leave the edge of its own glass sticking out behind it.
     private func tiles(_ games: [GameKind]) -> some View {
         let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
-        return LazyVGrid(columns: columns, spacing: 12) {
+        return TileColumns {
             ForEach(Array(games.enumerated()), id: \.element) { index, kind in
                 let enabled = session.players.count >= kind.minimumPlayers
                 let game = ActiveGame(kind: kind, mode: mode)
@@ -217,7 +342,7 @@ private struct GamesPage: View {
                     conductor.open(kind)
                     route.game = game
                 } label: {
-                    GameTile(kind: kind, mode: mode, enabled: enabled, lexicon: session.lexicon, cue: conductor.cue(for: kind))
+                    GameTile(kind: kind, mode: mode, enabled: enabled, lexicon: session.lexicon, cue: conductor.cue(for: kind, in: mode))
                         // What grows into the game carries the tile's own colour and corners (its glass stays in the
                         // grid, with the container), so the whole tile seems to lift off and to land back.
                         .matchedTransitionSource(id: game.id, in: zoom) { source in

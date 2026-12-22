@@ -834,6 +834,42 @@ public struct Image: _Primitive, Equatable, Sendable {
 extension View { public nonisolated func scaledToFit() -> some View { m }; public nonisolated func scaledToFill() -> some View { m }; public nonisolated func imageScale(_ s: Int) -> some View { m }; public nonisolated func strikethrough(_ on: Bool = true, color: Color? = nil) -> some View { m }; public nonisolated func underline(_ on: Bool = true, color: Color? = nil) -> some View { m } }
 
 // MARK: Containers
+public struct ProposedViewSize: Equatable, Sendable {
+    public var width: CGFloat?
+    public var height: CGFloat?
+    public static let zero = Self(width: 0, height: 0), unspecified = Self(width: nil, height: nil), infinity = Self(width: .infinity, height: .infinity)
+    public init(width: CGFloat?, height: CGFloat?) { self.width = width; self.height = height }
+    public init(_ size: CGSize) { width = size.width; height = size.height }
+    public func replacingUnspecifiedDimensions(by size: CGSize = CGSize(width: 10, height: 10)) -> CGSize { size }
+}
+public protocol LayoutValueKey { associatedtype Value; static var defaultValue: Value { get } }
+public struct LayoutSubview: Equatable {
+    public func sizeThatFits(_ proposal: ProposedViewSize) -> CGSize { .zero }
+    public func place(at position: CGPoint, anchor: UnitPoint = .topLeading, proposal: ProposedViewSize) {}
+    public subscript<K: LayoutValueKey>(key: K.Type) -> K.Value { K.defaultValue }
+    public var priority: Double { 0 }
+}
+public struct LayoutSubviews: Equatable, RandomAccessCollection, Sendable {
+    public typealias SubSequence = LayoutSubviews
+    public var startIndex: Int { 0 }
+    public var endIndex: Int { 0 }
+    public subscript(index: Int) -> LayoutSubview { LayoutSubview() }
+    public subscript(bounds: Range<Int>) -> LayoutSubviews { self }
+}
+public protocol Layout: Animatable {
+    associatedtype Cache = Void
+    typealias Subviews = LayoutSubviews
+    func makeCache(subviews: Subviews) -> Cache
+    func updateCache(_ cache: inout Cache, subviews: Subviews)
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGSize
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache)
+}
+extension Layout {
+    public func updateCache(_ cache: inout Cache, subviews: Subviews) {}
+    @MainActor public func callAsFunction<V: View>(@ViewBuilder _ content: () -> V) -> some View { _Modified<EmptyView>() }
+}
+extension Layout where Cache == () { public func makeCache(subviews: Subviews) {} }
+extension View { public nonisolated func layoutValue<K: LayoutValueKey>(key: K.Type, value: K.Value) -> some View { m } }
 public struct VStack<Content: View>: _Primitive { public init(alignment: HorizontalAlignment = .center, spacing: CGFloat? = nil, @ViewBuilder content: () -> Content) {} }
 public struct HStack<Content: View>: _Primitive { public init(alignment: VerticalAlignment = .center, spacing: CGFloat? = nil, @ViewBuilder content: () -> Content) {} }
 public struct ZStack<Content: View>: _Primitive { public init(alignment: Alignment = .center, @ViewBuilder content: () -> Content) {} }
