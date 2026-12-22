@@ -177,7 +177,7 @@ private struct TipHero: View {
 /// the section sits at the bottom of Ajustes, and an endless animation nobody sees would keep the iPhone redrawing
 /// 120 times a second while you change other settings.
 private struct SteamingCup: View {
-    @Environment(\.idleMotion) private var moving
+    @MovesByItself private var moving
     @State private var rising = false
     @State private var onScreen = false
 
@@ -251,8 +251,7 @@ private struct TipTile: View {
                                           startPoint: .topLeading, endPoint: .bottomTrailing))
             }
             .overlay {
-                shape.strokeBorder(LinearGradient(colors: [first.opacity(0.55), .white.opacity(dark ? 0.12 : 0.5), last.opacity(0.3)],
-                                                  startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.8)
+                Rim([first.opacity(0.55), .white.opacity(dark ? 0.12 : 0.5), last.opacity(0.3)], in: .rounded(18), lineWidth: 0.8)
             }
             .contentShape(shape)
             // While another invitation is on its way, the rest wait, a little faded. Plain shapes, no glass: cheap.

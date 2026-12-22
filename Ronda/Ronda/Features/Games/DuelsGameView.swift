@@ -40,8 +40,9 @@ struct DuelsGameView: View {
                                             .gradientText(colors)
                                         VStack(alignment: .leading, spacing: 3) {
                                             Text(item.title).font(.headline).foregroundStyle(.primary)
-                                            Text(item.instructions).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.leading)
+                                            Text(item.instructions).font(.caption).foregroundStyle(.secondary)
                                         }
+                                        .multilineTextAlignment(.leading)
                                         Spacer()
                                         PickMark(isOn: kind == item, tint: (colors.first ?? .white).ink)
                                     }
@@ -70,6 +71,7 @@ struct DuelsGameView: View {
                         .transition(.pop(calm: calmMotion))
                     }
                 }
+                .multilineTextAlignment(.leading)
                 .padding(.horizontal, Metrics.gutter)
                 .padding(.top, 20)
                 .padding(.bottom, 12)
@@ -163,7 +165,7 @@ private struct DuelStartButton: View {
     let action: () -> Void
 
     var body: some View {
-        BigButton(title: "¡A luchar!", symbol: "bolt.fill", tint: tint, identifier: "duel.start", action: action)
+        BigButton(title: "¡A luchar!", symbol: "bolt.fill", tint: tint, waits: true, identifier: "duel.start", action: action)
             .disabled(picks.ids.count != 2)
     }
 }

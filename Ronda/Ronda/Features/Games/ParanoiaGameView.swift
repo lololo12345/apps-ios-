@@ -111,7 +111,7 @@ struct ParanoiaGameView: View {
                             Haptics.select()
                             next()
                         }
-                        BigButton(title: lexicon.soberMode ? "Saberla: +\(lexicon.amount(penalty))" : "Saberla: bebe \(lexicon.amount(penalty))", symbol: "eye.fill", tint: colors[0], identifier: "paranoia.reveal") {
+                        BigButton(title: lexicon.soberMode ? "Saberla: +\(lexicon.amount(penalty))" : "Saberla: bebe \(lexicon.amount(penalty))", symbol: "eye.fill", tint: colors[0], waits: true, identifier: "paranoia.reveal") {
                             session.give(penalty, to: named.wrappedValue)
                             Haptics.success()
                             withAnimation(.dealing) { phase = .revealed }

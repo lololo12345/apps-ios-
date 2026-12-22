@@ -28,7 +28,7 @@ public func CATransform3DScale(_ t: CATransform3D, _ sx: CGFloat, _ sy: CGFloat,
 public enum CGLineCap: Sendable { case butt, round, square }
 public enum CGLineJoin: Sendable { case miter, round, bevel }
 public final class CGPath: @unchecked Sendable {}
-public final class CGColor: @unchecked Sendable {}
+public final class CGColor: Hashable, @unchecked Sendable { public static func == (a: CGColor, b: CGColor) -> Bool { a === b }; public func hash(into hasher: inout Hasher) {} }
 public final class CGImage: @unchecked Sendable { public var width: Int { 0 }; public var height: Int { 0 }; public var bitsPerComponent: Int { 8 } }
 public final class CGColorSpace: @unchecked Sendable {
     public static let sRGB = "sRGB", displayP3 = "displayP3", extendedSRGB = "extendedSRGB"
@@ -48,7 +48,16 @@ public final class CGContext {
     public var interpolationQuality: CGInterpolationQuality { get { .default } set {} }
     public func makeImage() -> CGImage? { nil }
     public func draw(_ image: CGImage, in rect: CGRect) {}
+    public func clear(_ rect: CGRect) {}
+    public func fill(_ rect: CGRect) {}
+    public func setFillColor(gray: CGFloat, alpha: CGFloat) {}
+    public func setStrokeColor(gray: CGFloat, alpha: CGFloat) {}
+    public func setLineWidth(_ width: CGFloat) {}
+    public func scaleBy(x: CGFloat, y: CGFloat) {}
+    public func addPath(_ path: CGPath) {}
+    public func strokePath() {}
 }
+public func CGColorSpaceCreateDeviceGray() -> CGColorSpace { CGColorSpace(name: CGColorSpace.sRGB)! }
 
 open class NSItemProvider: NSObject, @unchecked Sendable {
     public override init() {}
@@ -63,6 +72,7 @@ open class NSItemProvider: NSObject, @unchecked Sendable {
     open func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {}
     open func resignFirstResponder() -> Bool { true }
     open func becomeFirstResponder() -> Bool { true }
+    open var next: UIResponder? { nil }
 }
 @MainActor public final class UITouch: NSObject {
     public func location(in view: UIView?) -> CGPoint { .zero }
@@ -71,6 +81,7 @@ open class NSItemProvider: NSObject, @unchecked Sendable {
 @MainActor public final class UIEvent: NSObject {}
 
 public final class UIColor: NSObject, @unchecked Sendable {
+    public var cgColor: CGColor { CGColor() }
     public init(red: CGFloat, green: CGFloat, blue: CGFloat, alpha: CGFloat) {}
     public init(hue: CGFloat, saturation: CGFloat, brightness: CGFloat, alpha: CGFloat) {}
     public init(white: CGFloat, alpha: CGFloat) {}
@@ -87,6 +98,7 @@ public enum UIUserInterfaceStyle: Int, Sendable { case unspecified, light, dark 
 public final class UITraitCollection: NSObject, @unchecked Sendable {
     public var userInterfaceStyle: UIUserInterfaceStyle { .dark }
     public init(userInterfaceStyle: UIUserInterfaceStyle) {}
+    public var displayScale: CGFloat { 3 }
 }
 public final class UIImage: NSObject, @unchecked Sendable {
     public init?(named: String) { nil }
@@ -108,7 +120,60 @@ public final class UIGraphicsImageRenderer: NSObject {
     public init(size: CGSize, format: UIGraphicsImageRendererFormat) {}
     public func image(actions: (UIGraphicsImageRendererContext) -> Void) -> UIImage { UIImage(data: Data())! }
 }
+open class CALayer: NSObject {
+    public override init() { super.init() }
+    public var frame: CGRect { get { .zero } set {} }
+    public var bounds: CGRect { get { .zero } set {} }
+    public var mask: CALayer? { get { nil } set {} }
+    public var contentsScale: CGFloat { get { 1 } set {} }
+    public func addSublayer(_ layer: CALayer) {}
+    public func add(_ anim: CAAnimation, forKey key: String?) {}
+    public func removeAnimation(forKey key: String) {}
+}
+public struct CAShapeLayerLineCap: Sendable { public static let round = Self(), butt = Self() }
+public final class CAShapeLayer: CALayer {
+    public var path: CGPath? { get { nil } set {} }
+    public var fillColor: CGColor? { get { nil } set {} }
+    public var strokeColor: CGColor? { get { nil } set {} }
+    public var strokeStart: CGFloat { get { 0 } set {} }
+    public var strokeEnd: CGFloat { get { 1 } set {} }
+    public var lineWidth: CGFloat { get { 1 } set {} }
+    public var lineCap: CAShapeLayerLineCap { get { .butt } set {} }
+}
+public struct CAGradientLayerType: Sendable { public static let axial = Self(), radial = Self(), conic = Self() }
+public final class CAGradientLayer: CALayer {
+    public var colors: [Any]? { get { nil } set {} }
+    public var type: CAGradientLayerType { get { .axial } set {} }
+    public var startPoint: CGPoint { get { .zero } set {} }
+    public var endPoint: CGPoint { get { .zero } set {} }
+}
+public struct CAMediaTimingFunctionName: Sendable { public static let linear = Self(), easeInEaseOut = Self() }
+public final class CAMediaTimingFunction: NSObject { public init(name: CAMediaTimingFunctionName) {} }
+open class CAAnimation: NSObject {
+    public var duration: CFTimeInterval { get { 0 } set {} }
+    public var timingFunction: CAMediaTimingFunction? { get { nil } set {} }
+    public var isRemovedOnCompletion: Bool { get { true } set {} }
+    public var preferredFrameRateRange: CAFrameRateRange { get { CAFrameRateRange(minimum: 0, maximum: 0) } set {} }
+}
+public struct CAFrameRateRange: Sendable { public init(minimum: Float, maximum: Float, preferred: Float? = nil) {} }
+public typealias CFTimeInterval = Double
+public final class CABasicAnimation: CAAnimation {
+    public convenience init(keyPath: String?) { self.init() }
+    public var fromValue: Any? { get { nil } set {} }
+    public var toValue: Any? { get { nil } set {} }
+}
+public final class CATransaction: NSObject {
+    public class func begin() {}
+    public class func commit() {}
+    public class func setDisableActions(_ flag: Bool) {}
+}
+public final class UIBezierPath: NSObject {
+    public init(arcCenter: CGPoint, radius: CGFloat, startAngle: CGFloat, endAngle: CGFloat, clockwise: Bool) {}
+    public var cgPath: CGPath { CGPath() }
+}
 @MainActor open class UIView: UIResponder {
+    public var layer: CALayer { CALayer() }
+    public var traitCollection: UITraitCollection { UITraitCollection(userInterfaceStyle: .dark) }
     public nonisolated override init() { super.init() }
     public nonisolated init(frame: CGRect) { super.init() }
     public var isMultipleTouchEnabled: Bool { get { false } set {} }
@@ -119,6 +184,8 @@ public final class UIGraphicsImageRenderer: NSObject {
     public var alpha: CGFloat { get { 1 } set {} }
     public var transform: CGAffineTransform { get { .identity } set {} }
     public var window: UIWindow? { nil }
+    public func convert(_ point: CGPoint, from view: UIView?) -> CGPoint { point }
+    public func convert(_ point: CGPoint, to view: UIView?) -> CGPoint { point }
     public var superview: UIView? { nil }
     public func addSubview(_ view: UIView) {}
     public func removeFromSuperview() {}
@@ -137,6 +204,12 @@ public final class UIGraphicsImageRenderer: NSObject {
     public func addGestureRecognizer(_ recognizer: UIGestureRecognizer) {}
     open func layoutSubviews() {}
     public func setNeedsLayout() {}
+    open func didMoveToWindow() {}
+    public enum TintAdjustmentMode: Int, Sendable { case automatic, normal, dimmed }
+    public var tintAdjustmentMode: TintAdjustmentMode { get { .automatic } set {} }
+}
+@MainActor open class UIViewController: UIResponder {
+    public var viewIfLoaded: UIView? { nil }
 }
 @MainActor public final class UIViewPropertyAnimator: NSObject {
     public init(duration: TimeInterval, controlPoint1: CGPoint, controlPoint2: CGPoint, animations: (() -> Void)? = nil) {}
@@ -149,6 +222,9 @@ public struct UIEdgeInsets: Equatable, Sendable { public var top: CGFloat = 0, l
     public var contentOffset: CGPoint { get { .zero } set {} }
     public var contentSize: CGSize { get { .zero } set {} }
     public var adjustedContentInset: UIEdgeInsets { .init() }
+    public var isTracking: Bool { false }
+    public var isDragging: Bool { false }
+    public var isDecelerating: Bool { false }
 }
 @MainActor public final class UIWindow: UIView { public var windowScene: UIWindowScene? { nil }; public var screen: UIScreen { UIScreen() } }
 @MainActor public final class UIScreen: NSObject { public nonisolated override init() {}; public var maximumFramesPerSecond: Int { 120 }; public var bounds: CGRect { .zero } }
@@ -178,10 +254,12 @@ extension UIGestureRecognizerDelegate {
     public var state: State = .possible
     public var view: UIView? { nil }
     public var cancelsTouchesInView = true
-    public func location(in view: UIView?) -> CGPoint { .zero }
+    open func location(in view: UIView?) -> CGPoint { .zero }
     open func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {}
     open func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {}
     open func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {}
+    open func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {}
+    open func reset() {}
 }
 @MainActor open class UIPanGestureRecognizer: UIGestureRecognizer {
     public func translation(in view: UIView?) -> CGPoint { .zero }

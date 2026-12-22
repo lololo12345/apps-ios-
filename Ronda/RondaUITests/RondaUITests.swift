@@ -84,7 +84,9 @@ final class RondaUITests: XCTestCase {
         XCTAssertTrue(picker.waitForExistence(timeout: 8))
         bringIntoView(picker, in: app)
         picker.tap()
-        XCTAssertTrue(app.buttons["hot.accept"].waitForExistence(timeout: 5))
+        let entered = app.buttons["hot.accept"].waitForExistence(timeout: 5)
+        if !entered { snapshot("zz-hot-not-entered", app) }
+        XCTAssertTrue(entered, "A tap on Hot, and the home is still in \(picker.isSelected ? "Hot" : "Normal")")
     }
 
     @MainActor
@@ -641,7 +643,10 @@ final class RondaUITests: XCTestCase {
         XCTAssertTrue(editor.waitForExistence(timeout: 5))
         editor.tap()
         // A list as it comes from a chat: a title, numbers, one card twice and a goodbye.
-        editor.typeText("Aqui tienes unas preguntas:\n1. Yo nunca he ido a Ibiza\n2. Yo nunca he mentido a mi madre\n3. He bailado encima de una mesa\n4) Yo nunca he ido a Ibiza?\nA beber!")
+        let list = "Aqui tienes unas preguntas:\n1. Yo nunca he ido a Ibiza\n2. Yo nunca he mentido a mi madre\n3. He bailado encima de una mesa\n4) Yo nunca he ido a Ibiza?\nA beber!"
+        editor.typeText(list)
+        // The simulator's keyboard loses a letter now and then, the first time it comes up: with other words, other cards.
+        XCTAssertEqual(editor.value as? String, list, "Not what was typed")
         let add = app.buttons["paste.add"]
         wait(for: [expectation(for: NSPredicate(format: "label == %@", "Añadir 3"), evaluatedWith: add)], timeout: 5)
         // The simulator's first keyboard shows a tip instead of the keys (and of the bar above them): close it.

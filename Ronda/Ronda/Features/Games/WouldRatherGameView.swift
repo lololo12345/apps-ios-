@@ -118,7 +118,7 @@ struct WouldRatherGameView: View {
         switch phase {
         case .question, .countdown:
             VStack(spacing: 10) {
-                BigButton(title: "3, 2, 1… ¡Votad!", symbol: "hand.raised.fill", tint: colors[0], identifier: "rather.vote") {
+                BigButton(title: "3, 2, 1… ¡Votad!", symbol: "hand.raised.fill", tint: colors[0], waits: true, identifier: "rather.vote") {
                     startCountdown()
                 }
                 .disabled(phase != .question)

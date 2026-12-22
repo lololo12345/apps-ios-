@@ -117,7 +117,12 @@ extension EnvironmentValues {
     /// now and then. Off with calm motion, with Efectos ligeros and the battery saver, under a game, and in UI tests,
     /// where a screenshot must never catch one half-way. What answers a touch (a card dealt, a page turned, the gesture
     /// of the icon tapped) is over in an instant and costs next to nothing: only calm motion takes that away.
+    ///
+    /// The settings alone decide it. What comes and goes (a game over the home, the section that shows) is in `hush`: views
+    /// ask for both at once with `@MovesByItself`.
     @Entry var idleMotion = true
+    /// Whatever keeps this part of the screen still for now (see `Hush`).
+    @Entry var hush: Hush?
     /// Ajustes → Efectos ligeros or, in Low Power Mode, Ahorro automático: no glows under the cards.
     @Entry var lightEffects = false
     /// Efectos ligeros chosen by hand, the lightest drawing there is for an old iPhone: panes are painted instead of made
@@ -129,8 +134,72 @@ extension EnvironmentValues {
     @Entry var dimLights = false
     /// Ajustes → Animaciones.
     @Entry var motionSpeed = MotionSpeed.normal
-    /// A finger is on the button this view is part of (`GlassKeyStyle`): its badge gives way under it.
-    @Entry var glassKeyPressed: Bool?
+    /// The button this view is part of (`GlassKeyStyle`): it lights up, and its badge gives way, while a finger is on it.
+    @Entry var glassKey: GlassKeyPress?
+}
+
+/// Keeps still, for now, what moves by itself in one part of the screen: under a game or a sheet, in the section of the home that
+/// does not show, on a page that waits for its turn.
+///
+/// An object handed down once, that only those who move look at. As a value of the environment it reached everybody, and each time
+/// it changed the seventy texts of the home were drawn again: as a game started to open, as it closed, as a section slid in.
+@MainActor
+@Observable
+final class Hush {
+    var isOn: Bool
+    /// Another one further out, that this part obeys too.
+    @ObservationIgnored fileprivate var outer: Hush?
+
+    init(_ isOn: Bool = false) {
+        self.isOn = isOn
+    }
+
+    var reigns: Bool { isOn || outer?.reigns == true }
+}
+
+/// Whether things may move by themselves here and now: the settings let them (`idleMotion`) and nothing keeps this part of the
+/// screen still (`Hush`).
+@MainActor
+@propertyWrapper
+struct MovesByItself: DynamicProperty {
+    @Environment(\.idleMotion) private var allowed
+    @Environment(\.hush) private var hush
+
+    var wrappedValue: Bool { allowed && hush?.reigns != true }
+}
+
+private struct KeptStill: ViewModifier {
+    let still: Bool
+    @State private var hush: Hush
+    @Environment(\.hush) private var outer
+
+    init(still: Bool) {
+        self.still = still
+        _hush = State(initialValue: Hush(still))
+    }
+
+    func body(content: Content) -> some View {
+        // Before anybody in here looks at it: they keep an eye on both from the start.
+        hush.outer = outer
+        return content
+            .environment(\.hush, hush)
+            .onChange(of: still) { hush.isOn = still }
+    }
+}
+
+extension View {
+    /// Nothing in here moves by itself while `still`.
+    func keptStill(_ still: Bool) -> some View {
+        modifier(KeptStill(still: still))
+    }
+}
+
+/// The finger on a `GlassKeyStyle` button. An object for the same reason as `Hush`: pressing a tile only lights it up, and none of its
+/// words is drawn again.
+@MainActor
+@Observable
+final class GlassKeyPress {
+    var isDown = false
 }
 
 extension Transaction {
@@ -201,6 +270,30 @@ struct DisplaySettings: ViewModifier {
             .environment(\.dimLights, dimLights)
             .environment(\.motionSpeed, speed)
             .transaction { speed.adjust(&$0) }
+            .background { KeepsItsTint().frame(width: 0, height: 0) }
+    }
+}
+
+/// Under a sheet, iOS turns whatever has the tint of the app to grey. Nobody sees it, behind the sheet, but it is a change for the whole
+/// screen, and every word of the home was drawn again as the sheet came up and as it went down. This keeps the tint as it is.
+private struct KeepsItsTint: UIViewRepresentable {
+    func makeUIView(context: Context) -> UIView {
+        let view = Anchor()
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) {}
+
+    private final class Anchor: UIView {
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard window != nil else { return }
+            // The view of the screen it is on: everything on it takes the tint from there.
+            var above: UIResponder? = next
+            while let responder = above, !(responder is UIViewController) { above = responder.next }
+            (above as? UIViewController)?.viewIfLoaded?.tintAdjustmentMode = .normal
+        }
     }
 }
 
@@ -241,6 +334,8 @@ private struct GlassPane<S: Shape>: ViewModifier {
     let shape: S
     /// Painted, it lets nothing through (see `NeonCard.solid`).
     var solid = false
+    /// Whatever lies on it brings its colour (see `NeonCard.paintsTint`): painted, it adds none, not even the grey of clear glass.
+    var bare = false
     @Environment(\.paintedPanes) private var painted
 
     func body(content: Content) -> some View {
@@ -250,7 +345,7 @@ private struct GlassPane<S: Shape>: ViewModifier {
                     ZStack {
                         shape.fill(Neon.surface.opacity(solid ? 1 : 0.82))
                         // Clear glass turns a shade lighter, to stand out from the pane it may lie on.
-                        shape.fill(tint ?? Color.primary.opacity(0.08))
+                        shape.fill(tint ?? Color.primary.opacity(bare ? 0 : 0.08))
                     }
                 }
             }
@@ -326,10 +421,8 @@ struct NeonCard: ViewModifier {
             // Neon rim: the two colours meet through a brighter, glassy highlight.
             .overlay {
                 painted { first, last in
-                    shape.strokeBorder(LinearGradient(colors: [first.opacity(0.9 * wash), .white.opacity(dark ? 0.22 : 0.5), last.opacity(0.8 * wash)],
-                                                      startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2)
+                    Rim([first.opacity(0.9 * wash), .white.opacity(dark ? 0.22 : 0.5), last.opacity(0.8 * wash)], in: .rounded(radius), lineWidth: 1.2)
                 }
-                .allowsHitTesting(false)
             }
             // A thin diagonal shine across the top corner, like light on glass.
             .overlay(alignment: .topLeading) {
@@ -340,7 +433,7 @@ struct NeonCard: ViewModifier {
             // Real Liquid Glass, tinted with the card's colour: it refracts the night lights behind it. After the rim and the
             // shine, so they are part of what it carries: in a `GlassEffectContainer`, whatever is laid over a pane later on is
             // drawn under it.
-            .glassPane(paintsTint ? nil : (colors.first ?? Neon.violet).opacity(tint), in: shape, solid: solid)
+            .modifier(GlassPane(tint: paintsTint ? nil : (colors.first ?? Neon.violet).opacity(tint), shape: shape, solid: solid, bare: paintsTint))
             // Neon glow under the card: a radial gradient instead of a blurred shadow. Same look, but nothing is
             // blurred while cards deal, flip or scroll, so everything stays at the display's full refresh rate.
             // More of it comes out below than above, as if the card floated a little over its own light.
@@ -430,11 +523,12 @@ private struct GradientText: ViewModifier {
 private struct AppearAnimation: ViewModifier {
     let delay: Double
     @Environment(\.calmMotion) private var reduceMotion
-    @Environment(\.pageWaiting) private var waiting
+    @Environment(\.pageTurn) private var page
     @State private var shown = false
 
     func body(content: Content) -> some View {
         // On a page made beforehand everything is in its place from the start: the page itself is what comes in.
+        let waiting = page?.waiting == true
         let here = shown || waiting
         let settled = here || reduceMotion
         content
@@ -487,13 +581,15 @@ struct GlassKeyStyle: ButtonStyle {
 private struct GlassKey<Label: View>: View {
     let label: Label
     let isPressed: Bool
+    @State private var press = GlassKeyPress()
     @Environment(\.motionSpeed) private var speed
 
     var body: some View {
         // Down at once; back up with a little bounce.
         let animation = isPressed ? Animation.snappy(duration: 0.12) : .spring(duration: 0.42, bounce: 0.45)
         label
-            .environment(\.glassKeyPressed, isPressed)
+            .environment(\.glassKey, press)
+            .onChange(of: isPressed) { press.isDown = isPressed }
             .animation(speed.adjust(animation)) { $0.offset(y: isPressed ? 3 : 0) }
     }
 }
@@ -508,11 +604,12 @@ extension View {
 
 private struct KeyLight<S: Shape>: View {
     let shape: S
-    @Environment(\.glassKeyPressed) private var pressed
+    @Environment(\.glassKey) private var key
     @Environment(\.motionSpeed) private var speed
 
     var body: some View {
-        if let pressed {
+        if let key {
+            let pressed = key.isDown
             // White light on the night, a soft shade on the light page.
             shape.fill(Color.primary.opacity(0.13))
                 .opacity(pressed ? 1 : 0)

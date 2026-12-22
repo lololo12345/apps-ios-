@@ -247,8 +247,7 @@ private struct TutorialTint: View {
                     .fill(step.colors[0])
                     .opacity(place.share(of: step.rawValue + 1) < 1 ? place.share(of: step.rawValue) : 0)
             }
-            Capsule()
-                .strokeBorder(LinearGradient(colors: [.white.opacity(0.4), .white.opacity(0.06)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
+            Rim([.white.opacity(0.4), .white.opacity(0.06)], in: .capsule, from: .top, to: .bottom)
         }
     }
 }
@@ -317,7 +316,6 @@ private struct TutorialPage: View {
     let canUseHot: Bool
 
     @Environment(\.calmMotion) private var calmMotion
-    @Environment(\.idleMotion) private var idleMotion
 
     /// The size every scene is drawn at; smaller screens shrink it as a whole.
     private static let stage = CGSize(width: 320, height: 300)
@@ -342,7 +340,7 @@ private struct TutorialPage: View {
             }
             .accessibilityHidden(true)
             // The icons of a page nobody can see keep still.
-            .environment(\.idleMotion, idleMotion && active)
+            .keptStill(!active)
 
             VStack(spacing: 10) {
                 Text(step.title)
@@ -698,8 +696,7 @@ private struct RulesScene: View {
         .frame(width: 300)
         .glassEffect(.regular.tint(Neon.lime.opacity(0.08)), in: shape)
         .overlay {
-            shape.strokeBorder(LinearGradient(colors: [Neon.lime.opacity(0.5), .white.opacity(0.15), Neon.violet.opacity(0.4)],
-                                              startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
+            Rim([Neon.lime.opacity(0.5), .white.opacity(0.15), Neon.violet.opacity(0.4)], in: .rounded(24))
         }
         .allowsHitTesting(false)
         .task(id: active) {

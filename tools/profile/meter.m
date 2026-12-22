@@ -5,6 +5,8 @@
 //   T <hora> B|E <x> <y>                                    un dedo toca la pantalla (B) o la deja (E)
 //   P <hora> <ms> <ms de procesador> <ms dibujando>         una pasada del hilo principal, de despertarse a volver a dormirse
 //   D <hora> <ms> <ancho> <alto> <x> <y> <capa> <dueño>     una capa que se dibuja de nuevo, y dónde está su centro
+//   H <hora> <vista> <qué>                                  una pantalla entera se entera de un cambio (el tinte, un rasgo de iOS):
+//                                                           todo lo que hay en ella se vuelve a dibujar
 //
 // Mientras dura una pasada no puede salir ningún fotograma nuevo que dependa de la app: a 120 Hz, lo que pasa de 8,3 ms se ve.
 // `tools/meter_report.py` lo resume toque a toque. Nunca va dentro de una app: solo existe mientras se mide.
@@ -115,6 +117,64 @@ static void watchDrawing(void) {
     free(types);
 }
 
+#pragma mark - Cambios que llegan a una pantalla entera
+
+/// La vista que lleva dentro una pantalla de SwiftUI.
+static BOOL isScreen(UIView *view) { return strstr(class_getName(object_getClass(view)), "HostingView") != NULL; }
+
+static void tell(UIView *view, NSString *what) {
+    if (what.length == 0) return;
+    NSString *line = [[what stringByReplacingOccurrencesOfString:@" " withString:@""] stringByReplacingOccurrencesOfString:@"\n" withString:@""];
+    fprintf(out, "H %.4f %p %.400s\n", wall(), view, line.UTF8String);
+}
+
+/// Los rasgos que no eran así antes.
+static NSString *difference(UITraitCollection *before, UITraitCollection *after) {
+    NSArray<NSString *> *(^list)(UITraitCollection *) = ^(UITraitCollection *traits) {
+        NSString *text = traits.description ?: @"";
+        NSRange head = [text rangeOfString:@"; "];
+        return [(head.location == NSNotFound ? text : [text substringFromIndex:NSMaxRange(head)]) componentsSeparatedByString:@", "];
+    };
+    NSSet *known = [NSSet setWithArray:list(before)];
+    NSMutableArray *fresh = [NSMutableArray array];
+    for (NSString *trait in list(after)) if (![known containsObject:trait]) [fresh addObject:trait];
+    return [fresh componentsJoinedByString:@","];
+}
+
+static void watchScreens(void) {
+    // Nombres de dentro de UIKit: si algún día cambian, esto deja de apuntarse y ya está.
+    SEL traits = NSSelectorFromString(@"_traitCollectionDidChangeInternal:");
+    Method method = class_getInstanceMethod(UIView.class, traits);
+    if (method) {
+        // Lo que recibe no tiene por qué ser un objeto: ni se mira. Los rasgos de antes se guardan aquí.
+        static const char last;
+        void (*original)(id, SEL, const void *) = (void (*)(id, SEL, const void *))method_getImplementation(method);
+        method_setImplementation(method, imp_implementationWithBlock(^(UIView *view, const void *change) {
+            if (isScreen(view)) {
+                UITraitCollection *before = objc_getAssociatedObject(view, &last), *now = view.traitCollection;
+                tell(view, before ? [@"rasgos:" stringByAppendingString:difference(before, now)] : @"rasgos:los-primeros");
+                objc_setAssociatedObject(view, &last, now, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            }
+            original(view, traits, change);
+        }));
+    }
+    SEL tint = NSSelectorFromString(@"_tintColorDidChange");
+    method = class_getInstanceMethod(UIView.class, tint);
+    if (method) {
+        void (*original)(id, SEL) = (void (*)(id, SEL))method_getImplementation(method);
+        method_setImplementation(method, imp_implementationWithBlock(^(UIView *view) {
+            if (isScreen(view)) tell(view, [NSString stringWithFormat:@"tinte:%ld", (long)view.tintAdjustmentMode]);
+            original(view, tint);
+        }));
+    }
+    method = class_getInstanceMethod(UIView.class, @selector(setTintAdjustmentMode:));
+    void (*original)(id, SEL, UIViewTintAdjustmentMode) = (void (*)(id, SEL, UIViewTintAdjustmentMode))method_getImplementation(method);
+    method_setImplementation(method, imp_implementationWithBlock(^(UIView *view, UIViewTintAdjustmentMode mode) {
+        tell(view, [NSString stringWithFormat:@"modo-del-tinte:%ld,%s", (long)mode, class_getName(object_getClass(view))]);
+        original(view, @selector(setTintAdjustmentMode:), mode);
+    }));
+}
+
 #pragma mark - Al arrancar
 
 __attribute__((constructor)) static void start(void) {
@@ -126,6 +186,7 @@ __attribute__((constructor)) static void start(void) {
     [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidFinishLaunchingNotification object:nil queue:nil
                                                 usingBlock:^(NSNotification *notification) {
         watchTouches();
+        watchScreens();
         watchDrawing();
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ watchDrawing(); });
     }];

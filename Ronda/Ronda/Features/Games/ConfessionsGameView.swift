@@ -114,6 +114,7 @@ struct ConfessionsGameView: View {
                 .fixedSize(horizontal: false, vertical: true)
             ConfessionEntry(draft: draft, tint: colors.first ?? Neon.rose, typing: $typing) { send(step: step) }
         }
+        .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, alignment: .leading)
         .neonCard(colors, padding: 22)
         // The keyboard comes up once the card has landed: two big movements at once get in each other's way.
@@ -211,7 +212,7 @@ struct ConfessionsGameView: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.secondary)
                 PlayerPick(players: players, single: true, accent: tint) { guess in
-                    BigButton(title: "Revelar", symbol: "eye.fill", tint: tint, identifier: "confess.reveal") {
+                    BigButton(title: "Revelar", symbol: "eye.fill", tint: tint, waits: true, identifier: "confess.reveal") {
                         reveal(index, guess: guess.wrappedValue.first)
                     }
                     .disabled(guess.wrappedValue.isEmpty)
@@ -329,7 +330,7 @@ private struct SendConfessionButton: View {
     let action: () -> Void
 
     var body: some View {
-        BigButton(title: "Enviar", symbol: "paperplane.fill", tint: tint, identifier: "confess.send", action: action)
+        BigButton(title: "Enviar", symbol: "paperplane.fill", tint: tint, waits: true, identifier: "confess.send", action: action)
             .disabled(Confession.clean(draft.text) == nil)
     }
 }

@@ -72,10 +72,22 @@ final class PreparedPage {
     var page: FirstPage?
 }
 
+/// Whether a page is waiting for its turn: made beforehand, beside the screen, it has no greetings, no keyboard, nothing of what a page
+/// does when it arrives, until it does. An object that only those who care look at (see `Hush`): turning the page must not draw all
+/// of its words again right as it starts to move.
+@MainActor
+@Observable
+final class PageTurn {
+    fileprivate(set) var waiting: Bool
+
+    init(waiting: Bool) {
+        self.waiting = waiting
+    }
+}
+
 extension EnvironmentValues {
-    /// This page has been made beforehand and waits beside the screen: no greetings, no keyboard, nothing of what a page does
-    /// when it arrives, until it does.
-    @Entry var pageWaiting = false
+    /// The page this view is on, if it is one of those that turn.
+    @Entry var pageTurn: PageTurn?
 }
 
 extension View {
@@ -103,13 +115,19 @@ private struct PreparesNextPage: ViewModifier {
 /// A page in its place, or waiting beside the screen, still and out of reach, until it is its turn to slide in.
 private struct TurningPage: ViewModifier {
     let waiting: Bool
+    @State private var turn: PageTurn
     @Environment(\.calmMotion) private var calmMotion
-    @Environment(\.idleMotion) private var idleMotion
+
+    init(waiting: Bool) {
+        self.waiting = waiting
+        _turn = State(initialValue: PageTurn(waiting: waiting))
+    }
 
     func body(content: Content) -> some View {
         content
-            .environment(\.pageWaiting, waiting)
-            .environment(\.idleMotion, idleMotion && !waiting)
+            .environment(\.pageTurn, turn)
+            .keptStill(waiting)
+            .onChange(of: waiting) { turn.waiting = waiting }
             .modifier(PageShift(widths: waiting && !calmMotion ? 1 : 0).ignoredByLayout())
             // With calm motion it fades in where it is.
             .opacity(waiting && calmMotion ? 0 : 1)

@@ -130,7 +130,7 @@ struct BombGameView: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.secondary)
                 PlayerPick(players: session.players, single: true, accent: Neon.orange) { holder in
-                    BigButton(title: holder.wrappedValue.isEmpty ? "Elige a quien perdió" : session.lexicon.drink(penalty).capitalizedFirst, symbol: "arrow.right", tint: Neon.orange, identifier: "bomb.next") {
+                    BigButton(title: holder.wrappedValue.isEmpty ? "Elige a quien perdió" : session.lexicon.drink(penalty).capitalizedFirst, symbol: "arrow.right", tint: Neon.orange, waits: true, identifier: "bomb.next") {
                         session.give(penalty, to: holder.wrappedValue)
                         withAnimation(.dealing) {
                             phase = .ready

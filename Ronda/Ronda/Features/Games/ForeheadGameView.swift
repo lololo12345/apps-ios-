@@ -118,6 +118,7 @@ struct ForeheadGameView: View {
                 .frame(width: 22)
             Text(lexicon.adapt(text))
                 .font(.subheadline)
+                .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -376,7 +377,7 @@ private struct ForeheadTimer: View {
         let hurry = secondsLeft <= 10
         ZStack {
             Circle().stroke(Neon.hairline, lineWidth: 7)
-            TimedRing(start: start, end: start.addingTimeInterval(total), lineWidth: 7, style: hurry ? Neon.crimson : tint)
+            TimedRing(start: start, end: start.addingTimeInterval(total), lineWidth: 7, colors: [hurry ? Neon.crimson : tint])
                 .id(start)
             Text("\(secondsLeft)")
                 .font(.system(size: 22, weight: .black, design: .rounded))

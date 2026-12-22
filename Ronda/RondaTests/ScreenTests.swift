@@ -120,6 +120,76 @@ struct ScreenTests {
         }
     }
 
+    /// The edges of the app: how big they are, how round (`nil`: a capsule) and which way their colours go.
+    enum Edge: String, CaseIterable, Sendable {
+        case card, tile, section, lens, seat, row
+
+        var size: CGSize {
+            switch self {
+            case .card: CGSize(width: 370, height: 392)
+            case .tile: CGSize(width: 179, height: 182)
+            case .section: CGSize(width: 370, height: 126)
+            case .lens: CGSize(width: 178, height: 45)
+            case .seat: CGSize(width: 258, height: 48)
+            case .row: CGSize(width: 370, height: 60)
+            }
+        }
+
+        var radius: CGFloat? {
+            switch self {
+            case .card: 26
+            case .tile: 22
+            case .section: 24
+            case .row: 18
+            case .lens, .seat: nil
+            }
+        }
+
+        var way: (from: UnitPoint, to: UnitPoint) {
+            switch self {
+            case .card, .tile, .section: (.topLeading, .bottomTrailing)
+            case .lens: (.top, .bottom)
+            case .seat, .row: (.leading, .trailing)
+            }
+        }
+    }
+
+    /// The little picture of an edge, stretched, against the stroke that SwiftUI draws at full size.
+    @Test(arguments: Edge.allCases) func aStretchedEdgeLooksLikeTheStrokeItReplaces(edge: Edge) throws {
+        let colors = [Neon.lime.opacity(0.9), Color.white.opacity(0.22), Neon.violet.opacity(0.8)]
+        let width = Int(edge.size.width) * 3, height = Int(edge.size.height) * 3
+        func pixels(_ view: some View) throws -> [UInt8] {
+            let renderer = ImageRenderer(content: view.frame(width: edge.size.width, height: edge.size.height).environment(\.displayScale, 3))
+            renderer.scale = 3
+            let picture = try #require(renderer.cgImage)
+            let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+            let context = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                                 space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            return try withExtendedLifetime(context) {
+                let memory = try #require(context.data)
+                context.draw(picture, in: CGRect(x: 0, y: 0, width: width, height: height))
+                return Array(UnsafeBufferPointer(start: memory.assumingMemoryBound(to: UInt8.self), count: width * height * 4))
+            }
+        }
+        let paint = LinearGradient(colors: colors, startPoint: edge.way.from, endPoint: edge.way.to)
+        let stroke = try edge.radius.map { try pixels(RoundedRectangle(cornerRadius: $0, style: .continuous).strokeBorder(paint, lineWidth: 1.2)) }
+            ?? pixels(Capsule().strokeBorder(paint, lineWidth: 1.2))
+        let rim = try pixels(Rim(colors, in: edge.radius.map { .rounded($0) } ?? .capsule, lineWidth: 1.2, from: edge.way.from, to: edge.way.to))
+        var covered = 0, total = 0, worst = 0
+        for pixel in stride(from: 0, to: stroke.count, by: 4) where stroke[pixel + 3] > 0 || rim[pixel + 3] > 0 {
+            covered += 1
+            for channel in 0..<4 {
+                let difference = abs(Int(stroke[pixel + channel]) - Int(rim[pixel + channel]))
+                total += difference
+                worst = max(worst, difference)
+            }
+        }
+        let average = Double(total) / Double(max(1, covered * 4))
+        print("Borde \(edge.rawValue): \(covered) píxeles, diferencia media \(average), la mayor \(worst)")
+        #expect(covered > 2 * (width + height))
+        #expect(average < 8, "De media se aparta \(average) niveles de 255")
+    }
+
     /// Turning a card over: while it faces away it is off the screen, and none of its turns is one that cannot be undone, which
     /// SwiftUI draws flat and whole, as if the card had not turned at all.
     @Test(arguments: [130.0, 160.0]) func aCardThatFacesAwayIsNotThere(width: Double) {
@@ -155,6 +225,19 @@ struct ScreenTests {
         #expect(place.isLast && place.way == 4 && place.end == 1 && place.share(of: 4) == 1 && place.share(of: 5) == 0)
     }
 
+    /// The ring of a countdown is told only once where it starts: it has to be the time that is really left.
+    @Test func theRingStartsWhereTheClockIs() {
+        let start = Date(timeIntervalSinceReferenceDate: 1000), end = start.addingTimeInterval(60)
+        func share(_ seconds: Double, draining: Bool) -> Double {
+            TimedRingView.share(at: start.addingTimeInterval(seconds), start: start, end: end, draining: draining)
+        }
+        #expect(share(0, draining: true) == 1 && share(15, draining: true) == 0.75 && share(60, draining: true) == 0)
+        #expect(share(0, draining: false) == 0 && share(15, draining: false) == 0.25 && share(60, draining: false) == 1)
+        // Before its time and after it.
+        #expect(share(-5, draining: true) == 1 && share(90, draining: true) == 0 && share(90, draining: false) == 1)
+        #expect(TimedRingView.share(at: start, start: start, end: start, draining: true) == 0)
+    }
+
     @Test func theFirstEveningGoesThroughEveryPageOnceAndEndsAtHome() {
         let name = "ronda.tests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: name)!
@@ -174,8 +257,6 @@ struct ScreenTests {
         #expect(session.pagesAhead == [.players, .home])
     }
 
-    /// The symbols read in the background as Ronda opens: a name with a typo would be looked up for nothing, and the real one would
-    /// still have to be found when it is drawn.
     /// «Fallo…» in one line, «¡Acierto!…» in two, nothing before the first card: what is around them must not move.
     @Test func theRoomOfTheLongestTextIsThereFromTheStart() {
         func height(_ text: String, leaving free: CGFloat = 800) -> CGFloat {
@@ -196,6 +277,8 @@ struct ScreenTests {
         #expect(height("¡Acierto! Caballo de Bastos. El bote sube a 1 sorbo.", leaving: 10) == empty)
     }
 
+    /// The symbols read in the background as Ronda opens: a name with a typo would be looked up for nothing, and the real one would
+    /// still have to be found when it is drawn.
     @Test func everySymbolOnTheShelfExists() {
         for name in SymbolShelf.names { #expect(UIImage(systemName: name) != nil, "\(name) is not a symbol") }
         #expect(Set(SymbolShelf.names).count == SymbolShelf.names.count)

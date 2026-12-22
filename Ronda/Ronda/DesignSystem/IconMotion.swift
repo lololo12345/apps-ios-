@@ -223,7 +223,7 @@ private struct IdleIconMotion: ViewModifier {
     let rest: Double
     let delay: Double
     let active: Bool
-    @Environment(\.idleMotion) private var idleMotion
+    @MovesByItself private var idleMotion
     @Environment(\.motionSpeed) private var speed
     @State private var plays = 0
 

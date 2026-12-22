@@ -252,12 +252,11 @@ private struct SectionPage: ViewModifier {
     /// or a tile dragged over the section that shows could be dropped on this one.
     @State private var parked = true
     @Environment(\.calmMotion) private var calmMotion
-    @Environment(\.idleMotion) private var idleMotion
     @Environment(\.motionSpeed) private var speed
 
     func body(content: Content) -> some View {
         content
-            .environment(\.idleMotion, idleMotion && showing)
+            .keptStill(!showing)
             // With calm motion they fade in place instead.
             .modifier(PageShift(points: showing || calmMotion ? 0 : PageShift.offScreen(section)).ignoredByLayout())
             .opacity(showing || !calmMotion ? 1 : 0)
@@ -425,14 +424,11 @@ private struct HomePresentations: ViewModifier {
     @Bindable var route: HomeRoute
     let zoom: Namespace.ID
     @Environment(PartySession.self) private var session
-    @Environment(\.idleMotion) private var idleMotion
 
     func body(content: Content) -> some View {
-        let covered = route.game != nil || route.sheet != nil
         content
-            // Under a game or a sheet nothing moves: the phone never animates what nobody can see. Whatever covers the home
-            // starts from its own display settings.
-            .environment(\.idleMotion, idleMotion && !covered)
+            // Under a game or a sheet nothing moves: the phone never animates what nobody can see.
+            .keptStill(route.game != nil || route.sheet != nil)
             .fullScreenCover(item: $route.game) { game in
                 // Native zoom: the tile grows into the game and shrinks back when closing.
                 GameRouter(game: game)

@@ -22,6 +22,8 @@ struct GameScaffold<Content: View, Controls: View>: View {
         let colors = game.gradient(for: mode)
         ZStack {
             NightBackground(colors: colors)
+            // Everything in a game is centred, and so is a sentence that only takes two lines with big text. What reads from the left
+            // (a list of rules, something being written) says so.
             VStack(spacing: 0) {
                 // One container: the three pieces of glass are drawn in a single pass. Its spacing is smaller than
                 // the gap between them, so they never melt into each other.
@@ -85,6 +87,7 @@ struct GameScaffold<Content: View, Controls: View>: View {
                     .padding(.bottom, 12)
                     .transition(.controls(calm: calmMotion))
             }
+            .multilineTextAlignment(.center)
         }
         // Close and help buttons take the game's own colour instead of the app's violet.
         .tint((colors.first ?? Neon.violet).ink)
@@ -224,7 +227,6 @@ struct PromptCardView: View {
     /// The game's symbol, drawn big and faint in the corner of the card.
     var symbol: String?
 
-    @Environment(\.idleMotion) private var idleMotion
     @Environment(\.largeCards) private var largeCards
 
     var body: some View {
@@ -247,7 +249,7 @@ struct PromptCardView: View {
             }
         }
         .neonCard(colors, padding: 26, solid: true)
-        .overlay { LivingRim(colors: colors, paused: !idleMotion) }
+        .overlay { LivingRim(colors: colors) }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("prompt.card")
     }
@@ -323,8 +325,7 @@ struct DeckStack: View {
         RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
             .fill(Neon.surfaceRaised.opacity(0.9))
             .overlay {
-                RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
-                    .strokeBorder(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.5), lineWidth: 1)
+                Rim(colors.map { $0.opacity(0.5) }, in: .rounded(Metrics.radius))
             }
             .rotationEffect(.degrees(rotation))
             .offset(y: y)
@@ -340,7 +341,7 @@ struct DeckStack: View {
 /// while the table talks the phone has nothing left to draw, so it stays cool and quick all night.
 private struct LivingRim: View {
     let colors: [Color]
-    let paused: Bool
+    @MovesByItself private var moving
     @State private var turned = false
     @State private var gone = false
 
@@ -363,10 +364,10 @@ private struct LivingRim: View {
         }
         .opacity(gone ? 0 : 1)
         .motion(.easeOut(duration: 1.2), value: gone)
-        .task(id: paused) {
+        .task(id: moving) {
             gone = false
-            turned = !paused
-            guard !paused, (try? await Task.sleep(for: .seconds(Self.lap * 2))) != nil else { return }
+            turned = moving
+            guard moving, (try? await Task.sleep(for: .seconds(Self.lap * 2))) != nil else { return }
             gone = true
             // Once it can't be seen any more, it stops turning.
             guard (try? await Task.sleep(for: .seconds(1.3))) != nil else { return }
@@ -522,7 +523,7 @@ struct PickAndContinue: View {
 
     var body: some View {
         PlayerPicker(players: players, selection: $selection, accent: accent)
-        BigButton(title: title(selection), symbol: "arrow.right", tint: accent, identifier: identifier) {
+        BigButton(title: title(selection), symbol: "arrow.right", tint: accent, waits: requiresPick, identifier: identifier) {
             let picked = selection
             selection = []
             onContinue(picked)
@@ -554,28 +555,48 @@ struct BigButton: View {
     var symbol: String?
     var tint: Color = Neon.violet
     var prominent = true
+    /// There is something it may have to wait for: a name to be picked, the wheel to stop (see `WaitingButtonFace`).
+    var waits = false
     var identifier: String?
     /// Taps closer together than this are ignored, so a double tap never skips a card or a turn.
     var cooldown: Double = 0.35
     let action: () -> Void
     @State private var taps = 0
-    /// It has had to wait for something at least once: from then on it also carries its label as it looks while it waits.
-    @State private var waits = false
+    /// It has had to wait at least once: from then on it also carries its label as it looks while it waits.
+    @State private var waited = false
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
-        Button {
-            guard BigButtonGate.open(cooldown: cooldown) else { return }
-            taps += 1
-            action()
-        } label: {
+        Group {
+            if waits && prominent {
+                Button(action: tap) {
+                    WaitingButtonFace(title: title, symbol: symbol, tint: tint, taps: taps)
+                }
+                .buttonStyle(GlassKeyStyle())
+            } else {
+                system
+            }
+        }
+        .accessibilityLabel(title)
+        .accessibilityIdentifier(identifier ?? title)
+    }
+
+    private func tap() {
+        guard BigButtonGate.open(cooldown: cooldown) else { return }
+        taps += 1
+        action()
+    }
+
+    /// The system's own glass button.
+    private var system: some View {
+        Button(action: tap) {
             // The label is there in each of its colours, one over another, and all that changes is which one shows: a colour that
             // turns into another is drawn again on every frame, and from one of ours to the system's the icon goes missing for one.
             ZStack {
                 BigButtonLabel(title: title, symbol: symbol, taps: taps)
                     .foregroundStyle(textColor)
                     .opacity(isEnabled ? 1 : 0)
-                if waits || !isEnabled {
+                if waited || !isEnabled {
                     // Dim, the glass loses its colour: the dark text of the light neons would be lost on the night, and the white
                     // of the others on the light page.
                     BigButtonLabel(title: title, symbol: symbol, taps: taps)
@@ -588,17 +609,52 @@ struct BigButton: View {
         }
         .modifier(BigButtonStyle(prominent: prominent))
         .tint(tint)
-        // Dim while it waits for a pick; it lights up the moment it can be used.
+        // Dim while it can't be used.
         .motion(.smooth(duration: 0.22), value: isEnabled)
-        .onChange(of: isEnabled, initial: true) { if !isEnabled { waits = true } }
-        .accessibilityLabel(title)
-        .accessibilityIdentifier(identifier ?? title)
+        .onChange(of: isEnabled, initial: true) { if !isEnabled { waited = true } }
     }
 
     private var textColor: Color {
         guard prominent else { return tint.ink }
         // Dark text on light neon (lime, cyan, amber): white on them is tiring to read.
         return tint.isBright ? Neon.ink : .white
+    }
+}
+
+/// A big button that has to wait: a pane of dim glass that lights up in its colour the moment it can be used. The colour is painted
+/// over the glass, and comes up with the words in their own ink. The system's button takes on its colour at once, but holds on to the
+/// words it had for another third of a second: white on lime, nobody could read them.
+private struct WaitingButtonFace: View {
+    let title: String
+    let symbol: String?
+    let tint: Color
+    let taps: Int
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        ZStack {
+            BigButtonLabel(title: title, symbol: symbol, taps: taps)
+                .foregroundStyle(tint.isBright ? Neon.ink : Color.white)
+                .opacity(isEnabled ? 1 : 0)
+            BigButtonLabel(title: title, symbol: symbol, taps: taps)
+                .foregroundStyle(Color.primary)
+                .opacity(isEnabled ? 0 : 0.7)
+                .accessibilityHidden(true)
+        }
+        // As tall as the system's.
+        .padding(.horizontal, 12)
+        .padding(.vertical, 7)
+        .background {
+            ZStack {
+                Capsule().fill(Color.primary.opacity(0.1))
+                Capsule().fill(tint).opacity(isEnabled ? 1 : 0)
+            }
+        }
+        .overlay { Rim([.white.opacity(0.4), .white.opacity(0.06)], in: .capsule, from: .top, to: .bottom) }
+        .motion(.smooth(duration: 0.22), value: isEnabled)
+        .glassKeyLight(in: .capsule)
+        .glassPane(in: .capsule)
+        .contentShape(.capsule)
     }
 }
 
@@ -627,6 +683,9 @@ struct BigButtonLabel: View {
                     // Some icons are taller than the line of text. They never make their button taller than the one before
                     // it: everything above would give a little jump.
                     .padding(.vertical, -6)
+                    // One icon gives way to another as the words do. Left to itself, the system turns the first one into the
+                    // second, and draws it again on every frame.
+                    .phrase(symbol)
             }
         }
         // The icon moves over for the new words.
@@ -825,12 +884,12 @@ struct NeonBadge: View {
     /// Plays `motion` each time the home screen's conductor says so, instead of on its own clock.
     var cue: IconConductor.Cue?
     @Environment(\.dimLights) private var dimLights
-    @Environment(\.glassKeyPressed) private var keyPressed
+    @Environment(\.glassKey) private var key
     @Environment(\.motionSpeed) private var speed
 
     var body: some View {
         // Under the finger it gives way; let go, it springs back.
-        let pressed = keyPressed == true
+        let pressed = key?.isDown == true
         let press = pressed ? Animation.snappy(duration: 0.12) : .spring(duration: 0.5, bounce: 0.55)
         BadgeIcon(symbol: symbol, size: size, motion: motion, idleRest: idleRest, startDelay: startDelay, cue: cue)
             .frame(width: size, height: size)

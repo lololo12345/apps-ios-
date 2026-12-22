@@ -234,7 +234,7 @@ private struct CharadesClock: View {
         ZStack {
             Circle().stroke(Neon.hairline, lineWidth: 12)
             TimedRing(start: start, end: start.addingTimeInterval(total), lineWidth: 12,
-                      style: AngularGradient(colors: hurry ? [Neon.crimson, Neon.orange, Neon.crimson] : colors + [colors[0]], center: .center))
+                      colors: hurry ? [Neon.crimson, Neon.orange, Neon.crimson] : colors + [colors[0]])
                 .id(start)
             Text("\(secondsLeft)")
                 .font(.system(size: 52, weight: .black, design: .rounded))

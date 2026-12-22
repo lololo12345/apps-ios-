@@ -220,7 +220,7 @@ struct JuryGameView: View {
         case .voting(let step):
             VStack(spacing: 12) {
                 PlayerPick(players: players.filter { $0.id != voter(step)?.id }, single: true, accent: tint) { pick in
-                    BigButton(title: "Votar en secreto", symbol: "checkmark.seal.fill", tint: tint, identifier: "jury.cast") {
+                    BigButton(title: "Votar en secreto", symbol: "checkmark.seal.fill", tint: tint, waits: true, identifier: "jury.cast") {
                         cast(step: step, choice: pick.wrappedValue.first)
                     }
                     .disabled(pick.wrappedValue.isEmpty)

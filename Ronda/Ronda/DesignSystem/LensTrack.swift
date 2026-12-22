@@ -1,5 +1,9 @@
 import SwiftUI
 import UIKit
+// What a recogniser of one's own needs: its touches, and a state it can write.
+#if canImport(UIKit.UIGestureRecognizerSubclass)
+import UIKit.UIGestureRecognizerSubclass
+#endif
 
 /// The space where a lens track measures its options and follows the finger.
 private let lensTrackSpace = "lensTrack"
@@ -15,7 +19,7 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
     private let options: [Value]
     private let selection: Value
     private let spacing: CGFloat
-    private let bubbleShape: AnyShape
+    private let bubble: Rim.Outline
     private let liftScale: CGSize
     private let touched: @MainActor () -> Void
     private let select: @MainActor (Value) -> Void
@@ -45,7 +49,7 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
     ///     `lifted` says the lens over it is the clear bubble rather than the tinted glass.
     ///   - lens: the glass under the highlighted option; `lifted` while it's dragged or travelling.
     init(options: [Value], selection: Value, spacing: CGFloat = 4,
-         bubble: AnyShape = AnyShape(Capsule()), liftScale: CGSize = CGSize(width: 1.1, height: 1.35),
+         bubble: Rim.Outline = .capsule, liftScale: CGSize = CGSize(width: 1.1, height: 1.35),
          touched: @escaping @MainActor () -> Void = {},
          select: @escaping @MainActor (Value) -> Void,
          label: @escaping (Value) -> String,
@@ -55,7 +59,7 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
         self.options = options
         self.selection = selection
         self.spacing = spacing
-        self.bubbleShape = bubble
+        self.bubble = bubble
         self.liftScale = liftScale
         self.touched = touched
         self.select = select
@@ -76,12 +80,15 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
                 cell(index, current: current, lifted: lifted)
             }
         }
+        // All as tall as the tallest one (some icons are taller than others): the lens travels, but it never changes its height, so
+        // its glass is only moved and not made again on every frame.
+        .fixedSize(horizontal: false, vertical: true)
         // The bubble, right under the options: clear glass, bigger than the track. The options stay on top of it,
         // sharp (glass laid over them would blur them away under the finger), and magnify themselves when lifted.
         .background(alignment: .topLeading) {
             LensLayer(place: place, lifted: lifted, grow: liftScale, resizes: true) {
                 if lifted {
-                    LensBubble(shape: bubbleShape)
+                    LensBubble(outline: bubble)
                         .transition(.scale(scale: 0.7).combined(with: .opacity))
                 }
             }
@@ -94,10 +101,9 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
         }
         .contentShape(.rect)
         // Taps and sideways drags only: neither keeps the screen from scrolling when a drag starts here.
-        .onTapGesture { location in
-            guard isEnabled else { return }
-            choose(options[LensPlacement.nearest(to: location, in: frames, count: options.count)], glide: true)
-        }
+        .gesture(SteadyTap.Representable(enabled: isEnabled) { point in
+            choose(options[LensPlacement.nearest(to: point, in: frames, count: options.count)], glide: true)
+        })
         .gesture(SidewaysPan.Representable(enabled: isEnabled, landed: touched) { point in
             slide(to: point, chosen: chosen)
         } ended: { point in
@@ -118,6 +124,7 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
     private func cell(_ index: Int, current: Int, lifted: Bool) -> some View {
         let option = options[index]
         return segment(option, index == current, lifted)
+            .frame(maxHeight: .infinity)
             .onGeometryChange(for: CGRect.self) { proxy in
                 proxy.frame(in: .named(lensTrackSpace))
             } action: { frame in
@@ -280,19 +287,100 @@ private struct LensLayer<Content: View>: View {
 /// The lifted lens: a bubble of clear Liquid Glass with a bright rim, like the iOS 26 switches when they're dragged.
 /// It bends the track behind it; the option it carries sits on top.
 private struct LensBubble: View {
-    let shape: AnyShape
+    let outline: Rim.Outline
+
+    private static let rim: CGFloat = 1.3
 
     var body: some View {
+        let shape = outline.shape
         Color.clear
             .glassEffect(.clear, in: shape)
-            // Light caught on the top edge and, fainter, on the bottom one.
+            // Light caught on the top edge and, fainter, on the bottom one. It rides on the edge: half in, half out.
             .overlay {
-                shape.stroke(LinearGradient(colors: [.white.opacity(0.95), .white.opacity(0.12), .white.opacity(0.5)],
-                                            startPoint: .top, endPoint: .bottom), lineWidth: 1.3)
+                Rim([.white.opacity(0.95), .white.opacity(0.12), .white.opacity(0.5)], in: outline.grown(by: Self.rim / 2), lineWidth: Self.rim,
+                    from: .top, to: .bottom)
+                    .padding(-Self.rim / 2)
             }
             .overlay {
                 shape.fill(LinearGradient(colors: [.white.opacity(0.2), .clear], startPoint: .top, endPoint: .center))
             }
+    }
+}
+
+/// A tap on a lens track, told from a drag by how far the finger goes, never by the clock. SwiftUI's own tap gives up on a finger
+/// that stays too long, and the clock also runs while the iPhone is busy: the first tap on «Hot» makes a whole page as it lands,
+/// and by the time the finger could be heard to lift, the tap might have been given up. Nothing happened, and it had to be said twice.
+private final class SteadyTap: UIGestureRecognizer {
+    /// Where the finger landed and where it was last seen, in the window.
+    private var landing: CGPoint?
+    private var finger: CGPoint?
+    /// Further than this it is on its way somewhere: a drag, or the start of a scroll.
+    private static let reach: CGFloat = 12
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesBegan(touches, with: event)
+        guard landing == nil, touches.count == 1, let touch = touches.first, !isListMoving else { return state = .failed }
+        landing = touch.location(in: nil)
+        finger = landing
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesMoved(touches, with: event)
+        guard let landing, let touch = touches.first else { return }
+        let point = touch.location(in: nil)
+        finger = point
+        if hypot(point.x - landing.x, point.y - landing.y) > Self.reach { state = .failed }
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesEnded(touches, with: event)
+        if state == .possible { state = .ended }
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesCancelled(touches, with: event)
+        state = .failed
+    }
+
+    override func reset() {
+        super.reset()
+        landing = nil
+        finger = nil
+    }
+
+    override func location(in view: UIView?) -> CGPoint {
+        guard let finger else { return super.location(in: view) }
+        return view?.convert(finger, from: nil) ?? finger
+    }
+
+    /// A finger that lands on a list on the move is only there to stop it.
+    private var isListMoving: Bool {
+        var view = self.view
+        while let inner = view {
+            if let list = inner as? UIScrollView, list.isDragging || list.isDecelerating { return true }
+            view = inner.superview
+        }
+        return false
+    }
+
+    struct Representable: UIGestureRecognizerRepresentable {
+        let enabled: Bool
+        /// Where the finger tapped, in the track.
+        let tapped: @MainActor (CGPoint) -> Void
+
+        func makeUIGestureRecognizer(context: Context) -> SteadyTap {
+            let tap = SteadyTap()
+            tap.isEnabled = enabled
+            return tap
+        }
+
+        func updateUIGestureRecognizer(_ recognizer: SteadyTap, context: Context) {
+            recognizer.isEnabled = enabled
+        }
+
+        func handleUIGestureRecognizerAction(_ recognizer: SteadyTap, context: Context) {
+            if recognizer.state == .ended { tapped(context.converter.localLocation) }
+        }
     }
 }
 
@@ -358,21 +446,20 @@ struct TileLens: View {
     var lifted = false
 
     /// The outline of the lens, and of the bubble it turns into when lifted.
-    static let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+    static let outline = Rim.Outline.rounded(radius)
+    private static let radius: CGFloat = 20
     /// Tiles are big: lifted, they only grow a little.
     static let liftScale = CGSize(width: 1.05, height: 1.07)
 
     var body: some View {
-        let shape = Self.shape
+        let shape = RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
         // Painted once: lifted, both layers only fade (the tint of the glass itself would change at once, in a flash).
         shape
             .fill(LinearGradient(colors: [Neon.magenta.mix(with: Neon.violet, by: 0.47).opacity(0.3), Neon.violet.opacity(0.24)],
                                  startPoint: .topLeading, endPoint: .bottomTrailing))
             .opacity(lifted ? 0.3 : 1)
             .overlay {
-                shape.strokeBorder(LinearGradient(colors: [Neon.magenta.opacity(0.7), .white.opacity(0.2), Neon.cyan.opacity(0.5)],
-                                                  startPoint: .topLeading, endPoint: .bottomTrailing),
-                                   lineWidth: 1)
+                Rim([Neon.magenta.opacity(0.7), .white.opacity(0.2), Neon.cyan.opacity(0.5)], in: Self.outline)
                     .opacity(lifted ? 0.45 : 1)
             }
             .glassPane(Neon.violet.opacity(0.06), in: shape)

@@ -114,18 +114,15 @@ struct FingerGameView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // On the board, which stays as it is. Pushing its edge up, whoever had their finger down there ended up behind the result,
         // star and all.
-        .overlay(alignment: .top) {
-            if let result {
-                let board = surfaceSize.height, spot = resultSpot
-                resultBanner(result)
-                    .padding(.horizontal, 12)
-                    .alignmentGuide(.top) { banner in
-                        -min(max(spot - banner.height / 2, 12), max(12, board - 12 - banner.height))
-                    }
-                    // Fingers land on the board through it: the next round starts with them.
-                    .allowsHitTesting(false)
-                    .transition(.pop(calm: calmMotion))
+        .overlay {
+            ResultPlace(spot: resultSpot) {
+                if let result {
+                    resultBanner(result)
+                        .transition(.pop(calm: calmMotion))
+                }
             }
+            // Fingers land on the board through it: the next round starts with them.
+            .allowsHitTesting(false)
         }
     }
 
@@ -155,7 +152,7 @@ struct FingerGameView: View {
             // Fills by itself while nobody moves; a finger coming or going starts it over (new id).
             if fingerIDs.count >= FingerPick.minimumFingers || result != nil {
                 TimedRing(start: stillSince, end: stillSince.addingTimeInterval(FingerPick.settle), draining: false,
-                          lineWidth: 5, style: Color.white)
+                          lineWidth: 5, colors: [.white])
                     .id(stillSince)
                     .frame(width: 100, height: 100)
                     .opacity(result == nil ? 1 : 0)
@@ -281,6 +278,25 @@ struct FingerGameView: View {
             fingerIDs = []
             board.points = [:]
             result = nil
+        }
+    }
+}
+
+/// Where the result of a round goes: its middle `spot` points down the board, and always inside it.
+private struct ResultPlace: Layout {
+    let spot: CGFloat
+    var margin: CGFloat = 12
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let width = max(0, bounds.width - margin * 2)
+        for result in subviews {
+            let height = result.sizeThatFits(ProposedViewSize(width: width, height: nil)).height
+            let top = min(max(spot - height / 2, margin), max(margin, bounds.height - margin - height))
+            result.place(at: CGPoint(x: bounds.midX, y: bounds.minY + top), anchor: .top, proposal: ProposedViewSize(width: width, height: height))
         }
     }
 }

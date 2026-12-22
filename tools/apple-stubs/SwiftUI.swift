@@ -451,7 +451,7 @@ public struct Color: ShapeStyle, Hashable, Sendable {
     public nonisolated func opacity(_ o: Double) -> Color { self }
     public nonisolated var gradient: AnyGradient { AnyGradient() }
     public nonisolated func mix(with rhs: Color, by fraction: Double, in space: Gradient.ColorSpace = .perceptual) -> Color { self }
-    public struct Resolved: Hashable, Sendable { public var red: Float, green: Float, blue: Float, opacity: Float }
+    public struct Resolved: Hashable, Sendable { public var red: Float, green: Float, blue: Float, opacity: Float; public var cgColor: CGColor { fatalError() } }
     public nonisolated func resolve(in environment: EnvironmentValues) -> Resolved { Resolved(red: 0, green: 0, blue: 0, opacity: 1) }
 }
 @MainActor public final class ImageRenderer<Content: View> {
@@ -491,6 +491,7 @@ public struct FillStyle: Equatable, Sendable { public init(eoFill: Bool = false,
 public struct Path: Equatable, Sendable, Shape {
     public nonisolated init() {}; public nonisolated init(_ rect: CGRect) {}; public nonisolated init(ellipseIn rect: CGRect) {}; public nonisolated init(_ make: (inout Path) -> Void) {}; public nonisolated init(roundedRect: CGRect, cornerRadius: CGFloat) {}
     public nonisolated func path(in rect: CGRect) -> Path { self }
+    public nonisolated var cgPath: CGPath { fatalError() }
     public nonisolated mutating func move(to p: CGPoint) {}
     public nonisolated mutating func addLine(to p: CGPoint) {}
     public nonisolated mutating func addLines(_ p: [CGPoint]) {}
@@ -855,7 +856,8 @@ public struct Image: _Primitive, Equatable, Sendable {
     public nonisolated init(_ name: String) {}
     public nonisolated init(uiImage: UIImage) {}
     public nonisolated init(decorative cgImage: CGImage, scale: CGFloat) {}
-    public nonisolated func resizable() -> Image { self }
+    public nonisolated func resizable(capInsets: EdgeInsets = EdgeInsets(), resizingMode: ResizingMode = .stretch) -> Image { self }
+    public enum ResizingMode: Sendable { case tile, stretch }
     public nonisolated func renderingMode(_ m: TemplateRenderingMode?) -> Image { self }
     public nonisolated func interpolation(_ i: Interpolation) -> Image { self }
     public nonisolated func symbolRenderingMode(_ m: SymbolRenderingMode?) -> Image { self }

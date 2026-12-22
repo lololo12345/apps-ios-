@@ -108,10 +108,7 @@ private struct GlassLens: View {
         }
         .opacity(lifted ? 0.2 : 1)
         .overlay {
-            Capsule()
-                .strokeBorder(LinearGradient(colors: [.white.opacity(0.7), .white.opacity(0.08)],
-                                             startPoint: .top, endPoint: .bottom),
-                              lineWidth: 1)
+            Rim([.white.opacity(0.7), .white.opacity(0.08)], in: .capsule, from: .top, to: .bottom)
                 .opacity(lifted ? 0 : 1)
         }
         .glassPane(in: .capsule)
@@ -132,7 +129,7 @@ struct GlassSection<Content: View>: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+        let radius: CGFloat = 24
         VStack(alignment: .leading, spacing: 8) {
             Text(title.uppercased())
                 .font(.footnote.weight(.heavy))
@@ -157,11 +154,9 @@ struct GlassSection<Content: View>: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 3)
-            .glassPane(tint.opacity(scheme == .dark ? 0.10 : 0.06), in: shape)
+            .glassPane(tint.opacity(scheme == .dark ? 0.10 : 0.06), in: .rect(cornerRadius: radius, style: .continuous))
             .overlay {
-                shape.strokeBorder(LinearGradient(colors: [tint.opacity(0.45), .white.opacity(scheme == .dark ? 0.12 : 0.45), tint.opacity(0.2)],
-                                                  startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
-                    .allowsHitTesting(false)
+                Rim([tint.opacity(0.45), .white.opacity(scheme == .dark ? 0.12 : 0.45), tint.opacity(0.2)], in: .rounded(radius))
             }
             if let footer {
                 // The note of the option chosen now.

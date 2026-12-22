@@ -261,7 +261,7 @@ struct ImpostorGameView: View {
         case .deal(let step):
             let last = step + 1 >= players.count
             BigButton(title: last ? "Todos lo han visto" : "Visto. Pasa a \(name(seat(for: step + 1)))",
-                      symbol: last ? "checkmark" : "arrow.right", tint: tint, identifier: "impostor.seen") {
+                      symbol: last ? "checkmark" : "arrow.right", tint: tint, waits: true, identifier: "impostor.seen") {
                 Haptics.tap(.medium)
                 withAnimation(.dealing) {
                     hasPeeked = Self.revealForTests
@@ -277,7 +277,7 @@ struct ImpostorGameView: View {
         case .vote:
             VStack(spacing: 12) {
                 PlayerPick(players: players, single: true, accent: tint) { pick in
-                    BigButton(title: "Acusar", symbol: "exclamationmark.bubble.fill", tint: tint, identifier: "impostor.accuse") {
+                    BigButton(title: "Acusar", symbol: "exclamationmark.bubble.fill", tint: tint, waits: true, identifier: "impostor.accuse") {
                         accuse(pick.wrappedValue.first)
                     }
                     .disabled(pick.wrappedValue.isEmpty)

@@ -86,7 +86,7 @@ struct RouletteGameView: View {
             }
             .motion(.spring(duration: 0.4, bounce: 0.3), value: spinning)
         } controls: {
-            BigButton(title: spinning ? "Girando…" : "¡Girar!", symbol: "arrow.clockwise", tint: colors.first ?? Neon.violet, identifier: "roulette.spin") {
+            BigButton(title: spinning ? "Girando…" : "¡Girar!", symbol: "arrow.clockwise", tint: colors.first ?? Neon.violet, waits: true, identifier: "roulette.spin") {
                 spin()
             }
             .disabled(spinning)
@@ -230,13 +230,20 @@ private struct WheelView: View, Equatable {
             let radius = size / 2
             let slice = 360.0 / Double(titles.count)
             ZStack {
+                // All the slices are one gradient that goes round and changes its colour at once, which the screen itself can draw.
+                // One by one, the processor had to paint them: a third of a second, right as the game grows out of its tile.
+                Circle()
+                    .fill(AngularGradient(stops: slices, center: .center, angle: .degrees(-90)))
+                // The light comes from above.
+                Circle()
+                    .fill(LinearGradient(stops: [.init(color: .white.opacity(0.2), location: 0), .init(color: .white.opacity(0), location: 0.6)],
+                                         startPoint: .top, endPoint: .bottom))
+                Circle()
+                    .fill(LinearGradient(stops: [.init(color: .black.opacity(0), location: 0.4), .init(color: .black.opacity(0.08), location: 1)],
+                                         startPoint: .top, endPoint: .bottom))
+                WheelLines(slices: titles.count)
+                    .stroke(Neon.ink, lineWidth: 2)
                 ForEach(Array(titles.enumerated()), id: \.offset) { index, title in
-                    WedgeShape(start: .degrees(Double(index) * slice - 90), end: .degrees(Double(index + 1) * slice - 90))
-                        .fill(palette[index % palette.count].gradient)
-                        .overlay {
-                            WedgeShape(start: .degrees(Double(index) * slice - 90), end: .degrees(Double(index + 1) * slice - 90))
-                                .stroke(Neon.ink, lineWidth: 2)
-                        }
                     // Radial label confined to the outer part of its slice so neighbours never overlap.
                     Text(title)
                         .font(.system(size: 13, weight: .heavy, design: .rounded))
@@ -253,21 +260,33 @@ private struct WheelView: View, Equatable {
                     .overlay { Circle().strokeBorder(.white.opacity(0.8), lineWidth: 3) }
             }
             .frame(width: size, height: size)
-            .drawingGroup()
+        }
+    }
+
+    /// Where each slice starts and ends, once round: two colours in the same place make a clean cut.
+    private var slices: [Gradient.Stop] {
+        titles.indices.flatMap { index in
+            let color = palette[index % palette.count]
+            return [Gradient.Stop(color: color, location: CGFloat(index) / CGFloat(titles.count)),
+                    Gradient.Stop(color: color, location: CGFloat(index + 1) / CGFloat(titles.count))]
         }
     }
 }
 
-private struct WedgeShape: Shape {
-    let start: Angle
-    let end: Angle
+/// The lines between the slices, from the middle to the edge, and the edge itself.
+private struct WheelLines: Shape {
+    let slices: Int
 
     func path(in rect: CGRect) -> Path {
         let center = CGPoint(x: rect.midX, y: rect.midY)
+        let radius = min(rect.width, rect.height) / 2
         var path = Path()
-        path.move(to: center)
-        path.addArc(center: center, radius: min(rect.width, rect.height) / 2, startAngle: start, endAngle: end, clockwise: false)
-        path.closeSubpath()
+        path.addEllipse(in: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
+        for index in 0..<max(slices, 1) {
+            let angle = Double(index) / Double(max(slices, 1)) * 2 * .pi - .pi / 2
+            path.move(to: center)
+            path.addLine(to: CGPoint(x: center.x + radius * CGFloat(cos(angle)), y: center.y + radius * CGFloat(sin(angle))))
+        }
         return path
     }
 }

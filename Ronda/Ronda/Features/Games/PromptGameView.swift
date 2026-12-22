@@ -126,7 +126,7 @@ struct PromptGameView: View {
                     }
                 }
             } else {
-                BigButton(title: "3, 2, 1… ¡Señalad!", symbol: "hand.point.up.left.fill", tint: colors.first ?? Neon.violet, identifier: "prompt.point") {
+                BigButton(title: "3, 2, 1… ¡Señalad!", symbol: "hand.point.up.left.fill", tint: colors.first ?? Neon.violet, waits: true, identifier: "prompt.point") {
                     startCountdown()
                 }
                 .disabled(pointingPhase != .question)

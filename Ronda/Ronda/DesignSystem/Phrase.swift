@@ -9,19 +9,22 @@ extension View {
     ///
     /// `value` is what it says: when it changes, the phrase does.
     func phrase(_ value: some Hashable) -> some View {
-        modifier(PhraseChange(value: value))
+        PhraseChange(value: value, words: self)
     }
 }
 
-private struct PhraseChange<Value: Hashable>: ViewModifier {
+/// A view that holds the words, and not a modifier over them: what a modifier is given always says the latest, also in the copy that is
+/// leaving. The old phrase turned into the new one on its way out, cut to its width («Las cart»).
+private struct PhraseChange<Value: Hashable, Words: View>: View {
     let value: Value
+    let words: Words
     @Environment(\.calmMotion) private var calmMotion
     @Environment(\.motionSpeed) private var speed
 
-    func body(content: Content) -> some View {
+    var body: some View {
         // A stack of its own: what is put on the phrase from outside (an identifier, a frame) stays put as the words change.
         ZStack {
-            content
+            words
                 .id(value)
                 .transition(LaunchOptions.holdsStill ? .identity : .phrase(calm: calmMotion, speed: speed))
         }

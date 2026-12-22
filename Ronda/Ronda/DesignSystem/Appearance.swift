@@ -43,7 +43,7 @@ struct AppearancePicker: View {
 
     var body: some View {
         LensTrack(options: Appearance.allCases, selection: selection, spacing: 6,
-                  bubble: AnyShape(TileLens.shape), liftScale: TileLens.liftScale,
+                  bubble: TileLens.outline, liftScale: TileLens.liftScale,
                   select: { option in
                       ScreenMelt.play()
                       withAnimation(calmMotion ? .smooth(duration: 0.2) : .lens) {
@@ -61,9 +61,6 @@ struct AppearancePicker: View {
         VStack(spacing: 8) {
             preview(option)
                 .frame(height: 58)
-                // Five static layers flattened into one texture: nothing to recomposite while the lens slides
-                // or the sheet scrolls.
-                .drawingGroup()
                 .clipShape(.rect(cornerRadius: 12, style: .continuous))
                 .overlay {
                     RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Neon.hairline, lineWidth: 1)

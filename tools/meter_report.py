@@ -12,6 +12,7 @@ De cada acción se mira desde que el dedo toca hasta que el recorrido busca lo s
   trabajo   lo que suman todas las pasadas, en ms de procesador
   capas     cuántas se dibujan de nuevo, y en cuántos ms
 La primera vez de una acción va aparte de las demás: es la que tiene que crear cosas.
+Al final, qué cambios llegaron a una pantalla entera (el tinte, un rasgo de iOS): obligan a dibujarla toda.
 """
 import bisect
 import collections
@@ -25,7 +26,7 @@ AFTER = 1.5
 
 
 def read(folder: str, scene: str):
-    passes, touches, drawn, starts = [], [], [], []
+    passes, touches, drawn, starts, told = [], [], [], [], []
     with open(os.path.join(folder, f"{scene}.medidor.txt"), encoding="utf-8", errors="replace") as file:
         for line in file:
             part = line.split()
@@ -38,6 +39,8 @@ def read(folder: str, scene: str):
                     drawn.append((float(part[1]), float(part[2]), *map(float, part[3:7]), part[7], part[8]))
                 elif part[0] == "A":
                     starts.append(float(part[1]))
+                elif part[0] == "H" and len(part) == 4:
+                    told.append((float(part[1]), part[2], part[3]))
             except (ValueError, IndexError):
                 continue
     marks = []
@@ -50,9 +53,9 @@ def read(folder: str, scene: str):
                     marks.append((float(moment), name))
                 except ValueError:
                     continue
-    for each in (passes, touches, drawn, marks):
+    for each in (passes, touches, drawn, marks, told):
         each.sort()
-    return passes, touches, drawn, starts, marks
+    return passes, touches, drawn, starts, marks, told
 
 
 def actions(touches, marks):
@@ -94,8 +97,9 @@ def main() -> int:
     table = collections.defaultdict(list)
     who = collections.defaultdict(lambda: [0, 0.0, collections.Counter(), collections.Counter()])
     longest = []
+    changes = collections.defaultdict(collections.Counter)
     for scene in scenes:
-        passes, touches, drawn, starts, marks = read(folder, scene)
+        passes, touches, drawn, starts, marks, told = read(folder, scene)
         begin = [p[0] for p in passes]
         when = [d[0] for d in drawn]
         busy = 0.0
@@ -110,6 +114,9 @@ def main() -> int:
             for p in mine:
                 if p[1] > FRAME:
                     longest.append((p[1], p[2], p[3], scene, name, (p[0] - down) * 1000))
+            for moment, _, what in told:
+                if down <= moment <= end:
+                    changes[name][what] += 1
             for d in mine_drawn:
                 entry = who[(d[6], d[7], round(d[2]), round(d[3]))]
                 entry[0] += 1
@@ -148,6 +155,12 @@ def main() -> int:
         place = places.most_common(1)[0][0]
         top = ", ".join(f"{n} ×{c}" for n, c in names.most_common(3))
         print(f"  {count:5} veces, {number(spent):>7} ms  {width}×{height} en ({place[0]}, {place[1]})  {layer.split('.')[-1][-40:]} / {owner[-40:]}  — {top}")
+
+    if changes:
+        print("\nCambios que llegan a una pantalla entera (cuántas veces, tras tocar qué):")
+    for name, seen in sorted(changes.items(), key=lambda item: -sum(item[1].values())):
+        for what, count in seen.most_common(6):
+            print(f"  {count:5} × {name[:34]:34} {what[:200]}")
     return 0
 
 

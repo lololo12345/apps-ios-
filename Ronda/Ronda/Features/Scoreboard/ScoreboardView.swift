@@ -113,7 +113,8 @@ struct ScoreboardView: View {
         // Ties share a step: medal and height follow the ranking position, not the slot.
         let rank = min(max(standing.position - 1, 0), 2)
         let full = Self.steps[rank]
-        let low: CGFloat = 28
+        // Never lower than its two rounded corners.
+        let low: CGFloat = 46
         // Each step is a block of tinted Liquid Glass: gold, orange and magenta, with a magenta glow at its foot.
         let tint = [Neon.amber, Neon.orange, Neon.magenta][rank]
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -136,7 +137,7 @@ struct ScoreboardView: View {
                 .fill(LinearGradient(colors: [.white.opacity(0.28), .clear, Neon.magenta.opacity(0.45)], startPoint: .top, endPoint: .bottom))
                 .frame(height: grown ? full : low)
                 .overlay {
-                    shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.7), .white.opacity(0.1)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
+                    Rim([.white.opacity(0.7), .white.opacity(0.1)], in: .rounded(14), from: .top, to: .bottom)
                 }
                 .overlay(alignment: .top) {
                     Text("\(standing.sips)")
@@ -226,10 +227,8 @@ struct ScoreboardView: View {
         .padding(.leading, 14)
         .padding(.trailing, 10)
         .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(LinearGradient(colors: [Neon.amber.opacity(standing.position == 1 ? 0.6 : 0.25), .white.opacity(0.1)],
-                                             startPoint: .leading, endPoint: .trailing), lineWidth: 0.8)
-                .allowsHitTesting(false)
+            Rim([Neon.amber.opacity(standing.position == 1 ? 0.6 : 0.25), .white.opacity(0.1)], in: .rounded(18), lineWidth: 0.8,
+                from: .leading, to: .trailing)
         }
         // The container draws every pane over what is laid on it afterwards, so the rim goes before.
         .glassPane(Neon.amber.opacity(standing.position == 1 ? 0.16 : 0.06), in: .rect(cornerRadius: 18, style: .continuous))

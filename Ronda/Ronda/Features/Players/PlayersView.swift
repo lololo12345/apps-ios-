@@ -74,7 +74,7 @@ struct PlayersView: View {
         }
         .safeAreaBar(edge: .bottom, spacing: 0) {
             if isFirstRun {
-                BigButton(title: session.players.count < 2 ? "Añade al menos 2 jugadores" : "¡A jugar!", symbol: "party.popper.fill", tint: Neon.magenta, identifier: "players.start") {
+                BigButton(title: session.players.count < 2 ? "Añade al menos 2 jugadores" : "¡A jugar!", symbol: "party.popper.fill", tint: Neon.magenta, waits: true, identifier: "players.start") {
                     Haptics.success()
                     // The keyboard goes down as the page leaves. By itself it would stay up over the home screen until the
                     // very end, and then vanish.
@@ -125,8 +125,7 @@ private struct PlayerSeat: View {
         // page the cut shows as a grey box round every name.
         .environment(\.paintedPanes, true)
         .overlay {
-            Capsule().strokeBorder(LinearGradient(colors: [tint.opacity(0.6), .white.opacity(0.18)], startPoint: .leading, endPoint: .trailing), lineWidth: 0.8)
-                .allowsHitTesting(false)
+            Rim([tint.opacity(0.6), .white.opacity(0.18)], in: .capsule, lineWidth: 0.8, from: .leading, to: .trailing)
         }
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
@@ -139,7 +138,7 @@ private struct PlayerEntry: View {
     @Environment(PartySession.self) private var session
     @Environment(\.calmMotion) private var calmMotion
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.pageWaiting) private var waiting
+    @Environment(\.pageTurn) private var page
     /// The page that comes after this one, the first evening.
     @Environment(PreparedPage.self) private var prepared: PreparedPage?
     @State private var draft = ""
@@ -169,8 +168,8 @@ private struct PlayerEntry: View {
         }
         // Nobody yet: the keyboard comes up by itself, once the screen has slid in. Two big movements at once would get
         // in each other's way.
-        .task(id: waiting) {
-            guard !waiting, session.players.isEmpty else { return }
+        .task(id: page?.waiting) {
+            guard page?.waiting != true, session.players.isEmpty else { return }
             if !LaunchOptions.holdsStill { try? await Task.sleep(for: .milliseconds(600)) }
             guard !Task.isCancelled else { return }
             fieldFocused = true
