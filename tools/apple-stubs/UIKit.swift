@@ -222,7 +222,7 @@ public enum UIAccessibility {
 public enum UIKeyboardType: Int, Sendable { case `default`, asciiCapable, numberPad, decimalPad }
 
 // Foundation on Darwin has these; swift-corelibs-foundation does not.
-extension ProcessInfo { public var isLowPowerModeEnabled: Bool { false }; public enum ThermalState: Int, Sendable { case nominal, fair, serious, critical }; public var thermalState: ThermalState { .nominal } }
+extension ProcessInfo { public var isLowPowerModeEnabled: Bool { false }; public enum ThermalState: Int, Sendable { case nominal, fair, serious, critical }; public var thermalState: ThermalState { .nominal }; public static let thermalStateDidChangeNotification = NSNotification.Name("") }
 extension NSNotification.Name { public static let NSProcessInfoPowerStateDidChange = NSNotification.Name("") }
 extension Array { public mutating func move(fromOffsets source: IndexSet, toOffset destination: Int) {}; public mutating func remove(atOffsets offsets: IndexSet) {} }
 extension NSString { public func size(withAttributes a: [NSAttributedString.Key: Any]? = nil) -> CGSize { .zero } }

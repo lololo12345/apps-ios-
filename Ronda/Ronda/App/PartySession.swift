@@ -1,9 +1,24 @@
 import Foundation
 import Observation
+import SwiftUI
 
 enum AgeStatus: String, Codable, Sendable {
     case adult
     case minor
+}
+
+/// Why Ahorro automático has put the lights out.
+enum Saving: Sendable {
+    case battery
+    case heat
+
+    /// Shown under Efectos ligeros, in Ajustes.
+    var note: String {
+        switch self {
+        case .battery: "Sin brillos ahora por el modo de bajo consumo"
+        case .heat: "Sin brillos ahora: el iPhone está caliente"
+        }
+    }
 }
 
 enum LaunchOptions {
@@ -110,13 +125,16 @@ final class PartySession {
     var dimLights: Bool { didSet { save(dimLights, Key.dimLights) } }
     /// Normales / Rápidas / Sin.
     var motionSpeed: MotionSpeed { didSet { save(motionSpeed.rawValue, Key.motion) } }
-    /// No glows and nothing that moves by itself while the iPhone is in Low Power Mode. The glass and the transitions stay.
+    /// No glows and nothing that moves by itself while the iPhone is in Low Power Mode or too hot. The glass and the transitions stay.
     var autoSaver: Bool { didSet { save(autoSaver, Key.autoSaver) } }
     /// Games hide the status bar (time, battery) and dim the home indicator.
     var fullScreenGames: Bool { didSet { save(fullScreenGames, Key.fullScreen) } }
     /// The iPhone's Low Power Mode, kept up to date while the app runs.
     private(set) var lowPower: Bool
-    @ObservationIgnored private var powerObserver: (any NSObjectProtocol)?
+    /// So hot that iOS is slowing the iPhone down, which can happen on a long night with the screen always on: without the glows
+    /// it cools off, and what is left still moves smoothly.
+    private(set) var overheated: Bool
+    @ObservationIgnored private var powerObservers: [any NSObjectProtocol] = []
 
     var mode: PartyMode = .normal
     /// Group consent for the Hot section: asked every launch, or once if «rememberHot» is on.
@@ -160,6 +178,7 @@ final class PartySession {
             fullScreenGames = false
             // `-lowPower` stands in for the iPhone's Low Power Mode, which a simulator cannot switch on.
             lowPower = ProcessInfo.processInfo.arguments.contains("-lowPower")
+            overheated = false
         } else {
             // Anything still being written lands first.
             Self.writer.sync {}
@@ -187,19 +206,28 @@ final class PartySession {
             autoSaver = defaults.object(forKey: Key.autoSaver) as? Bool ?? true
             fullScreenGames = defaults.bool(forKey: Key.fullScreen)
             lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+            // iOS only tells about its heat whoever has asked for it once.
+            overheated = Self.isHot(ProcessInfo.processInfo.thermalState)
         }
         players = initialPlayers
         turn = TurnOrder(count: initialPlayers.count, start: uiTesting ? 0 : defaults.integer(forKey: Key.turn))
         // Stored-property observers do not run in init: the remembered consent is read here.
         hotUnlocked = !uiTesting && rememberHot && defaults.bool(forKey: Key.hotAccepted)
         if !uiTesting {
-            // Posted when Low Power Mode changes; delivered on the main queue.
-            powerObserver = NotificationCenter.default.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil,
-                                                                   queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated {
-                    self?.powerStateChanged(lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled)
-                }
-            }
+            // Posted when Low Power Mode changes, or the heat of the iPhone; delivered on the main queue.
+            let center = NotificationCenter.default
+            powerObservers = [
+                center.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated {
+                        self?.powerStateChanged(lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled)
+                    }
+                },
+                center.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated {
+                        self?.heatChanged(ProcessInfo.processInfo.thermalState)
+                    }
+                },
+            ]
         }
     }
 
@@ -209,10 +237,13 @@ final class PartySession {
     var soberMode: Bool { soberPreference || ageStatus == .minor }
     var canUseHot: Bool { ageStatus == .adult }
     var lexicon: Lexicon { Lexicon(soberMode: soberMode, level: penaltyLevel) }
-    /// No glows, nothing that moves by itself: Efectos ligeros chosen in Ajustes, or Low Power Mode (Ahorro automático).
-    var effectiveLightEffects: Bool { lightEffects || savingBattery }
-    /// Ahorro automático is what puts the glows out right now.
-    var savingBattery: Bool { autoSaver && lowPower && !lightEffects }
+    /// No glows, nothing that moves by itself: Efectos ligeros chosen in Ajustes, or Ahorro automático at work.
+    var effectiveLightEffects: Bool { lightEffects || saving != nil }
+    /// Why Ahorro automático has put the glows out right now, if it has.
+    var saving: Saving? {
+        guard autoSaver, !lightEffects else { return nil }
+        return lowPower ? .battery : overheated ? .heat : nil
+    }
     var currentPlayer: Player? { players.indices.contains(turn.current) ? players[turn.current] : nil }
 
     func player(leftOf player: Player) -> Player? {
@@ -319,6 +350,15 @@ final class PartySession {
     func powerStateChanged(lowPower on: Bool) {
         if lowPower != on { lowPower = on }
     }
+
+    /// The iPhone gets hotter or cools down (Ahorro automático follows it too). It may happen in the middle of a round: the lights
+    /// go out, and come back, little by little.
+    func heatChanged(_ state: ProcessInfo.ThermalState) {
+        let hot = Self.isHot(state)
+        if overheated != hot { withAnimation(.smooth(duration: 1)) { overheated = hot } }
+    }
+
+    private static func isHot(_ state: ProcessInfo.ThermalState) -> Bool { state == .serious || state == .critical }
 
     /// Ajustes → Restablecer ajustes: every choice in Ajustes back to how the app came. Players, the scoreboard, the age
     /// confirmation, the cards already played and the group's own cards stay.

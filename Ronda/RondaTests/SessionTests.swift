@@ -299,17 +299,38 @@ struct SessionTests {
     @Test func lowPowerModeLightensTheEffectsOnlyWithAutoSaver() {
         let session = PartySession(defaults: makeDefaults(), uiTesting: false)
         session.powerStateChanged(lowPower: false)
-        #expect(!session.effectiveLightEffects && !session.savingBattery)
+        session.heatChanged(.nominal)
+        #expect(!session.effectiveLightEffects && session.saving == nil)
         session.powerStateChanged(lowPower: true)
-        #expect(session.effectiveLightEffects && session.savingBattery)
+        #expect(session.effectiveLightEffects && session.saving == .battery)
         session.autoSaver = false
-        #expect(!session.effectiveLightEffects && !session.savingBattery)
+        #expect(!session.effectiveLightEffects && session.saving == nil)
         // Chosen by hand, Efectos ligeros stays on whatever the battery does, and the note about the battery goes.
         session.lightEffects = true
         session.autoSaver = true
-        #expect(session.effectiveLightEffects && !session.savingBattery)
+        #expect(session.effectiveLightEffects && session.saving == nil)
         session.powerStateChanged(lowPower: false)
         #expect(session.effectiveLightEffects)
+    }
+
+    @Test func aHotIPhoneLightensTheEffectsUntilItCoolsDown() {
+        let session = PartySession(defaults: makeDefaults(), uiTesting: false)
+        session.powerStateChanged(lowPower: false)
+        // A little warm is what any phone gets during a party.
+        for state in [ProcessInfo.ThermalState.nominal, .fair] {
+            session.heatChanged(state)
+            #expect(!session.effectiveLightEffects && session.saving == nil)
+        }
+        for state in [ProcessInfo.ThermalState.serious, .critical] {
+            session.heatChanged(state)
+            #expect(session.effectiveLightEffects && session.saving == .heat)
+        }
+        // With both, the note is about what the group chose.
+        session.powerStateChanged(lowPower: true)
+        #expect(session.saving == .battery)
+        session.powerStateChanged(lowPower: false)
+        session.heatChanged(.fair)
+        #expect(!session.effectiveLightEffects && session.saving == nil)
     }
 
     @Test func resetSettingsKeepsPlayersScoreAndAge() {

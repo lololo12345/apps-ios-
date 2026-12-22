@@ -206,14 +206,14 @@ private struct ScreenSettings: View {
             .accessibilityIdentifier("settings.dimLights")
             Toggle(isOn: $session.lightEffects) {
                 RowLabel(title: "Efectos ligeros", symbol: "leaf.fill", colors: [Neon.lime, Neon.cyan],
-                         detail: session.savingBattery ? "Sin brillos ahora por el modo de bajo consumo" : nil,
+                         detail: session.saving?.note,
                          trigger: session.lightEffects)
             }
             .accessibilityIdentifier("settings.lightEffects")
-            // In Low Power Mode the row above gains or loses a line: the page makes room for it smoothly.
+            // While it is at work, the row above gains or loses a line: the page makes room for it smoothly.
             Toggle(isOn: $session.autoSaver.animation(.smooth(duration: 0.3))) {
                 RowLabel(title: "Ahorro automático", symbol: "battery.25", colors: [Neon.lime, Neon.amber],
-                         detail: "Sin brillos ni luces que se mueven en modo de bajo consumo", trigger: session.autoSaver)
+                         detail: "Menos luces en modo de bajo consumo o si el iPhone se calienta", trigger: session.autoSaver)
             }
             .accessibilityIdentifier("settings.autoSaver")
             VStack(alignment: .leading, spacing: 12) {

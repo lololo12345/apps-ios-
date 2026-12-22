@@ -87,7 +87,7 @@ y **siempre se puede pasar** bebiendo.
 - **Pantalla:** siempre encendida, pantalla completa al jugar (sin hora ni batería encima del juego), letra grande
   en las cartas, luz tenue (los brillos de colores bajan para jugar a oscuras), efectos ligeros para iPhones antiguos
   (sin brillos, sin luces que se mueven y con las tarjetas pintadas en vez de cristal), ahorro automático (sin brillos ni
-  luces que se mueven en modo de bajo consumo) y animaciones normales, rápidas o sin animaciones.
+  luces que se mueven en modo de bajo consumo o si el iPhone se calienta) y animaciones normales, rápidas o sin animaciones.
   La cuenta atrás y la ruleta siempre van a su ritmo.
 - **Restablecer ajustes:** todo Ajustes vuelve a como venía, sin tocar jugadores, marcador ni cartas propias.
 - **Responsable:** confirmación de edad, todo se cuenta en sorbos y hay un
