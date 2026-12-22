@@ -168,7 +168,6 @@ struct ThermometerGameView: View {
     private func scaleLabels(_ spectrum: Spectrum) -> some View {
         HStack(alignment: .top, spacing: 12) {
             label(spectrum.left, systemImage: "arrow.left", color: dialColors.first ?? Neon.cyan, alignment: .leading)
-            Spacer(minLength: 8)
             label(spectrum.right, systemImage: "arrow.right", color: dialColors.last ?? Neon.crimson, alignment: .trailing)
         }
         // Both ends as tall as the longer one, even when only one of them needs two lines.

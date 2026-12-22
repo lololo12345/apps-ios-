@@ -118,9 +118,12 @@ extension AnyTransition {
     /// switching slides one set out and the other in, following the lens. A move only: fading two screenfuls of glass
     /// tiles at once would draw every one of them off screen again on every frame. Off screen on the widest iPhone.
     /// The pace is the page's own: the lens of the picker bounces as it lands, a whole screen of cards must not.
+    /// - Parameter mode: whose place it comes from, or goes to. With none it stays where it is: a page made out of sight knows later on. It has to
+    ///   be this same kind of transition from the start, for iOS keeps to the kind that something had when it was made: the warning of Hot, made with
+    ///   `.identity` as the finger landed on the picker, was gone at once when accepted, and for an instant there was nothing there.
     @MainActor
-    static func modePage(_ mode: PartyMode, calm: Bool, speed: MotionSpeed) -> AnyTransition {
-        let aside = PageShift(points: PageShift.offScreen(mode))
+    static func modePage(_ mode: PartyMode?, calm: Bool, speed: MotionSpeed) -> AnyTransition {
+        let aside = mode.map { PageShift(points: PageShift.offScreen($0)) } ?? PageShift()
         return calm ? .opacity : AnyTransition(PageTurned(arrival: aside, departure: aside, pace: speed.adjust(.page)))
     }
 

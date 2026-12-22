@@ -33,6 +33,8 @@ struct PassageTests {
     @MainActor @Observable
     fileprivate final class Stage {
         var shows = false
+        /// Where the page goes, once it knows.
+        var leaves: PartyMode?
     }
 
     /// Where something is drawn at one moment, counted from its place, and how much of it can be seen.
@@ -84,6 +86,29 @@ struct PassageTests {
         }
     }
 
+    /// Two pages made before they show: one with the home's own transition from the start, and one that has none until it knows where to go.
+    private struct Pages: View {
+        let stage: Stage
+        let probes: [Probe]
+
+        var body: some View {
+            VStack(spacing: 8) {
+                page(probes[0], .modePage(stage.leaves, calm: false, speed: .normal))
+                page(probes[1], stage.leaves.map { .modePage($0, calm: false, speed: .normal) } ?? .identity)
+            }
+        }
+
+        private func page(_ probe: Probe, _ transition: AnyTransition) -> some View {
+            ZStack {
+                Mark { probe.place = $0 }
+                if stage.shows {
+                    Mark { probe.view = $0 }.transition(transition)
+                }
+            }
+            .frame(width: PassageTests.box.width, height: PassageTests.box.height)
+        }
+    }
+
     /// Where all of them are drawn, over and over, for so many seconds.
     private func film(_ probes: [Probe], for seconds: Double) async throws -> [[Moment]] {
         var paths = probes.map { _ in [Moment]() }
@@ -107,10 +132,12 @@ struct PassageTests {
         return paths
     }
 
-    private func onScreen(_ stage: Stage, _ probes: [Probe]) throws -> UIWindow {
+    private func onScreen(_ stage: Stage, _ probes: [Probe]) throws -> UIWindow { try onScreen(Boxes(stage: stage, probes: probes)) }
+
+    private func onScreen(_ view: some View) throws -> UIWindow {
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
-        window.rootViewController = UIHostingController(rootView: Boxes(stage: stage, probes: probes))
+        window.rootViewController = UIHostingController(rootView: view)
         window.isHidden = false
         window.layoutIfNeeded()
         return window
@@ -148,6 +175,26 @@ struct PassageTests {
             #expect(onTheWay(path) >= 4, "\(way.name) se va de golpe")
             #expect(probe.view?.window == nil, "\(way.name) no se ha ido")
         }
+    }
+
+    /// The warning of Hot is made as the finger lands on the picker, still out of sight and with nowhere to go. Accepted, it has to be seen leaving.
+    @Test func aPageMadeOutOfSightIsSeenLeaving() async throws {
+        let stage = Stage(), probes = [Probe(), Probe()]
+        let window = try onScreen(Pages(stage: stage, probes: probes))
+        defer { window.isHidden = true }
+        try await Task.sleep(for: .milliseconds(100))
+        stage.shows = true
+        try await Task.sleep(for: .milliseconds(200))
+        stage.leaves = .normal
+        try await Task.sleep(for: .milliseconds(200))
+
+        withAnimation(.page) { stage.shows = false }
+        let paths = try await film(probes, for: 1.2)
+        let last = try #require(paths[0].last, "Desaparece de golpe")
+        #expect(onTheWay(paths[0]) >= 4, "Se va de golpe")
+        #expect(share(last.away, of: CGPoint(x: PageShift.offScreen(.normal), y: 0)) > 0.5, "Se va a \(last.away) de su sitio")
+        #expect(probes[0].view?.window == nil, "No se ha ido")
+        print("✔ Una página que al crearse no tenía transición y luego sí: \(onTheWay(paths[1])) fotogramas yéndose (la otra, \(onTheWay(paths[0])))")
     }
 
     /// A phrase changes when what it says does, and nobody asks for an animation: it brings its own.

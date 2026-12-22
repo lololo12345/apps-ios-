@@ -288,7 +288,7 @@ private struct SectionPage: ViewModifier {
 
     /// Made in the very change that shows it (VoiceOver chose it, with no finger on the picker), it comes in all the same.
     private var arrival: AnyTransition {
-        showing ? .modePage(leaving ?? section, calm: calmMotion, speed: speed) : .identity
+        .modePage(showing ? leaving ?? section : nil, calm: calmMotion, speed: speed)
     }
 }
 
