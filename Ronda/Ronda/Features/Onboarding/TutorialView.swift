@@ -68,7 +68,7 @@ struct TutorialView: View {
                 .scrollIndicators(.hidden)
 
                 VStack(spacing: 18) {
-                    PageDots(count: TutorialStep.allCases.count, current: current, color: step.colors[0]) { index in
+                    PageDots(colors: TutorialStep.allCases.map { $0.colors[0] }, current: current) { index in
                         go(to: index)
                     }
                     BigButton(title: last ? "¡A jugar!" : "Siguiente", symbol: last ? "party.popper.fill" : "arrow.right",
@@ -572,28 +572,47 @@ private struct RulesScene: View {
     }
 }
 
-/// Where you are: a capsule of glass with a dot per page; the current one stretches.
+/// Where you are: a capsule of glass with a dot per page. The bright one slides along to the next page, taking its colour on the way,
+/// and the dot it finds there passes behind it. Offsets and opacities only: swapping a dot's fill for another kind of fill makes a new
+/// layer, and until it is drawn there is no dot at all.
 private struct PageDots: View {
-    let count: Int
+    /// One per page.
+    let colors: [Color]
     let current: Int
-    let color: Color
     let select: (Int) -> Void
 
+    private static let dot: CGFloat = 7
+    private static let bright: CGFloat = 24
+    private static let step: CGFloat = 14
+
     var body: some View {
-        HStack(spacing: 7) {
-            ForEach(0..<count, id: \.self) { index in
-                Capsule()
-                    .fill(index == current ? AnyShapeStyle(color.gradient) : AnyShapeStyle(Color.primary.opacity(0.22)))
-                    .frame(width: index == current ? 24 : 7, height: 7)
+        ZStack(alignment: .leading) {
+            ForEach(colors.indices, id: \.self) { index in
+                Circle()
+                    .fill(Color.primary.opacity(0.22))
+                    .frame(width: Self.dot, height: Self.dot)
+                    .offset(x: CGFloat(index) * Self.step + (index > current ? Self.bright - Self.dot : 0))
             }
+            ZStack {
+                // Each colour lies over the ones before it, so the bright dot is never see-through half-way.
+                ForEach(colors.indices, id: \.self) { index in
+                    Rectangle()
+                        .fill(colors[index].gradient)
+                        .opacity(index <= current ? 1 : 0)
+                }
+            }
+            .frame(width: Self.bright, height: Self.dot)
+            .clipShape(.capsule)
+            .offset(x: CGFloat(current) * Self.step)
         }
+        .frame(width: CGFloat(colors.count - 1) * Self.step + Self.bright, alignment: .leading)
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
         .glassEffect(.regular, in: .capsule)
-        .motion(.snappy(duration: 0.3), value: current)
+        .motion(.snappy(duration: 0.35), value: current)
         .accessibilityElement()
         .accessibilityLabel("Página")
-        .accessibilityValue("\(current + 1) de \(count)")
+        .accessibilityValue("\(current + 1) de \(colors.count)")
         .accessibilityIdentifier("tutorial.dots")
         .accessibilityAdjustableAction { direction in
             switch direction {

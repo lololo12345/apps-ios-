@@ -285,11 +285,15 @@ private struct TipTile: View {
         .padding(.vertical, 7)
         .frame(maxWidth: .infinity)
         .background {
-            Capsule().fill(open ? AnyShapeStyle(LinearGradient(colors: tip.colors, startPoint: .leading, endPoint: .trailing))
-                                : AnyShapeStyle(Color.primary.opacity(0.08)))
+            Capsule().fill(Color.primary.opacity(0.08))
+            // The store answers: the colours come up over the clear tag.
+            Capsule()
+                .fill(LinearGradient(colors: tip.colors, startPoint: .leading, endPoint: .trailing))
+                .opacity(open ? 1 : 0)
         }
         .overlay {
             Capsule().strokeBorder(.white.opacity(open ? 0.4 : 0.14), lineWidth: 0.8)
         }
+        .motion(.smooth(duration: 0.35), value: open)
     }
 }

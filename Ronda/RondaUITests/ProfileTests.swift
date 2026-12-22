@@ -134,6 +134,21 @@ final class ProfileTests: Walk {
         rest(45)
     }
 
+    /// The pages that explain the app: forward with the button, and back with the finger.
+    @MainActor
+    func testTutorial() {
+        let app = open("-freshInstall")
+        tap("age.adult", app, then: 2)
+        measure()
+        for _ in 0..<4 {
+            for _ in 0..<4 { tap("tutorial.next", app, then: 1) }
+            for _ in 0..<4 {
+                app.swipeRight(velocity: .fast)
+                rest(0.9)
+            }
+        }
+    }
+
     @MainActor
     private func open(_ flag: String = "-revealAnswers") -> XCUIApplication {
         Self.stopWaitingForStillness()
