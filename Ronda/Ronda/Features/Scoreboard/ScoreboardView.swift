@@ -116,7 +116,11 @@ struct ScoreboardView: View {
                     .contentTransition(.opacity)
                     // The medal pops out once its step is up.
                     .scaleEffect(grown ? 1 : 0.2, anchor: .bottom)
+                    .opacity(grown ? 1 : 0)
                     .motion(rise(after: 0.45 + Double(2 - rank) * 0.16), value: grown)
+                    // Where it goes is the business of its step: left to its own, later animation, it would ride up after the
+                    // name and cross it.
+                    .geometryGroup()
                 podiumName(standing.player.name)
             }
             // Whoever is on the step rides up with it.
@@ -124,7 +128,6 @@ struct ScoreboardView: View {
             shape
                 .fill(LinearGradient(colors: [.white.opacity(0.28), .clear, Neon.magenta.opacity(0.45)], startPoint: .top, endPoint: .bottom))
                 .frame(height: grown ? full : low)
-                .glassPane(tint.opacity(0.85), in: shape)
                 .overlay {
                     shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.7), .white.opacity(0.1)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
                 }
@@ -137,6 +140,9 @@ struct ScoreboardView: View {
                         .padding(.top, 10)
                         .opacity(grown ? 1 : 0)
                 }
+                // Last, so the number and the rim are part of what the glass carries: the container draws every pane over
+                // whatever is laid on it afterwards.
+                .glassPane(tint.opacity(0.85), in: shape)
                 // Its foot never leaves the ground: the step has its whole place from the start and fills it from below.
                 .frame(height: full, alignment: .bottom)
         }
@@ -217,13 +223,14 @@ struct ScoreboardView: View {
         .padding(.vertical, 8)
         .padding(.leading, 14)
         .padding(.trailing, 10)
-        .glassPane(Neon.amber.opacity(standing.position == 1 ? 0.16 : 0.06), in: .rect(cornerRadius: 18, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .strokeBorder(LinearGradient(colors: [Neon.amber.opacity(standing.position == 1 ? 0.6 : 0.25), .white.opacity(0.1)],
                                              startPoint: .leading, endPoint: .trailing), lineWidth: 0.8)
                 .allowsHitTesting(false)
         }
+        // The container draws every pane over what is laid on it afterwards, so the rim goes before.
+        .glassPane(Neon.amber.opacity(standing.position == 1 ? 0.16 : 0.06), in: .rect(cornerRadius: 18, style: .continuous))
     }
 
     private func summary(_ standings: [SipLedger.Standing]) -> String {

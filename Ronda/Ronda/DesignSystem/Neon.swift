@@ -126,7 +126,7 @@ extension EnvironmentValues {
     /// Ajustes → Animaciones.
     @Entry var motionSpeed = MotionSpeed.normal
     /// A finger is on the button this view is part of (`GlassKeyStyle`): its badge gives way under it.
-    @Entry var glassKeyPressed = false
+    @Entry var glassKeyPressed: Bool?
 }
 
 extension Transaction {
@@ -259,6 +259,11 @@ private struct GlassPane<S: Shape>: ViewModifier {
 /// Card surface with a neon gradient rim.
 struct NeonCard: ViewModifier {
     var colors: [Color]
+    /// A second set of colours, for a card that changes from one to the other (the tiles over the home: Normal and Hot). Both
+    /// are painted, one over another, and changing only fades them: colours that turn little by little into others would
+    /// paint the whole card again on every frame.
+    var otherColors: [Color]?
+    var showsOther = false
     var radius: CGFloat = Metrics.radius
     var padding: CGFloat = 20
     /// Strength of the coloured light under the card (0 = none). Small cards that sit side by side use little or
@@ -272,8 +277,7 @@ struct NeonCard: ViewModifier {
     func body(content: Content) -> some View {
         let dark = scheme == .dark
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        let first = colors.first ?? Neon.violet
-        let last = colors.last ?? first
+        let shown = showsOther ? otherColors ?? colors : colors
         // Luz tenue: softer wash and rim, and only a hint of light under the card.
         let wash = dimLights ? 0.55 : 1
         let glow = dimLights ? self.glow * 0.35 : self.glow
@@ -281,38 +285,59 @@ struct NeonCard: ViewModifier {
             .padding(padding)
             // A wash of the card's own colours inside the glass, strongest in the top corner.
             .background {
-                shape.fill(LinearGradient(colors: [first.opacity((dark ? 0.24 : 0.16) * wash), last.opacity((dark ? 0.08 : 0.05) * wash)],
-                                          startPoint: .topLeading, endPoint: .bottomTrailing))
+                painted { first, last in
+                    shape.fill(LinearGradient(colors: [first.opacity((dark ? 0.24 : 0.16) * wash), last.opacity((dark ? 0.08 : 0.05) * wash)],
+                                              startPoint: .topLeading, endPoint: .bottomTrailing))
+                }
             }
-            // Real Liquid Glass, tinted with the card's colour: it refracts the night lights behind it.
-            .glassPane(first.opacity((dark ? 0.16 : 0.12) * wash), in: shape)
             // Neon rim: the two colours meet through a brighter, glassy highlight.
             .overlay {
-                shape.strokeBorder(LinearGradient(colors: [first.opacity(0.9 * wash), .white.opacity(dark ? 0.22 : 0.5), last.opacity(0.8 * wash)],
-                                                  startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2)
-                    .allowsHitTesting(false)
+                painted { first, last in
+                    shape.strokeBorder(LinearGradient(colors: [first.opacity(0.9 * wash), .white.opacity(dark ? 0.22 : 0.5), last.opacity(0.8 * wash)],
+                                                      startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2)
+                }
+                .allowsHitTesting(false)
             }
             // A thin diagonal shine across the top corner, like light on glass.
             .overlay(alignment: .topLeading) {
                 shape.fill(LinearGradient(colors: [.white.opacity(dark ? 0.12 : 0.28), .clear], startPoint: .topLeading, endPoint: UnitPoint(x: 0.45, y: 0.35)))
                     .allowsHitTesting(false)
             }
+            .glassKeyLight(in: shape)
+            // Real Liquid Glass, tinted with the card's colour: it refracts the night lights behind it. After the rim and the
+            // shine, so they are part of what it carries: in a `GlassEffectContainer`, whatever is laid over a pane later on is
+            // drawn under it.
+            .glassPane((shown.first ?? Neon.violet).opacity((dark ? 0.16 : 0.12) * wash), in: shape)
             // Neon glow under the card: a radial gradient instead of a blurred shadow. Same look, but nothing is
             // blurred while cards deal, flip or scroll, so everything stays at the display's full refresh rate.
             // The gradient fades to nothing exactly at its own edge (elliptical, sized to the card), so the light has no
             // visible border, whatever the card's size.
             .background {
                 if glow > 0 && !lightEffects {
-                    Rectangle()
-                        .fill(EllipticalGradient(colors: [first.opacity(glow), last.opacity(glow * 0.35), .clear],
-                                                 center: UnitPoint(x: 0.5, y: 0.58), startRadiusFraction: 0, endRadiusFraction: 0.5))
-                        .padding(-22)
-                        .offset(y: 8)
-                        .allowsHitTesting(false)
-                        // VoiceOver's frame hugs the card, not the light around it.
-                        .accessibilityHidden(true)
+                    painted { first, last in
+                        Rectangle()
+                            .fill(EllipticalGradient(colors: [first.opacity(glow), last.opacity(glow * 0.35), .clear],
+                                                     center: UnitPoint(x: 0.5, y: 0.58), startRadiusFraction: 0, endRadiusFraction: 0.5))
+                    }
+                    .padding(-22)
+                    .offset(y: 8)
+                    .allowsHitTesting(false)
+                    // VoiceOver's frame hugs the card, not the light around it.
+                    .accessibilityHidden(true)
                 }
             }
+    }
+
+    /// A layer of the card in its colours and, when it has others, in those too, over the first.
+    private func painted<Paint: View>(@ViewBuilder _ paint: (_ first: Color, _ last: Color) -> Paint) -> some View {
+        ZStack {
+            paint(colors.first ?? Neon.violet, colors.last ?? Neon.violet)
+                .opacity(showsOther ? 0 : 1)
+            if let otherColors {
+                paint(otherColors.first ?? Neon.violet, otherColors.last ?? Neon.violet)
+                    .opacity(showsOther ? 1 : 0)
+            }
+        }
     }
 }
 
@@ -424,19 +449,17 @@ private struct PressScale<Label: View>: View {
 
 /// For buttons whose glass is drawn by a `GlassEffectContainer` (game tiles, name chips, the duels). The container moves
 /// each pane along with its button but never resizes it: shrunk like `PressableStyle`, the button would leave the edge of
-/// its own glass sticking out behind it. These sink a little and light up from inside instead, like a key of glass.
-struct GlassKeyStyle<S: Shape>: ButtonStyle {
-    let shape: S
-
+/// its own glass sticking out behind it. These sink a little and light up from inside instead (`glassKeyLight`), like a key
+/// of glass.
+struct GlassKeyStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        GlassKey(label: configuration.label, isPressed: configuration.isPressed, shape: shape)
+        GlassKey(label: configuration.label, isPressed: configuration.isPressed)
     }
 }
 
-private struct GlassKey<Label: View, S: Shape>: View {
+private struct GlassKey<Label: View>: View {
     let label: Label
     let isPressed: Bool
-    let shape: S
     @Environment(\.motionSpeed) private var speed
 
     var body: some View {
@@ -444,16 +467,31 @@ private struct GlassKey<Label: View, S: Shape>: View {
         let animation = isPressed ? Animation.snappy(duration: 0.12) : .spring(duration: 0.42, bounce: 0.45)
         label
             .environment(\.glassKeyPressed, isPressed)
-            .animation(speed.adjust(animation)) { key in
-                key
-                    .overlay {
-                        // White light on the night, a soft shade on the light page.
-                        shape.fill(Color.primary.opacity(0.13))
-                            .opacity(isPressed ? 1 : 0)
-                            .allowsHitTesting(false)
-                    }
-                    .offset(y: isPressed ? 3 : 0)
-            }
+            .animation(speed.adjust(animation)) { $0.offset(y: isPressed ? 3 : 0) }
+    }
+}
+
+extension View {
+    /// The light a `GlassKeyStyle` turns on inside the pane while a finger is on it. It goes right before `glassPane`: laid
+    /// over the glass by the button, the container would draw it under the pane. Anywhere else than on a key it does nothing.
+    func glassKeyLight(in shape: some Shape) -> some View {
+        overlay { KeyLight(shape: shape) }
+    }
+}
+
+private struct KeyLight<S: Shape>: View {
+    let shape: S
+    @Environment(\.glassKeyPressed) private var pressed
+    @Environment(\.motionSpeed) private var speed
+
+    var body: some View {
+        if let pressed {
+            // White light on the night, a soft shade on the light page.
+            shape.fill(Color.primary.opacity(0.13))
+                .opacity(pressed ? 1 : 0)
+                .animation(speed.adjust(pressed ? .snappy(duration: 0.12) : .easeOut(duration: 0.3)), value: pressed)
+                .allowsHitTesting(false)
+        }
     }
 }
 

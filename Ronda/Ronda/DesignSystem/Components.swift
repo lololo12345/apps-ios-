@@ -392,12 +392,13 @@ struct PlayerPicker: View {
                         .padding(.vertical, 10)
                         // Like the big buttons: dark text on a light neon (cyan, lime, amber), white on the deep ones.
                         .foregroundStyle(isOn ? (accent.isBright ? Neon.ink : Color.white) : Color.primary)
+                        .overlay { Capsule().strokeBorder(isOn ? .white.opacity(0.35) : Neon.hairline, lineWidth: isOn ? 1 : 0.8) }
+                        .glassKeyLight(in: Capsule())
                         // Glass chips: clear when off, filled with the game's colour when picked.
                         .glassPane(isOn ? accent : accent.opacity(0.08), in: .capsule)
-                        .overlay { Capsule().strokeBorder(isOn ? .white.opacity(0.35) : Neon.hairline, lineWidth: isOn ? 1 : 0.8) }
                         .motion(.snappy(duration: 0.22), value: isOn)
                 }
-                .buttonStyle(GlassKeyStyle(shape: Capsule()))
+                .buttonStyle(GlassKeyStyle())
                 .accessibilityAddTraits(isOn ? .isSelected : [])
                 .accessibilityIdentifier("pick.\(player.name)")
             }
@@ -652,11 +653,12 @@ struct NeonBadge: View {
     /// Plays `motion` each time the home screen's conductor says so, instead of on its own clock.
     var cue: IconConductor.Cue?
     @Environment(\.dimLights) private var dimLights
-    @Environment(\.glassKeyPressed) private var pressed
+    @Environment(\.glassKeyPressed) private var keyPressed
     @Environment(\.motionSpeed) private var speed
 
     var body: some View {
         // Under the finger it gives way; let go, it springs back.
+        let pressed = keyPressed == true
         let press = pressed ? Animation.snappy(duration: 0.12) : .spring(duration: 0.5, bounce: 0.55)
         BadgeIcon(symbol: symbol, size: size, motion: motion, idleRest: idleRest, startDelay: startDelay, cue: cue)
             .frame(width: size, height: size)
@@ -723,18 +725,20 @@ struct StatTile: View {
     let label: String
     let symbol: String
     let colors: [Color]
+    /// Its colours in Hot, from the moment they may be needed (see `NeonCard.otherColors`).
+    var hotColors: [Color]?
+    var hot = false
     /// A shorter value for when the whole one doesn't fit («Maximiliano» for «Maximiliano José»).
     var compactValue: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Image(systemName: symbol)
-                // Sips turn into points: the drop becomes a star.
-                .contentTransition(.symbolEffect(.replace))
-                .font(.subheadline.weight(.bold))
-                .gradientText(colors)
-                // Plays when its number changes: someone joins, drinks, or it's someone else's turn.
-                .iconMotion(.fitting(symbol), trigger: value)
+            ZStack {
+                icon(colors).opacity(hot ? 0 : 1)
+                if let hotColors { icon(hotColors).opacity(hot ? 1 : 0) }
+            }
+            // Plays when its number changes: someone joins, drinks, or it's someone else's turn.
+            .iconMotion(.fitting(symbol), trigger: value)
             ViewThatFits(in: .horizontal) {
                 valueText(value)
                 if let compactValue { valueText(compactValue) }
@@ -748,8 +752,17 @@ struct StatTile: View {
                 .minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .neonCard(colors, radius: 18, padding: 12, glow: 0.10)
+        .modifier(NeonCard(colors: colors, otherColors: hotColors, showsOther: hot, radius: 18, padding: 12, glow: 0.10))
+        .motion(.smooth(duration: 0.3), value: hot)
         .accessibilityElement(children: .combine)
+    }
+
+    private func icon(_ colors: [Color]) -> some View {
+        Image(systemName: symbol)
+            // Sips turn into points: the drop becomes a star.
+            .contentTransition(.symbolEffect(.replace))
+            .font(.subheadline.weight(.bold))
+            .gradientText(colors)
     }
 
     private func valueText(_ text: String) -> some View {

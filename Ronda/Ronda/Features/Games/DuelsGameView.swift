@@ -49,7 +49,7 @@ struct DuelsGameView: View {
                                     }
                                     .neonCard(kind == item ? colors : [Neon.hairline, Neon.hairline], radius: 18, padding: 14)
                                 }
-                                .buttonStyle(GlassKeyStyle(shape: RoundedRectangle(cornerRadius: 18, style: .continuous)))
+                                .buttonStyle(GlassKeyStyle())
                                 .accessibilityIdentifier("duel.kind.\(item.rawValue)")
                             }
                         }

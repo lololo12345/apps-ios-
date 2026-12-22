@@ -354,14 +354,16 @@ struct TileLens: View {
 
     var body: some View {
         let shape = Self.shape
+        // Painted once: lifted, both layers only fade.
         shape
-            .fill(LinearGradient(colors: [Neon.magenta.opacity(lifted ? 0.06 : 0.16), Neon.violet.opacity(lifted ? 0.03 : 0.08)],
-                                 startPoint: .topLeading, endPoint: .bottomTrailing))
+            .fill(LinearGradient(colors: [Neon.magenta.opacity(0.16), Neon.violet.opacity(0.08)], startPoint: .topLeading, endPoint: .bottomTrailing))
+            .opacity(lifted ? 0.4 : 1)
             .glassPane(Neon.violet.opacity(lifted ? 0.06 : 0.22), in: shape)
             .overlay {
-                shape.strokeBorder(LinearGradient(colors: [Neon.magenta.opacity(lifted ? 0.3 : 0.7), .white.opacity(0.2), Neon.cyan.opacity(lifted ? 0.2 : 0.5)],
+                shape.strokeBorder(LinearGradient(colors: [Neon.magenta.opacity(0.7), .white.opacity(0.2), Neon.cyan.opacity(0.5)],
                                                   startPoint: .topLeading, endPoint: .bottomTrailing),
                                    lineWidth: 1)
+                    .opacity(lifted ? 0.45 : 1)
             }
     }
 }

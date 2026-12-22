@@ -52,7 +52,7 @@ struct HomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     header
-                    HomeStats(route: route).appearAnimation(order: 1)
+                    HomeStats(route: route, hotReady: made.contains(.hot)).appearAnimation(order: 1)
                     modePicker.appearAnimation(order: 2)
                     // Each section is a page: what belongs to it (Suave/Fiesta, the Hot cards, the games) slides
                     // in and out with it, as one piece. Both are always there, side by side: changing section only moves
@@ -114,33 +114,35 @@ struct HomeView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .center) {
+        let hot = session.mode == .hot
+        let ready = made.contains(.hot)
+        return HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Ronda")
-                    .font(.system(size: 40, weight: .black, design: .rounded))
-                    .gradientText(session.mode == .hot ? [Neon.rose, Neon.crimson] : [Neon.magenta, Neon.cyan])
-                Text(session.mode == .hot ? "Modo Hot · solo adultos" : "La fiesta empieza aquí")
-                    .contentTransition(.opacity)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                ModeFaces(hot: hot, hotReady: ready) { hot in
+                    Text("Ronda")
+                        .font(.system(size: 40, weight: .black, design: .rounded))
+                        .gradientText(hot ? [Neon.rose, Neon.crimson] : [Neon.magenta, Neon.cyan])
+                }
+                ModeFaces(hot: hot, hotReady: ready) { hot in
+                    Text(hot ? "Modo Hot · solo adultos" : "La fiesta empieza aquí")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
             }
             Spacer()
             GlassEffectContainer(spacing: 8) {
                 HStack(spacing: 8) {
                     HeaderIconButton(symbol: "person.2.fill", label: "Jugadores", id: "home.players",
-                                     tint: headerTint) { route.sheet = .players }
+                                     hot: hot, hotReady: ready) { route.sheet = .players }
                     HeaderIconButton(symbol: "trophy.fill", label: "Marcador", id: "home.scoreboard",
-                                     tint: headerTint) { route.sheet = .scoreboard }
+                                     hot: hot, hotReady: ready) { route.sheet = .scoreboard }
                     HeaderIconButton(symbol: "gearshape.fill", label: "Ajustes", id: "home.settings",
-                                     tint: headerTint) { route.sheet = .settings }
+                                     hot: hot, hotReady: ready) { route.sheet = .settings }
                 }
             }
         }
         .padding(.top, 8)
     }
-
-    /// Icons follow the section: violet at night, rose in Hot (never violet on the red background).
-    private var headerTint: Color { (session.mode == .hot ? Neon.rose : Neon.violet).ink }
 
     /// Normal ⇄ Hot on Liquid Glass: the tinted lens glides to the chosen section and takes its colours.
     private var modePicker: some View {
@@ -288,7 +290,7 @@ private struct GamesPage: View {
                                 .clipShape(shape)
                         }
                 }
-                .buttonStyle(GlassKeyStyle(shape: shape))
+                .buttonStyle(GlassKeyStyle())
                 // The whole tile and nothing else, for a finger and for VoiceOver alike.
                 .contentShape([.interaction, .accessibility], shape)
                 .disabled(!enabled)
@@ -428,13 +430,38 @@ private struct TileDragPreview: View {
     }
 }
 
+/// Something that looks one way in Normal and another in Hot. The Hot one is made as soon as it may be needed, over the other,
+/// and from then on changing section only fades them. Colours and words that turn into others little by little are drawn
+/// again on every frame, right while two whole pages slide under them.
+private struct ModeFaces<Face: View>: View {
+    let hot: Bool
+    /// A finger has landed on the picker, or Hot has already been seen.
+    let hotReady: Bool
+    @ViewBuilder let face: (_ hot: Bool) -> Face
+
+    var body: some View {
+        ZStack(alignment: .leading) {
+            face(false)
+                .opacity(hot ? 0 : 1)
+                .accessibilityHidden(hot)
+            if hot || hotReady {
+                face(true)
+                    .opacity(hot ? 1 : 0)
+                    .accessibilityHidden(!hot)
+            }
+        }
+        .motion(.smooth(duration: 0.3), value: hot)
+    }
+}
+
 /// A round glass button of the home bar. Its icon plays its gesture on every tap (the people hop, the trophy is held
 /// up, the gear turns), with the tap count kept here: a tap never recalculates the home screen.
 private struct HeaderIconButton: View {
     let symbol: String
     let label: String
     let id: String
-    let tint: Color
+    let hot: Bool
+    let hotReady: Bool
     let action: () -> Void
     @State private var taps = 0
 
@@ -443,15 +470,17 @@ private struct HeaderIconButton: View {
             taps += 1
             action()
         } label: {
-            Image(systemName: symbol)
-                .font(.headline)
-                .frame(width: 24, height: 24)
-                .iconMotion(.fitting(symbol), trigger: taps)
+            // The icons follow the section: violet at night, rose in Hot (never violet on the red background).
+            ModeFaces(hot: hot, hotReady: hotReady) { hot in
+                Image(systemName: symbol)
+                    .foregroundStyle((hot ? Neon.rose : Neon.violet).ink)
+            }
+            .font(.headline)
+            .frame(width: 24, height: 24)
+            .iconMotion(.fitting(symbol), trigger: taps)
         }
         .buttonStyle(.glass)
         .buttonBorderShape(.circle)
-        .tint(tint)
-        .motion(.smooth(duration: 0.3), value: tint)
         .accessibilityLabel(label)
         .accessibilityIdentifier(id)
     }
@@ -462,6 +491,8 @@ private struct HeaderIconButton: View {
 /// the new ones, where everybody can see them.
 private struct HomeStats: View {
     let route: HomeRoute
+    /// Hot has been seen, or is about to be: its colours are made ready (see `ModeFaces`).
+    let hotReady: Bool
     @Environment(PartySession.self) private var session
     /// What the tiles say.
     @State private var shown: Facts?
@@ -471,15 +502,16 @@ private struct HomeStats: View {
         let facts = shown ?? news ?? Facts(session)
         // One family of colours per section: cool neons in Normal, warm ones in Hot.
         let hot = session.mode == .hot
+        let ready = hot || hotReady
         let firstName = facts.turn.split(separator: " ").first.map(String.init)
         GlassEffectContainer(spacing: 0) {
             HStack(spacing: 10) {
                 StatTile(value: "\(facts.players)", label: "Jugadores", symbol: "person.2.fill",
-                         colors: hot ? [Neon.rose, Neon.crimson] : [Neon.cyan, Neon.violet])
+                         colors: [Neon.cyan, Neon.violet], hotColors: ready ? [Neon.rose, Neon.crimson] : nil, hot: hot)
                 StatTile(value: "\(facts.total)", label: facts.unit, symbol: facts.sober ? "star.fill" : "drop.fill",
-                         colors: hot ? [Neon.magenta, Neon.rose] : [Neon.violet, Neon.magenta])
+                         colors: [Neon.violet, Neon.magenta], hotColors: ready ? [Neon.magenta, Neon.rose] : nil, hot: hot)
                 StatTile(value: facts.turn, label: "Le toca", symbol: "sparkles",
-                         colors: hot ? [Neon.orange, Neon.magenta] : [Neon.magenta, Neon.cyan],
+                         colors: [Neon.magenta, Neon.cyan], hotColors: ready ? [Neon.orange, Neon.magenta] : nil, hot: hot,
                          compactValue: firstName == facts.turn ? nil : firstName)
             }
         }

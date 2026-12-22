@@ -97,9 +97,15 @@ private struct GlassLens: View {
     var body: some View {
         let first = colors.first ?? Neon.violet
         let last = colors.last ?? first
-        Capsule()
-            .fill(LinearGradient(colors: [first.opacity(lifted ? 0.06 : 0.15), last.opacity(lifted ? 0.14 : 0.6)],
-                                 startPoint: .leading, endPoint: .trailing))
+        // The colour over the glass is painted once for each option. On the way to another one the first fades into the second,
+        // and in the air it fades almost away: nothing is painted while the lens moves.
+        ZStack {
+            Capsule()
+                .fill(LinearGradient(colors: [first.opacity(0.15), last.opacity(0.6)], startPoint: .leading, endPoint: .trailing))
+                .id(colors)
+                .transition(.opacity)
+        }
+            .opacity(lifted ? 0.25 : 1)
             .glassPane(first.opacity(lifted ? 0.16 : 0.85), in: .capsule)
             .overlay {
                 Capsule()
