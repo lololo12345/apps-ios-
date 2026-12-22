@@ -545,12 +545,16 @@ enum Haptics {
         heavy.prepare()
     }
 
-    /// Call when a screen with frequent feedback appears.
+    /// Call when a screen with frequent feedback appears. Waking the motor up takes the main thread a moment, so it waits
+    /// for the screen to be in place: while a game grows out of its tile, every frame counts.
     static func prepare() {
         guard enabled else { return }
-        light.prepare()
-        rigid.prepare()
-        selection.prepare()
+        Task {
+            try? await Task.sleep(for: .milliseconds(600))
+            light.prepare()
+            rigid.prepare()
+            selection.prepare()
+        }
     }
 }
 

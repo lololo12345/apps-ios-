@@ -159,7 +159,12 @@ la opción más cercana al soltar. Al arrastrar solo se redibuja la lente, no la
 Cada icono hace un gesto propio, según lo que es (`Core/IconGesture.swift`, solo números y con tests): la mano saluda, el
 ojo parpadea, la ruleta coge impulso y frena, el corazón late. En el inicio los dirige `IconConductor`: se mueve uno cada
 vez, solo los que se ven y nunca dos vecinos seguidos, quietos al desplazar y más tranquilos cuanto más tiempo sin tocar.
-Las pantallas cambian como páginas, solo con movimiento, y abrir un juego no redibuja nada del inicio.
+Al salir de un juego, el saludo nace en su ficha y se extiende a las vecinas; los juegos que nadie ha abierto aún invitan
+más; y una ficha que cambia de sitio se acomoda con su gesto. Las pantallas cambian como páginas, solo con movimiento, y
+abrir un juego no redibuja nada del inicio: sus cifras ruedan al volver, cuando ya se ven.
+
+Con una ronda en marcha (la mecha encendida, los papeles repartidos, los votos a medias…) un roce no cierra el juego: ni
+deslizar hacia abajo ni pellizcar, los gestos con los que iOS cierra una pantalla abierta desde su ficha. Solo la ✕.
 
 Empieza en modo oscuro (se juega de noche y una pantalla blanca en mitad de la mesa rompería el ambiente),
 pero en Ajustes → Apariencia se puede pasar a claro o a automático.

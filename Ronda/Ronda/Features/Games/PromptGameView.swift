@@ -16,7 +16,7 @@ struct PromptGameView: View {
     @State private var pointingPhase: PointingPhase = .question
     @State private var countdownTask: Task<Void, Never>?
     @State private var loaded = false
-    /// Increments on every new card so even a repeated text animates as a fresh card.
+    /// Increments on every new card after the first, so even a repeated text animates as a fresh card.
     @State private var dealt = 0
 
     private enum PointingPhase: Equatable {
@@ -34,17 +34,16 @@ struct PromptGameView: View {
             VStack(spacing: 18) {
                 Spacer(minLength: 8)
                 ZStack {
-                    if card != nil { DeckStack(colors: colors) }
-                    if let card {
-                        PromptCardView(text: lexicon.adapt(card.text), colors: colors, eyebrow: eyebrow(for: card), symbol: kind.symbol)
-                            .id(dealt)
-                            .transition(.deal(reduceMotion: reduceMotion))
-                    } else if loaded {
+                    if loaded && card == nil {
                         ContentUnavailableView("Sin cartas", systemImage: "rectangle.stack", description: Text("No hay cartas para este juego."))
                     } else {
-                        // Same footprint as a card while the deck is prepared: no flash of empty states.
-                        PromptCardView(text: " ", colors: colors)
-                            .redacted(reason: .placeholder)
+                        DeckStack(colors: colors)
+                        // The first card is on the table from the start, blank until the deck is shuffled: dealing it only
+                        // writes on it, instead of building a second card just as the zoom starts.
+                        PromptCardView(text: card.map { lexicon.adapt($0.text) } ?? " ", colors: colors,
+                                       eyebrow: card.map { eyebrow(for: $0) } ?? " ", symbol: kind.symbol)
+                            .id(dealt)
+                            .transition(.deal(reduceMotion: reduceMotion))
                     }
                 }
                 if case .countdown(let value) = pointingPhase {
@@ -164,7 +163,7 @@ struct PromptGameView: View {
         var generator = SystemRandomNumberGenerator()
         let filled = CardText.fill(template, players: session.players, first: session.currentPlayer, using: &generator)
         card = (filled.text, filled.involved)
-        dealt += 1
+        if loaded { dealt += 1 }
     }
 
     private func next(advanceTurn: Bool) {

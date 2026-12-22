@@ -91,8 +91,13 @@ struct GameScaffold<Content: View, Controls: View>: View {
         }
         .interactiveDismissDisabled(locked)
         .defersSystemGestures(on: locked ? .all : [])
-        // Ajustes → Pantalla siempre encendida: the phone never locks in the middle of a round.
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = session.keepAwake }
+        // Ajustes → Pantalla siempre encendida: the phone never locks in the middle of a round. Told to the system once the
+        // game is in place: nothing else runs while it grows out of its tile.
+        .task {
+            guard session.keepAwake else { return }
+            try? await Task.sleep(for: .milliseconds(600))
+            if !Task.isCancelled { UIApplication.shared.isIdleTimerDisabled = true }
+        }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
     }
 }

@@ -23,10 +23,7 @@ struct RondaApp: App {
                 }
                 // The phone's vibration motor wakes up once the first screen has settled: the first tap finds it
                 // ready, and opening a game never stops for it.
-                .task {
-                    try? await Task.sleep(for: .milliseconds(700))
-                    Haptics.prepare()
-                }
+                .onAppear { Haptics.prepare() }
                 // Earlier builds let you pick another icon. They are no longer in the app: whoever chose one gets the
                 // main icon back, once (iOS shows its «icon changed» notice).
                 .task {

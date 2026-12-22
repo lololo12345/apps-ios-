@@ -246,7 +246,8 @@ struct ConfessionsGameView: View {
             shuffled = []
             firstSeat = players.firstIndex { $0.id == session.currentPlayer?.id } ?? 0
             prompt = deck.draw() ?? prompt
-            dealt += 1
+            // The game's first round writes on the card that is already on screen: a new one would be built twice as it opens.
+            if dealing { dealt += 1 }
             phase = .prompt
         }
     }
