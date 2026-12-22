@@ -176,16 +176,15 @@ private struct TipHero: View {
 }
 
 /// A neon coffee cup with three wisps of steam that rise and fade, one after the other. Only tiny shapes move
-/// (an offset and an opacity each); still with calm motion and in UI tests. It only steams while it is on screen:
+/// (an offset and an opacity each); still when nothing may move by itself. It only steams while it is on screen:
 /// the section sits at the bottom of Ajustes, and an endless animation nobody sees would keep the iPhone redrawing
 /// 120 times a second while you change other settings.
 private struct SteamingCup: View {
-    @Environment(\.calmMotion) private var calmMotion
+    @Environment(\.idleMotion) private var moving
     @State private var rising = false
     @State private var onScreen = false
 
     var body: some View {
-        let moving = !calmMotion && !LaunchOptions.holdsStill
         NeonBadge(symbol: "cup.and.saucer.fill", colors: [Neon.amber, Neon.orange], size: 50, motion: .tip, idleRest: 6, startDelay: 1)
             .overlay(alignment: .top) {
                 HStack(spacing: 5) {

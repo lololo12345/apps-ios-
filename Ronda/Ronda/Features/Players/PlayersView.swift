@@ -40,7 +40,9 @@ struct PlayersView: View {
                                     Circle().fill(LinearGradient(colors: [tint, tint.mix(with: .white, by: 0.25)], startPoint: .bottom, endPoint: .top))
                                 }
                                 .overlay(Circle().strokeBorder(.white.opacity(0.35), lineWidth: 0.8))
-                                .contentTransition(.numericText())
+                                // Someone sits down before them, leaves or moves: the seat's number rolls.
+                                .contentTransition(.numericText(value: Double(index)))
+                                .motion(.snappy, value: index)
                             Text(player.name)
                                 .font(.headline)
                                 .lineLimit(1)
@@ -49,7 +51,7 @@ struct PlayersView: View {
                         }
                         .padding(.vertical, 9)
                         .padding(.horizontal, 10)
-                        .glassEffect(.regular.tint(tint.opacity(0.12)), in: .capsule)
+                        .glassPane(tint.opacity(0.12), in: .capsule)
                         .overlay {
                             Capsule().strokeBorder(LinearGradient(colors: [tint.opacity(0.55), .white.opacity(0.15)], startPoint: .leading, endPoint: .trailing), lineWidth: 0.8)
                                 .allowsHitTesting(false)
@@ -70,6 +72,7 @@ struct PlayersView: View {
                     if !session.players.isEmpty {
                         Text(session.players.count == 1 ? "1 jugador · añade al menos otro" : "\(session.players.count) jugadores · arrastra para cambiar el orden")
                             .contentTransition(.numericText(value: Double(session.players.count)))
+                            .motion(.snappy, value: session.players.count)
                     }
                 }
             }
@@ -135,7 +138,7 @@ private struct PlayerEntry: View {
             .accessibilityIdentifier("players.add")
         }
         // Plain glass: an interactive one would swallow taps on the + button inside it.
-        .glassEffect(.regular, in: .capsule)
+        .glassPane(in: .capsule)
         .modifier(ShakeEffect(shakes: shakes, amplitude: calmMotion ? 0 : 8))
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)

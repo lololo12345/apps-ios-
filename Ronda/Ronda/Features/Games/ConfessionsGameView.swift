@@ -161,7 +161,7 @@ struct ConfessionsGameView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
-                .glassEffect(.regular.tint((colors.first ?? Neon.rose).opacity(0.18)), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .glassPane((colors.first ?? Neon.rose).opacity(0.18), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 // Someone guessed the author: confetti.
                 .overlay {
                     if verdict == .caught { ConfettiBurst(colors: colors) }
@@ -309,7 +309,7 @@ private struct ConfessionEntry: View {
             .lineLimit(2...4)
             .font(.title3)
             .padding(14)
-            .glassEffect(.regular.tint(tint.opacity(0.12)), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .glassPane(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .focused(typing)
             .submitLabel(.send)
             .onSubmit(onSend)

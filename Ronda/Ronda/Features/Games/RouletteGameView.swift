@@ -40,7 +40,7 @@ struct RouletteGameView: View {
                                 .font(.system(size: 24, weight: .bold))
                                 .foregroundStyle(.white)
                                 .frame(width: 74, height: 74)
-                                .glassEffect(.regular.tint((colors.first ?? Neon.violet).opacity(0.3)), in: .circle)
+                                .glassPane((colors.first ?? Neon.violet).opacity(0.3), in: .circle)
                                 .overlay {
                                     Circle().strokeBorder(LinearGradient(colors: [.white.opacity(0.75), .white.opacity(0.1)], startPoint: .top, endPoint: .bottom),
                                                           lineWidth: 1.2)

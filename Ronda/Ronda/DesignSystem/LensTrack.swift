@@ -31,6 +31,7 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
     @State private var drag = LensDrag()
     @State private var glideTask: Task<Void, Never>?
     @Environment(\.calmMotion) private var calmMotion
+    @Environment(\.paintedPanes) private var painted
     @Environment(\.isEnabled) private var isEnabled
 
     /// - Parameters:
@@ -62,8 +63,8 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
     var body: some View {
         let chosen = options.firstIndex(of: selection) ?? 0
         let current = drag.index ?? chosen
-        // With calm motion the lens only slides, tinted: no bubble.
-        let lifted = (drag.index != nil || drag.gliding) && !calmMotion || LaunchOptions.liftsLenses
+        // With calm motion or painted panes the lens only slides, tinted: no bubble.
+        let lifted = (drag.index != nil || drag.gliding) && !calmMotion && !painted || LaunchOptions.liftsLenses
         let place = LensPlacement(drag: drag, frames: frames, chosen: chosen, count: options.count, calm: calmMotion)
         HStack(spacing: spacing) {
             ForEach(options.indices, id: \.self) { index in
@@ -329,7 +330,7 @@ struct TileLens: View {
         shape
             .fill(LinearGradient(colors: [Neon.magenta.opacity(lifted ? 0.06 : 0.16), Neon.violet.opacity(lifted ? 0.03 : 0.08)],
                                  startPoint: .topLeading, endPoint: .bottomTrailing))
-            .glassEffect(.regular.tint(Neon.violet.opacity(lifted ? 0.06 : 0.22)), in: shape)
+            .glassPane(Neon.violet.opacity(lifted ? 0.06 : 0.22), in: shape)
             .overlay {
                 shape.strokeBorder(LinearGradient(colors: [Neon.magenta.opacity(lifted ? 0.3 : 0.7), .white.opacity(0.2), Neon.cyan.opacity(lifted ? 0.2 : 0.5)],
                                                   startPoint: .topLeading, endPoint: .bottomTrailing),

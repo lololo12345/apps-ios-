@@ -4,6 +4,7 @@ struct ScoreboardView: View {
     @Environment(PartySession.self) private var session
     @Environment(\.dismiss) private var dismiss
     @Environment(\.calmMotion) private var reduceMotion
+    @Environment(\.idleMotion) private var idleMotion
     @State private var confirmReset = false
     @State private var grown = false
 
@@ -21,8 +22,7 @@ struct ScoreboardView: View {
                                 description: Text("Jugad un poco: cada vez que alguien \(session.lexicon.soberMode ? "sume puntos" : "beba"), aparecerá aquí.")
                             )
                             // The empty trophy waits, looking around now and then.
-                            .symbolEffect(.wiggle.byLayer, options: .repeat(.periodic(delay: 4)),
-                                          isActive: !reduceMotion && !LaunchOptions.holdsStill)
+                            .symbolEffect(.wiggle.byLayer, options: .repeat(.periodic(delay: 4)), isActive: idleMotion)
                             .padding(.top, 40)
                             .transition(.pop(calm: reduceMotion))
                         } else {
@@ -108,6 +108,7 @@ struct ScoreboardView: View {
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         return VStack(spacing: 6) {
             Text(["🥇", "🥈", "🥉"][rank]).font(.largeTitle)
+                .contentTransition(.opacity)
                 // The medal pops out once its step is up.
                 .scaleEffect(grown ? 1 : 0.2, anchor: .bottom)
                 .motion(rise(after: 0.45 + Double(2 - rank) * 0.16), value: grown)
@@ -115,13 +116,15 @@ struct ScoreboardView: View {
             shape
                 .fill(LinearGradient(colors: [.white.opacity(0.28), .clear, Neon.magenta.opacity(0.45)], startPoint: .top, endPoint: .bottom))
                 .frame(height: height)
-                .glassEffect(.regular.tint(tint.opacity(0.85)), in: shape)
+                .glassPane(tint.opacity(0.85), in: shape)
                 .overlay {
                     shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.7), .white.opacity(0.1)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
                 }
                 .overlay(alignment: .top) {
                     Text("\(standing.sips)")
                         .font(.title.weight(.black).monospacedDigit())
+                        // «−1» in a row below: the number rolls on its step too.
+                        .contentTransition(.numericText(value: Double(standing.sips)))
                         .foregroundStyle(tint.isBright ? Neon.ink : Color.white)
                         .padding(.top, 10)
                         .opacity(grown ? 1 : 0)
@@ -148,6 +151,8 @@ struct ScoreboardView: View {
                 }
             }
         }
+        // Someone else climbs onto the step: the name melts into the new one.
+        .contentTransition(.opacity)
         .font(.headline)
         .multilineTextAlignment(.center)
     }
@@ -202,7 +207,7 @@ struct ScoreboardView: View {
         .padding(.vertical, 8)
         .padding(.leading, 14)
         .padding(.trailing, 10)
-        .glassEffect(.regular.tint(Neon.amber.opacity(standing.position == 1 ? 0.16 : 0.06)), in: .rect(cornerRadius: 18, style: .continuous))
+        .glassPane(Neon.amber.opacity(standing.position == 1 ? 0.16 : 0.06), in: .rect(cornerRadius: 18, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .strokeBorder(LinearGradient(colors: [Neon.amber.opacity(standing.position == 1 ? 0.6 : 0.25), .white.opacity(0.1)],

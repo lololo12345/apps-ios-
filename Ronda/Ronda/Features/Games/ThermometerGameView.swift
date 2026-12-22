@@ -184,7 +184,7 @@ struct ThermometerGameView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment == .leading ? .topLeading : .topTrailing)
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
-        .glassEffect(.regular.tint(color.opacity(0.16)), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .glassPane(color.opacity(0.16), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     // MARK: - Controls

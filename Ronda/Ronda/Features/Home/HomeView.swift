@@ -269,12 +269,14 @@ private struct HomePresentations: ViewModifier {
     @Bindable var route: HomeRoute
     let zoom: Namespace.ID
     @Environment(PartySession.self) private var session
+    @Environment(\.idleMotion) private var idleMotion
 
     func body(content: Content) -> some View {
+        let covered = route.game != nil || route.sheet != nil
         content
-            // A game covers the home screen: the flames under it stop too. Set inside the cover's modifier, so the game
-            // itself never inherits it.
-            .environment(\.iconsResting, route.game != nil)
+            // Under a game or a sheet nothing moves: the phone never animates what nobody can see. Whatever covers the home
+            // starts from its own display settings.
+            .environment(\.idleMotion, idleMotion && !covered)
             .fullScreenCover(item: $route.game) { game in
                 // Native zoom: the tile grows into the game and shrinks back when closing.
                 GameRouter(game: game)
@@ -306,16 +308,16 @@ private struct HomePresentations: ViewModifier {
 }
 
 /// Lets the game icons play only while the home screen is really in front: not under a game or a sheet, not in the
-/// background, never with calm motion or in UI tests. Each time it comes back, a wave says hello.
+/// background, never when nothing may move by itself (`idleMotion`). Each time it comes back, a wave says hello.
 private struct HomeIcons: ViewModifier {
     let route: HomeRoute
     let conductor: IconConductor
-    @Environment(\.calmMotion) private var calmMotion
+    @Environment(\.idleMotion) private var idleMotion
     @Environment(\.motionSpeed) private var speed
     @Environment(\.scenePhase) private var scenePhase
 
     func body(content: Content) -> some View {
-        let playing = route.game == nil && route.sheet == nil && !calmMotion && scenePhase == .active && !LaunchOptions.holdsStill
+        let playing = route.game == nil && route.sheet == nil && idleMotion && scenePhase == .active
         content.task(id: playing) {
             guard playing else { return }
             await conductor.run(speed: speed.symbolSpeed)

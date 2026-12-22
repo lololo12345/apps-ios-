@@ -229,7 +229,7 @@ struct ImpostorGameView: View {
                 .font(.headline)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
-                .glassEffect(.regular.tint((colors.first ?? Neon.violet).opacity(0.2)), in: .capsule)
+                .glassPane((colors.first ?? Neon.violet).opacity(0.2), in: .capsule)
         }
         .frame(maxWidth: .infinity, minHeight: 260)
         .neonCard(colors, padding: 24)

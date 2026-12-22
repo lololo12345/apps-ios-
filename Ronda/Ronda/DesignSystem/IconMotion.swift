@@ -2,8 +2,9 @@ import SwiftUI
 
 /// How icons move. The gestures themselves are in `Core/IconGesture.swift` (only numbers); here they become a single
 /// transform on the icon, so nothing around it is measured, laid out or drawn again while it plays and the screen keeps
-/// its full 120 Hz. All of them stay still with calm motion (Reduce Motion, Efectos ligeros, ahorro de batería,
-/// Animaciones → Sin) and in UI tests, where a screenshot must never catch an icon half-way; «Rápidas» plays them faster.
+/// its full 120 Hz. All of them stay still with calm motion (Reduce Motion, Animaciones → Sin) and in UI tests, where a
+/// screenshot must never catch an icon half-way; those that play by themselves, also with Efectos ligeros and the battery
+/// saver (`idleMotion`). «Rápidas» plays them faster.
 
 extension GameKind {
     /// Each game's icon acts out what it is: the hand waves, the roulette spins, the eye blinks, the heart beats…
@@ -20,12 +21,6 @@ extension GameKind {
 extension IconGesture {
     /// Flames also flicker for as long as they are on screen (`flameFlicker`).
     static func isFlame(_ symbol: String) -> Bool { symbol.hasPrefix("flame") }
-}
-
-extension EnvironmentValues {
-    /// True while something covers the screen (a game over the home screen): the icons under it stop moving, so the
-    /// phone never animates what nobody can see. They start again when the screen shows up again.
-    @Entry var iconsResting = false
 }
 
 extension MotionSpeed {
@@ -156,13 +151,12 @@ private struct IdleIconMotion: ViewModifier {
     let rest: Double
     let delay: Double
     let active: Bool
-    @Environment(\.calmMotion) private var calmMotion
+    @Environment(\.idleMotion) private var idleMotion
     @Environment(\.motionSpeed) private var speed
-    @Environment(\.iconsResting) private var resting
     @State private var plays = 0
 
     func body(content: Content) -> some View {
-        let playing = active && !resting && !calmMotion && !LaunchOptions.holdsStill
+        let playing = active && idleMotion
         content
             .iconMotion(gesture, trigger: plays)
             .task(id: playing) {
@@ -179,14 +173,13 @@ private struct IdleIconMotion: ViewModifier {
 /// The flame breathes layer by layer, the inner tongue out of step with the outer one, drawn by the system's symbol
 /// renderer; every few seconds it also licks upwards and sways.
 private struct FlameFlicker: ViewModifier {
-    @Environment(\.calmMotion) private var calmMotion
+    @Environment(\.idleMotion) private var idleMotion
     @Environment(\.motionSpeed) private var speed
-    @Environment(\.iconsResting) private var resting
 
     func body(content: Content) -> some View {
         content
             .symbolEffect(.breathe.pulse.byLayer, options: .repeat(.continuous).speed(1.3 * speed.symbolSpeed),
-                          isActive: !resting && !calmMotion && !LaunchOptions.holdsStill)
+                          isActive: idleMotion)
             .idleIconMotion(.flare, rest: 3.4, delay: 1.2)
     }
 }

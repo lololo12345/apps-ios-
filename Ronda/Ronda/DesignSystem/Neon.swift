@@ -107,10 +107,18 @@ extension Color {
 }
 
 extension EnvironmentValues {
-    /// System Reduce Motion, or Ajustes → Efectos ligeros: cards fade instead of flying, no moving lights.
+    /// System Reduce Motion, or Ajustes → Animaciones → Sin: cards fade instead of flying, and icons keep still.
     @Entry var calmMotion = false
-    /// Ajustes → Efectos ligeros: also no glows under the cards.
+    /// Things may move by themselves while nobody touches the screen: flames, the light round the cards, icons that greet
+    /// now and then. Off with calm motion, with Efectos ligeros and the battery saver, under a game, and in UI tests,
+    /// where a screenshot must never catch one half-way. What answers a touch (a card dealt, a page turned, the gesture
+    /// of the icon tapped) is over in an instant and costs next to nothing: only calm motion takes that away.
+    @Entry var idleMotion = true
+    /// Ajustes → Efectos ligeros or, in Low Power Mode, Ahorro automático: no glows under the cards.
     @Entry var lightEffects = false
+    /// Efectos ligeros chosen by hand, the lightest drawing there is for an old iPhone: panes are painted instead of made
+    /// of Liquid Glass (`glassPane`), and there is no confetti.
+    @Entry var paintedPanes = false
     /// Ajustes → Letra grande en las cartas.
     @Entry var largeCards = false
     /// Ajustes → Luz tenue: the coloured lights behind and under everything glow much less.
@@ -165,6 +173,7 @@ func withTimedAnimation(_ animation: Animation, _ body: () -> Void) {
 /// Passes the display settings down from a root view: the app itself, every sheet and every full-screen game.
 struct DisplaySettings: ViewModifier {
     let lightEffects: Bool
+    let paintedPanes: Bool
     let largeCards: Bool
     let dimLights: Bool
     let motion: MotionSpeed
@@ -172,9 +181,12 @@ struct DisplaySettings: ViewModifier {
 
     func body(content: Content) -> some View {
         let speed = motion
+        let calm = systemReduceMotion || speed == .off
         content
-            .environment(\.calmMotion, systemReduceMotion || lightEffects || speed == .off)
+            .environment(\.calmMotion, calm)
+            .environment(\.idleMotion, !calm && !lightEffects && !LaunchOptions.holdsStill)
             .environment(\.lightEffects, lightEffects)
+            .environment(\.paintedPanes, paintedPanes)
             .environment(\.largeCards, largeCards)
             .environment(\.dimLights, dimLights)
             .environment(\.motionSpeed, speed)
@@ -184,8 +196,8 @@ struct DisplaySettings: ViewModifier {
 
 extension View {
     func displaySettings(_ session: PartySession) -> some View {
-        modifier(DisplaySettings(lightEffects: session.effectiveLightEffects, largeCards: session.largeCards,
-                                 dimLights: session.dimLights, motion: session.motionSpeed))
+        modifier(DisplaySettings(lightEffects: session.effectiveLightEffects, paintedPanes: session.lightEffects,
+                                 largeCards: session.largeCards, dimLights: session.dimLights, motion: session.motionSpeed))
     }
 
     /// `.animation(_:value:)` that follows Ajustes → Animaciones (faster, or none).
@@ -245,6 +257,35 @@ struct NightBackground: View {
     }
 }
 
+/// A pane of Liquid Glass. With Efectos ligeros it is painted in the same colour instead: glass bends whatever lies behind
+/// it, pane by pane and frame by frame, which is what an old iPhone struggles with when a screenful of them scrolls. The
+/// view stays the same one either way (`Glass.identity`), so switching in the middle of a game loses nothing.
+private struct GlassPane<S: Shape>: ViewModifier {
+    let tint: Color?
+    let shape: S
+    @Environment(\.paintedPanes) private var painted
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                if painted {
+                    ZStack {
+                        shape.fill(Neon.surface.opacity(0.82))
+                        // Clear glass turns a shade lighter, to stand out from the pane it may lie on.
+                        shape.fill(tint ?? Color.primary.opacity(0.08))
+                    }
+                }
+            }
+            .glassEffect(glass, in: shape)
+    }
+
+    private var glass: Glass {
+        if painted { return .identity }
+        guard let tint else { return .regular }
+        return .regular.tint(tint)
+    }
+}
+
 /// Card surface with a neon gradient rim.
 struct NeonCard: ViewModifier {
     var colors: [Color]
@@ -274,7 +315,7 @@ struct NeonCard: ViewModifier {
                                           startPoint: .topLeading, endPoint: .bottomTrailing))
             }
             // Real Liquid Glass, tinted with the card's colour: it refracts the night lights behind it.
-            .glassEffect(.regular.tint(first.opacity((dark ? 0.16 : 0.12) * wash)), in: shape)
+            .glassPane(first.opacity((dark ? 0.16 : 0.12) * wash), in: shape)
             // Neon rim: the two colours meet through a brighter, glassy highlight.
             .overlay {
                 shape.strokeBorder(LinearGradient(colors: [first.opacity(0.9 * wash), .white.opacity(dark ? 0.22 : 0.5), last.opacity(0.8 * wash)],
@@ -304,6 +345,11 @@ struct NeonCard: ViewModifier {
 }
 
 extension View {
+    /// Liquid Glass behind the view, tinted or clear; painted with Efectos ligeros.
+    func glassPane(_ tint: Color? = nil, in shape: some Shape) -> some View {
+        modifier(GlassPane(tint: tint, shape: shape))
+    }
+
     func neonCard(_ colors: [Color], radius: CGFloat = Metrics.radius, padding: CGFloat = 20, glow: Double = 0.26) -> some View {
         modifier(NeonCard(colors: colors, radius: radius, padding: padding, glow: glow))
     }

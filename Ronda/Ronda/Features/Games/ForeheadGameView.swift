@@ -190,7 +190,7 @@ struct ForeheadGameView: View {
                 .foregroundStyle(Neon.lime.ink)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
-                .glassEffect(.regular.tint(Neon.lime.opacity(0.18)), in: .capsule)
+                .glassPane(Neon.lime.opacity(0.18), in: .capsule)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("forehead.clock")
@@ -224,7 +224,7 @@ struct ForeheadGameView: View {
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 8)
                                 .padding(.horizontal, 6)
-                                .glassEffect(.regular.tint((answer.correct ? Neon.lime : Color.gray).opacity(0.14)), in: .capsule)
+                                .glassPane((answer.correct ? Neon.lime : Color.gray).opacity(0.14), in: .capsule)
                         }
                     }
                 }

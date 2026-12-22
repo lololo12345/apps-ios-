@@ -35,7 +35,7 @@ struct WouldRatherGameView: View {
                             .font(.system(.title2, design: .rounded, weight: .black))
                             .gradientText(colors)
                             .frame(width: 46, height: 46)
-                            .glassEffect(.regular, in: .circle)
+                            .glassPane(in: .circle)
                             .padding(.vertical, -26)
                             .zIndex(1)
                         option(lexicon.adapt(dilemma.second), letter: "B", hand: "hand.point.down.fill", tint: colors[1])
@@ -57,7 +57,7 @@ struct WouldRatherGameView: View {
                         Label("¡Votad ya! Arriba A, abajo B", systemImage: "hand.raised.fill")
                             .font(.headline)
                             .padding(.horizontal, 14).padding(.vertical, 8)
-                            .glassEffect(.regular.tint(colors[0].opacity(0.25)), in: .capsule)
+                            .glassPane(colors[0].opacity(0.25), in: .capsule)
                             .transition(.pop(calm: reduceMotion))
                     } else {
                         SipBadge(count: penalty, lexicon: lexicon, prefix: lexicon.soberMode ? "La minoría suma" : "La minoría bebe")

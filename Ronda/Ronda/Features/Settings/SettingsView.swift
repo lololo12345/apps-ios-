@@ -164,7 +164,7 @@ private struct ScreenSettings: View {
     var body: some View {
         @Bindable var session = session
         GlassSection(title: "Pantalla",
-                     footer: "Luz tenue baja los brillos de colores para jugar a oscuras. Efectos ligeros quita las luces que se mueven y los brillos: va mejor en iPhones antiguos y gasta menos batería. La cuenta atrás y la ruleta siempre van a su ritmo, elijas las animaciones que elijas.",
+                     footer: "Luz tenue baja los brillos de colores para jugar a oscuras. Efectos ligeros quita los brillos, lo que se mueve solo y el cristal de las tarjetas: va mejor en iPhones antiguos y gasta menos batería. La cuenta atrás y la ruleta siempre van a su ritmo, elijas las animaciones que elijas.",
                      tint: Neon.violet) {
             Toggle(isOn: $session.keepAwake) {
                 RowLabel(title: "Pantalla siempre encendida", symbol: "sun.max.fill", colors: [Neon.amber, Neon.orange],
@@ -189,13 +189,13 @@ private struct ScreenSettings: View {
             .accessibilityIdentifier("settings.dimLights")
             Toggle(isOn: $session.lightEffects) {
                 RowLabel(title: "Efectos ligeros", symbol: "leaf.fill", colors: [Neon.lime, Neon.cyan],
-                         detail: session.savingBattery ? "Activados ahora por el modo de bajo consumo" : nil,
+                         detail: session.savingBattery ? "Sin brillos ahora por el modo de bajo consumo" : nil,
                          trigger: session.lightEffects)
             }
             .accessibilityIdentifier("settings.lightEffects")
             Toggle(isOn: $session.autoSaver) {
                 RowLabel(title: "Ahorro automático", symbol: "battery.25", colors: [Neon.lime, Neon.amber],
-                         detail: "Efectos ligeros solos en modo de bajo consumo", trigger: session.autoSaver)
+                         detail: "Sin brillos ni luces que se mueven en modo de bajo consumo", trigger: session.autoSaver)
             }
             .accessibilityIdentifier("settings.autoSaver")
             VStack(alignment: .leading, spacing: 12) {

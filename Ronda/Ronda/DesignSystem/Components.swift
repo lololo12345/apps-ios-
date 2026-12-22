@@ -49,7 +49,7 @@ struct GameScaffold<Content: View, Controls: View>: View {
                         .padding(.horizontal, 14)
                         .padding(.vertical, 9)
                         // Glass tinted with the game's own colour.
-                        .glassEffect(.regular.tint((colors.first ?? Neon.violet).opacity(0.18)), in: .capsule)
+                        .glassPane((colors.first ?? Neon.violet).opacity(0.18), in: .capsule)
                         // VoiceOver reads the full name, even where the bar shows a shorter one.
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(mode == .hot ? "\(game.title), modo Hot" : game.title)
@@ -187,7 +187,7 @@ struct PromptCardView: View {
     /// The game's symbol, drawn big and faint in the corner of the card.
     var symbol: String?
 
-    @Environment(\.calmMotion) private var reduceMotion
+    @Environment(\.idleMotion) private var idleMotion
     @Environment(\.largeCards) private var largeCards
 
     var body: some View {
@@ -219,7 +219,7 @@ struct PromptCardView: View {
             }
         }
         .neonCard(colors, padding: 26)
-        .overlay { LivingRim(colors: colors, paused: reduceMotion || LaunchOptions.holdsStill) }
+        .overlay { LivingRim(colors: colors, paused: !idleMotion) }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("prompt.card")
     }
@@ -317,7 +317,7 @@ struct SipBadge: View {
         .font(.subheadline.weight(.bold))
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
-        .glassEffect(.regular.tint(Neon.amber.opacity(0.25)), in: .capsule)
+        .glassPane(Neon.amber.opacity(0.25), in: .capsule)
     }
 }
 
@@ -383,7 +383,7 @@ struct PlayerPicker: View {
                         // Like the big buttons: dark text on a light neon (cyan, lime, amber), white on the deep ones.
                         .foregroundStyle(isOn ? (accent.isBright ? Neon.ink : Color.white) : Color.primary)
                         // Glass chips: clear when off, filled with the game's colour when picked.
-                        .glassEffect(isOn ? .regular.tint(accent) : .regular.tint(accent.opacity(0.08)), in: .capsule)
+                        .glassPane(isOn ? accent : accent.opacity(0.08), in: .capsule)
                         .overlay { Capsule().strokeBorder(isOn ? .white.opacity(0.35) : Neon.hairline, lineWidth: isOn ? 1 : 0.8) }
                         .motion(.snappy(duration: 0.22), value: isOn)
                 }

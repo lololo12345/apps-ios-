@@ -28,7 +28,7 @@ struct GlassSegmented<Value: Hashable & Identifiable>: View {
             GlassLens(colors: colors(option), lifted: lifted)
         }
         .padding(compact ? 3 : 5)
-        .glassEffect(.regular, in: .capsule)
+        .glassPane(in: .capsule)
     }
 
     private func segment(_ option: Value, highlighted: Bool, lifted: Bool) -> some View {
@@ -73,7 +73,7 @@ private struct GlassLens: View {
         Capsule()
             .fill(LinearGradient(colors: [first.opacity(lifted ? 0.06 : 0.15), last.opacity(lifted ? 0.14 : 0.6)],
                                  startPoint: .leading, endPoint: .trailing))
-            .glassEffect(.regular.tint(first.opacity(lifted ? 0.16 : 0.85)), in: .capsule)
+            .glassPane(first.opacity(lifted ? 0.16 : 0.85), in: .capsule)
             .overlay {
                 Capsule()
                     .strokeBorder(LinearGradient(colors: [.white.opacity(0.7), .white.opacity(0.08)],
@@ -121,7 +121,7 @@ struct GlassSection<Content: View>: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 3)
-            .glassEffect(.regular.tint(tint.opacity(scheme == .dark ? 0.10 : 0.06)), in: shape)
+            .glassPane(tint.opacity(scheme == .dark ? 0.10 : 0.06), in: shape)
             .overlay {
                 shape.strokeBorder(LinearGradient(colors: [tint.opacity(0.45), .white.opacity(scheme == .dark ? 0.12 : 0.45), tint.opacity(0.2)],
                                                   startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)

@@ -5,17 +5,18 @@ import SwiftUI
 ///
 /// Each piece flies up and out, then falls, spins and fades. The arc is two offsets with their own curves added
 /// together (a quick burst up, a slow fall), so every property is a transform or an opacity with a single animation:
-/// nothing is redrawn per frame, and the screen keeps its full 120 Hz. It never takes a touch. Off with Efectos
-/// ligeros, Reduce Motion or Animaciones → Sin, and in UI tests, unless they ask for it with `-showConfetti`: then it
+/// nothing is redrawn per frame, and the screen keeps its full 120 Hz. It never takes a touch. Off with Reduce Motion,
+/// Animaciones → Sin or Efectos ligeros, and in UI tests, unless they ask for it with `-showConfetti`: then it
 /// stays frozen in mid-air (a UI test waits for animations to end, so a moving burst would be gone by the screenshot).
 struct ConfettiBurst: View {
     let colors: [Color]
     var count = 36
 
     @Environment(\.calmMotion) private var calmMotion
+    @Environment(\.paintedPanes) private var painted
 
     var body: some View {
-        if !calmMotion && (!LaunchOptions.holdsStill || LaunchOptions.showsConfetti) {
+        if !calmMotion && !painted && (!LaunchOptions.holdsStill || LaunchOptions.showsConfetti) {
             ConfettiPieces(colors: colors, count: count)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)

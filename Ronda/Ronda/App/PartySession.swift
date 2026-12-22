@@ -104,13 +104,13 @@ final class PartySession {
     var largeCards: Bool { didSet { save(largeCards, Key.largeCards) } }
     /// Ask for the Hot consent only the first time (off: every launch).
     var rememberHot: Bool { didSet { save(rememberHot, Key.rememberHot) } }
-    /// No moving lights, glows or cascades: lighter for older iPhones and the battery.
+    /// No glows, nothing that moves by itself, and painted cards instead of glass: lighter for older iPhones and the battery.
     var lightEffects: Bool { didSet { save(lightEffects, Key.lightEffects) } }
     /// The coloured lights behind and under everything glow much less: for a dark room.
     var dimLights: Bool { didSet { save(dimLights, Key.dimLights) } }
     /// Normales / Rápidas / Sin.
     var motionSpeed: MotionSpeed { didSet { save(motionSpeed.rawValue, Key.motion) } }
-    /// Efectos ligeros switch on by themselves while the iPhone is in Low Power Mode.
+    /// No glows and nothing that moves by itself while the iPhone is in Low Power Mode. The glass and the transitions stay.
     var autoSaver: Bool { didSet { save(autoSaver, Key.autoSaver) } }
     /// Games hide the status bar (time, battery) and dim the home indicator.
     var fullScreenGames: Bool { didSet { save(fullScreenGames, Key.fullScreen) } }
@@ -209,9 +209,9 @@ final class PartySession {
     var soberMode: Bool { soberPreference || ageStatus == .minor }
     var canUseHot: Bool { ageStatus == .adult }
     var lexicon: Lexicon { Lexicon(soberMode: soberMode, level: penaltyLevel) }
-    /// Efectos ligeros as the screens see them: chosen in Ajustes, or switched on by Low Power Mode (Ahorro automático).
+    /// No glows, nothing that moves by itself: Efectos ligeros chosen in Ajustes, or Low Power Mode (Ahorro automático).
     var effectiveLightEffects: Bool { lightEffects || savingBattery }
-    /// Ahorro automático is what turns Efectos ligeros on right now.
+    /// Ahorro automático is what puts the glows out right now.
     var savingBattery: Bool { autoSaver && lowPower && !lightEffects }
     var currentPlayer: Player? { players.indices.contains(turn.current) ? players[turn.current] : nil }
 

@@ -2,7 +2,7 @@ import SwiftUI
 
 struct AgeGateView: View {
     @Environment(PartySession.self) private var session
-    @Environment(\.calmMotion) private var calmMotion
+    @Environment(\.idleMotion) private var idleMotion
     /// The glow behind the title breathes slowly (a transform on a fixed gradient, nothing redrawn).
     @State private var breathing = false
 
@@ -63,7 +63,6 @@ struct AgeGateView: View {
             .padding(.horizontal, 24)
             .padding(.bottom, 12)
         }
-        .onAppear { breathing = !calmMotion && !LaunchOptions.holdsStill }
-        .onChange(of: calmMotion) { _, calm in breathing = !calm && !LaunchOptions.holdsStill }
+        .onChange(of: idleMotion, initial: true) { breathing = idleMotion }
     }
 }

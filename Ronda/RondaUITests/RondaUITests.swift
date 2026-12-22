@@ -476,6 +476,32 @@ final class RondaUITests: XCTestCase {
         snapshot("72-settings-reset", app)
     }
 
+    /// Ajustes → Pantalla → Efectos ligeros: the panes are painted instead of glass, and everything still reads, in the
+    /// dark and in the light.
+    @MainActor
+    func testPaintedPanes() {
+        for appearance in ["dark", "light"] {
+            let app = launch(["-appearance", appearance])
+            XCTAssertTrue(app.buttons["home.settings"].waitForExistence(timeout: 8))
+            app.buttons["home.settings"].tap()
+            let light = app.switches["settings.lightEffects"]
+            reveal(light, in: app)
+            flip("settings.lightEffects", in: app)
+            Thread.sleep(forTimeInterval: 0.6)
+            snapshot("72a-painted-settings-\(appearance)", app)
+            app.buttons["Listo"].tap()
+            XCTAssertTrue(app.buttons["home.settings"].waitForExistence(timeout: 5))
+            Thread.sleep(forTimeInterval: 0.6)
+            snapshot("72b-painted-home-\(appearance)", app)
+            open("game.normal.neverHave", in: app)
+            app.buttons["pick.Ana"].tap()
+            Thread.sleep(forTimeInterval: 0.4)
+            snapshot("72c-painted-card-\(appearance)", app)
+            close(app)
+            app.terminate()
+        }
+    }
+
     /// A game held and dragged onto another one takes its place on the home screen, and stays there. Ajustes →
     /// Juegos visibles shows the same order and «Orden original» puts the app's own back.
     @MainActor
