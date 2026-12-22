@@ -830,12 +830,36 @@ final class RondaUITests: XCTestCase {
         XCTAssertTrue(app.buttons["game.normal.neverHave"].isEnabled)
         Thread.sleep(forTimeInterval: 0.6)
         snapshot("99-two-players", app)
+
+        // The list down a little, and into Hot: its warning is shorter than the screen, and nothing above it may jump.
+        let picker = app.buttons["mode.hot"]
+        let atTheTop = picker.frame.minY
+        let finger = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+        finger.press(forDuration: 0.05, thenDragTo: finger.withOffset(CGVector(dx: 0, dy: -80)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        Thread.sleep(forTimeInterval: 0.6)
+        let place = picker.frame.minY
+        XCTAssertLessThan(place, atTheTop - 30, "The list has not moved")
+        picker.tap()
+        XCTAssertTrue(app.buttons["hot.accept"].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertEqual(picker.frame.minY, place, accuracy: 1, "The header has jumped")
+        snapshot("100-hot-from-below", app)
+        app.buttons["mode.normal"].tap()
+        Thread.sleep(forTimeInterval: 0.8)
+
+        // What goes up behind the clock melts into the night.
+        app.swipeUp(velocity: .slow)
+        Thread.sleep(forTimeInterval: 0.8)
+        snapshot("100-home-scrolled", app)
         app.terminate()
 
         let light = launch(["-twoPlayers", "-appearance", "light"])
         XCTAssertTrue(light.buttons["game.normal.mostLikely"].waitForExistence(timeout: 8))
         Thread.sleep(forTimeInterval: 0.6)
         snapshot("99-two-players-light", light)
+        light.swipeUp(velocity: .slow)
+        Thread.sleep(forTimeInterval: 0.8)
+        snapshot("100-home-scrolled-light", light)
     }
 
     /// Eight players with names as long as the app allows (16 letters) and the largest text size before the

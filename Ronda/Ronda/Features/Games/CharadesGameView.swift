@@ -132,7 +132,8 @@ struct CharadesGameView: View {
         .overlay {
             if celebrate { ConfettiBurst(colors: colors) }
         }
-        .transition(.pop(calm: reduceMotion))
+        // Dealt like every other card: popping up in place, it came out on top of the word that was still leaving.
+        .transition(.deal(reduceMotion: reduceMotion))
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("charades.result")
     }

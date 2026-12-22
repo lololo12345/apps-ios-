@@ -80,6 +80,8 @@ struct HomeView: View {
                 conductor.setScrolling(phase.isScrolling)
                 place.note(context.geometry)
             }
+
+            HomeVeil(mode: mode)
         }
         .onChange(of: consentAccepted) { _, accepted in
             guard accepted else { return }
@@ -362,10 +364,28 @@ private struct GamesPage: View {
 private struct HomeBackground: View {
     let mode: PartyMode
 
+    static let normal = [Neon.violet, Neon.cyan]
+    static let hot = [Neon.crimson, Neon.magenta]
+
     var body: some View {
         ZStack {
-            NightBackground(colors: [Neon.violet, Neon.cyan])
-            NightBackground(colors: [Neon.crimson, Neon.magenta])
+            NightBackground(colors: Self.normal)
+            NightBackground(colors: Self.hot)
+                .opacity(mode == .hot ? 1 : 0)
+        }
+        .motion(.smooth(duration: 0.5), value: mode)
+    }
+}
+
+/// The same night in front of the list, only as far down as the clock goes (see `NightVeil`).
+private struct HomeVeil: View {
+    let mode: PartyMode
+
+    var body: some View {
+        ZStack {
+            NightVeil(colors: HomeBackground.normal)
+                .opacity(mode == .hot ? 0 : 1)
+            NightVeil(colors: HomeBackground.hot)
                 .opacity(mode == .hot ? 1 : 0)
         }
         .motion(.smooth(duration: 0.5), value: mode)

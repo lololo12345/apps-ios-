@@ -18,16 +18,37 @@ struct NightSky: Hashable {
     let dim: Bool
     let columns: Int
     let rows: Int
+    /// For the veil in front of a list (`NightVeil`): how tall the strip with the clock is. 0 paints the whole night.
+    let clock: CGFloat
 
     static let pointsPerPixel: CGFloat = 6
+    /// How far under the strip with the clock the veil is still clearing.
+    static let veilFade: CGFloat = 10
 
-    init(colors: [Color], dark: Bool, dim: Bool, size: CGSize) {
+    init(colors: [Color], dark: Bool, dim: Bool, size: CGSize, clock: CGFloat = 0) {
         near = colors.first ?? Neon.violet
         far = colors.last ?? Neon.cyan
         self.dark = dark
         self.dim = dim
         columns = max(2, Int((size.width / Self.pointsPerPixel).rounded(.up)))
         rows = max(2, Int((size.height / Self.pointsPerPixel).rounded(.up)))
+        self.clock = clock
+    }
+
+    /// The rows of the picture: all of them or, for a veil, down to the first one that hides nothing.
+    var paintedRows: Int {
+        guard clock > 0 else { return rows }
+        return min(rows, Int(((clock + Self.veilFade) / Self.pointsPerPixel).rounded(.up)) + 1)
+    }
+
+    /// How much a row hides of what is behind it. A veil hides everything as far down as the clock goes, and from there on less
+    /// and less.
+    private func cover(_ row: Int) -> Float {
+        guard clock > 0 else { return 1 }
+        let start = clock * 0.6
+        let way = ((CGFloat(row) + 0.5) * Self.pointsPerPixel - start) / (clock + Self.veilFade - start)
+        let part = Float(min(max(way, 0), 1))
+        return 1 - part * part * (3 - 2 * part)
     }
 
     /// One light: strongest at its centre, a third of that half-way out, nothing at its edge.
@@ -57,9 +78,10 @@ struct NightSky: Hashable {
 
     /// Paints the picture. A fraction of a millisecond: some ten thousand pixels.
     func paint() -> CGImage? {
+        let alpha = clock > 0 ? CGImageAlphaInfo.premultipliedLast : .noneSkipLast
         guard let space = CGColorSpace(name: CGColorSpace.sRGB),
-              let context = CGContext(data: nil, width: columns, height: rows, bitsPerComponent: 16, bytesPerRow: 0, space: space,
-                                      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue | CGBitmapInfo.floatComponents.rawValue
+              let context = CGContext(data: nil, width: columns, height: paintedRows, bitsPerComponent: 16, bytesPerRow: 0, space: space,
+                                      bitmapInfo: alpha.rawValue | CGBitmapInfo.floatComponents.rawValue
                                           | CGBitmapInfo.byteOrder16Little.rawValue),
               let memory = context.data else { return nil }
         let width = Float(columns), height = Float(rows)
@@ -74,8 +96,9 @@ struct NightSky: Hashable {
         let top = (dark ? Neon.night : Neon.dawn).resolve(in: EnvironmentValues())
         let bottom = (dark ? Neon.night : Neon.dawnDeep).resolve(in: EnvironmentValues())
         let stride = context.bytesPerRow / MemoryLayout<Float16>.stride
-        let pixels = memory.bindMemory(to: Float16.self, capacity: stride * rows)
-        for row in 0..<rows {
+        let pixels = memory.bindMemory(to: Float16.self, capacity: stride * paintedRows)
+        for row in 0..<paintedRows {
+            let cover = cover(row)
             let y = Float(row) + 0.5
             let down = y / height
             let skyRed = top.red + (bottom.red - top.red) * down
@@ -91,10 +114,10 @@ struct NightSky: Hashable {
                     green += (light.green - green) * glow
                     blue += (light.blue - blue) * glow
                 }
-                pixel[0] = Float16(red)
-                pixel[1] = Float16(green)
-                pixel[2] = Float16(blue)
-                pixel[3] = 1
+                pixel[0] = Float16(red * cover)
+                pixel[1] = Float16(green * cover)
+                pixel[2] = Float16(blue * cover)
+                pixel[3] = Float16(cover)
                 pixel += 4
             }
         }
@@ -115,7 +138,7 @@ struct NightSky: Hashable {
         }
         guard let picture = paint() else { return nil }
         Self.painted.insert((self, picture), at: 0)
-        if Self.painted.count > 12 { Self.painted.removeLast() }
+        if Self.painted.count > 16 { Self.painted.removeLast() }
         return picture
     }
 }
@@ -151,5 +174,36 @@ struct NightBackground: View {
         } else {
             Neon.canvas
         }
+    }
+}
+
+/// The top of the night once more, in front of a list with no bar of its own: whatever slides up behind the clock and the
+/// battery melts into the night, instead of running into them until neither can be read. Where nothing is behind, nobody can
+/// tell it is there: it is the very same picture. Painted once too, so scrolling under it costs next to nothing (the blur iOS
+/// puts under its bars is worked out again on every frame).
+struct NightVeil: View {
+    var colors: [Color]
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.dimLights) private var dimLights
+
+    var body: some View {
+        GeometryReader { proxy in
+            let clock = proxy.safeAreaInsets.top
+            let screen = CGSize(width: proxy.size.width, height: clock + proxy.size.height + proxy.safeAreaInsets.bottom)
+            ZStack(alignment: .top) {
+                let sky = NightSky(colors: colors, dark: scheme == .dark, dim: dimLights, size: screen, clock: clock)
+                if clock > 0, screen.width > 0, let picture = sky.picture {
+                    Image(decorative: picture, scale: 1).resizable()
+                        .frame(width: screen.width, height: screen.height * CGFloat(sky.paintedRows) / CGFloat(sky.rows))
+                        // Luz tenue: one fades into the other and is gone. Left behind it, it would show where this one clears.
+                        .id(dimLights)
+                        .transition(.opacity)
+                }
+            }
+            .motion(.smooth(duration: 0.45), value: dimLights)
+            .offset(y: -clock)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }

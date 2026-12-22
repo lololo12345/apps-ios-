@@ -34,15 +34,24 @@ struct ScreenTests {
 
     /// The picture as it looks on the screen, in plain 8-bit pixels.
     private func pixels(_ picture: CGImage) throws -> [UInt8] {
+        try pixels([(picture, Self.screen.height)])
+    }
+
+    /// Pictures laid one over another from the top of the screen, each as tall as it says, on a black sheet or a white one.
+    private func pixels(_ layers: [(picture: CGImage, height: CGFloat)], onWhite: Bool = false) throws -> [UInt8] {
         let width = Int(Self.screen.width), height = Int(Self.screen.height)
         let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
         let context = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
                                              space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
         context.interpolationQuality = .low
-        context.draw(picture, in: CGRect(origin: .zero, size: Self.screen))
         // The memory belongs to the context: it has to live until it has been copied.
         return try withExtendedLifetime(context) {
             let memory = try #require(context.data)
+            if onWhite { memset(memory, 255, width * height * 4) }
+            for layer in layers {
+                // Core Graphics counts from the bottom.
+                context.draw(layer.picture, in: CGRect(x: 0, y: Self.screen.height - layer.height, width: Self.screen.width, height: layer.height))
+            }
             return Array(UnsafeBufferPointer(start: memory.assumingMemoryBound(to: UInt8.self), count: width * height * 4))
         }
     }
@@ -79,6 +88,36 @@ struct ScreenTests {
         let soft = try #require(NightSky(colors: [Neon.violet, Neon.cyan], dark: true, dim: true, size: Self.screen).picture)
         let bright = try pixels(first), dim = try pixels(soft)
         #expect(dim.reduce(0) { $0 + Int($1) } < bright.reduce(0) { $0 + Int($1) })
+    }
+
+    @Test(arguments: [true, false]) func theVeilHidesWhatIsBehindTheClockAndCannotBeSeenOtherwise(dark: Bool) throws {
+        let colors = [Neon.crimson, Neon.magenta]
+        let night = try #require(NightSky(colors: colors, dark: dark, dim: false, size: Self.screen).picture)
+        // The tallest strip there is (the island), the one with a notch and the one of a phone with a home button.
+        for clock: CGFloat in [62, 47, 20] {
+            let sky = NightSky(colors: colors, dark: dark, dim: false, size: Self.screen, clock: clock)
+            let veil = try #require(sky.picture)
+            #expect(veil.width == 67 && veil.height == sky.paintedRows)
+            let height = Self.screen.height * CGFloat(sky.paintedRows) / CGFloat(sky.rows)
+            let bare = try pixels(night)
+            let veiled = try pixels([(night, Self.screen.height), (veil, height)])
+            let overWhite = try pixels([(veil, height)], onWhite: true)
+            func worst(_ one: [UInt8], _ other: (Int) -> Int, rows: Range<Int>) -> Int {
+                var worst = 0
+                for y in rows {
+                    for x in stride(from: 6, to: 396, by: 13) {
+                        let pixel = (y * 402 + x) * 4
+                        for channel in 0..<3 { worst = max(worst, abs(Int(one[pixel + channel]) - other(pixel + channel))) }
+                    }
+                }
+                return worst
+            }
+            // Over the night itself nothing changes; over anything else, the clock has only the night behind it.
+            #expect(worst(veiled, { Int(bare[$0]) }, rows: 0..<140) <= 2)
+            #expect(worst(overWhite, { Int(bare[$0]) }, rows: 0..<Int(clock * 0.6 - NightSky.pointsPerPixel)) <= 2)
+            // And a little further down there is nothing in front of the list.
+            #expect(worst(overWhite, { _ in 255 }, rows: Int(clock + NightSky.veilFade + 3)..<140) == 0)
+        }
     }
 
     @Test func theFirstEveningGoesThroughEveryPageOnceAndEndsAtHome() {
