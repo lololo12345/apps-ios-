@@ -73,6 +73,9 @@ struct HomeView: View {
                 .padding(.horizontal, Metrics.gutter)
                 .padding(.bottom, 32)
                 .modifier(HeldInPlace(place: place))
+                // Whatever moves as the section changes has a pace of its own (`motion`). The height of the list just changes: nobody
+                // sees it, and stretching it little by little would lay out the list again on every frame of the slide.
+                .animation(nil, value: mode)
             }
             .scrollIndicators(.hidden)
             .onScrollPhaseChange { _, phase, context in
@@ -230,6 +233,9 @@ private struct SectionPages: Layout {
 private struct SectionPage: ViewModifier {
     let section: PartyMode
     let showing: Bool
+    /// It has finished leaving. Until then only its drawing had moved (see `PageShift`); now it really gets out of the way, once,
+    /// or a tile dragged over the section that shows could be dropped on this one.
+    @State private var parked = true
     @Environment(\.calmMotion) private var calmMotion
     @Environment(\.idleMotion) private var idleMotion
     @Environment(\.motionSpeed) private var speed
@@ -237,11 +243,18 @@ private struct SectionPage: ViewModifier {
     func body(content: Content) -> some View {
         content
             .environment(\.idleMotion, idleMotion && showing)
-            // Off screen on the widest iPhone. With calm motion they fade in place instead.
-            .offset(x: showing || calmMotion ? 0 : section == .hot ? 460 : -460)
+            // With calm motion they fade in place instead.
+            .modifier(PageShift(points: showing || calmMotion ? 0 : PageShift.offScreen(section)).ignoredByLayout())
             .opacity(showing || !calmMotion ? 1 : 0)
             // The pace is the page's own: the lens of the picker bounces as it lands, a whole screen of cards must not.
             .motion(calmMotion ? .smooth(duration: 0.2) : .page, value: showing)
+            .offset(x: showing || !parked ? 0 : PageShift.offScreen(section))
+            .animation(nil, value: showing)
+            .task(id: showing) {
+                guard !showing else { return parked = false }
+                guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+                parked = true
+            }
             .allowsHitTesting(showing)
             .accessibilityHidden(!showing)
             .transition(arrival)
@@ -532,7 +545,7 @@ private struct HeaderIconButton: View {
             // The icons follow the section: violet at night, rose in Hot (never violet on the red background).
             ModeFaces(hot: hot, hotReady: hotReady) { hot in
                 Image(systemName: symbol)
-                    .foregroundStyle((hot ? Neon.rose : Neon.violet).ink)
+                    .iconInk((hot ? Neon.rose : Neon.violet).ink)
             }
             .font(.headline)
             .frame(width: 24, height: 24)

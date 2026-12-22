@@ -12,6 +12,7 @@ struct RondaApp: App {
         // The first thing drawn on screen wakes up the driver of the graphics chip, and everything waits for it. It starts here,
         // away from the main thread, while the first screen is being put together.
         Task.detached(priority: .userInitiated) { _ = MTLCreateSystemDefaultDevice() }
+        SymbolShelf.warmUp()
     }
 
     var body: some Scene {

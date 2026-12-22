@@ -105,6 +105,16 @@ final class ProfileTests: Walk {
         }
     }
 
+    /// Cards turned over, one after another.
+    @MainActor
+    func testFlips() {
+        let app = open()
+        play("game.normal.circle", in: app) {
+            measure()
+            for _ in 0..<24 { tap("circle.draw", app, then: 0.9) }
+        }
+    }
+
     /// The fuse of the bomb, burning until it goes off.
     @MainActor
     func testBomb() {

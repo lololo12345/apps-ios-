@@ -63,6 +63,18 @@ jobs:
           sleep 8
           xcrun simctl terminate "$SIM_ID" "$BUNDLE" || true
           mkdir -p perfil
+          # The launch, from the very first instant: the app starts stopped, and is let go once the sampling has begun. Twice: opening
+          # at the home, and the first time ever.
+          for START in "arranque -uiTesting -film" "arranque-primera-vez -uiTesting -film -freshInstall"; do
+            set -- $START
+            NAME=$1; shift
+            PID=$(xcrun simctl launch --wait-for-debugger "$SIM_ID" "$BUNDLE" "$@" | awk '{print $NF}')
+            sudo sample "$PID" 5 2 -mayDie -file "perfil/$NAME.sample.txt" & SAMPLER=$!
+            sleep 2
+            sudo kill -CONT "$PID" || true
+            wait "$SAMPLER" || true
+            xcrun simctl terminate "$SIM_ID" "$BUNDLE" || true
+          done
           READY=/tmp/perfil-listo
           ONLY=$(sed -n 's/^solo: *//p' ../.github/profile-request)
           for SCENE in ${ONLY:-$(sed -n 's/^ *func \(test[A-Za-z]*\)().*/\1/p' "${APP}UITests/ProfileTests.swift")}; do
@@ -77,8 +89,10 @@ jobs:
             done
             [ -e "$READY" ] && echo "empieza la escena" || echo "la escena no ha avisado"
             PID=$(pgrep -x "$APP" | head -1 || true)
-            # One every 4 ms: more often, the app is stopped so much that it no longer moves like the real one.
-            [ -n "$PID" ] && sudo sample "$PID" 30 4 -mayDie -file "perfil/$SCENE.sample.txt" || true
+            # One every 8 ms: more often, the app is stopped so much that it no longer moves like the real one. Each one takes the
+            # Mac a while, so these 16 seconds last up to a minute: any longer, and the scene is over before they are (then
+            # nothing at all is written down).
+            [ -n "$PID" ] && sudo sample "$PID" 16 8 -mayDie -file "perfil/$SCENE.sample.txt" || true
             wait "$TEST" || true
             grep -E "error:|Falta|Executed" "perfil/$SCENE.log" | cut -c1-200 | sort -u | head -10 || true
             echo "::endgroup::"

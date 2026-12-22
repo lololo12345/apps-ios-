@@ -84,8 +84,11 @@ enum IconGesture: String, CaseIterable, Sendable {
     case fuse
     /// Shrinks, turns and shines.
     case twinkle
-    /// The symbol's own layers hop one after another (the people of a group). Played by the system, not from a pose.
+    /// The people of a group jump one after another: the one in front, and those behind right after (`followersLag`).
     case crowd
+
+    /// How much later those behind start, in fractions of the whole gesture.
+    static let followersLag = 0.24
 
     /// Seconds from rest to rest.
     var duration: Double { score.duration }
@@ -294,7 +297,11 @@ enum IconGesture: String, CaseIterable, Sendable {
                   angle: [.to(-22, at: 0.20), .to(16, at: 0.50), .to(-4, at: 0.76)],
                   scale: [.to(0.76, at: 0.20), .to(1.24, at: 0.48), .to(0.96, at: 0.72)])
         case .crowd:
-            Score(duration: 0.80)
+            // The jump of one of them. It is over early: those behind start later, and have to be back in time too.
+            Score(duration: 0.95, anchor: (0.5, 1),
+                  y: [.to(0, at: 0.10), .up(-0.30, at: 0.29), .down(0, at: 0.46), .up(-0.05, at: 0.55), .down(0, at: 0.63)],
+                  scaleX: [.to(1.05, at: 0.10), .to(0.96, at: 0.20), .to(1, at: 0.31), .to(1, at: 0.43), .to(1.05, at: 0.49), .to(1, at: 0.60)],
+                  scaleY: [.to(0.90, at: 0.10), .to(1.07, at: 0.20), .to(1, at: 0.31), .to(1.02, at: 0.43), .to(0.92, at: 0.49), .to(1, at: 0.60)])
         }
     }
 

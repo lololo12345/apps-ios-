@@ -1,3 +1,4 @@
 Ronda
 
-3: el fondo es un cuadro ya pintado, la cabecera y las fichas no se repintan al cambiar de apartado, y se mide solo la escena.
+4: las personas saltan sin el efecto del sistema, las páginas solo mueven su dibujo, los iconos se leen al arrancar, y se mide el arranque.
+solo: testRest testScroll testOpenAndClose testSections testSheets testEveryGame testFlips

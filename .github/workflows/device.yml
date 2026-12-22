@@ -1,0 +1,81 @@
+name: Otro iPhone
+
+# Pasa los tests de interfaz de una app en otro modelo de iPhone (el SE es el más pequeño con iOS 26) y guarda sus capturas: la CI solo
+# usa un iPhone 17 Pro. No bloquea nada: solo se lanza a mano, o al cambiar `.github/device-request`. Su primera línea es la app,
+# «aparato:» el modelo tal y como lo llama Xcode, y una línea «solo: testA testB» pasa solo esos.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+    paths: [ ".github/device-request" ]
+
+concurrency:
+  group: device-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  device:
+    name: Probar
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Which app and which iPhone
+        run: |
+          APP=$(head -1 .github/device-request | tr -cd 'A-Za-z0-9')
+          MODEL=$(sed -n 's/^aparato: *//p' .github/device-request | head -1)
+          test -d "$APP/$APP.xcodeproj" && test -n "$MODEL"
+          sudo xcode-select -s /Applications/Xcode_26.6.app
+          RUNTIME=$(xcrun simctl list runtimes available -j | python3 -c '
+          import json, sys
+          found = [r for r in json.load(sys.stdin)["runtimes"] if "SimRuntime.iOS" in r["identifier"]]
+          print(max(found, key=lambda r: [int(n) for n in r["version"].split(".")])["identifier"])
+          ')
+          SIM_ID=$(xcrun simctl create "Prueba" "$MODEL" "$RUNTIME")
+          echo "$MODEL con $RUNTIME: $SIM_ID"
+          { echo "APP=$APP"; echo "SIM_ID=$SIM_ID"; } >> "$GITHUB_ENV"
+          xcrun simctl boot "$SIM_ID"
+
+      - name: Build
+        run: |
+          cd "$APP"
+          xcodebuild build-for-testing -project "$APP.xcodeproj" -scheme "$APP" -destination "id=$SIM_ID" \
+            -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -40; exit 1; }
+
+      - name: Warm up simulator (first app launch is slow)
+        run: |
+          cd "$APP"
+          xcrun simctl bootstatus "$SIM_ID" -b
+          APP_PATH="DerivedData/Build/Products/Debug-iphonesimulator/$APP.app"
+          BUNDLE=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP_PATH/Info.plist")
+          xcrun simctl install "$SIM_ID" "$APP_PATH"
+          xcrun simctl launch "$SIM_ID" "$BUNDLE" -uiTesting || true
+          sleep 8
+          xcrun simctl terminate "$SIM_ID" "$BUNDLE" || true
+
+      - name: UI tests
+        run: |
+          cd "$APP"
+          set -o pipefail
+          TESTS="${APP}UITests"
+          ONLY=()
+          for TEST in $(sed -n 's/^solo: *//p' ../.github/device-request); do ONLY+=(-only-testing:"$TESTS/$TESTS/$TEST"); done
+          [ ${#ONLY[@]} -gt 0 ] || ONLY=(-only-testing:"$TESTS")
+          xcodebuild test-without-building -project "$APP.xcodeproj" -scheme "$APP" -destination "id=$SIM_ID" \
+            -derivedDataPath DerivedData "${ONLY[@]}" -resultBundlePath UI.xcresult \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "Test Case|error:|Executed|XCTAssert" | cut -c1-300 | tail -160
+
+      - name: Export screenshots
+        if: always()
+        run: python3 .github/scripts/export_screenshots.py "$APP/UI.xcresult" screenshots
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: otro-iphone
+          path: screenshots
+          retention-days: 7

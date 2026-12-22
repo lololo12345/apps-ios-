@@ -407,7 +407,7 @@ private struct GradientText: ViewModifier {
 
     func body(content: Content) -> some View {
         let shown = scheme == .dark ? colors : colors.map { $0.mix(with: .black, by: 0.32) }
-        content.foregroundStyle(LinearGradient(colors: shown, startPoint: .leading, endPoint: .trailing))
+        content.iconInk(LinearGradient(colors: shown, startPoint: .leading, endPoint: .trailing))
     }
 }
 
@@ -597,7 +597,7 @@ struct DeckDealModifier: ViewModifier {
 
 /// One face of a card turned over around the vertical axis. Two of them turn together, half a turn apart, and each is
 /// seen only while it faces the table: the old card goes edge-on and the new one comes round, like a real card.
-struct FlipModifier: ViewModifier, Animatable {
+struct FlipEffect: GeometryEffect {
     var angle: Double
 
     nonisolated var animatableData: Double {
@@ -605,10 +605,16 @@ struct FlipModifier: ViewModifier, Animatable {
         set { angle = newValue }
     }
 
-    func body(content: Content) -> some View {
-        content
-            .rotation3DEffect(.degrees(angle), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
-            .opacity(abs(angle) < 90 ? 1 : 0)
+    nonisolated func effectValue(size: CGSize) -> ProjectionTransform {
+        guard angle != 0 else { return ProjectionTransform() }
+        // Facing away it stays edge-on, where there is nothing of it to see.
+        let turn = abs(angle) < 90 ? angle : 90
+        var card = CATransform3DIdentity
+        card.m34 = -0.5 / max(size.width, size.height, 1)
+        card = CATransform3DRotate(card, CGFloat(turn * .pi / 180), 0, 1, 0)
+        card = CATransform3DTranslate(card, -size.width / 2, -size.height / 2, 0)
+        return ProjectionTransform(card)
+            .concatenating(ProjectionTransform(CGAffineTransform(translationX: size.width / 2, y: size.height / 2)))
     }
 }
 
@@ -628,6 +634,32 @@ struct ShakeEffect: GeometryEffect {
         let x = sin(progress * .pi * 8) * amplitude * damping
         return ProjectionTransform(CGAffineTransform(translationX: x, y: 0))
     }
+}
+
+/// Moves a whole page sideways: so many points, or so many times its own width.
+///
+/// Always with `ignoredByLayout()`: only the drawing moves. With `offset` or `move(edge:)` everything on the page is told on
+/// every frame that it is somewhere else (each pane of glass, each tile that watches whether it can be seen, each geometry
+/// reader), and the main thread works out the whole page again, over and over, to find it exactly as it was.
+struct PageShift: GeometryEffect {
+    var points: CGFloat = 0
+    var widths: CGFloat = 0
+
+    nonisolated var animatableData: AnimatablePair<CGFloat, CGFloat> {
+        get { AnimatablePair(points, widths) }
+        set {
+            points = newValue.first
+            widths = newValue.second
+        }
+    }
+
+    nonisolated func effectValue(size: CGSize) -> ProjectionTransform {
+        ProjectionTransform(CGAffineTransform(translationX: points + size.width * widths, y: 0))
+    }
+
+    /// Where a section of the home waits while the other one shows, in the order of the picker: Normal on the left, Hot on the
+    /// right. Off screen on the widest iPhone.
+    nonisolated static func offScreen(_ mode: PartyMode) -> CGFloat { mode == .hot ? 460 : -460 }
 }
 
 extension Animation {
@@ -660,26 +692,33 @@ extension AnyTransition {
     /// the old one leaves by the left, side by side like the pages of the welcome, so the whole way reads as one
     /// swipe forward. Moves only: two screenfuls of glass are never faded, which would draw both off screen again
     /// on every frame.
+    @MainActor
     static func screen(calm: Bool) -> AnyTransition {
         guard !calm else { return .opacity }
-        return .asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading))
+        return .asymmetric(insertion: .page(from: PageShift(widths: 1)), removal: .page(from: PageShift(widths: -1)))
+    }
+
+    @MainActor
+    private static func page(from place: PageShift) -> AnyTransition {
+        .modifier(active: place.ignoredByLayout(), identity: PageShift().ignoredByLayout())
     }
 
     /// The games of Normal or Hot, as pages side by side in the order of the picker above them (Normal on the left):
     /// switching slides one set out and the other in, following the lens. A move only: fading two screenfuls of glass
     /// tiles at once would draw every one of them off screen again on every frame. Off screen on the widest iPhone.
     /// The pace is the page's own: the lens of the picker bounces as it lands, a whole screen of cards must not.
+    @MainActor
     static func modePage(_ mode: PartyMode, calm: Bool, speed: MotionSpeed) -> AnyTransition {
         guard !calm else { return .opacity }
-        return .offset(x: mode == .hot ? 460 : -460).animation(speed.adjust(.page))
+        return .page(from: PageShift(points: PageShift.offScreen(mode))).animation(speed.adjust(.page))
     }
 
+    @MainActor
     static func flip(reduceMotion: Bool) -> AnyTransition {
         guard !reduceMotion else { return .opacity }
-        return .asymmetric(
-            insertion: .modifier(active: FlipModifier(angle: -180), identity: FlipModifier(angle: 0)),
-            removal: .modifier(active: FlipModifier(angle: 180), identity: FlipModifier(angle: 0))
-        )
+        let flat = FlipEffect(angle: 0).ignoredByLayout()
+        return .asymmetric(insertion: .modifier(active: FlipEffect(angle: -180).ignoredByLayout(), identity: flat),
+                           removal: .modifier(active: FlipEffect(angle: 180).ignoredByLayout(), identity: flat))
     }
 
     /// The buttons of one moment of a game for those of the next («¡Empezar!» → «Rendirse · ¡Acertado!»): the old ones

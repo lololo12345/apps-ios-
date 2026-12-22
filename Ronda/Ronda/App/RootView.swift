@@ -104,26 +104,11 @@ private struct TurningPage: ViewModifier {
         content
             .environment(\.pageWaiting, waiting)
             .environment(\.idleMotion, idleMotion && !waiting)
-            .modifier(BesideScreen(away: waiting && !calmMotion ? 1 : 0))
+            .modifier(PageShift(widths: waiting && !calmMotion ? 1 : 0).ignoredByLayout())
             // With calm motion it fades in where it is.
             .opacity(waiting && calmMotion ? 0 : 1)
             .allowsHitTesting(!waiting)
             .accessibilityHidden(waiting)
             .transition(.screen(calm: calmMotion))
-    }
-}
-
-/// Moves a page sideways by its own width: 0 in its place, 1 right beside it. The same movement as `move(edge:)`, for a page
-/// that is already there.
-private struct BesideScreen: GeometryEffect {
-    var away: CGFloat
-
-    nonisolated var animatableData: CGFloat {
-        get { away }
-        set { away = newValue }
-    }
-
-    nonisolated func effectValue(size: CGSize) -> ProjectionTransform {
-        ProjectionTransform(CGAffineTransform(translationX: size.width * away, y: 0))
     }
 }

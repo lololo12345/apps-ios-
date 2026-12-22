@@ -377,7 +377,12 @@ public struct Angle: Hashable, Comparable, Sendable { public var degrees: Double
     public static let zero = Angle()
     public static func < (a: Angle, b: Angle) -> Bool { a.degrees < b.degrees }
     public static func + (a: Angle, b: Angle) -> Angle { a } ; public static func - (a: Angle, b: Angle) -> Angle { a } ; public static prefix func - (a: Angle) -> Angle { a } }
-public struct ProjectionTransform: Equatable, Sendable { public init() {}; public init(_ m: CGAffineTransform) {} }
+public struct ProjectionTransform: Equatable, Sendable {
+    public init() {}
+    public init(_ m: CGAffineTransform) {}
+    public init(_ m: CATransform3D) {}
+    public func concatenating(_ rhs: ProjectionTransform) -> ProjectionTransform { self }
+}
 public enum ContentMarginPlacement: Sendable { case automatic, scrollContent, scrollIndicators }
 @MainActor @preconcurrency public protocol GeometryEffect: Animatable, ViewModifier where Body == Never { nonisolated func effectValue(size: CGSize) -> ProjectionTransform }
 extension GeometryEffect { public func ignoredByLayout() -> _IgnoredByLayoutEffect<Self> { fatalError() } }

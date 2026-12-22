@@ -138,4 +138,12 @@ struct ScreenTests {
         session.removePlayer(session.players[0])
         #expect(session.pagesAhead == [.players, .home])
     }
+
+    /// The symbols read in the background as Ronda opens: a name with a typo would be looked up for nothing, and the real one would
+    /// still have to be found when it is drawn.
+    @Test func everySymbolOnTheShelfExists() {
+        for name in SymbolShelf.names { #expect(UIImage(systemName: name) != nil, "\(name) is not a symbol") }
+        #expect(Set(SymbolShelf.names).count == SymbolShelf.names.count)
+        #expect(GameKind.allCases.allSatisfy { SymbolShelf.names.contains($0.symbol) })
+    }
 }

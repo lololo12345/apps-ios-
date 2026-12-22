@@ -81,6 +81,9 @@ struct SessionTests {
             let turn = abs((last.angle + last.flip).truncatingRemainder(dividingBy: 360))
             #expect(min(turn, 360 - turn) < 0.1 && abs(last.x) < 0.01 && abs(last.y) < 0.01, "\(gesture) ends crooked")
         }
+        // In a group those behind jump later than the one in front, and they have to be back before the gesture is over too.
+        #expect(IconGesture.crowd.pose(at: 1 - IconGesture.followersLag) == .rest)
+        #expect(IconGesture.crowd.pose(at: 0.29).y < -0.25)
     }
 
     @Test func iconsActOutWhatTheyAre() {

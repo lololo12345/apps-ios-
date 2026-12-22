@@ -18,6 +18,13 @@ public struct CGAffineTransform: Equatable, Sendable {
     public func rotated(by angle: CGFloat) -> CGAffineTransform { self }
     public func inverted() -> CGAffineTransform { self }
 }
+public struct CATransform3D: Sendable {
+    public var m34: CGFloat = 0
+}
+public let CATransform3DIdentity = CATransform3D()
+public func CATransform3DRotate(_ t: CATransform3D, _ angle: CGFloat, _ x: CGFloat, _ y: CGFloat, _ z: CGFloat) -> CATransform3D { t }
+public func CATransform3DTranslate(_ t: CATransform3D, _ tx: CGFloat, _ ty: CGFloat, _ tz: CGFloat) -> CATransform3D { t }
+public func CATransform3DScale(_ t: CATransform3D, _ sx: CGFloat, _ sy: CGFloat, _ sz: CGFloat) -> CATransform3D { t }
 public enum CGLineCap: Sendable { case butt, round, square }
 public enum CGLineJoin: Sendable { case miter, round, bevel }
 public final class CGPath: @unchecked Sendable {}

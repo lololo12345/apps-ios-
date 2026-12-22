@@ -66,11 +66,54 @@ extension View {
     }
 }
 
+/// Which people of a group a copy of its icon draws. They jump one after another, so the icon is drawn twice, with some of them in
+/// each copy (`IconMotionOnChange`). Any other icon is always drawn whole.
+enum IconPart {
+    case whole, front, behind
+}
+
+extension EnvironmentValues {
+    @Entry var iconPart = IconPart.whole
+}
+
+extension View {
+    /// The colour of an icon that may be a group of people: like `foregroundStyle`, but it leaves out those the other copy draws.
+    /// It goes before the gesture.
+    func iconInk(_ style: some ShapeStyle) -> some View {
+        modifier(IconInk(style: AnyShapeStyle(style)))
+    }
+
+    /// The same for an icon with the colour of the text around it.
+    func iconInk() -> some View {
+        modifier(IconInk(style: nil))
+    }
+}
+
+private struct IconInk: ViewModifier {
+    let style: AnyShapeStyle?
+    @Environment(\.iconPart) private var part
+
+    func body(content: Content) -> some View {
+        // In a group, the first level of the symbol is whoever is in front, and the second one, the rest.
+        let ink = style ?? AnyShapeStyle(Color.primary)
+        switch part {
+        case .whole:
+            if let style { content.foregroundStyle(style) } else { content }
+        case .front:
+            content.symbolRenderingMode(.palette).foregroundStyle(ink, Color.clear)
+        case .behind:
+            content.symbolRenderingMode(.palette).foregroundStyle(Color.clear, ink)
+        }
+    }
+}
+
 /// The icon at one instant of its gesture. `progress` goes from n to n + 1 in each play, at a steady pace: the
 /// gesture has its own timing inside. Resting, it changes nothing.
 private struct IconGestureEffect: GeometryEffect {
     var progress: Double
     let gesture: IconGesture
+    /// It starts this much later (see `IconGesture.followersLag`).
+    var lag = 0.0
 
     nonisolated var animatableData: Double {
         get { progress }
@@ -78,7 +121,7 @@ private struct IconGestureEffect: GeometryEffect {
     }
 
     nonisolated func effectValue(size: CGSize) -> ProjectionTransform {
-        let pose = gesture.pose(at: progress - progress.rounded(.down))
+        let pose = gesture.pose(at: progress - progress.rounded(.down) - lag)
         guard pose != .rest else { return ProjectionTransform() }
         let side = min(size.width, size.height)
         let foot = CGPoint(x: size.width * CGFloat(gesture.anchor.x), y: size.height * CGFloat(gesture.anchor.y))
@@ -98,23 +141,49 @@ private struct IconMotionOnChange<Trigger: Equatable>: ViewModifier {
     let gesture: IconGesture
     let trigger: Trigger
     @Environment(\.calmMotion) private var calmMotion
-    @Environment(\.motionSpeed) private var speed
+    @Environment(\.iconPart) private var part
     /// Plays so far. Playing again before the last one ends goes on from where the icon is, without a jump.
     @State private var plays = 0.0
 
     func body(content: Content) -> some View {
-        if calmMotion || LaunchOptions.holdsStill {
+        let still = calmMotion || LaunchOptions.holdsStill
+        if gesture == .crowd {
+            crowd(content)
+                .onChange(of: trigger) { if !still { play() } }
+        } else if still {
             content
-        } else if gesture == .crowd {
-            // The people of a group hop one after another: the layers of the symbol, which only the system can move.
-            content.symbolEffect(.bounce.byLayer, options: .speed(speed.symbolSpeed), value: trigger)
         } else {
-            content
-                .modifier(IconGestureEffect(progress: plays, gesture: gesture).ignoredByLayout())
-                .onChange(of: trigger) {
-                    withAnimation(.linear(duration: gesture.duration)) { plays += 1 }
-                }
+            moved(content)
+                .onChange(of: trigger) { play() }
         }
+    }
+
+    /// Two copies of the icon, one over the other, each with some of the people and with its own jump. The system can move the
+    /// layers of a symbol by itself, but it draws the symbol again on every frame, and the main thread waits for it: half a
+    /// second each time the home came back.
+    @ViewBuilder
+    private func crowd(_ content: Content) -> some View {
+        switch part {
+        case .whole:
+            moved(content.environment(\.iconPart, .front))
+                .background {
+                    moved(content.environment(\.iconPart, .behind), lag: IconGesture.followersLag)
+                        .accessibilityHidden(true)
+                }
+        // Inside one of the copies of another gesture of the same icon: it is already one part or the other.
+        case .front:
+            moved(content)
+        case .behind:
+            moved(content, lag: IconGesture.followersLag)
+        }
+    }
+
+    private func moved(_ icon: some View, lag: Double = 0) -> some View {
+        icon.modifier(IconGestureEffect(progress: plays, gesture: gesture, lag: lag).ignoredByLayout())
+    }
+
+    private func play() {
+        withAnimation(.linear(duration: gesture.duration)) { plays += 1 }
     }
 }
 

@@ -75,13 +75,13 @@ struct LensTone: ViewModifier {
 
     func body(content: Content) -> some View {
         ZStack {
-            content.foregroundStyle(Color.secondary)
+            content.iconInk(Color.secondary)
                 .opacity(highlighted ? 0 : 1)
             // It stays under the next one while the lens is in the air. When the bubble bursts, that one fades and this one is
             // already there: coming in only then, the word would blink as the lens lands.
-            content.foregroundStyle(onLens)
+            content.iconInk(onLens)
                 .opacity(highlighted ? 1 : 0)
-            content.foregroundStyle(Color.primary)
+            content.iconInk(Color.primary)
                 .opacity(magnified ? 1 : 0)
         }
     }

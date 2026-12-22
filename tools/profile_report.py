@@ -3,6 +3,7 @@
 
     python3 -I tools/profile_report.py <App> <folder> [stretches=12] [frames=22] [scene…]
     python3 -I tools/profile_report.py --inside <function> <scene.sample.txt> [levels=6] [least %=1]
+    python3 -I tools/profile_report.py --above <function> <scene.sample.txt> [levels=30]
 
 The samples come from Instruments (`*.xml.gz`, with the time of each one) or, where it can't get hold of the app, from `sample`
 (`*.sample.txt`, a tree of calls without times). For each scene: how busy the main thread is and the functions that add up the
@@ -10,7 +11,8 @@ most time; with Instruments, also its longest stretches without a pause (at 120 
 middle of a transition is a frame lost) with what it was doing. What XCUITest does inside the app to find its buttons
 (accessibility) is taken out: nobody pays for it on a real iPhone.
 
-`--inside` opens up one function of a tree: everything it calls, wherever it appears.
+`--inside` opens up one function of a tree: everything it calls, wherever it appears. `--above` goes the other way: the chain
+of calls that leads to it, for each place where it appears.
 """
 import collections
 import gzip
@@ -212,7 +214,8 @@ def tree(path):
             stack.pop()
         (stack[-1].calls if stack else threads).append(call)
         stack.append(call)
-    return next((t for t in threads if "Main Thread" in t.name), None)
+    # «Main Thread» when it was caught serving several queues; otherwise only its own queue gives it away.
+    return next((t for t in threads if "Main Thread" in t.name or "com.apple.main-thread" in t.name), None)
 
 
 def report_tree(app, path, frames):
@@ -283,8 +286,28 @@ def inside(wanted, path, levels, least):
     show(found, 1)
 
 
+def above(wanted, path, levels):
+    places = collections.Counter()
+    pending = [(tree(path), ())]
+    while pending:
+        call, chain = pending.pop()
+        if call is None: continue
+        if wanted in call.name:
+            places[chain[-levels:]] += call.count
+            continue
+        step = f"{short(call.name)}  [{call.binary}]"
+        pending += [(c, chain + (step,)) for c in call.calls]
+    print(f"{wanted}: {sum(places.values())} muestras desde {len(places)} sitios")
+    for chain, count in places.most_common(8):
+        print(f"\n  {count} muestras, desde:")
+        for step in reversed(chain): print(f"      {step}")
+
+
 def main():
     sys.setrecursionlimit(20_000)
+    if len(sys.argv) > 3 and sys.argv[1] == "--above":
+        above(sys.argv[2], sys.argv[3], int(sys.argv[4]) if len(sys.argv) > 4 else 30)
+        return 0
     if len(sys.argv) > 3 and sys.argv[1] == "--inside":
         inside(sys.argv[2], sys.argv[3], int(sys.argv[4]) if len(sys.argv) > 4 else 6, float(sys.argv[5]) if len(sys.argv) > 5 else 1)
         return 0

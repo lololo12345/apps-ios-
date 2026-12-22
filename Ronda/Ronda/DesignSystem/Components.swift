@@ -120,6 +120,7 @@ private struct GameBarIcon: View {
     var body: some View {
         let beat = Beat(turn: session.turn.current, sips: session.ledger.total)
         Image(systemName: game.symbol)
+            .iconInk()
             .iconMotion(game.iconMotion, trigger: beat)
             // Says hello once the tile has finished growing into the game.
             .iconArrival(game.iconMotion, delay: 0.75)
@@ -791,12 +792,12 @@ private struct BadgeIcon: View {
     private var icon: some View {
         Image(systemName: symbol)
             .font(.system(size: size * 0.44, weight: .bold))
-            .foregroundStyle(.white)
+            .iconInk(Color.white)
             // A dark copy one point lower instead of a shadow: same look, no blur pass while tiles scroll and scale.
             .background {
                 Image(systemName: symbol)
                     .font(.system(size: size * 0.44, weight: .bold))
-                    .foregroundStyle(.black.opacity(0.2))
+                    .iconInk(Color.black.opacity(0.2))
                     .offset(y: 1)
             }
             // On both copies at once, so the shadow moves with the icon. The circle under them stays still.
@@ -860,10 +861,11 @@ struct StatTile: View {
 
     private func icon(_ colors: [Color]) -> some View {
         Image(systemName: symbol)
-            // Sips turn into points: the drop becomes a star.
-            .contentTransition(.symbolEffect(.replace))
             .font(Self.iconFont)
             .gradientText(colors)
+            // Sips turn into points: the star comes in over the drop.
+            .id(symbol)
+            .transition(.opacity)
     }
 
     private func valueText(_ text: String) -> some View {
