@@ -27,6 +27,8 @@ son los de un iPhone.
 - **Bordes en degradado** (`strokeBorder` con `LinearGradient`): los pinta enteros el procesador (10 ms cada uno en la CI) → `Rim`, un cuadro
   pequeño estirado. **Varias capas de degradado que nunca cambian** (placa de un icono, vista previa) → un cuadro pintado una vez (`Easel`,
   `Album`). `.drawingGroup()` nunca en lo que gira o aparece a menudo.
+- Lo que se pinta a mano una sola vez (`Easel`, `Rim`) mezcla los colores **como iOS: en Oklab**, y cada color cuenta según su opacidad
+  (`[Color].blended()`). En sRGB, el centro de un degradado de cian a violeta sale apagado al lado de los que dibuja SwiftUI.
 - **Anillos** (`.trim` animado) y **luces que giran**: que los mueva Core Animation (`TimedRing`, `LivingRim`). Quietos en los tests, que
   esperan a que nada se mueva.
 - **Un valor del entorno** que llega a toda una pantalla vuelve a dibujar todos sus textos. Lo que cambia a menudo va en un objeto `@Observable`
@@ -37,6 +39,9 @@ son los de un iPhone.
 - `.offset`, `.scaleEffect` y `.move(edge:)` avisan en cada fotograma a todo lo que llevan dentro. Lo que entra, sale o se pulsa mueve solo su
   dibujo: un único `GeometryEffect` con `.ignoredByLayout()` (`.posed`, `.pose`, `PageShift`). **Nunca** en un cristal que está dentro de un
   `GlassEffectContainer`: ahí, `.offset` de verdad.
+- Lo que entra y sale, con una `Transition` propia: una pose y una opacidad para los dos sentidos, cada una con su ritmo
+  (`transaction(_:body:)`), como `Passage`. `asymmetric` + `combined` + `animation` cuelga los dos sentidos de cada vista que algún día podría
+  irse, también mientras está quieta. Un test la vigila (`PassageTests`): una vista de UIKit dentro dice en cada fotograma dónde se dibuja.
 - Un giro 3D de 90° justos no tiene inversa y SwiftUI dibuja la vista plana, de frente: ese fotograma, fuera de la pantalla (`FlipEffect`).
 - Las opciones de un selector con lente, todas igual de altas: si la lente cambia de alto, su cristal se rehace en cada fotograma.
 - Los colores que cambian de una página a otra siguen al dedo (`onScrollGeometryChange` en un objeto que solo leen ellos).
@@ -55,6 +60,8 @@ son los de un iPhone.
 ## Abrir y cerrar
 - El trabajo de abrir se reparte por todo el árbol: lo que ayuda es que haya menos vistas y menos modificadores, o hacerlo antes o a trozos. Una
   pantalla larga: primero lo que se ve, y el resto cuando ya está quieta (`TileSupply`, `SettingsView`).
+- Montar una pantalla de antemano en un `UIHostingController` que no está en ninguna ventana no hace nada: SwiftUI no la construye hasta que
+  se va a ver, y luego tarda lo mismo.
 - Al abrir y al cerrar una hoja, iOS cambia un rasgo interno del cristal en la pantalla de debajo y vuelve a dibujar todos sus textos. Es cosa
   suya. El tinte sí se puede sujetar (`KeepsItsTint`), pero solo en la pantalla de debajo de todas.
 - Antes de abrir una hoja con un campo enfocado debajo, `endEditing(true)`: al cerrarla, el teclado vuelve y descoloca el fondo.

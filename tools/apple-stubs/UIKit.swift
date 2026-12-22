@@ -131,7 +131,15 @@ public final class UITraitCollection: NSObject, @unchecked Sendable {
     public var userInterfaceStyle: UIUserInterfaceStyle { .dark }
     public init(userInterfaceStyle: UIUserInterfaceStyle) {}
     public var displayScale: CGFloat { 3 }
+    public var preferredContentSizeCategory: UIContentSizeCategory { .large }
 }
+public struct UIContentSizeCategory: Hashable, Sendable { public static let large = Self() }
+@MainActor public struct UITraitOverrides {
+    public var displayScale: CGFloat { get { 3 } set {} }
+    public var userInterfaceStyle: UIUserInterfaceStyle { get { .dark } set {} }
+    public var preferredContentSizeCategory: UIContentSizeCategory { get { .large } set {} }
+}
+extension UIViewController { public var traitOverrides: UITraitOverrides { get { UITraitOverrides() } set {} } }
 public final class UIImage: NSObject, @unchecked Sendable {
     public init?(named: String) { nil }
     public init?(systemName: String) { nil }

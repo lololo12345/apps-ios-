@@ -367,6 +367,11 @@ struct Workbench {
         try await time("+ accessibilityElement(combine)", many { _ in box.accessibilityElement(children: .combine) })
         try await time("+ environment", many { _ in box.environment(\.largeCards, true) })
         try await time("+ transition", many { _ in box.transition(.opacity) })
+        try await time("+ transition(.pop)", many { _ in box.transition(.pop(calm: false)) })
+        let fade = AnyTransition.opacity.animation(.easeOut(duration: 0.14))
+        func apart(_ pose: PoseEffect) -> AnyTransition { .modifier(active: pose.ignoredByLayout(), identity: PoseEffect().ignoredByLayout()).combined(with: fade) }
+        let pieces = AnyTransition.asymmetric(insertion: apart(PoseEffect(y: 20, scale: 0.8)), removal: apart(PoseEffect(scale: 0.9)))
+        try await time("… hecha con las piezas de iOS", many { _ in box.transition(pieces) })
         try await time("+ animation(value:)", many { _ in box.animation(.smooth, value: 1) })
         try await time("+ motion(value:)", many { _ in box.motion(.smooth, value: 1) })
         try await time("+ id", many { box.id("caja \($0)") })
@@ -429,11 +434,9 @@ struct Workbench {
         var aside = 0.0
         if prepared {
             let start = Self.worked()
-            // Made and laid out as if it were on the screen, in no window at all: nothing in it knows that it has appeared.
+            // Made and measured as if it were on the screen, in no window at all: nothing in it knows that it has appeared.
             let host = UIHostingController(rootView: view.displaySettings(session).environment(session).environment(tips).modelContainer(CardStore.container))
-            host.view.frame = window.bounds
-            host.view.layoutIfNeeded()
-            CATransaction.flush()
+            _ = host.sizeThatFits(in: window.bounds.size)
             aside = Self.worked() - start
         }
         var firsts: [Double] = []

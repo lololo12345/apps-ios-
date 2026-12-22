@@ -188,6 +188,29 @@ final class ProfileTests: Walk {
         openOnce("settings.customCards", in: app)
     }
 
+    /// Everything the home leads to, each thing opened for the first time and then once more. The home has been left alone beforehand for as
+    /// long as it takes to rehearse it all (`Rehearsal`): the first time should be no slower than the second.
+    @MainActor
+    func testFirstTimes() { openEverything(afterResting: 12) }
+
+    /// The same for somebody in a hurry, who touches the first thing as soon as the home is there.
+    @MainActor
+    func testFirstTimesInAHurry() { openEverything(afterResting: 0) }
+
+    @MainActor
+    private func openEverything(afterResting seconds: Double) {
+        let app = open()
+        rest(seconds)
+        measure()
+        for (id, close) in [("home.settings", "Listo"), ("home.players", "Listo"), ("home.scoreboard", "Cerrar"), ("game.normal.neverHave", "game.close"),
+                            ("game.normal.mostLikely", "game.close"), ("game.normal.truthOrDrink", "game.close"), ("game.normal.bomb", "game.close")] {
+            for _ in 0..<2 {
+                tap(id, app, then: 1.4)
+                tap(close, app, then: 1.2)
+            }
+        }
+    }
+
     @MainActor
     private func openAgain(_ id: String, close: String) {
         let app = open()
