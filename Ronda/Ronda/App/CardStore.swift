@@ -15,7 +15,14 @@ enum CardStore {
 
     /// Opens the store off the main thread. Whoever needs it before it is ready waits for this same opening: a static
     /// constant is only ever made once.
+    ///
+    /// Then, with the launch out of the way, it asks for a few cards. The first question is the slow one, because that is when the store
+    /// learns how to read them, and neither the first game nor Mis cartas should be the one that waits for it.
     static func warmUp() {
-        Task.detached(priority: .userInitiated) { _ = container }
+        Task.detached(priority: .userInitiated) {
+            let store = container
+            try? await Task.sleep(for: .seconds(1))
+            _ = CustomCard.texts(for: .neverHave, mode: .normal, in: ModelContext(store))
+        }
     }
 }

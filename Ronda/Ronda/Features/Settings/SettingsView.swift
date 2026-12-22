@@ -4,9 +4,9 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(PartySession.self) private var session
     @Environment(\.dismiss) private var dismiss
-    /// Groups below the first screen that are already built (all of them: `Self.laterGroups`).
+    /// How much of what comes after the first two groups is already built (everything: `Self.laterSteps`).
     @State private var built = 0
-    private static let laterGroups = 7
+    private static let laterSteps = 8
 
     var body: some View {
         NavigationStack {
@@ -18,17 +18,20 @@ struct SettingsView: View {
                         .padding(.bottom, -8)
                     AppearanceSettings()
                     GameSettings()
-                    PenaltySettings()
-                    TimeSettings()
-                    // The sheet comes up carrying only what can be seen; the rest is built once it has settled, one
-                    // group at a time, so neither the way up nor a quick scroll waits for a whole page of glass.
-                    if built >= 1 { ScreenSettings() }
-                    if built >= 2 { ContentSettings() }
-                    if built >= 3 { HotSettings() }
-                    if built >= 4 { HelpSettings() }
-                    if built >= 5 { ResetSettings() }
-                    if built >= 6 { TipJarSection() }
-                    if built >= 7 { ResponsibilitySettings() }
+                    // The sheet sets off with no more than what shows first. The next two groups are built while they are still
+                    // under the edge of the screen, and the rest once it has settled, one at a time: neither the tap, nor the way
+                    // up, nor a quick scroll waits for a whole page of glass.
+                    if built >= 1 {
+                        PenaltySettings()
+                        TimeSettings()
+                    }
+                    if built >= 2 { ScreenSettings() }
+                    if built >= 3 { ContentSettings() }
+                    if built >= 4 { HotSettings() }
+                    if built >= 5 { HelpSettings() }
+                    if built >= 6 { ResetSettings() }
+                    if built >= 7 { TipJarSection() }
+                    if built >= 8 { ResponsibilitySettings() }
                 }
                 .padding(.horizontal, Metrics.gutter)
                 .padding(.top, 8)
@@ -36,10 +39,11 @@ struct SettingsView: View {
             }
             .scrollIndicators(.hidden)
             .task {
-                guard built < Self.laterGroups, (try? await Task.sleep(for: .milliseconds(420))) != nil else { return }
-                while built < Self.laterGroups, !Task.isCancelled {
+                // The first pause lets the sheet set off, and the second, arrive.
+                while built < Self.laterSteps {
+                    let pause = built == 0 ? 20 : built == 1 ? 380 : 30
+                    guard (try? await Task.sleep(for: .milliseconds(pause))) != nil else { return }
                     built += 1
-                    try? await Task.sleep(for: .milliseconds(30))
                 }
             }
             .background(NightBackground(colors: [Neon.violet, Neon.cyan]))

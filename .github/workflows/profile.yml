@@ -27,7 +27,8 @@ jobs:
   profile:
     name: Medir
     runs-on: macos-26
-    timeout-minutes: 45
+    # Diez minutos compilando, veinte de medidor y uno por cada escena de muestras.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
