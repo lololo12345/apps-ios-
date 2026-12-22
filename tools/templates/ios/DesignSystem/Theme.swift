@@ -87,13 +87,15 @@ extension View {
         let glass: Glass = tint.map { Glass.regular.tint($0.opacity(0.22)) } ?? .regular
         return padding(inset)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .glassEffect(glass, in: .rect(cornerRadius: radius))
+            // The rim goes before the glass, as part of what it carries: inside a `GlassEffectContainer`, whatever is laid
+            // over a pane afterwards is drawn under it.
             .overlay {
                 RoundedRectangle(cornerRadius: radius)
                     .strokeBorder(LinearGradient(colors: [.white.opacity(0.55), .white.opacity(0.06)],
                                                  startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.8)
                     .allowsHitTesting(false)
             }
+            .glassEffect(glass, in: .rect(cornerRadius: radius))
     }
 
     /// The big card at the top of a screen: more colour, bigger corners.
@@ -365,8 +367,8 @@ struct EmptyState: View {
                     .font(.system(size: 56, weight: .semibold))
                     .foregroundStyle(LinearGradient(colors: Palette.brand, startPoint: .top, endPoint: .bottom))
                     .frame(width: 112, height: 112)
+                    .modifier(Breathing())
                     .glassEffect(.regular.tint(Palette.accent.opacity(0.2)), in: .circle)
-                    .symbolEffect(.breathe)
             }
             Text(title)
                 .font(.system(.title2, design: .rounded, weight: .heavy))
@@ -381,6 +383,22 @@ struct EmptyState: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 24)
+    }
+}
+
+/// Swells and settles, over and over. A transform: a `symbolEffect` that repeats draws its symbol again on every frame, for as
+/// long as it is on screen.
+private struct Breathing: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var swollen = false
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(swollen ? 1.07 : 1)
+            .onAppear {
+                guard !reduceMotion, !LaunchOptions.isUITesting else { return }
+                withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { swollen = true }
+            }
     }
 }
 
