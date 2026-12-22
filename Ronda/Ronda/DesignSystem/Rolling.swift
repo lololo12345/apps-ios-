@@ -36,13 +36,11 @@ struct Rolling: View {
     var body: some View {
         let up = course.isUp(goingTo: value)
         let still = LaunchOptions.holdsStill
-        let digit: AnyTransition = still ? .identity : .roll(calm: calmMotion, speed: speed, pace: pace)
-        let words: AnyTransition = still ? .identity : .phrase(calm: calmMotion, speed: speed)
         RollLine(least: least) {
             ForEach(whole ? [RollPiece(text: text, isDigit: true)] : RollPiece.pieces(of: text)) { piece in
                 Text(verbatim: piece.text)
                     .layoutValue(key: RollLine.IsDigit.self, value: piece.isDigit)
-                    .transition(piece.isDigit ? digit : words)
+                    .transition(still ? .identity : AnyTransition(Roll(isDigit: piece.isDigit, calm: calmMotion, speed: speed, pace: pace)))
             }
         }
         .environment(\.rollsUp, up)
@@ -178,43 +176,54 @@ private struct RollLine: Layout {
     private func width(of pieces: [Piece]) -> CGFloat { pieces.reduce(0) { $0 + $1.size.width } }
 }
 
-private extension AnyTransition {
-    /// The old one is on its way first and fades at once; the new one comes behind it and settles with a little life.
-    @MainActor
-    static func roll(calm: Bool, speed: MotionSpeed, pace: Double) -> AnyTransition {
-        let leaving = speed.adjust(.easeOut(duration: 0.2 / pace)), fadingOut = speed.adjust(.easeOut(duration: 0.13 / pace))
-        let arriving = speed.adjust(.spring(duration: 0.38 / pace, bounce: 0.24)), fadingIn = speed.adjust(.easeOut(duration: 0.2 / pace))
-        guard !calm else {
-            return .asymmetric(insertion: .opacity.animation(fadingIn), removal: .opacity.animation(fadingOut))
-        }
-        let place = RollPose(turn: 0)
-        return .asymmetric(
-            insertion: .modifier(active: RollPose(turn: -1), identity: place).animation(arriving).combined(with: .opacity.animation(fadingIn)),
-            removal: .modifier(active: RollPose(turn: 1), identity: place).animation(leaving).combined(with: .opacity.animation(fadingOut)))
+/// The old digit is on its way first and fades at once; the new one comes behind it and settles with a little life. The words between two
+/// numbers do as any other phrase (see `View.phrase(_:)`).
+private struct Roll: Transition {
+    let isDigit: Bool
+    let calm: Bool
+    let speed: MotionSpeed
+    let pace: Double
+
+    static var properties: TransitionProperties { TransitionProperties(hasMotion: false) }
+
+    func body(content: Content, phase: TransitionPhase) -> some View {
+        let leaves = phase == .didDisappear
+        let fading = leaves ? Animation.easeOut(duration: (isDigit ? 0.13 : 0.1) / pace)
+            : isDigit ? .easeOut(duration: 0.2 / pace) : .smooth(duration: 0.28 / pace).delay(0.07 / pace)
+        let moving = leaves ? Animation.easeOut(duration: (isDigit ? 0.2 : 0.1) / pace)
+            : isDigit ? .spring(duration: 0.38 / pace, bounce: 0.24) : .smooth(duration: 0.28 / pace).delay(0.07 / pace)
+        content
+            .paced(speed.adjust(fading)) { $0.opacity(phase.isIdentity ? 1 : 0) }
+            .paced(speed.adjust(moving)) { $0.modifier(RollPose(way: calm ? 0 : phase.value, isDigit: isDigit)) }
     }
 }
 
 private struct RollPose: ViewModifier {
     /// −1 on its way in, 1 on its way out, 0 in its place.
-    let turn: CGFloat
+    let way: Double
+    let isDigit: Bool
     @Environment(\.rollsUp) private var up
 
     func body(content: Content) -> some View {
-        content.modifier(RollEffect(turn: up ? turn : -turn).ignoredByLayout())
+        content.modifier(RollEffect(turn: isDigit ? (up ? way : -way) : 0, rise: isDigit ? 0 : way < 0 ? 9 : -6 * way).ignoredByLayout())
     }
 }
 
-/// A digit on the drum: in its place, as it is; a turn away, further up or down and smaller.
+/// A digit on the drum: in its place, as it is; a turn away, further up or down and smaller. The words only go up, so many points.
 struct RollEffect: GeometryEffect {
     var turn: CGFloat
+    var rise: CGFloat = 0
 
-    nonisolated var animatableData: CGFloat {
-        get { turn }
-        set { turn = newValue }
+    nonisolated var animatableData: AnimatablePair<CGFloat, CGFloat> {
+        get { AnimatablePair(turn, rise) }
+        set {
+            turn = newValue.first
+            rise = newValue.second
+        }
     }
 
     nonisolated func effectValue(size: CGSize) -> ProjectionTransform {
-        guard turn != 0 else { return ProjectionTransform() }
+        guard turn != 0 else { return ProjectionTransform(CGAffineTransform(translationX: 0, y: rise)) }
         // More than half its own height; the huge ones of a countdown, not so far.
         let way = min(size.height * 0.55, 18 + size.height * 0.16)
         let scale = 1 - 0.35 * min(1, abs(turn))

@@ -138,7 +138,7 @@ private struct NewCardField: View {
                 Label("Esa carta ya la tienes en este juego.", systemImage: "exclamationmark.circle.fill")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Neon.crimson.ink)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
+                    .transition(.pose(y: -16, fades: true))
             }
         }
         .onChange(of: game) { withAnimation(.smooth(duration: 0.3)) { rejected = nil } }

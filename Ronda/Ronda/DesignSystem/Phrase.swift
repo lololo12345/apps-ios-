@@ -32,26 +32,23 @@ private struct PhraseChange<Value: Hashable, Words: View>: View {
 }
 
 extension AnyTransition {
-    /// See `View.phrase(_:)`. Its pace is its own: whatever moves around it, it is read as soon as possible.
-    @MainActor
-    static func phrase(calm: Bool, speed: MotionSpeed) -> AnyTransition {
-        let leaving = speed.adjust(.easeOut(duration: 0.1))
-        let arriving = speed.adjust(.smooth(duration: 0.28).delay(0.07))
-        guard !calm else {
-            return .asymmetric(insertion: .opacity.animation(arriving), removal: .opacity.animation(leaving))
-        }
-        return .asymmetric(insertion: .pose(y: 9).combined(with: .opacity).animation(arriving),
-                           removal: .pose(y: -6).combined(with: .opacity).animation(leaving))
-    }
-
     /// Something that joins the end of a centred row («1 acierto», beside the pot). The row moves over to make room for it, and it
     /// comes along at the same distance: waiting in its place, the others would still be on top of it.
     @MainActor
     static func alongside(spacing: CGFloat, calm: Bool) -> AnyTransition {
-        guard !calm else { return .opacity }
-        return .modifier(active: AlongsideShift(away: 1, spacing: spacing).ignoredByLayout(),
-                         identity: AlongsideShift(away: 0, spacing: spacing).ignoredByLayout())
-            .combined(with: .opacity.animation(.easeOut(duration: 0.16)))
+        calm ? .opacity : AnyTransition(Alongside(spacing: spacing))
+    }
+}
+
+private struct Alongside: Transition {
+    let spacing: CGFloat
+
+    static var properties: TransitionProperties { TransitionProperties(hasMotion: false) }
+
+    func body(content: Content, phase: TransitionPhase) -> some View {
+        content
+            .paced(.easeOut(duration: 0.16)) { $0.opacity(phase.isIdentity ? 1 : 0) }
+            .modifier(AlongsideShift(away: phase.isIdentity ? 0 : 1, spacing: spacing).ignoredByLayout())
     }
 }
 

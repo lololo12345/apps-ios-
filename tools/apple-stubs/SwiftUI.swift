@@ -264,7 +264,15 @@ public struct AnyTransition: Sendable {
     public func combined(with other: AnyTransition) -> AnyTransition { self }
     public func animation(_ animation: Animation?) -> AnyTransition { self }
 }
-@MainActor @preconcurrency public protocol Transition { associatedtype Body: View; @ViewBuilder func body(content: Content, phase: TransitionPhase) -> Body; typealias Content = PlaceholderContentView<Self> }
+@MainActor @preconcurrency public protocol Transition {
+    associatedtype Body: View
+    @ViewBuilder func body(content: Content, phase: TransitionPhase) -> Body
+    static var properties: TransitionProperties { get }
+    typealias Content = PlaceholderContentView<Self>
+}
+extension Transition { public static var properties: TransitionProperties { TransitionProperties() } }
+public struct TransitionProperties: Sendable { public init(hasMotion: Bool = true) {}; public var hasMotion: Bool { true } }
+extension AnyTransition { public init<T: Transition>(_ transition: T) { self = .identity } }
 public enum TransitionPhase: Sendable { case willAppear, identity, didDisappear; public var isIdentity: Bool { self == .identity }; public var value: Double { 0 } }
 public struct BlurReplaceTransition: Transition { public func body(content: Content, phase: TransitionPhase) -> some View { content } }
 extension Transition where Self == BlurReplaceTransition { public static var blurReplace: BlurReplaceTransition { .init() } }

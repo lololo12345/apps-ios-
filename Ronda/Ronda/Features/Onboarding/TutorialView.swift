@@ -461,8 +461,7 @@ private struct TableScene: View {
                     .font(.system(.title2, design: .rounded, weight: .heavy))
                     .gradientText(Self.colors[turn])
                     .id(turn)
-                    .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity),
-                                            removal: .move(edge: .top).combined(with: .opacity)))
+                    .transition(Passage(arrival: .init(pose: PoseEffect(y: 30)), departure: .init(pose: PoseEffect(y: -30))))
             }
             .frame(width: 108, height: 56)
             .clipped()
@@ -628,7 +627,7 @@ private struct CardScene: View {
                         .padding(.vertical, 2)
                         .background(Capsule().fill(Neon.amber))
                         .offset(x: 10, y: -10)
-                        .transition(.pose(scale: 0.3).combined(with: .opacity))
+                        .transition(.pose(scale: 0.3, fades: true))
                 }
             }
             .posed(scale: on ? 1.06 : 1)

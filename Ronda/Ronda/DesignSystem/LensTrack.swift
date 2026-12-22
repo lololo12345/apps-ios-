@@ -92,7 +92,7 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
                     LensLayer(place: place, lifted: lifted, grow: liftScale, resizes: true) {
                         if lifted {
                             LensBubble(outline: bubble)
-                                .transition(.pose(scale: 0.7).combined(with: .opacity))
+                                .transition(.pose(scale: 0.7, fades: true))
                         }
                     }
                 }
