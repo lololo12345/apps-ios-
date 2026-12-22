@@ -217,6 +217,51 @@ final class FilmTests: Walk {
         rest(1)
     }
 
+    /// The iPhone saving battery: no glows and nothing that moves by itself, but every change of screen as smooth as ever. With the
+    /// rest of the screen still, whatever moved last must end exactly in its place. Then the same with Efectos ligeros, whose
+    /// panes are painted instead of glass.
+    @MainActor
+    func testFilmSavingBattery() {
+        Self.stopWaitingForStillness()
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-film", "-revealAnswers", "-lowPower"]
+        app.launch()
+        rest(3)
+        for painted in [false, true] {
+            if painted {
+                tap("home.settings", app, then: 1.2)
+                let light = app.switches["settings.lightEffects"].firstMatch
+                for _ in 0..<8 where !(light.exists && light.frame.maxY < app.windows.firstMatch.frame.maxY - 80) {
+                    app.swipeUp(velocity: .slow)
+                    rest(0.8)
+                }
+                // On the switch itself, at the end of its row.
+                light.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+                rest(1.5)
+                tap("Listo", app)
+            }
+            play("game.normal.neverHave", in: app) {
+                tap("pick.Leo", app, then: 2)
+                tap("prompt.next", app)
+                tap("prompt.next", app)
+            }
+            tap("mode.hot", app, then: 2)
+            if app.buttons["hot.accept"].exists { tap("hot.accept", app, then: 2) }
+            tap("mode.normal", app, then: 2)
+            play("game.normal.wouldRather", in: app) {
+                tap("rather.vote", app, then: 3)
+                tap("pick.Ana", app, then: 1.5)
+                tap("rather.next", app)
+            }
+            play("game.normal.roulette", in: app) {
+                tap("roulette.spin", app, then: 5)
+            }
+            tap("home.scoreboard", app, then: 2)
+            tap("Cerrar", app)
+        }
+        rest(1)
+    }
+
     /// The gestures iOS puts on a screen that has grown out of a tile, a swipe down and a pinch: what they look like in a game with
     /// nothing at stake, and that they do nothing in the middle of a round. The log says what each one did.
     @MainActor
