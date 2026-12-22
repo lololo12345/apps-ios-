@@ -7,17 +7,29 @@
 //   D <hora> <ms> <ancho> <alto> <x> <y> <capa> <dueño>     una capa que se dibuja de nuevo, y dónde está su centro
 //   H <hora> <vista> <qué>                                  una pantalla entera se entera de un cambio (el tinte, un rasgo de iOS):
 //                                                           todo lo que hay en ella se vuelve a dibujar
+//   I <proceso> <dirección> <ruta>                          dónde está en la memoria cada biblioteca, para ponerles nombre a las pilas
+//
+// Y en METER_OUT.pilas, qué estaba haciendo el hilo principal en cada milisegundo de las pasadas largas: a partir de los doce primeros,
+// que son los que se notan. `profile/names.py` les pone nombre y `tools/profile/pass_report.py` dice en qué se va cada una.
 //
 // Mientras dura una pasada no puede salir ningún fotograma nuevo que dependa de la app: a 120 Hz, lo que pasa de 8,3 ms se ve.
 // `tools/meter_report.py` lo resume toque a toque. Nunca va dentro de una app: solo existe mientras se mide.
 #import <QuartzCore/QuartzCore.h>
 #import <UIKit/UIKit.h>
+#import <mach-o/dyld.h>
+#import <mach/mach.h>
+#import <mach/mach_time.h>
 #import <objc/runtime.h>
+#import <pthread.h>
+#import <stdatomic.h>
+#import <sys/mman.h>
 #import <time.h>
 
 static FILE *out;
 /// Lo que la pasada de ahora lleva dibujando.
 static double drawing;
+/// Cuándo ha empezado la pasada de ahora; nada, mientras el hilo principal duerme.
+static _Atomic double passStarted;
 static __thread int depth;
 
 static double wall(void) { return CFAbsoluteTimeGetCurrent() + kCFAbsoluteTimeIntervalSince1970; }
@@ -37,10 +49,12 @@ static void watchPasses(void) {
         began = CACurrentMediaTime();
         spent = processor();
         drawing = 0;
+        atomic_store(&passStarted, began);
     });
     // El último de todos: después de que Core Animation haya mandado los cambios.
     CFRunLoopObserverRef last = CFRunLoopObserverCreateWithHandler(NULL, kCFRunLoopBeforeWaiting | kCFRunLoopExit, true, LONG_MAX, ^(CFRunLoopObserverRef observer, CFRunLoopActivity activity) {
         if (began == 0) return;
+        atomic_store(&passStarted, 0);
         double length = CACurrentMediaTime() - began;
         if (length > 0.0005) {
             fprintf(out, "P %.4f %.2f %.2f %.2f\n", wall() - length, length * 1000, (processor() - spent) * 1000, drawing * 1000);
@@ -49,6 +63,101 @@ static void watchPasses(void) {
     });
     CFRunLoopAddObserver(CFRunLoopGetMain(), first, kCFRunLoopCommonModes);
     CFRunLoopAddObserver(CFRunLoopGetMain(), last, kCFRunLoopCommonModes);
+}
+
+#pragma mark - Qué hace en las largas
+
+/// Sitio para las pilas: una detrás de otra, cada una con su hora, cuántas direcciones lleva y las direcciones, de dentro afuera. Solo ocupa
+/// lo que se usa. Las escribe el vigilante y las lleva al disco el hilo que guarda lo demás.
+static uint64_t *stacks;
+static const size_t room = (size_t)1 << 25;
+static _Atomic size_t written;
+static size_t saved;
+static FILE *stacksOut;
+static thread_t mainThread;
+static uint64_t stackLow, stackHigh;
+
+/// Por dónde va el hilo principal, parado un instante. Mientras está parado no se puede pedir memoria ni nada que él pudiera tener cogido.
+static size_t look(uint64_t *frames, size_t most) {
+    arm_thread_state64_t state;
+    mach_msg_type_number_t size = ARM_THREAD_STATE64_COUNT;
+    if (thread_suspend(mainThread) != KERN_SUCCESS) return 0;
+    size_t count = 0;
+    if (thread_get_state(mainThread, ARM_THREAD_STATE64, (thread_state_t)&state, &size) == KERN_SUCCESS) {
+        frames[count++] = (uint64_t)arm_thread_state64_get_pc(state);
+        uint64_t frame = (uint64_t)arm_thread_state64_get_fp(state);
+        while (count < most && frame >= stackLow && frame + 16 <= stackHigh && (frame & 7) == 0) {
+            const uint64_t *pair = (const uint64_t *)frame;
+            if (pair[1] == 0) break;
+            frames[count++] = pair[1] & 0x0000FFFFFFFFFFFFull;
+            if (pair[0] <= frame) break;
+            frame = pair[0];
+        }
+    }
+    thread_resume(mainThread);
+    return count;
+}
+
+static void *watchLongPasses(void *nothing) {
+    pthread_setname_np("medidor");
+    pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
+    mach_timebase_info_data_t base;
+    mach_timebase_info(&base);
+    const uint64_t step = 1000000ull * base.denom / base.numer;
+    const size_t deepest = 512;
+    for (uint64_t next = mach_absolute_time();; ) {
+        next += step;
+        // Si va con retraso no intenta recuperarlo.
+        uint64_t now = mach_absolute_time();
+        if (next < now) next = now + step;
+        mach_wait_until(next);
+        double started = atomic_load(&passStarted);
+        if (started == 0 || CACurrentMediaTime() - started < 0.012) continue;
+        size_t place = atomic_load(&written);
+        if (place + deepest + 2 > room) return NULL;
+        double time = wall();
+        size_t count = look(stacks + place + 2, deepest);
+        if (count == 0) continue;
+        memcpy(stacks + place, &time, sizeof time);
+        stacks[place + 1] = count;
+        atomic_store(&written, place + 2 + count);
+    }
+}
+
+static void saveStacks(void) {
+    if (!stacksOut) return;
+    size_t end = atomic_load(&written);
+    if (end > saved) fwrite(stacks + saved, sizeof(uint64_t), end - saved, stacksOut);
+    saved = end;
+    fflush(stacksOut);
+}
+
+static void noteLibrary(const struct mach_header *header, intptr_t slide) {
+    for (uint32_t i = _dyld_image_count(); i-- > 0; ) {
+        if (_dyld_get_image_header(i) != header) continue;
+        fprintf(out, "I %d %llx %s\n", getpid(), (unsigned long long)(uintptr_t)header, _dyld_get_image_name(i));
+        return;
+    }
+}
+
+/// Desde el hilo principal, al arrancar.
+static void startWatching(const char *path) {
+    char name[2048];
+    snprintf(name, sizeof name, "%s.pilas", path);
+    stacksOut = fopen(name, "ab");
+    stacks = mmap(NULL, room * sizeof(uint64_t), PROT_READ | PROT_WRITE, MAP_ANON | MAP_PRIVATE, -1, 0);
+    if (!stacksOut || stacks == MAP_FAILED) return;
+    // Cada proceso empieza con una pila que no lo es: sin hora, y con su número.
+    stacks[0] = 0;
+    stacks[1] = 1;
+    stacks[2] = (uint64_t)getpid();
+    atomic_store(&written, 3);
+    mainThread = mach_thread_self();
+    stackHigh = (uint64_t)(uintptr_t)pthread_get_stackaddr_np(pthread_self());
+    stackLow = stackHigh - pthread_get_stacksize_np(pthread_self());
+    _dyld_register_func_for_add_image(noteLibrary);
+    pthread_t watcher;
+    pthread_create(&watcher, NULL, watchLongPasses, NULL);
 }
 
 #pragma mark - Dedos
@@ -205,6 +314,7 @@ __attribute__((constructor)) static void start(void) {
     if (!path || !(out = fopen(path, "a"))) return;
     setvbuf(out, NULL, _IOFBF, 1 << 18);
     fprintf(out, "A %.4f %d\n", wall(), getpid());
+    startWatching(path);
     watchPasses();
     [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidFinishLaunchingNotification object:nil queue:nil
                                                 usingBlock:^(NSNotification *notification) {
@@ -217,6 +327,9 @@ __attribute__((constructor)) static void start(void) {
     static dispatch_source_t timer;
     timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_global_queue(QOS_CLASS_UTILITY, 0));
     dispatch_source_set_timer(timer, dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), NSEC_PER_SEC, NSEC_PER_SEC / 10);
-    dispatch_source_set_event_handler(timer, ^{ fflush(out); });
+    dispatch_source_set_event_handler(timer, ^{
+        fflush(out);
+        saveStacks();
+    });
     dispatch_resume(timer);
 }

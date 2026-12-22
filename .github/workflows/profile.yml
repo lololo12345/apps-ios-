@@ -8,8 +8,8 @@ name: Perfil
 #       engancharse a una app del simulador en estas máquinas). La escena avisa, con el archivo /tmp/perfil-listo, de que ya empieza lo
 #       que hay que medir: el arranque de la app queda fuera. Dice EN QUÉ se va el tiempo.
 #   «medidor: testA testB»  el medidor (`tools/profile/meter.m`), con esos tests de ProfileTests o de FilmTests: cuánto tiene parada a
-#       la pantalla cada toque y qué capas se dibujan de nuevo. Dice CUÁNDO, y con él dentro la app va a su paso, sin que nadie la pare.
-#       Si solo está esta línea, no se toman muestras.
+#       la pantalla cada toque, qué capas se dibujan de nuevo y qué hacía en cada milisegundo de las pasadas largas
+#       (`tools/profile/pass_report.py`). Dice CUÁNDO, y con él dentro la app va a su paso. Si solo está esta línea, no se toman muestras.
 #   «banco»  el banco de pruebas (`<App>Tests/Workbench.swift`): cuánto cuesta poner en la pantalla cada pieza, una a una. Dice QUÉ
 #       aligerar. Sin una línea «solo:», tampoco se toman muestras.
 #
@@ -107,7 +107,15 @@ jobs:
             grep -E "error:|Falta|Executed" "perfil/$SCENE.medidor.log" | cut -c1-200 | sort -u | head -10 || true
             echo "::endgroup::"
           done
-          if [ -n "$METERED" ]; then python3 -I ../tools/meter_report.py perfil 200 60 | tee perfil/medidor.txt; fi
+          if [ -n "$METERED" ]; then
+            # What each long pass was doing, with names: the app, open again with the meter in it, says where everything is now.
+            SIMCTL_CHILD_DYLD_INSERT_LIBRARIES="$PWD/meter.dylib" SIMCTL_CHILD_METER_OUT="$PWD/nombres.txt" \
+              xcrun simctl launch --terminate-running-process "$SIM_ID" "$BUNDLE" -uiTesting -film > abierta.txt || true
+            sleep 8
+            python3 -I ../tools/profile/names.py perfil "$(sed 's/.*: *//' abierta.txt)" nombres.txt || true
+            xcrun simctl terminate "$SIM_ID" "$BUNDLE" || true
+            python3 -I ../tools/meter_report.py perfil 200 60 | tee perfil/medidor.txt
+          fi
           if [ -n "$METERED$BENCH" ] && [ -z "$ONLY" ]; then exit 0; fi
           # The launch, from its first instants: `sample` waits for the app to exist. Twice: opening at the home, and the first time ever.
           pkill -f "${APP}UITests-Runner" || true

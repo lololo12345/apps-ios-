@@ -48,7 +48,9 @@ class Walk: XCTestCase {
     func reach(_ id: String, _ app: XCUIApplication) {
         let button = app.buttons[id].firstMatch
         let screen = app.windows.firstMatch.frame
-        for _ in 0..<8 where !(button.exists && button.frame.minY > 130 && button.frame.maxY < screen.maxY - 60) {
+        // Each look at a long sheet takes the test a second or two: no more of them than needed.
+        for _ in 0..<8 {
+            if button.exists, button.frame.minY > 130, button.frame.maxY < screen.maxY - 60 { return }
             app.swipeUp(velocity: .slow)
             rest(0.8)
         }

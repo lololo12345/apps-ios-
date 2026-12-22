@@ -241,7 +241,8 @@ final class FilmTests: Walk {
             if painted {
                 tap("home.settings", app, then: 1.2)
                 let light = app.switches["settings.lightEffects"].firstMatch
-                for _ in 0..<8 where !(light.exists && light.frame.maxY < app.windows.firstMatch.frame.maxY - 80) {
+                for _ in 0..<8 {
+                    if light.exists, light.frame.maxY < app.windows.firstMatch.frame.maxY - 80 { break }
                     app.swipeUp(velocity: .slow)
                     rest(0.8)
                 }
