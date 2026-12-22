@@ -921,7 +921,7 @@ struct StatTile: View {
     let label: String
     let symbol: String
     let colors: [Color]
-    /// Its colours in Hot, from the moment they may be needed (see `NeonCard.otherColors`).
+    /// Its colours in Hot, from the moment they may be needed (see `TwoToneCard`).
     var hotColors: [Color]?
     var hot = false
     /// A shorter value for when the whole one doesn't fit («Maximiliano» for «Maximiliano José»).
@@ -959,7 +959,7 @@ struct StatTile: View {
                 .minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .modifier(NeonCard(colors: colors, otherColors: hotColors, showsOther: hot, paintsTint: true, radius: 18, padding: 12, glow: 0.10))
+        .modifier(TwoToneCard(colors: colors, otherColors: hotColors, showsOther: hot, radius: 18, padding: 12, glow: 0.10))
         .motion(.smooth(duration: 0.3), value: hot)
         .accessibilityElement(children: .combine)
         // VoiceOver goes round the tile, not round the light it gives off, which reaches over its neighbours.

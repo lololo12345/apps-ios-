@@ -340,7 +340,7 @@ private struct GlassPane<S: Shape>: ViewModifier {
     let shape: S
     /// Painted, it lets nothing through (see `NeonCard.solid`).
     var solid = false
-    /// Whatever lies on it brings its colour (see `NeonCard.paintsTint`): painted, it adds none, not even the grey of clear glass.
+    /// Whatever lies on it brings its colour (see `TwoToneCard`): painted, it adds none, not even the grey of clear glass.
     var bare = false
     @Environment(\.paintedPanes) private var painted
 
@@ -383,17 +383,50 @@ struct SoftLight: View {
     }
 }
 
+/// What a card is painted with, over its glass and under it, as strong as the settings and the page want it.
+@MainActor
+private struct CardPaint {
+    let radius: CGFloat
+    let dark: Bool
+    /// Luz tenue: softer wash and rim, and only a hint of light under the card.
+    let dim: Bool
+
+    private var strength: Double { dim ? 0.55 : 1 }
+    var shape: RoundedRectangle { RoundedRectangle(cornerRadius: radius, style: .continuous) }
+    /// How much of the card's colour goes in its glass.
+    var tint: Double { (dark ? 0.16 : 0.12) * strength }
+
+    /// A wash of the card's own colours inside the glass, strongest in the top corner.
+    func wash(_ first: Color, _ last: Color) -> some View {
+        shape.fill(LinearGradient(colors: [first.opacity((dark ? 0.24 : 0.16) * strength), last.opacity((dark ? 0.08 : 0.05) * strength)],
+                                  startPoint: .topLeading, endPoint: .bottomTrailing))
+    }
+
+    /// Neon rim: the two colours meet through a brighter, glassy highlight.
+    func rim(_ first: Color, _ last: Color) -> some View {
+        Rim([first.opacity(0.9 * strength), .white.opacity(dark ? 0.22 : 0.5), last.opacity(0.8 * strength)], in: .rounded(radius), lineWidth: 1.2)
+    }
+
+    /// A thin diagonal shine across the top corner, like light on glass.
+    var shine: some View {
+        shape.fill(LinearGradient(colors: [.white.opacity(dark ? 0.12 : 0.28), .clear], startPoint: .topLeading, endPoint: UnitPoint(x: 0.45, y: 0.35)))
+            .allowsHitTesting(false)
+    }
+
+    /// Neon glow under the card: a radial gradient instead of a blurred shadow. Same look, but nothing is
+    /// blurred while cards deal, flip or scroll, so everything stays at the display's full refresh rate.
+    func light(_ first: Color, _ last: Color, glow: Double) -> some View {
+        let glow = dim ? glow * 0.35 : glow
+        return SoftLight(colors: [first.opacity(glow), last.opacity(glow * 0.35)])
+    }
+
+    /// More of the light comes out below than above, as if the card floated a little over it.
+    static let spread = EdgeInsets(top: -14, leading: -24, bottom: -50, trailing: -24)
+}
+
 /// Card surface with a neon gradient rim.
 struct NeonCard: ViewModifier {
-    var colors: [Color]
-    /// A second set of colours, for a card that changes from one to the other (the tiles over the home: Normal and Hot). Both
-    /// are painted, one over another, and changing only fades them: colours that turn little by little into others would
-    /// paint the whole card again on every frame.
-    var otherColors: [Color]?
-    var showsOther = false
-    /// For those that change, from before they have their other colours: what would be the tint of the glass is painted with the
-    /// rest. Glass changes its tint in a flash, and with it the container draws all of its panes again.
-    var paintsTint = false
+    let colors: [Color]
     var radius: CGFloat = Metrics.radius
     var padding: CGFloat = 20
     /// Strength of the coloured light under the card (0 = none). Small cards that sit side by side use little or
@@ -408,58 +441,69 @@ struct NeonCard: ViewModifier {
     @Environment(\.dimLights) private var dimLights
 
     func body(content: Content) -> some View {
-        let dark = scheme == .dark
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        // Luz tenue: softer wash and rim, and only a hint of light under the card.
-        let wash = dimLights ? 0.55 : 1
-        let tint = (dark ? 0.16 : 0.12) * wash
-        let glow = dimLights ? self.glow * 0.35 : self.glow
+        let paint = CardPaint(radius: radius, dark: scheme == .dark, dim: dimLights)
+        let first = colors.first ?? Neon.violet, last = colors.last ?? Neon.violet
         content
             .padding(padding)
-            // A wash of the card's own colours inside the glass, strongest in the top corner.
-            .background {
-                painted { first, last in
-                    shape.fill(LinearGradient(colors: [first.opacity((dark ? 0.24 : 0.16) * wash), last.opacity((dark ? 0.08 : 0.05) * wash)],
-                                              startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .background { if paintsTint { shape.fill(first.opacity(tint)) } }
-                }
-            }
-            // Neon rim: the two colours meet through a brighter, glassy highlight.
-            .overlay {
-                painted { first, last in
-                    Rim([first.opacity(0.9 * wash), .white.opacity(dark ? 0.22 : 0.5), last.opacity(0.8 * wash)], in: .rounded(radius), lineWidth: 1.2)
-                }
-            }
-            // A thin diagonal shine across the top corner, like light on glass.
-            .overlay(alignment: .topLeading) {
-                shape.fill(LinearGradient(colors: [.white.opacity(dark ? 0.12 : 0.28), .clear], startPoint: .topLeading, endPoint: UnitPoint(x: 0.45, y: 0.35)))
-                    .allowsHitTesting(false)
-            }
-            .glassKeyLight(in: shape)
+            .background { paint.wash(first, last) }
+            .overlay { paint.rim(first, last) }
+            .overlay { paint.shine }
+            .glassKeyLight(in: paint.shape)
             // Real Liquid Glass, tinted with the card's colour: it refracts the night lights behind it. After the rim and the
             // shine, so they are part of what it carries: in a `GlassEffectContainer`, whatever is laid over a pane later on is
             // drawn under it.
-            .modifier(GlassPane(tint: paintsTint ? nil : (colors.first ?? Neon.violet).opacity(tint), shape: shape, solid: solid, bare: paintsTint))
-            // Neon glow under the card: a radial gradient instead of a blurred shadow. Same look, but nothing is
-            // blurred while cards deal, flip or scroll, so everything stays at the display's full refresh rate.
-            // More of it comes out below than above, as if the card floated a little over its own light.
+            .modifier(GlassPane(tint: first.opacity(paint.tint), shape: paint.shape, solid: solid))
             .background {
                 if glow > 0 && !lightEffects {
-                    painted { first, last in
-                        SoftLight(colors: [first.opacity(glow), last.opacity(glow * 0.35)])
-                    }
-                    .padding(EdgeInsets(top: -14, leading: -24, bottom: -50, trailing: -24))
+                    paint.light(first, last, glow: glow).padding(CardPaint.spread)
+                }
+            }
+    }
+}
+
+/// The same card for something that changes from one set of colours to another: the tiles over the home, Normal and Hot, or an option when it
+/// is chosen. Both are painted, one over another, and changing only fades them: colours that turn little by little into others would
+/// paint the whole card again on every frame.
+struct TwoToneCard: ViewModifier {
+    let colors: [Color]
+    /// The other ones, from the moment they may be needed.
+    let otherColors: [Color]?
+    let showsOther: Bool
+    var radius: CGFloat = Metrics.radius
+    var padding: CGFloat = 20
+    var glow: Double = 0.26
+
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.lightEffects) private var lightEffects
+    @Environment(\.dimLights) private var dimLights
+
+    func body(content: Content) -> some View {
+        let paint = CardPaint(radius: radius, dark: scheme == .dark, dim: dimLights)
+        content
+            .padding(padding)
+            .background {
+                // What would be the tint of the glass is painted with the rest, even before there are other colours. Glass changes its tint
+                // in a flash, and with it the container draws all of its panes again.
+                coats { first, last in paint.wash(first, last).background { paint.shape.fill(first.opacity(paint.tint)) } }
+            }
+            .overlay { coats { first, last in paint.rim(first, last) } }
+            .overlay { paint.shine }
+            .glassKeyLight(in: paint.shape)
+            .modifier(GlassPane(tint: nil, shape: paint.shape, bare: true))
+            .background {
+                if glow > 0 && !lightEffects {
+                    coats { first, last in paint.light(first, last, glow: glow) }.padding(CardPaint.spread)
                 }
             }
     }
 
-    /// A layer of the card in its colours and, when it has others, in those too, over the first.
-    private func painted<Paint: View>(@ViewBuilder _ paint: (_ first: Color, _ last: Color) -> Paint) -> some View {
+    /// A layer of the card in its colours and in the other ones, over the first.
+    private func coats<Coat: View>(@ViewBuilder _ coat: (_ first: Color, _ last: Color) -> Coat) -> some View {
         ZStack {
-            paint(colors.first ?? Neon.violet, colors.last ?? Neon.violet)
+            coat(colors.first ?? Neon.violet, colors.last ?? Neon.violet)
                 .opacity(showsOther ? 0 : 1)
             if let otherColors {
-                paint(otherColors.first ?? Neon.violet, otherColors.last ?? Neon.violet)
+                coat(otherColors.first ?? Neon.violet, otherColors.last ?? Neon.violet)
                     .opacity(showsOther ? 1 : 0)
             }
         }
@@ -636,11 +680,15 @@ private struct KeyLight<S: Shape>: View {
     var body: some View {
         if let key {
             let pressed = key.isDown
-            // White light on the night, a soft shade on the light page.
-            shape.fill(Color.primary.opacity(0.13))
-                .opacity(pressed ? 1 : 0)
-                .animation(speed.adjust(pressed ? .snappy(duration: 0.12) : .easeOut(duration: 0.3)), value: pressed)
-                .allowsHitTesting(false)
+            // There is one in every tile of the home and in every name: it only exists while a finger needs it.
+            ZStack {
+                if pressed {
+                    // White light on the night, a soft shade on the light page.
+                    shape.fill(Color.primary.opacity(0.13)).transition(.opacity)
+                }
+            }
+            .animation(speed.adjust(pressed ? .snappy(duration: 0.12) : .easeOut(duration: 0.3)), value: pressed)
+            .allowsHitTesting(false)
         }
     }
 }

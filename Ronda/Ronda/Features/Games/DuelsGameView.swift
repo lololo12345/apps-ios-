@@ -47,8 +47,8 @@ struct DuelsGameView: View {
                                         PickMark(isOn: kind == item, tint: (colors.first ?? .white).ink)
                                     }
                                     // Grey until it is chosen; both looks are painted, and choosing one only fades them.
-                                    .modifier(NeonCard(colors: [Neon.hairline, Neon.hairline], otherColors: colors, showsOther: kind == item,
-                                                       paintsTint: true, radius: 18, padding: 14))
+                                    .modifier(TwoToneCard(colors: [Neon.hairline, Neon.hairline], otherColors: colors, showsOther: kind == item,
+                                                          radius: 18, padding: 14))
                                 }
                                 .buttonStyle(GlassKeyStyle())
                                 .accessibilityAddTraits(kind == item ? .isSelected : [])
