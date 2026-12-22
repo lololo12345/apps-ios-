@@ -148,7 +148,7 @@ struct ImpostorGameView: View {
                                 .foregroundStyle(.secondary)
                         }
                     }
-                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                    .transition(.opacity.combined(with: .pose(scale: 0.96)))
                     .accessibilityIdentifier("impostor.role")
                 } else {
                     VStack(spacing: 10) {

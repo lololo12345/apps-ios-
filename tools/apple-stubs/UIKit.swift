@@ -28,7 +28,7 @@ public func CATransform3DScale(_ t: CATransform3D, _ sx: CGFloat, _ sy: CGFloat,
 public enum CGLineCap: Sendable { case butt, round, square }
 public enum CGLineJoin: Sendable { case miter, round, bevel }
 public final class CGPath: @unchecked Sendable {}
-public final class CGColor: Hashable, @unchecked Sendable { public static func == (a: CGColor, b: CGColor) -> Bool { a === b }; public func hash(into hasher: inout Hasher) {} }
+public final class CGColor: Hashable, @unchecked Sendable { public var alpha: CGFloat { 1 }; public func copy(alpha: CGFloat) -> CGColor? { self }; public static func == (a: CGColor, b: CGColor) -> Bool { a === b }; public func hash(into hasher: inout Hasher) {} }
 public final class CGImage: @unchecked Sendable { public var width: Int { 0 }; public var height: Int { 0 }; public var bitsPerComponent: Int { 8 } }
 public final class CGColorSpace: @unchecked Sendable {
     public static let sRGB = "sRGB", displayP3 = "displayP3", extendedSRGB = "extendedSRGB"
@@ -131,7 +131,14 @@ open class CALayer: NSObject {
     public func addSublayer(_ layer: CALayer) {}
     public func add(_ anim: CAAnimation, forKey key: String?) {}
     public func removeAnimation(forKey key: String) {}
+    public func removeAllAnimations() {}
+    public func setAffineTransform(_ m: CGAffineTransform) {}
+    public func animationKeys() -> [String]? { nil }
+    public var position: CGPoint { get { .zero } set {} }
+    public var opacity: Float { get { 1 } set {} }
+    public func convertTime(_ t: CFTimeInterval, from l: CALayer?) -> CFTimeInterval { t }
 }
+public struct CAMediaTimingFillMode: Sendable { public static let forwards = Self(), backwards = Self(), both = Self(), removed = Self() }
 public struct CAShapeLayerLineCap: Sendable { public static let round = Self(), butt = Self() }
 public final class CAShapeLayer: CALayer {
     public var path: CGPath? { get { nil } set {} }
@@ -149,10 +156,13 @@ public final class CAGradientLayer: CALayer {
     public var startPoint: CGPoint { get { .zero } set {} }
     public var endPoint: CGPoint { get { .zero } set {} }
 }
-public struct CAMediaTimingFunctionName: Sendable { public static let linear = Self(), easeInEaseOut = Self() }
+public struct CAMediaTimingFunctionName: Sendable { public static let linear = Self(), easeIn = Self(), easeOut = Self(), easeInEaseOut = Self() }
 public final class CAMediaTimingFunction: NSObject { public init(name: CAMediaTimingFunctionName) {} }
 open class CAAnimation: NSObject {
     public var duration: CFTimeInterval { get { 0 } set {} }
+    public var beginTime: CFTimeInterval { get { 0 } set {} }
+    public var repeatDuration: CFTimeInterval { get { 0 } set {} }
+    public var fillMode: CAMediaTimingFillMode { get { .removed } set {} }
     public var timingFunction: CAMediaTimingFunction? { get { nil } set {} }
     public var isRemovedOnCompletion: Bool { get { true } set {} }
     public var preferredFrameRateRange: CAFrameRateRange { get { CAFrameRateRange(minimum: 0, maximum: 0) } set {} }

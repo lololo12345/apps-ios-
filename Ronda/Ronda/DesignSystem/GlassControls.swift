@@ -54,7 +54,7 @@ struct GlassSegmented<Value: Hashable & Identifiable>: View {
         }
         .font(compact ? .subheadline.weight(.semibold) : .headline)
         // On the lifted bubble the label looks magnified, as through a lens.
-        .scaleEffect(magnified ? 1.12 : 1)
+        .posed(scale: magnified ? 1.12 : 1)
         .frame(maxWidth: .infinity)
         .padding(.vertical, compact ? 7 : 12)
         .padding(.horizontal, compact ? 8 : 6)

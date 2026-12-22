@@ -304,8 +304,7 @@ private struct GamesPage: View {
                 // while everything else was still on its way).
                 intensityPicker
                     .opacity(settled ? 1 : 0)
-                    .scaleEffect(settled || reduceMotion ? 1 : 0.96)
-                    .offset(y: settled || reduceMotion ? 0 : 16)
+                    .posed(y: settled || reduceMotion ? 0 : 16, scale: settled || reduceMotion ? 1 : 0.96)
                     .motion(reduceMotion ? nil : .spring(duration: 0.55, bounce: 0.2).delay(0.18), value: settled)
             }
             // One container for every tile, like the stats above: the glass of the whole grid is drawn in one pass

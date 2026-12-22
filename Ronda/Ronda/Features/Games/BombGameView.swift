@@ -239,7 +239,7 @@ private struct BombDrawing: View {
     private var change: AnyTransition {
         let resting = AnyTransition.pop(calm: reduceMotion)
         guard phase == .exploded else { return .asymmetric(insertion: resting, removal: .identity) }
-        return .asymmetric(insertion: reduceMotion ? .identity : .scale(scale: 0.7), removal: resting)
+        return .asymmetric(insertion: reduceMotion ? .identity : .pose(scale: 0.7), removal: resting)
     }
 }
 

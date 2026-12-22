@@ -33,25 +33,45 @@ struct Workbench {
         return Double(time.tv_sec) * 1000 + Double(time.tv_nsec) / 1_000_000
     }
 
-    /// Puts a view on the screen again and again, and takes the middle one of all the times.
-    private func time(_ name: String, _ view: some View) async throws {
-        let scene = try Self.scene()
-        // The app itself stays out of it.
-        for window in scene.windows where window.rootViewController != nil {
+    /// What the rest of the app has worked so far: above all, SwiftUI's own thread, the one where it moves things without troubling this one.
+    private static func workedBehind() -> Double {
+        var time = timespec()
+        clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &time)
+        return Double(time.tv_sec) * 1000 + Double(time.tv_nsec) / 1_000_000 - worked()
+    }
+
+    /// The app's own window, as iOS sets it up, with its first screen: kept aside.
+    private static var own: (window: UIWindow, root: UIViewController)?
+
+    /// An empty window, with the app itself out of the way.
+    private static func stage() throws -> UIWindow {
+        let scene = try scene()
+        for window in scene.windows {
+            guard let root = window.rootViewController else { continue }
+            if own == nil { own = (window, root) }
             window.isHidden = true
             window.rootViewController = UIViewController()
         }
+        return UIWindow(windowScene: scene)
+    }
+
+    private func show(_ view: some View, in window: UIWindow) {
+        window.rootViewController = UIHostingController(rootView: view.displaySettings(session).environment(session).environment(tips)
+            .modelContainer(CardStore.container))
+        window.isHidden = false
+        window.layoutIfNeeded()
+        CATransaction.flush()
+    }
+
+    /// Puts a view on the screen again and again, and takes the middle one of all the times.
+    private func time(_ name: String, _ view: some View) async throws {
         var firsts: [Double] = [], totals: [Double] = []
         for _ in 0..<Self.rounds {
             // Whatever the last one left behind is over and done with.
             try await Task.sleep(for: .milliseconds(60))
-            let window = UIWindow(windowScene: scene)
+            let window = try Self.stage()
             let start = Self.worked()
-            window.rootViewController = UIHostingController(rootView: view.displaySettings(session).environment(session).environment(tips)
-                .modelContainer(CardStore.container))
-            window.isHidden = false
-            window.layoutIfNeeded()
-            CATransaction.flush()
+            show(view, in: window)
             firsts.append(Self.worked() - start)
             try await Task.sleep(for: .milliseconds(180))
             totals.append(Self.worked() - start)
@@ -61,6 +81,36 @@ struct Workbench {
         let new = firsts.removeFirst()
         totals.removeFirst()
         note(String(format: "%8.1f %8.1f %8.1f  %@", firsts.sorted()[firsts.count / 2], totals.sorted()[totals.count / 2], new, name as NSString))
+    }
+
+    /// How much this thread works while something moves by itself and nobody touches anything, in milliseconds for each second; how much
+    /// the rest of the app does; and how many of the frames are put together in this one, out of a hundred.
+    ///
+    /// SwiftUI has a thread of its own for what moves, and then this one has next to nothing to do and nothing that happens in it can be seen
+    /// as a jump. But it only uses it when nobody on the screen has to be asked on every frame: here is who does.
+    private func watch(_ name: String, after settled: Double = 0.7, for seconds: Double = 0.8, bare: Bool = false, _ view: some View) async throws {
+        let window = try Self.stage()
+        let spy = Spy()
+        if bare {
+            window.rootViewController = UIHostingController(rootView: view.overlay(alignment: .topLeading) { SpyDot(spy: spy) })
+            window.isHidden = false
+        } else {
+            show(view.overlay(alignment: .topLeading) { SpyDot(spy: spy) }, in: window)
+        }
+        try await Task.sleep(for: .seconds(settled))
+        let start = Self.worked(), behind = Self.workedBehind()
+        try await Task.sleep(for: .seconds(seconds))
+        let work = (Self.worked() - start) / seconds, other = (Self.workedBehind() - behind) / seconds
+        // Now with something that never stops, and that knows who moves it.
+        spy.moves = true
+        try await Task.sleep(for: .milliseconds(250))
+        Tally.here = 0
+        Tally.elsewhere = 0
+        try await Task.sleep(for: .milliseconds(500))
+        let here = Tally.here, elsewhere = Tally.elsewhere
+        note(String(format: "%8.1f %8.1f %6.0f %%  %@", work, other, 100 * Double(here) / Double(max(1, here + elsewhere)), name as NSString))
+        window.isHidden = true
+        window.rootViewController = nil
     }
 
     private func note(_ line: String) {
@@ -218,6 +268,306 @@ struct Workbench {
         try await time("un selector de tres", GlassSegmented(options: PenaltyLevel.allCases, selection: .constant(.normal), compact: true, title: \.title,
                                                             colors: { _ in [Neon.violet, Neon.cyan] }, identifier: { "banco.\($0.rawValue)" }))
         try await time("un campo de texto", TextField("Nombre", text: .constant("")))
+    }
+}
+
+/// The other half of the bench: which thread moves what moves.
+extension Workbench {
+    private static var gear: some View { Image(systemName: "gear").font(.largeTitle) }
+    private static var turning: some View { Restless { gear.modifier(Nod(angle: $0 ? 90 : 0).ignoredByLayout()) } }
+
+    /// The same turning icon, always, next to whatever repeats: each of these is asked again and again whether it has to let go of some view.
+    @Test func whoStopsItRepeating() async throws {
+        let turning = Self.turning, gear = Self.gear
+        let letters = ["a", "b", "c", "d"]
+        note("    aquí   detrás  fotogramas aquí, mientras algo se mueve solo junto a…")
+        try await watch("nada", turning)
+        try await watch("nada, sin los ajustes de la app", bare: true, turning)
+        try await watch("nada que se mueva", gear)
+        try await watch("cuatro letras, una a una", VStack { turning; Text("a"); Text("b"); Text("c"); Text("d") })
+        try await watch("un ForEach de números fijos", VStack { turning; ForEach(0..<4) { Text(verbatim: "\($0)") } })
+        try await watch("un ForEach con nombres", VStack { turning; ForEach(letters, id: \.self) { Text($0) } })
+        try await watch("un ForEach con nombres, sin los ajustes de la app", bare: true, VStack { turning; ForEach(letters, id: \.self) { Text($0) } })
+        try await watch("un ForEach en un HStack", HStack { turning; ForEach(letters, id: \.self) { Text($0) } })
+        try await watch("un ForEach en un ZStack", ZStack { turning; ForEach(letters, id: \.self) { Text($0) } })
+        try await watch("un ForEach en su propio VStack", VStack { turning; VStack { ForEach(letters, id: \.self) { Text($0) } } })
+        try await watch("un ForEach en un diseño propio", VStack { turning; EvenGrid(columns: .fixed(2), spacing: 12) { ForEach(letters, id: \.self) { Text($0) } } })
+        try await watch("un ForEach en una lista que se desplaza", VStack { turning; ScrollView { VStack { ForEach(letters, id: \.self) { Text($0) } } } })
+        try await watch("un ForEach perezoso", VStack { turning; ScrollView { LazyVStack { ForEach(letters, id: \.self) { Text($0) } } } })
+        try await watch("un número que rueda, quieto", VStack { turning; Rolling(38) })
+        try await watch("un Group de varias", VStack { turning; Group(subviews: Group { Text("a"); Text("b") }) { $0 } })
+        try await watch("(dentro) de un ForEach", VStack { ForEach(letters.prefix(1), id: \.self) { _ in turning } })
+        try await watch("(dentro) de una lista que se desplaza", ScrollView { turning })
+        try await watch("(dentro) de un if", VStack { if letters.count > 2 { turning } })
+        try await watch("(dentro) de un switch", VStack {
+            switch letters.count {
+            case 4: turning
+            default: gear
+            }
+        })
+        try await watch("(dentro) de algo con identidad", turning.id(7))
+        try await watch("(dentro) de algo que entra y sale", VStack { if letters.count > 2 { turning.transition(.opacity) } })
+        try await watch("algo que se fue hace un momento", Leaving { turning })
+    }
+
+    @Test func whoMovesEachEffect() async throws {
+        let gear = Self.gear
+        note("    aquí   detrás  fotogramas aquí, mientras se mueve solo un…")
+        try await watch("giro", Restless { gear.rotationEffect(.degrees($0 ? 90 : 0)) })
+        try await watch("desplazamiento", Restless { gear.offset(x: $0 ? 40 : 0) })
+        try await watch("opacidad", Restless { gear.opacity($0 ? 0.3 : 1) })
+        try await watch("escala", Restless { gear.scaleEffect($0 ? 1.4 : 1) })
+        try await watch("efecto propio", Restless { gear.modifier(Nod(angle: $0 ? 90 : 0)) })
+        try await watch("efecto propio en 3D", Restless { gear.modifier(FlipEffect(angle: $0 ? 60 : 0).ignoredByLayout()) })
+        try await watch("modificador con cuerpo", Restless { gear.modifier(Bodily(angle: $0 ? 90 : 0)) })
+        try await watch("color", Restless { gear.foregroundStyle($0 ? Neon.violet : Neon.cyan) })
+        try await watch("ancho", Restless { Color.red.frame(width: $0 ? 200 : 100, height: 40) })
+        try await watch("trazo", Restless { Circle().trim(from: 0, to: $0 ? 1 : 0.2).stroke(Neon.violet, lineWidth: 8).frame(width: 90, height: 90) })
+        try await watch("giro con un ritmo propio", Restless(.init(Wave())) { gear.rotationEffect(.degrees($0 ? 90 : 0)) })
+        try await watch("keyframeAnimator", gear.keyframeAnimator(initialValue: 0.0, repeating: true) { $0.rotationEffect(.degrees($1)) } keyframes: { _ in
+            LinearKeyframe(90, duration: 1)
+            LinearKeyframe(0, duration: 1)
+        })
+        try await watch("phaseAnimator", gear.phaseAnimator([0.0, 90.0]) { $0.rotationEffect(.degrees($1)) } animation: { _ in .linear(duration: 1) })
+        try await watch("TimelineView", TimelineView(.animation) { context in
+            gear.rotationEffect(.degrees(context.date.timeIntervalSinceReferenceDate * 90))
+        })
+    }
+
+    /// The same turning icon, with one thing or another round it.
+    @Test func whoStopsIt() async throws {
+        let turning = Self.turning
+        let shape = Self.corners
+        let conductor = IconConductor()
+        let drag = TileDrag()
+        note("    aquí   detrás  fotogramas aquí, mientras algo se mueve solo…")
+        try await watch("… en una lista de iOS", List { turning })
+        try await watch("… en una barra de navegación", NavigationStack { turning.navigationTitle("Marcador") })
+        try await watch("… en un botón", Button {} label: { turning }.buttonStyle(.plain))
+        try await watch("… en una tecla de cristal", Button {} label: { turning.padding().glassKeyLight(in: shape).glassPane(in: shape) }.buttonStyle(GlassKeyStyle()))
+        try await watch("… en un botón de cristal de iOS", Button {} label: { turning }.buttonStyle(.glassProminent))
+        try await watch("… sobre cristal", turning.padding().glassPane(in: shape))
+        try await watch("… sobre cristal, en un contenedor", GlassEffectContainer(spacing: 4) { turning.padding().glassPane(in: shape) })
+        try await watch("… en una tarjeta", turning.neonCard([Neon.violet, Neon.cyan]))
+        try await watch("… en algo que VoiceOver lee de una vez", VStack { turning; Text("Uno"); Text("Dos") }.accessibilityElement(children: .combine))
+        try await watch("… en algo que se mide", turning.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { _ in })
+        try await watch("… en algo que avisa de si se ve", ScrollView { turning.onScrollVisibilityChange(threshold: 0.6) { _ in } })
+        try await watch("… en algo que crece al abrirse", Zoomed { zoom in turning.matchedTransitionSource(id: 1, in: zoom) })
+        try await watch("… en algo que se arrastra", turning.reorderable(.neverHave, among: GameKind.allCases, drag: drag, session: session, calm: false,
+                                                                         conductor: conductor) { Color.clear })
+        try await watch("… en un hueco que se mide", GeometryReader { _ in turning })
+        try await watch("… junto a una vista de UIKit", VStack { turning; KeepsItsTint().frame(width: 1, height: 1) })
+        try await watch("… junto a un anillo del reloj", VStack {
+            turning
+            TimedRing(start: .now, end: .now.addingTimeInterval(60), lineWidth: 7, colors: [Neon.violet]).frame(width: 60, height: 60)
+        })
+        try await watch("… junto a un interruptor", VStack { turning; Toggle("Luz", isOn: .constant(true)) })
+        try await watch("… junto a un selector", VStack {
+            turning
+            GlassSegmented(options: PenaltyLevel.allCases, selection: .constant(.normal), compact: true, title: \.title,
+                           colors: { _ in [Neon.violet, Neon.cyan] }, identifier: { "banco.\($0.rawValue)" })
+        })
+        try await watch("… junto a algo que se escribe", VStack { turning; TextField("Nombre", text: .constant("")) })
+        try await watch("… sobre la noche", ZStack { NightBackground(colors: [Neon.violet, Neon.cyan]); turning })
+        try await watch("… con una hoja por abrir", turning.sheet(isPresented: .constant(false)) { Color.clear })
+        try await watch("… con los gestos de una página", turning.simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in }))
+        // Moved along with all it holds, or only its drawing.
+        let face = VStack { Text("Yo nunca he cantado en un karaoke"); Rim([Neon.violet, Neon.cyan], in: .rounded(22)).frame(width: 200, height: 90) }
+        try await watch("desplazar un texto y un borde", Restless { face.offset(x: $0 ? 40 : 0) })
+        try await watch("desplazar solo su dibujo", Restless { face.modifier(PageShift(points: $0 ? 40 : 0).ignoredByLayout()) })
+        let pane = Text("Yo nunca he cantado en un karaoke").padding().glassPane(in: shape)
+        try await watch("desplazar un cristal", Restless { pane.offset(x: $0 ? 40 : 0) })
+        try await watch("desplazar solo el dibujo de un cristal", Restless { pane.modifier(PageShift(points: $0 ? 40 : 0).ignoredByLayout()) })
+        let card = PromptCardView(text: "Yo nunca he cantado en un karaoke", colors: [Neon.violet, Neon.cyan], eyebrow: "Yo nunca", symbol: "wineglass.fill")
+        try await watch("una carta", card)
+        try await watch("la luz que da la vuelta a una carta", LivingRim(colors: [Neon.violet, Neon.cyan]).frame(width: 300, height: 290))
+        let ring = TimedRing(start: .now, end: .now.addingTimeInterval(60), lineWidth: 7, colors: [Neon.violet]).frame(width: 60, height: 60)
+        try await watch("desplazar una vista de UIKit", Restless { ring.offset(x: $0 ? 40 : 0) })
+        try await watch("desplazar solo el dibujo de una vista de UIKit", Restless { ring.modifier(PageShift(points: $0 ? 40 : 0).ignoredByLayout()) })
+        try await watch("desplazar una carta", Restless { card.offset(x: $0 ? 40 : 0) })
+        try await watch("desplazar solo el dibujo de una carta", Restless { card.modifier(PageShift(points: $0 ? 40 : 0).ignoredByLayout()) })
+    }
+
+    /// Each icon's gesture, and each way of changing one thing for another, again and again.
+    @Test func whoMovesEachChange() async throws {
+        let gear = Self.gear
+        note("    aquí   detrás  fotogramas aquí: los gestos de los iconos")
+        try await watch("la llama", Image(systemName: "flame.fill").font(.largeTitle).flameFlicker("flame.fill", rest: 0))
+        try await watch("un gesto tras otro", gear.idleIconMotion(.fitting("gear"), rest: 0))
+        try await watch("un grupo que salta", Image(systemName: "person.2.fill").font(.largeTitle).idleIconMotion(.crowd, rest: 0))
+        let words = ["Le toca a Ana", "Le toca a Leo"]
+        func turn<Changing: View>(_ name: String, @ViewBuilder _ changing: @escaping (Int) -> Changing) async throws {
+            try await watch(name, for: 1.6, Ticking(changing: changing))
+        }
+        note("    aquí   detrás  fotogramas aquí: algo que cambia cada 0,8 s")
+        try await turn("nada cambia") { _ in gear }
+        try await turn("una frase") { Text(words[$0 % 2]).phrase($0) }
+        try await turn("un número") { Rolling(38 + $0) }
+        try await turn("entra y sale con opacidad") { gear.id($0).transition(.opacity) }
+        try await turn("entra y sale de un salto") { gear.id($0).transition(.pop(calm: false)) }
+        try await turn("se da la vuelta") {
+            RoundedRectangle(cornerRadius: 20).fill(Neon.violet).frame(width: 200, height: 290).id($0).transition(.flip(reduceMotion: false))
+        }
+        try await turn("se reparte una lisa") {
+            RoundedRectangle(cornerRadius: 20).fill(Neon.violet).frame(width: 300, height: 290).id($0).transition(.deal(reduceMotion: false))
+        }
+        try await turn("se reparte una carta") { count in
+            PromptCardView(text: "Yo nunca he cantado en un karaoke", colors: [Neon.violet, Neon.cyan], eyebrow: "Yo nunca", symbol: "wineglass.fill")
+                .id(count).transition(.deal(reduceMotion: false))
+        }
+        try await turn("un nombre que se marca") { count in
+            PlayerPicker(players: session.players, selection: .constant(count.isMultiple(of: 2) ? [] : Set(session.players.prefix(1).map(\.id))))
+        }
+        try await turn("la lente de un selector") { count in
+            GlassSegmented(options: PenaltyLevel.allCases, selection: .constant(PenaltyLevel.allCases[count % 3]), compact: true, title: \.title,
+                           colors: { _ in [Neon.violet, Neon.cyan] }, identifier: { "banco.\($0.rawValue)" })
+        }
+    }
+
+    /// The screens of the app, standing there with nobody touching them.
+    @Test func whoMovesEachScreen() async throws {
+        note("    aquí   detrás  fotogramas aquí: cada pantalla, ya quieta")
+        // The same first screen in the window iOS gives the app, and in one like all the others here.
+        _ = try Self.stage()
+        if let own = Self.own {
+            own.window.rootViewController = own.root
+            own.window.isHidden = false
+            try await Task.sleep(for: .seconds(2.5))
+            let start = Self.worked(), behind = Self.workedBehind()
+            try await Task.sleep(for: .seconds(2))
+            note(String(format: "%8.1f %8.1f          la ventana de verdad de la app", (Self.worked() - start) / 2, (Self.workedBehind() - behind) / 2))
+        }
+        try await watch("la app entera, como se abre la primera vez", after: 2.5, for: 1.5, RootView())
+        try await watch("la portada", after: 2.5, for: 1.5, HomeView(arrivesWhole: true))
+        try await watch("Cómo se juega", after: 2.5, for: 1.5, TutorialView {})
+        try await watch("Ajustes", after: 2.5, for: 1.5, SettingsView())
+        try await watch("Marcador", after: 2.5, for: 1.5, ScoreboardView())
+        try await watch("¿Quién juega?", after: 2.5, for: 1.5, PlayersView())
+        for kind in GameKind.allCases {
+            try await watch(kind.title, after: 2, for: 1, GameRouter(game: ActiveGame(kind: kind, mode: kind == .dares ? .hot : .normal)))
+        }
+    }
+}
+
+/// How many frames have been put together in the main thread, and how many somewhere else.
+private enum Tally {
+    nonisolated(unsafe) static var here = 0
+    nonisolated(unsafe) static var elsewhere = 0
+}
+
+/// A dot in a corner that never stops once it is told to move, and counts who moves it.
+@MainActor
+@Observable
+private final class Spy {
+    var moves = false
+}
+
+private struct SpyDot: View {
+    let spy: Spy
+
+    var body: some View {
+        Color.red
+            .frame(width: 2, height: 2)
+            .modifier(Counted(place: spy.moves ? 100 : 0).ignoredByLayout())
+            .animation(spy.moves ? .linear(duration: 1).repeatForever(autoreverses: true) : nil, value: spy.moves)
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
+    }
+}
+
+private struct Counted: GeometryEffect {
+    var place: CGFloat
+
+    nonisolated var animatableData: CGFloat {
+        get { place }
+        set { place = newValue }
+    }
+
+    nonisolated func effectValue(size: CGSize) -> ProjectionTransform {
+        if Thread.isMainThread { Tally.here += 1 } else { Tally.elsewhere += 1 }
+        return ProjectionTransform(CGAffineTransform(translationX: place, y: 0))
+    }
+}
+
+/// Something that has just gone away, leaving the rest as it was.
+private struct Leaving<Content: View>: View {
+    @ViewBuilder let content: Content
+    @State private var there = true
+
+    var body: some View {
+        VStack {
+            content
+            if there { Text("Adiós").transition(.opacity) }
+        }
+        .task { withAnimation(.smooth(duration: 0.2)) { there = false } }
+    }
+}
+
+/// Something that never stops: it goes there and back, a second each way.
+private struct Restless<Content: View>: View {
+    let animation: Animation
+    let content: (Bool) -> Content
+    @State private var on = false
+
+    init(_ animation: Animation = .linear(duration: 1), @ViewBuilder content: @escaping (Bool) -> Content) {
+        self.animation = animation
+        self.content = content
+    }
+
+    var body: some View {
+        content(on)
+            .animation(animation.repeatForever(autoreverses: true), value: on)
+            .onAppear { on = true }
+    }
+}
+
+/// Something that changes every 0.8 seconds, as a tap would change it.
+private struct Ticking<Changing: View>: View {
+    let changing: (Int) -> Changing
+    @State private var count = 0
+
+    var body: some View {
+        ZStack { changing(count) }
+            .task {
+                while (try? await Task.sleep(for: .milliseconds(800))) != nil {
+                    withAnimation(.dealing) { count += 1 }
+                }
+            }
+    }
+}
+
+/// A turn, done like the icons' own gestures.
+private struct Nod: GeometryEffect {
+    var angle: Double
+
+    nonisolated var animatableData: Double {
+        get { angle }
+        set { angle = newValue }
+    }
+
+    nonisolated func effectValue(size: CGSize) -> ProjectionTransform {
+        ProjectionTransform(CGAffineTransform(translationX: -size.width / 2, y: -size.height / 2)
+            .concatenating(CGAffineTransform(rotationAngle: CGFloat(angle * .pi / 180)))
+            .concatenating(CGAffineTransform(translationX: size.width / 2, y: size.height / 2)))
+    }
+}
+
+/// The same turn, worked out in the body of a modifier.
+private struct Bodily: ViewModifier, Animatable {
+    var angle: Double
+
+    nonisolated var animatableData: Double {
+        get { angle }
+        set { angle = newValue }
+    }
+
+    func body(content: Content) -> some View { content.rotationEffect(.degrees(angle)) }
+}
+
+/// A pace of one's own.
+private struct Wave: CustomAnimation {
+    nonisolated func animate<V: VectorArithmetic>(value: V, time: TimeInterval, context: inout AnimationContext<V>) -> V? {
+        time < 1 ? value.scaled(by: sin(time * .pi / 2)) : nil
     }
 }
 

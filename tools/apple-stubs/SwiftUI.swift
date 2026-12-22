@@ -311,6 +311,7 @@ public struct Spring: Sendable { public init(duration: TimeInterval = 0.5, bounc
 extension View {
     public nonisolated func keyframeAnimator<Value>(initialValue: Value, trigger: some Equatable, @ViewBuilder content: @escaping @Sendable (PlaceholderContentView<Self>, Value) -> some View, @KeyframesBuilder<Value> keyframes: @escaping (Value) -> some Keyframes<Value>) -> some View { m }
     public nonisolated func keyframeAnimator<Value>(initialValue: Value, repeating: Bool = true, @ViewBuilder content: @escaping @Sendable (PlaceholderContentView<Self>, Value) -> some View, @KeyframesBuilder<Value> keyframes: @escaping (Value) -> some Keyframes<Value>) -> some View { m }
+    public nonisolated func phaseAnimator<Phase: Equatable>(_ phases: some Sequence<Phase>, @ViewBuilder content: @escaping (PlaceholderContentView<Self>, Phase) -> some View, animation: @escaping (Phase) -> Animation? = { _ in .default }) -> some View { m }
     public nonisolated func phaseAnimator<Phase: Equatable>(_ phases: some Sequence<Phase>, trigger: some Equatable, @ViewBuilder content: @escaping (PlaceholderContentView<Self>, Phase) -> some View, animation: @escaping (Phase) -> Animation? = { _ in .default }) -> some View { m }
 }
 
@@ -378,6 +379,7 @@ public struct Angle: Hashable, Comparable, Sendable { public var degrees: Double
     public static let zero = Angle()
     public static func < (a: Angle, b: Angle) -> Bool { a.degrees < b.degrees }
     public static func + (a: Angle, b: Angle) -> Angle { a } ; public static func - (a: Angle, b: Angle) -> Angle { a } ; public static prefix func - (a: Angle) -> Angle { a } }
+extension CGPoint { public func applying(_ m: ProjectionTransform) -> CGPoint { self } }
 public struct ProjectionTransform: Equatable, Sendable {
     public var m11: CGFloat = 1, m12: CGFloat = 0, m13: CGFloat = 0, m21: CGFloat = 0, m22: CGFloat = 1, m23: CGFloat = 0, m31: CGFloat = 0, m32: CGFloat = 0, m33: CGFloat = 1
     public init() {}

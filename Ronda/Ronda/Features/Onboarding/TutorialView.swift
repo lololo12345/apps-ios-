@@ -511,7 +511,7 @@ private struct TableScene: View {
                 .font(.caption.weight(.bold))
                 .opacity(up ? 1 : 0.5)
         }
-        .scaleEffect(up ? 1.1 : 0.92)
+        .posed(scale: up ? 1.1 : 0.92)
     }
 }
 
@@ -530,11 +530,11 @@ private struct ModesScene: View {
         HStack(spacing: 14) {
             modeCard(title: "Normal", symbol: "party.popper.fill", colors: [Neon.violet, Neon.cyan], chips: ["Suave", "Fiesta"])
                 .offset(y: -18)
-                .animation(float) { $0.offset(y: floating ? -6 : 6) }
+                .animation(float) { $0.posed(y: floating ? -6 : 6) }
             modeCard(title: "Hot", symbol: canUseHot ? "flame.fill" : "lock.fill", colors: [Neon.crimson, Neon.rose],
                      chips: ["Solo adultos"])
                 .offset(y: 18)
-                .animation(float) { $0.offset(y: floating ? 6 : -6) }
+                .animation(float) { $0.posed(y: floating ? 6 : -6) }
         }
         // Like the orbit: it starts when its page shows up, never while preloaded off screen.
         .onAppear { if active { floating = scenesMove(calmMotion) } }
@@ -628,10 +628,10 @@ private struct CardScene: View {
                         .padding(.vertical, 2)
                         .background(Capsule().fill(Neon.amber))
                         .offset(x: 10, y: -10)
-                        .transition(.scale(scale: 0.3).combined(with: .opacity))
+                        .transition(.pose(scale: 0.3).combined(with: .opacity))
                 }
             }
-            .scaleEffect(on ? 1.06 : 1)
+            .posed(scale: on ? 1.06 : 1)
     }
 }
 

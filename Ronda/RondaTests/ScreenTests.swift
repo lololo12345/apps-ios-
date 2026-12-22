@@ -204,6 +204,28 @@ struct ScreenTests {
         #expect(FlipEffect(angle: 0).effectValue(size: card) == ProjectionTransform())
     }
 
+    /// Whatever comes in or grows does it around its own centre, and once in its place it is drawn as if nothing had moved it.
+    @Test func whatComesInGrowsAroundItsCentreAndEndsInItsPlace() {
+        let size = CGSize(width: 300, height: 80)
+        #expect(PoseEffect().effectValue(size: size) == ProjectionTransform())
+        #expect(PoseEffect(x: 12, y: -7).effectValue(size: size) == ProjectionTransform(CGAffineTransform(translationX: 12, y: -7)))
+        let centre = CGPoint(x: 150, y: 40).applying(PoseEffect(x: 480, y: 14, scale: 0.92).effectValue(size: size))
+        #expect(abs(centre.x - 630) < 0.001 && abs(centre.y - 54) < 0.001)
+        var half = PoseEffect()
+        half.animatableData = PoseEffect(x: 10, y: 20, stretch: CGSize(width: 2, height: 3)).animatableData
+        #expect(half.x == 10 && half.y == 20 && half.stretch == CGSize(width: 2, height: 3))
+    }
+
+    /// The beat of a countdown starts and ends at the size of the number, and never jumps.
+    @Test func aBeatStartsAndEndsWhereTheNumberIs() {
+        #expect(BeatEffect.scale(at: 0) == 1 && BeatEffect.scale(at: 3) == 1)
+        let beat = stride(from: 0.0, to: 1.0, by: 0.005).map { BeatEffect.scale(at: 2 + $0) }
+        #expect(abs((beat.max() ?? 0) - 1.22) < 0.001)
+        #expect(abs((beat.min() ?? 0) - 0.96) < 0.001)
+        #expect(zip(beat, beat.dropFirst()).allSatisfy { abs($0 - $1) < 0.02 })
+        #expect(abs((beat.last ?? 0) - 1) < 0.001)
+    }
+
     /// The colours of the welcome pages go along with the finger, and a scene starts only when its page comes to rest.
     @Test func theTutorialGoesFromOnePageToTheNextWithTheFinger() {
         let place = TutorialPlace()
@@ -236,6 +258,23 @@ struct ScreenTests {
         // Before its time and after it.
         #expect(share(-5, draining: true) == 1 && share(90, draining: true) == 0 && share(90, draining: false) == 1)
         #expect(TimedRingView.share(at: start, start: start, end: start, draining: true) == 0)
+    }
+
+    /// The light round a card goes away by itself, and where nothing may move it stays on the card, still.
+    @Test func theLightOfACardSetsOffAndGoesAwayByItself() throws {
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        let rim = TurningLightView(lineWidth: 2)
+        rim.wear([UIColor.systemPink.cgColor])
+        rim.frame = CGRect(x: 0, y: 0, width: 300, height: 260)
+        window.addSubview(rim)
+        #expect(!rim.isMoving && rim.glow == 1)
+        rim.turns = true
+        // What moves it knows when to stop: underneath, it is already gone.
+        #expect(rim.isMoving && rim.glow == 0)
+        rim.turns = false
+        #expect(!rim.isMoving && rim.glow == 1)
+        rim.removeFromSuperview()
     }
 
     @Test func theFirstEveningGoesThroughEveryPageOnceAndEndsAtHome() {

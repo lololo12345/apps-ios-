@@ -335,49 +335,6 @@ struct DeckStack: View {
     }
 }
 
-/// A band of neon light that slowly runs around the card's edge. The conic gradient is drawn once and only its
-/// rotation is animated (a transform, no per-frame redraw), masked to a 2 pt rim: no blur and no body updates, so
-/// it costs almost nothing and runs at the display's full rate. It goes round twice for each card and fades away:
-/// while the table talks the phone has nothing left to draw, so it stays cool and quick all night.
-private struct LivingRim: View {
-    let colors: [Color]
-    @MovesByItself private var moving
-    @State private var turned = false
-    @State private var gone = false
-
-    private static let lap = 10.0
-
-    var body: some View {
-        let light = colors.first ?? Neon.violet
-        GeometryReader { proxy in
-            let side = (proxy.size.width * proxy.size.width + proxy.size.height * proxy.size.height).squareRoot()
-            Circle()
-                .fill(AngularGradient(colors: [.clear, .clear, light.opacity(0.7), .white.opacity(0.55), (colors.last ?? light).opacity(0.7), .clear, .clear],
-                                      center: .center))
-                .frame(width: side, height: side)
-                .rotationEffect(.degrees(turned ? 390 : 30))
-                .motion(turned ? .linear(duration: Self.lap).repeatForever(autoreverses: false) : nil, value: turned)
-                .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
-        }
-        .mask {
-            RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous).strokeBorder(lineWidth: 2)
-        }
-        .opacity(gone ? 0 : 1)
-        .motion(.easeOut(duration: 1.2), value: gone)
-        .task(id: moving) {
-            gone = false
-            turned = moving
-            guard moving, (try? await Task.sleep(for: .seconds(Self.lap * 2))) != nil else { return }
-            gone = true
-            // Once it can't be seen any more, it stops turning.
-            guard (try? await Task.sleep(for: .seconds(1.3))) != nil else { return }
-            turned = false
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
 /// "Bebe 2 sorbos" pill.
 struct SipBadge: View {
     let count: Int
@@ -918,7 +875,7 @@ struct NeonBadge: View {
                     .offset(y: size * 0.08)
                     .allowsHitTesting(false)
             }
-            .animation(speed.adjust(press)) { $0.scaleEffect(pressed ? 0.86 : 1) }
+            .animation(speed.adjust(press)) { $0.posed(scale: pressed ? 0.86 : 1) }
             .accessibilityHidden(true)
     }
 }

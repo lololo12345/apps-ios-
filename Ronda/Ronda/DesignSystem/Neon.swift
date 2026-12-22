@@ -498,21 +498,42 @@ extension View {
 private struct CountdownBeat<Value: Equatable & Sendable>: ViewModifier {
     let value: Value
     @Environment(\.calmMotion) private var calmMotion
+    @State private var beats = 0.0
 
     func body(content: Content) -> some View {
-        if calmMotion || LaunchOptions.holdsStill {
-            content
-        } else {
-            content.keyframeAnimator(initialValue: 1.0, trigger: value) { view, scale in
-                view.scaleEffect(scale)
-            } keyframes: { _ in
-                KeyframeTrack {
-                    CubicKeyframe(1.22, duration: 0.09)
-                    CubicKeyframe(0.96, duration: 0.14)
-                    CubicKeyframe(1.0, duration: 0.12)
-                }
+        content
+            .modifier(BeatEffect(beats: beats).ignoredByLayout())
+            .onChange(of: value) {
+                guard !calmMotion, !LaunchOptions.holdsStill else { return }
+                withAnimation(.linear(duration: BeatEffect.length)) { beats += 1 }
             }
+    }
+}
+
+/// `beats` goes from n to n + 1 in each beat, at a steady pace.
+struct BeatEffect: GeometryEffect {
+    var beats: Double
+    /// How long one lasts, in seconds.
+    nonisolated static let length = 0.35
+
+    nonisolated var animatableData: Double {
+        get { beats }
+        set { beats = newValue }
+    }
+
+    /// Up at once, back a little too far, and home.
+    nonisolated static func scale(at beat: Double) -> Double {
+        func between(_ from: Double, _ to: Double, _ t: Double) -> Double { from + (to - from) * t * t * (3 - 2 * t) }
+        switch beat - beat.rounded(.down) {
+        case let t where t < 0.26: return 1 + 0.22 * (1 - pow(1 - t / 0.26, 2))
+        case let t where t < 0.66: return between(1.22, 0.96, (t - 0.26) / 0.4)
+        case let t: return between(0.96, 1, (t - 0.66) / 0.34)
         }
+    }
+
+    nonisolated func effectValue(size: CGSize) -> ProjectionTransform {
+        let scale = CGFloat(Self.scale(at: beats))
+        return ProjectionTransform(CGAffineTransform(a: scale, b: 0, c: 0, d: scale, tx: size.width * (1 - scale) / 2, ty: size.height * (1 - scale) / 2))
     }
 }
 
@@ -539,9 +560,8 @@ private struct AppearAnimation: ViewModifier {
         let settled = here || reduceMotion
         content
             .opacity(here ? 1 : 0)
-            // Rises a little and grows into place, like a pane of glass set down: transforms only.
-            .scaleEffect(settled ? 1 : 0.96)
-            .offset(y: settled ? 0 : 16)
+            // Rises a little and grows into place, like a pane of glass set down: a transform only.
+            .posed(y: settled ? 0 : 16, scale: settled ? 1 : 0.96)
             .onAppear {
                 guard !shown else { return }
                 // No cascade under UI tests: screenshots must never catch a card half-way in.
@@ -570,7 +590,7 @@ private struct PressScale<Label: View>: View {
 
     var body: some View {
         let animation = isPressed ? Animation.snappy(duration: 0.14) : .spring(duration: 0.4, bounce: 0.45)
-        label.animation(speed.adjust(animation)) { $0.scaleEffect(isPressed ? 0.95 : 1) }
+        label.animation(speed.adjust(animation)) { $0.posed(scale: isPressed ? 0.95 : 1) }
     }
 }
 
@@ -698,19 +718,48 @@ enum Haptics {
 
 // MARK: - Motion
 
-/// Card dealt from a deck: the old card is flicked away to the left as the next one slides in from the right and
-/// settles on the deck, like going through a pile of cards. Flat moves only: the cards are Liquid Glass, which
-/// renders badly turned at an angle (ghost edges) or in 3D, and is drawn off screen again on every frame while it
-/// fades. Both cards stay whole and opaque, and travel far enough apart never to overlap.
-struct DeckDealModifier: ViewModifier {
-    var offset: CGFloat = 0
-    var lift: CGFloat = 0
-    var scale: CGFloat = 1
+/// Something seen a little further off, or bigger, or smaller: on its way in or out, under a finger, inside a lens. All in one, and
+/// only its drawing (`ignoredByLayout()`, see `PageShift`).
+struct PoseEffect: GeometryEffect {
+    var x: CGFloat
+    var y: CGFloat
+    /// How many times its own size, across and down.
+    var stretch: CGSize
 
-    func body(content: Content) -> some View {
-        content
-            .scaleEffect(scale)
-            .offset(x: offset, y: lift)
+    init(x: CGFloat = 0, y: CGFloat = 0, stretch: CGSize = CGSize(width: 1, height: 1)) {
+        self.x = x
+        self.y = y
+        self.stretch = stretch
+    }
+
+    init(x: CGFloat = 0, y: CGFloat = 0, scale: CGFloat) {
+        self.init(x: x, y: y, stretch: CGSize(width: scale, height: scale))
+    }
+
+    nonisolated var animatableData: AnimatablePair<AnimatablePair<CGFloat, CGFloat>, AnimatablePair<CGFloat, CGFloat>> {
+        get { AnimatablePair(AnimatablePair(x, y), AnimatablePair(stretch.width, stretch.height)) }
+        set {
+            x = newValue.first.first
+            y = newValue.first.second
+            stretch = CGSize(width: newValue.second.first, height: newValue.second.second)
+        }
+    }
+
+    nonisolated func effectValue(size: CGSize) -> ProjectionTransform {
+        // It grows and shrinks around its centre.
+        ProjectionTransform(CGAffineTransform(a: stretch.width, b: 0, c: 0, d: stretch.height,
+                                              tx: x + size.width * (1 - stretch.width) / 2, ty: y + size.height * (1 - stretch.height) / 2))
+    }
+}
+
+extension View {
+    /// Somewhere else and bigger or smaller, only in its drawing. For what moves: whatever is on it does not have to be told on every frame.
+    func posed(x: CGFloat = 0, y: CGFloat = 0, scale: CGFloat = 1) -> some View {
+        modifier(PoseEffect(x: x, y: y, scale: scale).ignoredByLayout())
+    }
+
+    func posed(stretch: CGSize) -> some View {
+        modifier(PoseEffect(stretch: stretch).ignoredByLayout())
     }
 }
 
@@ -794,20 +843,23 @@ extension Animation {
 }
 
 extension AnyTransition {
-    /// Deck deal, or a plain cross-fade when Reduce Motion is on.
+    /// From a place of its own to where it belongs, or the other way round.
+    @MainActor
+    static func pose(x: CGFloat = 0, y: CGFloat = 0, scale: CGFloat = 1) -> AnyTransition {
+        .modifier(active: PoseEffect(x: x, y: y, scale: scale).ignoredByLayout(), identity: PoseEffect().ignoredByLayout())
+    }
+
+    /// Card dealt from a deck: the old card is flicked away to the left as the next one slides in from the right and
+    /// settles on the deck, like going through a pile of cards. Flat moves only: the cards are Liquid Glass, which
+    /// renders badly turned at an angle (ghost edges) or in 3D, and is drawn off screen again on every frame while it
+    /// fades. Both cards stay whole and opaque, and travel far enough apart never to overlap.
+    ///
+    /// A plain cross-fade when Reduce Motion is on.
+    @MainActor
     static func deal(reduceMotion: Bool) -> AnyTransition {
         guard !reduceMotion else { return .opacity }
         // Far enough to be fully off the widest iPhone at either end.
-        return .asymmetric(
-            insertion: .modifier(
-                active: DeckDealModifier(offset: 480, lift: 14, scale: 0.92),
-                identity: DeckDealModifier()
-            ),
-            removal: .modifier(
-                active: DeckDealModifier(offset: -480, lift: -14, scale: 0.92),
-                identity: DeckDealModifier()
-            )
-        )
+        return .asymmetric(insertion: .pose(x: 480, y: 14, scale: 0.92), removal: .pose(x: -480, y: -14, scale: 0.92))
     }
 
     /// One whole screen for the next (age → welcome → players → home): the new one slides in from the right edge as
@@ -846,31 +898,32 @@ extension AnyTransition {
     /// The buttons of one moment of a game for those of the next («¡Empezar!» → «Rendirse · ¡Acertado!»): the old ones
     /// are gone at once and the new ones rise into their place. A smaller step than `pop`, since they change on every
     /// card, and see-through only for an instant too.
+    @MainActor
     static func controls(calm: Bool) -> AnyTransition {
         guard !calm else { return .opacity }
-        return .asymmetric(insertion: .scale(scale: 0.95).combined(with: .offset(y: 14))
-                               .combined(with: AnyTransition.opacity.animation(.easeOut(duration: 0.16))),
-                           removal: .scale(scale: 0.97).combined(with: AnyTransition.opacity.animation(.easeOut(duration: 0.1))))
+        return .asymmetric(insertion: .pose(y: 14, scale: 0.95).combined(with: AnyTransition.opacity.animation(.easeOut(duration: 0.16))),
+                           removal: .pose(scale: 0.97).combined(with: AnyTransition.opacity.animation(.easeOut(duration: 0.1))))
     }
 
     /// A result that lands on the screen (the prize of the roulette, a verdict, a winner): it springs up into place and,
     /// when it goes, just shrinks away. It is see-through only for an instant, whatever the length of the spring: a
     /// pane of glass is drawn off screen again on every frame while it fades.
+    @MainActor
     static func pop(calm: Bool) -> AnyTransition {
         guard !calm else { return .opacity }
         let fade = AnyTransition.opacity.animation(.easeOut(duration: 0.14))
-        return .asymmetric(insertion: .scale(scale: 0.8).combined(with: .offset(y: 20)).combined(with: fade),
-                           removal: .scale(scale: 0.9).combined(with: fade))
+        return .asymmetric(insertion: .pose(y: 20, scale: 0.8).combined(with: fade), removal: .pose(scale: 0.9).combined(with: fade))
     }
 
     /// The same, for something that takes the very place of another («3, 2, 1» over what is at stake, the verdict over the countdown).
     /// The old one is gone first: melting into each other, the number would be read on top of the words.
+    @MainActor
     static func swap(calm: Bool) -> AnyTransition {
         let leaving = Animation.easeOut(duration: 0.1), arriving = Animation.easeOut(duration: 0.14).delay(0.07)
         guard !calm else {
             return .asymmetric(insertion: .opacity.animation(arriving), removal: .opacity.animation(leaving))
         }
-        return .asymmetric(insertion: .scale(scale: 0.8).combined(with: .offset(y: 20)).combined(with: AnyTransition.opacity.animation(arriving)),
-                           removal: .scale(scale: 0.9).combined(with: AnyTransition.opacity.animation(leaving)))
+        return .asymmetric(insertion: .pose(y: 20, scale: 0.8).combined(with: AnyTransition.opacity.animation(arriving)),
+                           removal: .pose(scale: 0.9).combined(with: AnyTransition.opacity.animation(leaving)))
     }
 }

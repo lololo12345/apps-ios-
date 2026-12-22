@@ -2,9 +2,14 @@ name: Película
 
 # Graba en vídeo el simulador mientras un test recorre la app (`<App>UITests/FilmTests.swift`), para mirar las transiciones
 # fotograma a fotograma sin un iPhone a mano. No comprueba nada ni bloquea la CI: solo se lanza a mano, o al cambiar
-# `.github/film-request`: su primera línea es la app, y una línea «solo: testA testB» graba solo esos recorridos.
+# `.github/film-request`: su primera línea es la app, y una línea «solo: testA testB» graba solo esos recorridos. Lanzado a mano, con
+# `solo` se eligen otros sin tocar ese archivo.
 on:
   workflow_dispatch:
+    inputs:
+      solo:
+        description: "Qué recorridos («testFilm testFilmTheRest»). Vacío: lo que dice .github/film-request"
+        required: false
   push:
     branches: [ "main" ]
     paths: [ ".github/film-request" ]
@@ -25,8 +30,12 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Which app
+        env:
+          ASKED: ${{ inputs.solo }}
         run: |
           APP=$(head -1 .github/film-request | tr -cd 'A-Za-z0-9')
+          if [ -n "$ASKED" ]; then printf '%s\n\nsolo: %s\n' "$APP" "$ASKED" > .github/film-request; fi
+          cat .github/film-request
           test -d "$APP/$APP.xcodeproj" && test -f "$APP/${APP}UITests/FilmTests.swift"
           echo "APP=$APP" >> "$GITHUB_ENV"
           sudo xcode-select -s /Applications/Xcode_26.6.app

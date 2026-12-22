@@ -33,14 +33,15 @@ private struct PhraseChange<Value: Hashable, Words: View>: View {
 
 extension AnyTransition {
     /// See `View.phrase(_:)`. Its pace is its own: whatever moves around it, it is read as soon as possible.
+    @MainActor
     static func phrase(calm: Bool, speed: MotionSpeed) -> AnyTransition {
         let leaving = speed.adjust(.easeOut(duration: 0.1))
         let arriving = speed.adjust(.smooth(duration: 0.28).delay(0.07))
         guard !calm else {
             return .asymmetric(insertion: .opacity.animation(arriving), removal: .opacity.animation(leaving))
         }
-        return .asymmetric(insertion: .offset(y: 9).combined(with: .opacity).animation(arriving),
-                           removal: .offset(y: -6).combined(with: .opacity).animation(leaving))
+        return .asymmetric(insertion: .pose(y: 9).combined(with: .opacity).animation(arriving),
+                           removal: .pose(y: -6).combined(with: .opacity).animation(leaving))
     }
 
     /// Something that joins the end of a centred row («1 acierto», beside the pot). The row moves over to make room for it, and it

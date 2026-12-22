@@ -318,7 +318,7 @@ struct DuelArena: View {
                         .foregroundStyle(inkColor(round.ink))
                         .id(roundIndex)
                         // Each word lands with a little spring; the last one is gone at once, so they never mix.
-                        .transition(calmMotion ? .identity : .asymmetric(insertion: .scale(scale: 0.7), removal: .identity))
+                        .transition(calmMotion ? .identity : .asymmetric(insertion: .pose(scale: 0.7), removal: .identity))
                 }
             }
         case .finished(let result):

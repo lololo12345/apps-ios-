@@ -89,7 +89,7 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
             LensLayer(place: place, lifted: lifted, grow: liftScale, resizes: true) {
                 if lifted {
                     LensBubble(outline: bubble)
-                        .transition(.scale(scale: 0.7).combined(with: .opacity))
+                        .transition(.pose(scale: 0.7).combined(with: .opacity))
                 }
             }
         }
@@ -257,7 +257,7 @@ private struct LensPlacement {
 }
 
 /// One layer of the lens (the tinted glass under the options, or the bubble over them), placed by `LensPlacement`.
-/// Moving it is an offset, a transform: nothing around it is laid out again while the finger slides.
+/// Moving it only moves its drawing: nothing around it, nor the glass itself, has to be worked out again while the finger slides.
 private struct LensLayer<Content: View>: View {
     let place: LensPlacement
     let lifted: Bool
@@ -274,8 +274,8 @@ private struct LensLayer<Content: View>: View {
             let scale = !resizes && lifted ? grow : CGSize(width: 1, height: 1)
             ZStack { content }
                 .frame(width: width, height: height)
-                .scaleEffect(scale)
-                .offset(x: rect.midX - width / 2, y: rect.midY - height / 2)
+                .posed(stretch: scale)
+                .posed(x: rect.midX - width / 2, y: rect.midY - height / 2)
                 // When the lens moves and lands at once, its springy landing wins.
                 .motion(place.animation, value: place.cause)
                 .motion(.snappy(duration: 0.24), value: lifted)

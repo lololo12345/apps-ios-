@@ -12,8 +12,14 @@ name: Perfil
 #       Si solo está esta línea, no se toman muestras.
 #   «banco»  el banco de pruebas (`<App>Tests/Workbench.swift`): cuánto cuesta poner en la pantalla cada pieza, una a una. Dice QUÉ
 #       aligerar. Sin una línea «solo:», tampoco se toman muestras.
+#
+# Lanzado a mano, con `pide` se mide otra cosa sin tocar ese archivo: las mismas líneas, separadas con «|».
 on:
   workflow_dispatch:
+    inputs:
+      pide:
+        description: "Qué se mide («banco | medidor: testFilm»). Vacío: lo que dice .github/profile-request"
+        required: false
   push:
     branches: [ "main" ]
     paths: [ ".github/profile-request" ]
@@ -35,8 +41,12 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Which app
+        env:
+          ASKED: ${{ inputs.pide }}
         run: |
           APP=$(head -1 .github/profile-request | tr -cd 'A-Za-z0-9')
+          if [ -n "$ASKED" ]; then { echo "$APP"; echo; tr '|' '\n' <<< "$ASKED" | sed 's/^ *//'; } > .github/profile-request; fi
+          cat .github/profile-request
           test -d "$APP/$APP.xcodeproj" && test -f "$APP/${APP}UITests/ProfileTests.swift"
           echo "APP=$APP" >> "$GITHUB_ENV"
           sudo xcode-select -s /Applications/Xcode_26.6.app
