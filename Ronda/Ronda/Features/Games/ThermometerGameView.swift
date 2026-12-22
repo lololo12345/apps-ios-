@@ -92,7 +92,7 @@ struct ThermometerGameView: View {
                 scaleLabels(spectrum)
             }
             // Always the room of the longest one: the dial stays under the finger from the clue to the result.
-            RoomFor(alignment: .center) {
+            RoomFor(centered: true) {
                 instructionText(Self.clueInstruction)
             } content: {
                 instructionText(instruction)

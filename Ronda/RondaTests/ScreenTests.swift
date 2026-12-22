@@ -143,18 +143,22 @@ struct ScreenTests {
     /// still have to be found when it is drawn.
     /// «Fallo…» in one line, «¡Acierto!…» in two, nothing before the first card: what is around them must not move.
     @Test func theRoomOfTheLongestTextIsThereFromTheStart() {
-        func height(_ text: String) -> CGFloat {
+        func height(_ text: String, leaving free: CGFloat = 800) -> CGFloat {
             let room = RoomFor {
                 Text("¡Acierto! Caballo de Espadas. El bote sube a 10 sorbos.").font(.headline)
             } content: {
                 Text(text).font(.headline).phrase(text)
             }
-            return UIHostingController(rootView: room).sizeThatFits(in: CGSize(width: 320, height: 800)).height
+            return UIHostingController(rootView: room).sizeThatFits(in: CGSize(width: 320, height: free)).height
         }
         let empty = height("")
         #expect(empty > 30, "Two lines of headline")
-        #expect(height("Fallo: 5 de Copas. Sara bebe 1 sorbo.") == empty)
+        #expect(height("Fallo.") == empty)
         #expect(height("¡Acierto! Caballo de Bastos. El bote sube a 1 sorbo.") == empty)
+        // With no room to spare, only as much as the words need.
+        let line = height("Fallo.", leaving: 10)
+        #expect(line > 15 && line < empty)
+        #expect(height("¡Acierto! Caballo de Bastos. El bote sube a 1 sorbo.", leaving: 10) == empty)
     }
 
     @Test func everySymbolOnTheShelfExists() {

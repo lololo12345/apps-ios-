@@ -66,22 +66,46 @@ private struct AlongsideShift: GeometryEffect {
     }
 }
 
-/// Keeps the room of the longest text that may go here, never seen: whatever is said, what is around it stays where it is.
+/// Keeps the room of the longest text that may go here, never seen: whatever is said, what is around it stays where it is. On a
+/// small iPhone, or with big text, it keeps only what is left of the screen, and nothing is pushed out of it.
 struct RoomFor<Longest: View, Content: View>: View {
-    var alignment: Alignment
+    var centered: Bool
     let longest: Longest
     let content: Content
 
-    init(alignment: Alignment = .top, @ViewBuilder longest: () -> Longest, @ViewBuilder content: () -> Content) {
-        self.alignment = alignment
+    init(centered: Bool = false, @ViewBuilder longest: () -> Longest, @ViewBuilder content: () -> Content) {
+        self.centered = centered
         self.longest = longest()
         self.content = content()
     }
 
     var body: some View {
-        ZStack(alignment: alignment) {
+        RoomLayout(centered: centered) {
             longest.hidden()
-            content
+            // Always one view for the layout, and always as wide, though there may be nothing to say: whatever goes away does so
+            // from its place.
+            ZStack(alignment: centered ? .center : .top) { content }
+                .frame(maxWidth: .infinity)
+        }
+        // It is offered all that the rest leaves free, before the gaps above and below share it out.
+        .layoutPriority(1)
+    }
+}
+
+private struct RoomLayout: Layout {
+    let centered: Bool
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = subviews.map { $0.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil)) }
+        guard let longest = sizes.first, let content = sizes.last else { return .zero }
+        return CGSize(width: max(longest.width, content.width),
+                      height: max(content.height, min(longest.height, proposal.height ?? .infinity)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for view in subviews {
+            view.place(at: CGPoint(x: bounds.midX, y: centered ? bounds.midY : bounds.minY), anchor: centered ? .center : .top,
+                       proposal: ProposedViewSize(width: bounds.width, height: nil))
         }
     }
 }
