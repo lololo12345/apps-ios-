@@ -17,14 +17,11 @@ struct AgeGateView: View {
                         .gradientText([Neon.magenta, Neon.violet, Neon.cyan])
                         // Glow as a gradient behind the title, not a blurred shadow: no blur pass while the screen animates.
                         .background {
-                            Ellipse()
-                                .fill(RadialGradient(colors: [Neon.magenta.opacity(0.45), Neon.violet.opacity(0.15), .clear],
-                                                     center: .center, startRadius: 0, endRadius: 150))
-                                .frame(width: 320, height: 150)
+                            SoftLight(colors: [Neon.magenta.opacity(0.45), Neon.violet.opacity(0.15)])
+                                .frame(width: 340, height: 200)
                                 .scaleEffect(breathing ? 1.12 : 0.92)
                                 .opacity(breathing ? 1 : 0.7)
                                 .motion(breathing ? .easeInOut(duration: 2.8).repeatForever(autoreverses: true) : nil, value: breathing)
-                                .allowsHitTesting(false)
                         }
                         .appearAnimation(order: 0)
                     Text("Juegos para la previa")

@@ -252,10 +252,8 @@ private struct WelcomeScene: View {
         // The endless animation only ever touches the rotations (scoped `animation`), never the layout around them.
         let orbit = turning ? speed.adjust(.linear(duration: 60).repeatForever(autoreverses: false)) : nil
         ZStack {
-            Ellipse()
-                .fill(RadialGradient(colors: [Neon.magenta.opacity(0.42), Neon.violet.opacity(0.14), .clear],
-                                     center: .center, startRadius: 0, endRadius: 140))
-                .frame(width: 300, height: 180)
+            SoftLight(colors: [Neon.magenta.opacity(0.42), Neon.violet.opacity(0.14)])
+                .frame(width: 310, height: 230)
             Circle()
                 .strokeBorder(Color.primary.opacity(0.14), style: StrokeStyle(lineWidth: 1, dash: [3, 7]))
                 .frame(width: Self.radius * 2, height: Self.radius * 2)

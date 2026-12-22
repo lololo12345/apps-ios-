@@ -585,6 +585,40 @@ private struct BigButtonStyle: ViewModifier {
     }
 }
 
+/// A bar that fills up to a part of its width. The whole bar slides in from the left behind a rounded window: a transform, without a
+/// layout pass per frame, and its end is always round. Stretched instead, its round ends would be squashed into square ones.
+struct FillBar<Fill: ShapeStyle>: View {
+    /// How much of it is full (0…1); the change is animated from outside.
+    let fraction: Double
+    let fill: Fill
+    var height: CGFloat = 6
+
+    var body: some View {
+        Capsule()
+            .fill(fill)
+            .modifier(SlideIn(fraction: fraction))
+            .clipShape(.capsule)
+            .background(Color.primary.opacity(0.08), in: .capsule)
+            .frame(height: height)
+    }
+}
+
+/// Moves a view to the left by the part of its own width that must not be seen yet.
+private struct SlideIn: GeometryEffect {
+    var fraction: Double
+
+    nonisolated var animatableData: Double {
+        get { fraction }
+        set { fraction = newValue }
+    }
+
+    nonisolated func effectValue(size: CGSize) -> ProjectionTransform {
+        // A spring goes a little too far: past the end, a full bar would come away from the left.
+        let shown = min(max(fraction, 0), 1)
+        return ProjectionTransform(CGAffineTransform(translationX: (shown - 1) * size.width, y: 0))
+    }
+}
+
 /// Spanish playing card face.
 struct SpanishCardView: View {
     let card: SpanishCard
@@ -620,15 +654,7 @@ struct SpanishCardView: View {
         }
         .frame(width: size, height: size * 1.45)
         // Glow as a gradient, not a shadow: the card flips in 3D and a blurred shadow would be redrawn every frame.
-        .background {
-            RoundedRectangle(cornerRadius: size * 0.2, style: .continuous)
-                .fill(RadialGradient(colors: [tint.opacity(0.5), tint.opacity(0.15), .clear], center: .center,
-                                     startRadius: size * 0.2, endRadius: size * 0.95))
-                .padding(-size * 0.25)
-                .offset(y: 8)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
+        .background { CardLight(tint: tint, strength: 0.5, size: size) }
         .accessibilityElement()
         .accessibilityLabel(card.fullName)
     }
@@ -658,15 +684,22 @@ struct CardBackView: View {
                 .idleIconMotion(.flip, rest: 2.6)
         }
         .frame(width: size, height: size * 1.45)
-        .background {
-            RoundedRectangle(cornerRadius: size * 0.2, style: .continuous)
-                .fill(RadialGradient(colors: [tint.opacity(0.4), tint.opacity(0.12), .clear], center: .center,
-                                     startRadius: size * 0.2, endRadius: size * 0.95))
-                .padding(-size * 0.25)
-                .offset(y: 8)
-                .allowsHitTesting(false)
-        }
+        .background { CardLight(tint: tint, strength: 0.4, size: size) }
         .accessibilityHidden(true)
+    }
+}
+
+/// The light around a playing card, in the colour of its suit (or of the game, while it shows its back).
+private struct CardLight: View {
+    let tint: Color
+    let strength: Double
+    let size: CGFloat
+
+    var body: some View {
+        SoftLight(colors: [tint.opacity(strength), tint.opacity(strength * 0.3)], core: 0.2)
+            .padding(.horizontal, -size * 0.4)
+            .padding(.vertical, -size * 0.32)
+            .offset(y: 8)
     }
 }
 

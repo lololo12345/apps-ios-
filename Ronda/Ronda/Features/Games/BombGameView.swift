@@ -185,17 +185,6 @@ private struct BombDrawing: View {
         let heat = fuse.heat
         let ticks = fuse.ticks
         ZStack {
-            // A faint light that is always there and a strong one over it, both drawn once: the heat only turns the second one
-            // up. Colours that grow little by little would paint the light again on every frame, all the way to the bang.
-            ZStack {
-                Circle()
-                    .fill(RadialGradient(colors: [Neon.orange.opacity(0.2), Neon.crimson.opacity(0), .clear], center: .center, startRadius: 10, endRadius: 170))
-                Circle()
-                    .fill(RadialGradient(colors: [Neon.orange.opacity(0.75), Neon.crimson.opacity(0.25), .clear], center: .center, startRadius: 10, endRadius: 170))
-                    .opacity(heat)
-            }
-            .scaleEffect(0.9 + heat * 0.3)
-            .motion(.easeInOut(duration: 0.4), value: heat)
             if phase == .exploded && !reduceMotion && !LaunchOptions.holdsStill {
                 ShockWave()
             }
@@ -208,6 +197,19 @@ private struct BombDrawing: View {
                 .motion(.spring(duration: 0.18, bounce: 0.5), value: ticks)
                 .motion(.spring(duration: 0.4, bounce: 0.4), value: phase)
                 .accessibilityLabel(phase == .exploded ? "La bomba ha explotado" : "Bomba")
+        }
+        // A faint light that is always there and a strong one over it, both drawn once: the heat only turns the second one up.
+        // Colours that grow little by little would paint the light again on every frame, all the way to the bang. Behind, so it
+        // can reach past the bomb's own space: cut there, it would look like a disc.
+        .background {
+            ZStack {
+                SoftLight(colors: [Neon.orange.opacity(0.2), Neon.crimson.opacity(0)])
+                SoftLight(colors: [Neon.orange.opacity(0.75), Neon.crimson.opacity(0.25)])
+                    .opacity(heat)
+            }
+            .frame(width: 300, height: 300)
+            .scaleEffect(0.9 + heat * 0.3)
+            .motion(.easeInOut(duration: 0.4), value: heat)
         }
     }
 }

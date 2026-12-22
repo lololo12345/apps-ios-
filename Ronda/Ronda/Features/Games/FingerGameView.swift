@@ -38,7 +38,7 @@ struct FingerGameView: View {
         GameScaffold(game: .finger, mode: mode, locked: true) {
             VStack(spacing: 14) {
                 modePicker
-                    .padding(.top, 10)
+                    .padding(.top, 16)
                 surface
                 if let result { resultBanner(result) }
             }

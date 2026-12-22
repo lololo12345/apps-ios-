@@ -185,13 +185,8 @@ struct ScoreboardView: View {
                     .font(.headline)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
-                // The bar grows as a transform (no layout pass per frame while it animates), over a faint track.
-                Capsule()
-                    .fill(Neon.amber.gradient)
-                    .scaleEffect(x: max > 0 && grown ? CGFloat(standing.sips) / CGFloat(max) : 0.001, anchor: .leading)
+                FillBar(fraction: max > 0 && grown ? Double(standing.sips) / Double(max) : 0, fill: Neon.amber.gradient)
                     .motion(rise(after: 0.25 + Double(min(index, 8)) * 0.05), value: grown)
-                    .background(Capsule().fill(Color.primary.opacity(0.08)))
-                    .frame(height: 6)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Text("\(standing.sips)")

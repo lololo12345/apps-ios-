@@ -256,6 +256,24 @@ private struct GlassPane<S: Shape>: ViewModifier {
     }
 }
 
+/// A soft light, strongest in the middle, that goes out exactly at the edges of its own frame, whatever its proportions. A round
+/// gradient in a frame narrower than itself ends in a straight line instead: the side of a box, where there should be only light.
+struct SoftLight: View {
+    /// From the middle outwards; the last one fades to nothing.
+    let colors: [Color]
+    /// How much of the way to the edge stays in the first colour (0…1).
+    var core: CGFloat = 0
+
+    var body: some View {
+        Rectangle()
+            .fill(EllipticalGradient(colors: colors + [(colors.last ?? .clear).opacity(0)], center: .center,
+                                     startRadiusFraction: core / 2, endRadiusFraction: 0.5))
+            .allowsHitTesting(false)
+            // VoiceOver's frame hugs what shines, not the light around it.
+            .accessibilityHidden(true)
+    }
+}
+
 /// Card surface with a neon gradient rim.
 struct NeonCard: ViewModifier {
     var colors: [Color]
@@ -310,20 +328,13 @@ struct NeonCard: ViewModifier {
             .glassPane((shown.first ?? Neon.violet).opacity((dark ? 0.16 : 0.12) * wash), in: shape)
             // Neon glow under the card: a radial gradient instead of a blurred shadow. Same look, but nothing is
             // blurred while cards deal, flip or scroll, so everything stays at the display's full refresh rate.
-            // The gradient fades to nothing exactly at its own edge (elliptical, sized to the card), so the light has no
-            // visible border, whatever the card's size.
+            // More of it comes out below than above, as if the card floated a little over its own light.
             .background {
                 if glow > 0 && !lightEffects {
                     painted { first, last in
-                        Rectangle()
-                            .fill(EllipticalGradient(colors: [first.opacity(glow), last.opacity(glow * 0.35), .clear],
-                                                     center: UnitPoint(x: 0.5, y: 0.58), startRadiusFraction: 0, endRadiusFraction: 0.5))
+                        SoftLight(colors: [first.opacity(glow), last.opacity(glow * 0.35)])
                     }
-                    .padding(-22)
-                    .offset(y: 8)
-                    .allowsHitTesting(false)
-                    // VoiceOver's frame hugs the card, not the light around it.
-                    .accessibilityHidden(true)
+                    .padding(EdgeInsets(top: -14, leading: -24, bottom: -50, trailing: -24))
                 }
             }
     }

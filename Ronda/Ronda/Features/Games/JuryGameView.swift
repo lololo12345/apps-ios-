@@ -151,7 +151,7 @@ struct JuryGameView: View {
         .accessibilityIdentifier("jury.results")
     }
 
-    /// One row of the results. The bar grows with a horizontal scale (a transform), not by changing its frame.
+    /// One row of the results.
     private func bar(for player: Player, votes: Int, maxVotes: Int, winner: Bool, index: Int) -> some View {
         let fraction = Double(votes) / Double(maxVotes)
         // The name has the whole row, with its bar under it: long names («Maximiliano José») are never cut.
@@ -170,11 +170,10 @@ struct JuryGameView: View {
                 Text("\(votes)")
                     .font(.headline.monospacedDigit())
             }
-            Capsule()
-                .fill(winner ? AnyShapeStyle(LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing))
-                             : AnyShapeStyle(Neon.hairline))
-                .frame(height: 8)
-                .scaleEffect(x: barsShown ? max(0.04, fraction) : 0.04, anchor: .leading)
+            FillBar(fraction: barsShown ? fraction : 0,
+                    fill: winner ? AnyShapeStyle(LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing))
+                                 : AnyShapeStyle(Color.primary.opacity(0.38)),
+                    height: 8)
                 // One after another, once the card has landed.
                 .motion(reduceMotion ? nil : .spring(duration: 0.6, bounce: 0.2).delay((LaunchOptions.holdsStill ? 0 : 0.3) + Double(index) * 0.06),
                         value: barsShown)

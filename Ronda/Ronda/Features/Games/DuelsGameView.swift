@@ -70,7 +70,8 @@ struct DuelsGameView: View {
                         .transition(.pop(calm: calmMotion))
                     }
                 }
-                .padding(.vertical, 12)
+                .padding(.top, 20)
+                .padding(.bottom, 12)
                 .motion(.smooth, value: lastResult)
             }
             .scrollIndicators(.hidden)
