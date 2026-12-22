@@ -14,7 +14,9 @@ final class RondaUITests: XCTestCase {
     }
 
     @MainActor
-    private func snapshot(_ name: String, _ app: XCUIApplication) {
+    private func snapshot(_ name: String, _ app: XCUIApplication, settled: Bool = false) {
+        // A name just tapped sinks and comes back: with nothing else moving on screen, it must end level with its neighbours.
+        if settled { Thread.sleep(forTimeInterval: 1) }
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
@@ -79,7 +81,7 @@ final class RondaUITests: XCTestCase {
         open("game.normal.neverHave", in: app)
         app.buttons["pick.Ana"].tap()
         app.buttons["pick.Leo"].tap()
-        snapshot("02-never", app)
+        snapshot("02-never", app, settled: true)
         app.buttons["prompt.next"].tap()
         close(app)
 
@@ -88,7 +90,7 @@ final class RondaUITests: XCTestCase {
         app.buttons["prompt.point"].tap()
         XCTAssertTrue(app.buttons["pick.Sara"].waitForExistence(timeout: 6))
         app.buttons["pick.Sara"].tap()
-        snapshot("03-most-likely", app)
+        snapshot("03-most-likely", app, settled: true)
         app.buttons["prompt.next"].tap()
         close(app)
 
@@ -875,7 +877,7 @@ final class RondaUITests: XCTestCase {
         open("game.normal.neverHave", in: app)
         app.buttons["pick.Maximiliano José"].tap()
         app.buttons["pick.Guadalupe Sofía"].tap()
-        snapshot("89-long-never", app)
+        snapshot("89-long-never", app, settled: true)
         app.buttons["prompt.next"].tap()
         close(app)
 
@@ -891,7 +893,7 @@ final class RondaUITests: XCTestCase {
         open("game.normal.duels", in: app)
         app.buttons["pick.Maximiliano José"].tap()
         app.buttons["pick.Guadalupe Sofía"].tap()
-        snapshot("92-long-duels", app)
+        snapshot("92-long-duels", app, settled: true)
         close(app)
 
         open("game.normal.roulette", in: app)
