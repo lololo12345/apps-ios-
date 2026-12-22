@@ -339,6 +339,33 @@ struct Workbench {
         try await open("Yo nunca sobre la portada", .cover, over: home, GameRouter(game: ActiveGame(kind: .neverHave, mode: .normal)))
     }
 
+    /// An empty sheet makes the home under it work for more than a tenth of a second, and nothing at all when there is nothing under it. Which
+    /// part of the home does it wake up?
+    @Test func whatASheetWakesUp() async throws {
+        note("   abrir  la peor  cerrar  la peor   (una hoja vacía, sobre…)")
+        let nothing = Color.clear
+        let shape = Self.corners
+        let conductor = IconConductor()
+        func tile(_ kind: GameKind) -> GameTile { GameTile(kind: kind, mode: .normal, enabled: true, cue: conductor.cue(for: kind, in: .normal)) }
+        func words(_ kind: GameKind) -> some View {
+            VStack { Text(kind.title); Text(kind.tagline); Text(kind.title) }.frame(maxWidth: .infinity, minHeight: 150)
+        }
+        func under(_ name: String, _ room: some View) async throws { try await open(name, .sheet, over: room, nothing, times: 3) }
+        try await under("la noche", NightBackground(colors: [Neon.violet, Neon.cyan]))
+        try await under("48 textos", grid { words($0) })
+        try await under("16 cristales", grid { _ in Color.clear.frame(height: 150).glassPane(in: shape) })
+        try await under("16 cristales en un contenedor", GlassEffectContainer(spacing: 4) { grid { _ in Color.clear.frame(height: 150).glassPane(in: shape) } })
+        try await under("48 textos sobre 16 cristales", grid { words($0).glassPane(in: shape) })
+        try await under("… en un contenedor", GlassEffectContainer(spacing: 4) { grid { words($0).glassPane(in: shape) } })
+        try await under("48 textos con 16 cristales de fondo", grid { words($0).background { Color.clear.glassPane(in: shape) } })
+        try await under("16 tarjetas en un contenedor", GlassEffectContainer(spacing: 4) {
+            grid { kind in Color.clear.frame(height: 150).neonCard(kind.gradient(for: .normal), radius: 22, padding: 16, glow: 0.22) }
+        })
+        try await under("16 fichas en un contenedor", GlassEffectContainer(spacing: 4) { grid { tile($0) } })
+        try await under("… que son botones", GlassEffectContainer(spacing: 4) { grid { kind in Button {} label: { tile(kind) }.buttonStyle(GlassKeyStyle()) } })
+        try await under("la portada", HomeView(arrivesWhole: true))
+    }
+
     /// The price of each thing that screens are made of: sixty of each, on sixty little boxes. What to use less of.
     @Test func thePriceOfEachThing() async throws {
         note("  imagen    total  primera   (sesenta de cada)")
@@ -470,8 +497,8 @@ struct Workbench {
 
     /// - Parameters:
     ///   - room: what is there all the time.
-    ///   - beyond: what comes over it and goes away again, five times. The first one, when all of it is new, does not count.
-    private func open(_ name: String, _ kind: Doorway.Kind, over room: some View, _ beyond: some View) async throws {
+    ///   - beyond: what comes over it and goes away again, that many times. The first one, when all of it is new, does not count.
+    private func open(_ name: String, _ kind: Doorway.Kind, over room: some View, _ beyond: some View, times: Int = 5) async throws {
         Watchman.start()
         let door = Door()
         let window = try Self.stage()
@@ -483,7 +510,7 @@ struct Workbench {
         try await Task.sleep(for: .milliseconds(500))
         let rest = (Self.worked() - still) / 500
         var openings: [Double] = [], closings: [Double] = [], opened: [Double] = [], closed: [Double] = []
-        for _ in 0..<5 {
+        for _ in 0..<times {
             for opens in [true, false] {
                 Watchman.longest = 0
                 let start = Self.worked()
@@ -659,6 +686,35 @@ extension Workbench {
         try await watch("desplazar solo el dibujo de una vista de UIKit", Restless { ring.modifier(PageShift(points: $0 ? 40 : 0).ignoredByLayout()) })
         try await watch("desplazar una carta", Restless { card.offset(x: $0 ? 40 : 0) })
         try await watch("desplazar solo el dibujo de una carta", Restless { card.modifier(PageShift(points: $0 ? 40 : 0).ignoredByLayout()) })
+    }
+
+    /// Glass keeps whatever moves over it in this thread, and with it everything else on the screen that moves meanwhile. Which ways of laying
+    /// one on the other don't.
+    @Test func whatLetsGlassGo() async throws {
+        let turning = Self.turning, shape = Self.corners
+        let pane = Color.clear.glassPane(in: shape)
+        let square = pane.frame(width: 120, height: 120)
+        note("    aquí   detrás  fotogramas aquí, con algo que se mueve solo y un cristal…")
+        try await watch("… que lo lleva dentro", turning.padding().glassPane(in: shape))
+        try await watch("… de fondo", turning.padding().background { pane })
+        try await watch("… debajo, en un ZStack", ZStack { square; turning })
+        try await watch("… debajo, y él por encima", square.overlay { turning })
+        try await watch("… al lado", VStack { turning; square })
+        try await watch("… al lado, los dos en un contenedor", GlassEffectContainer(spacing: 4) { VStack { turning; square } })
+        try await watch("… de fondo, en un contenedor", GlassEffectContainer(spacing: 4) { turning.padding().background { pane } })
+        try await watch("… en un contenedor que tiene debajo", GlassEffectContainer(spacing: 4) { square }.overlay { turning })
+        try await watch("… que lo lleva dentro, en un solo dibujo", turning.compositingGroup().padding().glassPane(in: shape))
+        try await watch("… que lo lleva dentro, con su sitio aparte", turning.geometryGroup().padding().glassPane(in: shape))
+        try await watch("… pintado", turning.padding().glassPane(in: shape).environment(\.paintedPanes, true))
+        try await watch("… que lo lleva dentro, y lo mueve el sistema", LivingRim(colors: [Neon.violet, Neon.cyan]).frame(width: 90, height: 90).glassPane(in: shape))
+        note("    aquí   detrás  fotogramas aquí, junto a…")
+        let conductor = IconConductor()
+        try await watch("una ficha quieta", GameTile(kind: .neverHave, mode: .normal, enabled: true, cue: conductor.cue(for: .neverHave, in: .normal)))
+        try await watch("el selector de Normal y Hot", GlassSegmented(options: PartyMode.allCases, selection: .constant(.normal), title: \.title, symbol: { $0.symbol },
+                                                                     colors: { _ in [Neon.violet, Neon.cyan] }, identifier: { "banco.\($0.rawValue)" }))
+        try await watch("un botón", BigButton(title: "Siguiente", symbol: "arrow.right") {})
+        try await watch("un botón con llama", BigButton(title: "Encender", symbol: "flame.fill") {})
+        try await watch("una carta Hot", PromptCardView(text: "Yo nunca he cantado en un karaoke", colors: [Neon.crimson, Neon.rose], eyebrow: "Yo nunca", symbol: "flame.fill"))
     }
 
     /// Each icon's gesture, and each way of changing one thing for another, again and again.

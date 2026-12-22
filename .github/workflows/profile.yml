@@ -118,6 +118,8 @@ jobs:
           done
           if [ -n "$METERED" ]; then
             # What each long pass was doing, with names: the app, open again with the meter in it, says where everything is now.
+            # By now the simulator may have gone to sleep.
+            xcrun simctl bootstatus "$SIM_ID" -b || true
             SIMCTL_CHILD_DYLD_INSERT_LIBRARIES="$PWD/meter.dylib" SIMCTL_CHILD_METER_OUT="$PWD/nombres.txt" \
               xcrun simctl launch --terminate-running-process "$SIM_ID" "$BUNDLE" -uiTesting -film > abierta.txt || true
             sleep 8
