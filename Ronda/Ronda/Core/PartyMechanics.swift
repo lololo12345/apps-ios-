@@ -147,6 +147,20 @@ struct Roulette: Sendable {
         return base + Double(extraTurns) * 360 + target
     }
 
+    /// When a slice goes past the pointer during a spin from `start` to `end` degrees, from 0 (the wheel sets off) to 1
+    /// (it stops), braking along 1 − (1 − t)³. The line between two slices is under the pointer every time the wheel has
+    /// turned a whole number of slices.
+    func crossings(from start: Double, to end: Double) -> [Double] {
+        let slice = 360.0 / Double(segments.count)
+        let first = Int((start / slice).rounded(.down)) + 1
+        let last = Int((end / slice).rounded(.down))
+        guard end > start, first <= last else { return [] }
+        return (first...last).map { line in
+            let turned = (Double(line) * slice - start) / (end - start)
+            return 1 - pow(max(0, 1 - turned), 1.0 / 3.0)
+        }
+    }
+
     /// Which segment is under the top pointer for a given rotation.
     func segment(atRotation rotation: Double) -> Int {
         let slice = 360.0 / Double(segments.count)

@@ -202,7 +202,7 @@ enum IconGesture: String, CaseIterable, Sendable {
         case .dance:
             Score(duration: 1.20, anchor: (0.5, 1),
                   angle: [.to(-13, at: 0.16), .to(13, at: 0.38), .to(-10, at: 0.60), .to(7, at: 0.80)],
-                  y: [.up(-0.14, at: 0.14), .down(0, at: 0.27), .up(-0.14, at: 0.38), .down(0, at: 0.49), .up(-0.11, at: 0.60),
+                  y: [.to(-0.14, at: 0.14), .down(0, at: 0.27), .up(-0.14, at: 0.38), .down(0, at: 0.49), .up(-0.11, at: 0.60),
                       .down(0, at: 0.70), .up(-0.07, at: 0.80), .down(0, at: 0.90)])
         case .peek:
             Score(duration: 1.30, anchor: (0.5, 1),
@@ -222,7 +222,7 @@ enum IconGesture: String, CaseIterable, Sendable {
         case .stamp:
             Score(duration: 0.72,
                   angle: [.to(-9, at: 0.34), .down(0, at: 0.52)],
-                  scale: [.up(1.28, at: 0.34), .down(0.88, at: 0.52), .to(1.05, at: 0.74)])
+                  scale: [.to(1.28, at: 0.34), .down(0.88, at: 0.52), .to(1.05, at: 0.74)])
         case .tap:
             Score(duration: 1.0, anchor: (0.5, 1),
                   y: [.to(0.05, at: 0.12), .up(-0.24, at: 0.28), .to(0.02, at: 0.46), .up(-0.20, at: 0.62), .to(0, at: 0.82)],
@@ -231,7 +231,7 @@ enum IconGesture: String, CaseIterable, Sendable {
         case .letter:
             Score(duration: 0.95,
                   angle: [.to(-11, at: 0.17), .to(11, at: 0.31), .to(-9, at: 0.45), .to(6, at: 0.59), .to(-3, at: 0.76)],
-                  y: [.up(-0.20, at: 0.24), .to(-0.17, at: 0.46), .down(0, at: 0.72)],
+                  y: [.to(-0.20, at: 0.24), .to(-0.17, at: 0.46), .down(0, at: 0.72)],
                   scale: [.to(1.10, at: 0.24), .to(1.08, at: 0.46), .to(0.97, at: 0.76)])
         case .lift:
             Score(duration: 1.15, anchor: (0.5, 1),
@@ -300,7 +300,7 @@ struct IconKey: Sendable {
         case out
         /// Leaves slowly and arrives fast: something falling.
         case fall
-        /// Leaves very fast and takes long to stop: a wheel braking.
+        /// Picks up speed in an instant and takes long to stop: a wheel given a push.
         case brake
 
         func eased(_ t: Double) -> Double {
@@ -308,7 +308,7 @@ struct IconKey: Sendable {
             case .swing: (1 - cos(t * .pi)) / 2
             case .out: 1 - (1 - t) * (1 - t)
             case .fall: t * t
-            case .brake: 1 - (1 - t) * (1 - t) * (1 - t)
+            case .brake: 1 - pow(1 - t, 5) * (1 + 5 * t)
             }
         }
     }

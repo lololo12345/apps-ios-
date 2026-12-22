@@ -352,6 +352,27 @@ struct PartyMechanicsTests {
         #expect(seen.count == wheel.segments.count)
     }
 
+    @Test func thePointerFlicksExactlyWhenASliceGoesPast() {
+        let wheel = Roulette(segments: CardBank.rouletteNormal)
+        let slice = 360.0 / Double(wheel.segments.count)
+        var generator = SeededGenerator(seed: 4)
+        var rotation = 0.0
+        for _ in 0..<50 {
+            let start = rotation
+            rotation = wheel.rotation(landingOn: wheel.pick(using: &generator), from: start,
+                                      jitter: Double.random(in: -1...1, using: &generator))
+            let crossings = wheel.crossings(from: start, to: rotation)
+            // One for every line that goes past, in order, all of them while the wheel is still turning.
+            #expect(crossings.count == Int((rotation / slice).rounded(.down)) - Int((start / slice).rounded(.down)))
+            #expect(crossings.allSatisfy { $0 > 0 && $0 < 1 })
+            #expect(zip(crossings, crossings.dropFirst()).allSatisfy { $0 < $1 })
+            // At each of those moments of the spin the wheel is on a line between two slices.
+            let lines = crossings.map { (start + (rotation - start) * (1 - pow(1 - $0, 3))) / slice }
+            #expect(lines.allSatisfy { abs($0 - $0.rounded()) < 0.0001 })
+        }
+        #expect(wheel.crossings(from: 90, to: 90).isEmpty)
+    }
+
     @Test func rouletteRespectsWeights() {
         let wheel = Roulette(segments: [
             .init(title: "A", detail: "", spinnerSips: 0, everyoneSips: 0, weight: 9),

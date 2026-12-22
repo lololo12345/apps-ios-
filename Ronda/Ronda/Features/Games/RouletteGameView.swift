@@ -114,8 +114,10 @@ struct RouletteGameView: View {
         result = nil
         Haptics.tap(.heavy)
         let start = rotation
-        // The ticks and the result follow this exact timing, so Ajustes → Animaciones leaves it alone.
-        withTimedAnimation(.timingCurve(0.12, 0.8, 0.2, 1, duration: spinDuration)) {
+        // The ticks and the result follow this exact timing, so Ajustes → Animaciones leaves it alone. These two points
+        // make the curve 1 − (1 − t)³, the one the ticks are worked out from: the pointer flicks when a slice passes.
+        // It also starts at a speed the eye can follow; any faster and the slices would seem to turn backwards.
+        withTimedAnimation(.timingCurve(1.0 / 3, 1, 2.0 / 3, 1, duration: spinDuration)) {
             rotation = target
         }
         startTicks(from: start, to: target)
@@ -135,23 +137,19 @@ struct RouletteGameView: View {
         }
     }
 
-    /// A tick (and a flick of the pointer) each time a slice passes the pointer. The wheel decelerates with an
-    /// ease-out curve (angle ≈ 1 − (1 − t)³), so the k-th of N crossings happens at t = 1 − (1 − k/N)^(1/3):
-    /// ticks start fast and slow down in step with the wheel.
+    /// A tick (and a flick of the pointer) each time a slice passes the pointer: fast at first, slower and slower as the
+    /// wheel brakes. Each one waits for its own moment of the spin, so a late one never delays the rest.
     private func startTicks(from start: Double, to end: Double) {
         tickTask?.cancel()
         let haptics = Haptics.enabled
         let flicks = !calmMotion && !LaunchOptions.holdsStill
         guard haptics || flicks, !reduceMotion else { return }
-        let slice = 360.0 / Double(wheel.segments.count)
-        let crossings = max(1, Int((end - start) / slice))
-        let times = (1...crossings).map { k in spinDuration * (1 - pow(1 - Double(k) / Double(crossings), 1.0 / 3.0)) }
+        let crossings = wheel.crossings(from: start, to: end)
+        let begin = ContinuousClock.now
         tickTask = Task {
-            var previous = 0.0
-            for time in times {
-                try? await Task.sleep(for: .seconds(time - previous))
+            for moment in crossings {
+                try? await Task.sleep(until: begin + .seconds(moment * spinDuration), tolerance: .zero, clock: .continuous)
                 if Task.isCancelled { return }
-                previous = time
                 if haptics { Haptics.tick(intensity: 0.5) }
                 if flicks { pointer.count += 1 }
             }
