@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Liquid Glass segmented control: a clear glass track and a tinted glass lens that glides, with a little bounce,
+/// Liquid Glass segmented control: a clear glass track and a coloured lens that glides, with a little bounce,
 /// to the chosen option, or follows the finger when dragged (see `LensTrack`). Used for Normal ⇄ Hot, Suave ⇄ Fiesta
 /// and the choices in Ajustes.
 struct GlassSegmented<Value: Hashable & Identifiable>: View {
@@ -20,7 +20,7 @@ struct GlassSegmented<Value: Hashable & Identifiable>: View {
     var body: some View {
         LensTrack(options: options, selection: selection, spacing: compact ? 2 : 4, touched: touched,
                   select: { option in
-                      withAnimation(calmMotion ? .smooth(duration: 0.2) : .bouncy(duration: 0.42, extraBounce: 0.12)) {
+                      withAnimation(calmMotion ? .smooth(duration: 0.2) : .lens) {
                           selection = option
                       }
                   },
@@ -66,7 +66,7 @@ struct GlassSegmented<Value: Hashable & Identifiable>: View {
 
 /// The colour of a label under a lens: faint at rest, dark or white over the tinted glass and, on the clear bubble, which has
 /// next to no colour, that of the page's own text. The label is there in each of them, one over another, and all that changes
-/// is which one shows. A colour that turns into another little by little draws the words again on every frame, right while the
+/// is which ones show: a colour that turns into another little by little draws the words again on every frame, right while the
 /// lens travels.
 struct LensTone: ViewModifier {
     let highlighted: Bool
@@ -77,19 +77,18 @@ struct LensTone: ViewModifier {
         ZStack {
             content.foregroundStyle(Color.secondary)
                 .opacity(highlighted ? 0 : 1)
+            // It stays under the next one while the lens is in the air. When the bubble bursts, that one fades and this one is
+            // already there: coming in only then, the word would blink as the lens lands.
             content.foregroundStyle(onLens)
-                .opacity(highlighted && !magnified ? 1 : 0)
-            // Only while the lens is in the air.
-            if magnified {
-                content.foregroundStyle(Color.primary)
-                    .transition(.opacity)
-            }
+                .opacity(highlighted ? 1 : 0)
+            content.foregroundStyle(Color.primary)
+                .opacity(magnified ? 1 : 0)
         }
     }
 }
 
-/// Tinted glass under the chosen option. Lifted (dragged, or on its way to a tapped option), the clear bubble goes
-/// on it and it keeps only a hint of its colour, like the iOS 26 switches.
+/// The coloured lens under the chosen option. Lifted (dragged, or on its way to a tapped option), the clear bubble goes on it
+/// and it keeps only a hint of its colour, like the iOS 26 switches.
 private struct GlassLens: View {
     let colors: [Color]
     var lifted = false
@@ -97,24 +96,26 @@ private struct GlassLens: View {
     var body: some View {
         let first = colors.first ?? Neon.violet
         let last = colors.last ?? first
-        // The colour over the glass is painted once for each option. On the way to another one the first fades into the second,
-        // and in the air it fades almost away: nothing is painted while the lens moves.
+        // All the colour is painted over the glass, once for each option. On the way to another one the first fades into the
+        // second, in the air it fades almost away and it pours back in as the lens lands. Glass that changes its own tint does
+        // it at once, in a flash.
         ZStack {
             Capsule()
-                .fill(LinearGradient(colors: [first.opacity(0.15), last.opacity(0.6)], startPoint: .leading, endPoint: .trailing))
+                .fill(LinearGradient(colors: [first.opacity(0.87), last.mix(with: first, by: 0.36).opacity(0.94)],
+                                     startPoint: .leading, endPoint: .trailing))
                 .id(colors)
                 .transition(.opacity)
         }
-            .opacity(lifted ? 0.25 : 1)
-            .glassPane(first.opacity(lifted ? 0.16 : 0.85), in: .capsule)
-            .overlay {
-                Capsule()
-                    .strokeBorder(LinearGradient(colors: [.white.opacity(0.7), .white.opacity(0.08)],
-                                                 startPoint: .top, endPoint: .bottom),
-                                  lineWidth: 1)
-                    .opacity(lifted ? 0 : 1)
-            }
-            .allowsHitTesting(false)
+        .opacity(lifted ? 0.2 : 1)
+        .overlay {
+            Capsule()
+                .strokeBorder(LinearGradient(colors: [.white.opacity(0.7), .white.opacity(0.08)],
+                                             startPoint: .top, endPoint: .bottom),
+                              lineWidth: 1)
+                .opacity(lifted ? 0 : 1)
+        }
+        .glassPane(in: .capsule)
+        .allowsHitTesting(false)
     }
 }
 

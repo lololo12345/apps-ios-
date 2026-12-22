@@ -627,6 +627,7 @@ extension View {
     public nonisolated func scrollEdgeEffectHidden(_ h: Bool = true, for edges: Edge.Set = .all) -> some View { m }
     public nonisolated func defaultScrollAnchor(_ a: UnitPoint?) -> some View { m }
     public nonisolated func onScrollPhaseChange(_ action: @escaping (_ old: ScrollPhase, _ new: ScrollPhase) -> Void) -> some View { m }
+    public nonisolated func onScrollPhaseChange(_ action: @escaping (_ old: ScrollPhase, _ new: ScrollPhase, _ context: ScrollPhaseChangeContext) -> Void) -> some View { m }
     public nonisolated func onScrollGeometryChange<T: Equatable>(for type: T.Type, of transform: @escaping (ScrollGeometry) -> T, action: @escaping (_ old: T, _ new: T) -> Void) -> some View { m }
     public nonisolated func onScrollVisibilityChange(threshold: Double = 0.5, _ action: @escaping (Bool) -> Void) -> some View { m }
     public nonisolated func scrollTransition(_ c: ScrollTransitionConfiguration = .interactive, axis: Axis? = nil, transition: @escaping (EmptyVisualEffect, ScrollTransitionPhase) -> some VisualEffect) -> some View { m }
@@ -712,6 +713,7 @@ extension ScrollTargetBehavior where Self == ViewAlignedScrollTargetBehavior { p
 public struct ScrollPosition: Equatable, Sendable { public init(edge: Edge? = nil) {}; public mutating func scrollTo(edge: Edge) {}; public mutating func scrollTo(id: some Hashable, anchor: UnitPoint? = nil) {} }
 public struct ScrollEdgeEffectStyle: Sendable { public static var automatic: Self { .init() }; public static var soft: Self { .init() }; public static var hard: Self { .init() } }
 public enum ScrollPhase: Equatable, Sendable { case idle, tracking, interacting, decelerating, animating; public var isScrolling: Bool { self != .idle } }
+public struct ScrollPhaseChangeContext { public var geometry: ScrollGeometry { .init() } }
 public struct ScrollGeometry: Equatable, Sendable { public var contentOffset: CGPoint { .zero }; public var contentSize: CGSize { .zero }; public var contentInsets: EdgeInsets { .init() }; public var visibleRect: CGRect { .zero }; public var containerSize: CGSize { .zero } }
 public struct ScrollTransitionConfiguration: Sendable { public static let interactive = Self(), identity = Self(), animated = Self(); public func threshold(_ t: ScrollTransitionConfiguration.Threshold) -> Self { self }; public struct Threshold: Sendable { public static let visible = Self(), centered = Self(); public static func visible(_ a: Double) -> Self { .visible } } }
 @frozen public enum ScrollTransitionPhase: Sendable { case topLeading, identity, bottomTrailing; public var isIdentity: Bool { self == .identity }; public var value: Double { 0 } }

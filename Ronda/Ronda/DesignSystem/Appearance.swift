@@ -45,7 +45,7 @@ struct AppearancePicker: View {
                   bubble: AnyShape(TileLens.shape), liftScale: TileLens.liftScale,
                   select: { option in
                       ScreenMelt.play()
-                      withAnimation(calmMotion ? .smooth(duration: 0.2) : .bouncy(duration: 0.4, extraBounce: 0.08)) {
+                      withAnimation(calmMotion ? .smooth(duration: 0.2) : .lens) {
                           selection = option
                       }
                   },

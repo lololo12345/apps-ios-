@@ -37,6 +37,8 @@ struct HomeView: View {
     /// The sections already made. The one showing comes first; the other, as soon as a finger lands on the picker: by the time
     /// it lets go the page is ready, and all that is left is to slide it in.
     @State private var made: Set<PartyMode> = []
+    /// Where the list is. The header and the picker stay there when a much shorter section comes in.
+    @State private var place = ListPlace()
 
     /// - Parameter arrivesWhole: made beforehand to slide in as a page, with every tile already in its place. Opening the app,
     ///   the tiles rise one after another instead.
@@ -70,10 +72,14 @@ struct HomeView: View {
                 }
                 .padding(.horizontal, Metrics.gutter)
                 .padding(.bottom, 32)
+                .modifier(HeldInPlace(place: place))
             }
             .scrollIndicators(.hidden)
-            // The icons keep still while the list moves.
-            .onScrollPhaseChange { _, phase in conductor.setScrolling(phase.isScrolling) }
+            .onScrollPhaseChange { _, phase, context in
+                // The icons keep still while the list moves.
+                conductor.setScrolling(phase.isScrolling)
+                place.note(context.geometry)
+            }
         }
         .onChange(of: consentAccepted) { _, accepted in
             guard accepted else { return }
@@ -151,7 +157,10 @@ struct HomeView: View {
                               title: \.title, symbol: { $0.symbol },
                               colors: { $0 == .hot ? [Neon.crimson, Neon.magenta] : [Neon.violet, Neon.cyan] },
                               identifier: { "mode.\($0.rawValue)" },
-                              touched: { made = Set(PartyMode.allCases) })
+                              touched: {
+                                  made = Set(PartyMode.allCases)
+                                  place.hold()
+                              })
     }
 
     private var lockedHot: some View {
@@ -163,6 +172,36 @@ struct HomeView: View {
         }
         .frame(maxWidth: .infinity)
         .neonCard([Neon.crimson, Neon.magenta])
+    }
+}
+
+/// Where the list of the home is. When a section shorter than the screen comes in (the warning of Hot, a home with only a few
+/// games), a list that is down a little would have nothing left to scroll and would drop to its end from one frame to the next,
+/// header and all, while the page slides in.
+@MainActor
+@Observable
+private final class ListPlace {
+    /// The content is never shorter than this.
+    private(set) var floor: CGFloat = 0
+    /// What the content has to measure for the list to stay where it last came to rest.
+    @ObservationIgnored private var needed: CGFloat = 0
+
+    func note(_ list: ScrollGeometry) {
+        needed = min(list.contentSize.height, list.contentOffset.y + list.containerSize.height - list.contentInsets.bottom)
+    }
+
+    /// A finger is on the picker: another section may be about to come in.
+    func hold() {
+        if floor != needed { floor = needed }
+    }
+}
+
+/// Reads the place of the list by itself: holding it lays out the list again, and redraws nothing in it.
+private struct HeldInPlace: ViewModifier {
+    let place: ListPlace
+
+    func body(content: Content) -> some View {
+        content.frame(minHeight: place.floor, alignment: .top)
     }
 }
 

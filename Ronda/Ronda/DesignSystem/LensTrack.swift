@@ -101,8 +101,10 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
         .gesture(SidewaysPan.Representable(enabled: isEnabled, landed: touched) { point in
             slide(to: point, chosen: chosen)
         } ended: { point in
-            drag.point = nil
-            drag.index = nil
+            land {
+                drag.point = nil
+                drag.index = nil
+            }
             // Each option already ticked under the finger.
             if let point { choose(options[LensPlacement.nearest(to: point, in: frames, count: options.count)], haptic: false) }
         })
@@ -142,6 +144,12 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
         }
     }
 
+    /// The lens comes down: the bubble shrinks into it as it goes. Said out loud (`withAnimation`), since a view that is taken
+    /// away by a change with no animation of its own is gone at once.
+    private func land(_ change: () -> Void) {
+        withAnimation(.snappy(duration: 0.24), change)
+    }
+
     private func choose(_ option: Value, haptic: Bool = true, glide: Bool = false) {
         guard option != selection else { return }
         if haptic { Haptics.select() }
@@ -153,7 +161,7 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
             glideTask = Task { [drag] in
                 try? await Task.sleep(for: .milliseconds(300))
                 guard !Task.isCancelled else { return }
-                drag.gliding = false
+                land { drag.gliding = false }
             }
         }
         select(option)
@@ -209,7 +217,7 @@ private struct LensPlacement {
     /// Glued to the finger while sliding (a hint of smoothing, no lag you can feel); a springy landing otherwise.
     var animation: Animation {
         if drag.point != nil { return .interactiveSpring(response: 0.16, dampingFraction: 0.86) }
-        return calm ? .smooth(duration: 0.2) : .bouncy(duration: 0.42, extraBounce: 0.12)
+        return calm ? .smooth(duration: 0.2) : .lens
     }
 
     /// The option closest sideways to a point.
@@ -258,8 +266,7 @@ private struct LensLayer<Content: View>: View {
                 .frame(width: width, height: height)
                 .scaleEffect(scale)
                 .offset(x: rect.midX - width / 2, y: rect.midY - height / 2)
-                // When the lens moves and lands at once, the springy landing wins, so the drop back into the track
-                // wobbles like a drop of liquid.
+                // When the lens moves and lands at once, its springy landing wins.
                 .motion(place.animation, value: place.cause)
                 .motion(.snappy(duration: 0.24), value: lifted)
                 .allowsHitTesting(false)
@@ -342,7 +349,7 @@ private final class SidewaysPan: UIPanGestureRecognizer, UIGestureRecognizerDele
     }
 }
 
-/// The lens of the Apariencia tiles: tinted glass with a neon rim. Lifted, the bubble of
+/// The lens of the Apariencia tiles: glass in a wash of violet, with a neon rim. Lifted, the bubble of
 /// clear glass goes over it and it keeps only a hint of colour.
 struct TileLens: View {
     var lifted = false
@@ -354,16 +361,17 @@ struct TileLens: View {
 
     var body: some View {
         let shape = Self.shape
-        // Painted once: lifted, both layers only fade.
+        // Painted once: lifted, both layers only fade (the tint of the glass itself would change at once, in a flash).
         shape
-            .fill(LinearGradient(colors: [Neon.magenta.opacity(0.16), Neon.violet.opacity(0.08)], startPoint: .topLeading, endPoint: .bottomTrailing))
-            .opacity(lifted ? 0.4 : 1)
-            .glassPane(Neon.violet.opacity(lifted ? 0.06 : 0.22), in: shape)
+            .fill(LinearGradient(colors: [Neon.magenta.mix(with: Neon.violet, by: 0.47).opacity(0.3), Neon.violet.opacity(0.24)],
+                                 startPoint: .topLeading, endPoint: .bottomTrailing))
+            .opacity(lifted ? 0.3 : 1)
             .overlay {
                 shape.strokeBorder(LinearGradient(colors: [Neon.magenta.opacity(0.7), .white.opacity(0.2), Neon.cyan.opacity(0.5)],
                                                   startPoint: .topLeading, endPoint: .bottomTrailing),
                                    lineWidth: 1)
                     .opacity(lifted ? 0.45 : 1)
             }
+            .glassPane(Neon.violet.opacity(0.06), in: shape)
     }
 }

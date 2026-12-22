@@ -622,6 +622,10 @@ struct ShakeEffect: GeometryEffect {
 extension Animation {
     /// One page for the next: quick to start, settling softly, with no bounce, like a page turned by hand.
     static let page = Animation.spring(duration: 0.48, bounce: 0)
+
+    /// The lens of a picker on its way to another option. It lands with a little life, but it hardly goes past its place: at
+    /// either end of the track there is only a finger's breadth before the edge of the screen.
+    static let lens = Animation.spring(duration: 0.42, bounce: 0.22)
 }
 
 extension AnyTransition {
