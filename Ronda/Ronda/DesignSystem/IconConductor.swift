@@ -37,7 +37,6 @@ final class IconConductor {
     @ObservationIgnored private var quietUntil = Date.distantPast
     @ObservationIgnored private var lastTouch = Date.now
     @ObservationIgnored private var last: GameKind?
-    @ObservationIgnored private var waveWanted = true
     /// Games opened since the app started.
     @ObservationIgnored private var opened: Set<GameKind> = []
     /// The game just opened: the next wave starts from its tile.
@@ -57,9 +56,6 @@ final class IconConductor {
         self.movable[section] = Set(movable)
     }
 
-    /// Another section shows.
-    func enter(_ section: PartyMode) { self.section = section }
-
     /// A tile came on screen or left it.
     func setVisible(_ kind: GameKind, in section: PartyMode, _ isVisible: Bool) {
         if isVisible { onScreen[section, default: []].insert(kind) } else { onScreen[section]?.remove(kind) }
@@ -78,9 +74,6 @@ final class IconConductor {
         quietUntil = max(quietUntil, .now.addingTimeInterval(quiet))
     }
 
-    /// The tiles on screen will greet with a wave on the next beat (a new section slid in).
-    func wave() { waveWanted = true }
-
     /// A game opens from its tile.
     func open(_ kind: GameKind) {
         opened.insert(kind)
@@ -95,25 +88,22 @@ final class IconConductor {
         }
     }
 
-    /// Plays until the task is cancelled (a game covers the home, the app goes to the background, calm motion).
+    /// Greets with a wave and then plays, one icon at a time, until the task is cancelled: a game covers the home, the app goes
+    /// to the background, calm motion, or another section slides in (which starts it again, with its own wave).
     /// `speed` is Ajustes → Animaciones: «Rápidas» shortens every pause.
-    func run(speed: Double) async {
-        waveWanted = true
+    func run(in section: PartyMode, speed: Double) async {
+        self.section = section
         lastTouch = .now
+        // Lets the tiles settle (entrance, slide, zoom back from a game) before greeting.
+        guard await pause(0.6 / speed) else { return }
+        let steps = Self.wave(order: order, visible: visible, from: source)
+        source = nil
+        for step in steps {
+            if isQuiet { break }
+            step.forEach(play)
+            guard await pause(0.14 / speed) else { return }
+        }
         while !Task.isCancelled {
-            if waveWanted {
-                waveWanted = false
-                // Lets the tiles settle (entrance, slide, zoom back from a game) before greeting.
-                guard await pause(0.6 / speed) else { return }
-                let steps = Self.wave(order: order, visible: visible, from: source)
-                source = nil
-                for step in steps {
-                    if waveWanted || isQuiet { break }
-                    step.forEach(play)
-                    guard await pause(0.14 / speed) else { return }
-                }
-                continue
-            }
             guard await pause(Self.rest(idle: Date.now.timeIntervalSince(lastTouch)) / speed) else { return }
             var generator = SystemRandomNumberGenerator()
             guard !isQuiet,

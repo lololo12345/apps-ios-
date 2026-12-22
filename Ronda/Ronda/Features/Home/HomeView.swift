@@ -73,14 +73,7 @@ struct HomeView: View {
             guard accepted else { return }
             withAnimation(.page) { session.hotUnlocked = true }
         }
-        // A new section greets with a wave of its icons once it has slid in.
-        .onChange(of: mode, initial: true) { before, now in
-            made.insert(now)
-            conductor.enter(now)
-            guard before != now else { return }
-            conductor.touched(quiet: 0)
-            conductor.wave()
-        }
+        .onChange(of: mode, initial: true) { made.insert(mode) }
         .modifier(HomeIcons(route: route, conductor: conductor))
         .modifier(HomePresentations(route: route, zoom: zoom))
         .onAppear {
@@ -436,19 +429,23 @@ private struct HomePresentations: ViewModifier {
 }
 
 /// Lets the game icons play only while the home screen is really in front: not under a game or a sheet, not in the
-/// background, never when nothing may move by itself (`idleMotion`). Each time it comes back, a wave says hello.
+/// background, never when nothing may move by itself (`idleMotion`). Each time it comes back, and each time a section
+/// slides in, a wave says hello.
 private struct HomeIcons: ViewModifier {
     let route: HomeRoute
     let conductor: IconConductor
+    @Environment(PartySession.self) private var session
     @Environment(\.idleMotion) private var idleMotion
     @Environment(\.motionSpeed) private var speed
     @Environment(\.scenePhase) private var scenePhase
 
     func body(content: Content) -> some View {
         let playing = route.game == nil && route.sheet == nil && idleMotion && scenePhase == .active
-        content.task(id: playing) {
-            guard playing else { return }
-            await conductor.run(speed: speed.symbolSpeed)
+        // The section whose icons play; none while they must not.
+        let section = playing ? session.mode : nil
+        content.task(id: section) {
+            guard let section else { return }
+            await conductor.run(in: section, speed: speed.symbolSpeed)
         }
     }
 }
