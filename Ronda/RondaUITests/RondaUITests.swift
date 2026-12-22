@@ -59,13 +59,24 @@ final class RondaUITests: XCTestCase {
                 place = now
             }
             if place.minY > top && place.maxY < bottom { return }
-            // As far as it takes and no more, by a finger that stops before it lets go: on a small iPhone every swipe went right past
-            // the tile. It drags from between the two columns.
+            // As far as it takes and no more, by a slow finger that stops before it lets go: letting go on the move, the list flew on,
+            // and on a small iPhone it went right past the tile, up and down, every time. It drags from between the two columns.
             let missing = min(max(place.midY - (top + bottom) / 2, -screen.height / 2), screen.height / 2)
             let finger = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: missing > 0 ? 0.85 : 0.3))
-            finger.press(forDuration: 0.05, thenDragTo: finger.withOffset(CGVector(dx: 0, dy: -missing)), withVelocity: .default, thenHoldForDuration: 0.15)
+            finger.press(forDuration: 0.05, thenDragTo: finger.withOffset(CGVector(dx: 0, dy: -missing)), withVelocity: .slow, thenHoldForDuration: 0.3)
         }
+        snapshot("zz-out-of-reach", app)
         XCTFail("Cannot reach \(tile.label): it stays at \(tile.frame)")
+    }
+
+    /// Into Hot with the picker of the home, wherever the list is.
+    @MainActor
+    private func enterHot(_ app: XCUIApplication) {
+        let picker = app.buttons["mode.hot"]
+        XCTAssertTrue(picker.waitForExistence(timeout: 8))
+        bringIntoView(picker, in: app)
+        picker.tap()
+        XCTAssertTrue(app.buttons["hot.accept"].waitForExistence(timeout: 5))
     }
 
     @MainActor
@@ -192,8 +203,7 @@ final class RondaUITests: XCTestCase {
         close(app)
 
         // The Hot versions of the new games.
-        app.buttons["mode.hot"].tap()
-        XCTAssertTrue(app.buttons["hot.accept"].waitForExistence(timeout: 5))
+        enterHot(app)
         app.buttons["hot.accept"].tap()
         open("game.hot.wouldRather", in: app)
         snapshot("24-would-rather-hot", app)
@@ -266,8 +276,7 @@ final class RondaUITests: XCTestCase {
         close(app)
 
         // Hot versions.
-        app.buttons["mode.hot"].tap()
-        XCTAssertTrue(app.buttons["hot.accept"].waitForExistence(timeout: 5))
+        enterHot(app)
         app.buttons["hot.accept"].tap()
         open("game.hot.impostor", in: app)
         snapshot("49-impostor-hot", app)
@@ -367,8 +376,7 @@ final class RondaUITests: XCTestCase {
         close(app)
 
         // Hot versions.
-        app.buttons["mode.hot"].tap()
-        XCTAssertTrue(app.buttons["hot.accept"].waitForExistence(timeout: 5))
+        enterHot(app)
         app.buttons["hot.accept"].tap()
         open("game.hot.jury", in: app)
         snapshot("63-jury-hot", app)
@@ -382,8 +390,7 @@ final class RondaUITests: XCTestCase {
     func testHotSection() {
         let app = launch()
         XCTAssertTrue(app.buttons["mode.hot"].waitForExistence(timeout: 8))
-        app.buttons["mode.hot"].tap()
-        XCTAssertTrue(app.buttons["hot.accept"].waitForExistence(timeout: 5))
+        enterHot(app)
         snapshot("20-hot-consent", app)
         app.buttons["hot.accept"].tap()
         XCTAssertTrue(app.buttons["game.hot.dares"].waitForExistence(timeout: 5))

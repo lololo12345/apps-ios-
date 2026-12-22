@@ -242,6 +242,30 @@ enum FingerPick {
         let half = (shuffled.count + 1) / 2
         return (Array(shuffled[..<half]), Array(shuffled[half...]))
     }
+
+    /// How far down a circle is on the board, and how far it reaches.
+    struct Mark: Equatable, Sendable {
+        let y: Double
+        let radius: Double
+    }
+
+    /// Where the result goes on a board `height` tall: how far down its middle is. It must not hide who has been chosen, so it goes at
+    /// the bottom if there is room there, or else at the top, or else in the widest gap between the circles; and if they are
+    /// everywhere, wherever it hides the least.
+    static func clearSpot(on height: Double, for result: Double, margin: Double = 12, marks: [Mark]) -> Double {
+        let half = result / 2
+        let top = min(margin + half, height / 2), bottom = max(height - margin - half, height / 2)
+        let sorted = marks.sorted { $0.y < $1.y }
+        let gaps = zip(sorted, sorted.dropFirst()).map { above, below in
+            min(bottom, max(top, (above.y + above.radius + below.y - below.radius) / 2))
+        }
+        func hidden(_ middle: Double) -> Double {
+            marks.reduce(0) { sum, mark in
+                sum + max(0, min(middle + half, mark.y + mark.radius) - max(middle - half, mark.y - mark.radius))
+            }
+        }
+        return ([bottom, top] + gaps).min { hidden($0) < hidden($1) } ?? bottom
+    }
 }
 
 // MARK: - Confesiones anónimas

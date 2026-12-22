@@ -73,11 +73,13 @@ struct HomeView: View {
                 .padding(.horizontal, Metrics.gutter)
                 .padding(.bottom, 32)
                 .modifier(HeldInPlace(place: place))
-                // Whatever moves as the section changes has a pace of its own (`motion`). The height of the list just changes: nobody
-                // sees it, and stretching it little by little would lay out the list again on every frame of the slide.
-                .animation(nil, value: mode)
             }
             .scrollIndicators(.hidden)
+            // Whatever moves as the section changes has a pace of its own (`motion`). The height of the list just changes: nobody
+            // sees it, and stretching it little by little would lay out the list again on every frame of the slide. Said on the
+            // list itself and not on what it holds, or it would still follow the spring of the picker, which goes a little past its
+            // end: for an instant the content was too short, and the header came down some twenty points.
+            .animation(nil, value: mode)
             // The icons keep still while the list moves.
             .onScrollPhaseChange { _, phase in conductor.setScrolling(phase.isScrolling) }
 
@@ -190,8 +192,7 @@ private final class ListPlace {
     @ObservationIgnored weak var anchor: UIView?
 
     /// A finger is on the picker: another section may be about to come in, and the content has to measure enough for the list to stay
-    /// where it is. That is read from the list itself, right now: what `onScrollPhaseChange` tells as it comes to rest is some twenty
-    /// points behind, and the header jumped by as many.
+    /// where it is, read from the list itself.
     func hold() {
         var view = anchor
         while let inner = view, !(inner is UIScrollView) { view = inner.superview }

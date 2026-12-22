@@ -614,6 +614,32 @@ struct ContentTests {
         #expect(FingerPick.chooseOne([Int](), using: &generator) == nil)
     }
 
+    /// The result of El Dedo never hides who has been chosen, wherever their finger is.
+    @Test func theResultOfElDedoHidesNobody() {
+        func hides(_ middle: Double, _ result: Double, _ marks: [FingerPick.Mark]) -> Bool {
+            marks.contains { abs($0.y - middle) < $0.radius + result / 2 }
+        }
+        // From a small iPhone to a big one, and a finger from one end of the board to the other.
+        for height in stride(from: 380.0, through: 640, by: 20) {
+            for y in stride(from: 0.0, through: height, by: 5) {
+                let marks = [FingerPick.Mark(y: y, radius: 66)]
+                let middle = FingerPick.clearSpot(on: height, for: 110, marks: marks)
+                #expect(!hides(middle, 110, marks), "\(height) \(y)")
+                #expect(middle >= 12 + 55 && middle <= height - 12 - 55)
+            }
+        }
+        // At the bottom while nobody is there, as ever; at the top when somebody is.
+        #expect(FingerPick.clearSpot(on: 440, for: 110, marks: [.init(y: 100, radius: 66)]) == 440 - 12 - 55)
+        #expect(FingerPick.clearSpot(on: 440, for: 110, marks: [.init(y: 400, radius: 66)]) == 12 + 55)
+        // Two teams sitting at both ends of the phone: between them.
+        let ends = [40.0, 60, 390, 410].map { FingerPick.Mark(y: $0, radius: 42) }
+        let between = FingerPick.clearSpot(on: 440, for: 88, marks: ends)
+        #expect(!hides(between, 88, ends) && between > 100 && between < 340)
+        // Nobody on the board, or a board with no room at all: it does not go off it.
+        #expect(FingerPick.clearSpot(on: 440, for: 110, marks: []) == 440 - 12 - 55)
+        #expect(FingerPick.clearSpot(on: 60, for: 110, marks: [.init(y: 30, radius: 66)]) == 30)
+    }
+
     @Test func confessionsCleanAndJudge() {
         #expect(Confession.clean("   ") == nil)
         #expect(Confession.clean("  hola   que \n tal ") == "hola que tal")

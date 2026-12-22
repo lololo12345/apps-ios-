@@ -26,6 +26,10 @@ struct FingerGameView: View {
     @State private var stillSince = Date.now
     @State private var countdown: Task<Void, Never>?
     @State private var surfaceSize: CGSize = .zero
+    /// How far down the board the result goes, chosen with it: over nobody who has to be seen.
+    @State private var resultSpot: CGFloat = 0
+    /// A line of the result, which grows with the iPhone's text size.
+    @ScaledMetric(relativeTo: .headline) private var line: CGFloat = 22
     @State private var generator = SeededGenerator(seed: LaunchOptions.isUITesting ? 5 : UInt64.random(in: 0...UInt64.max))
 
     private var colors: [Color] { GameKind.finger.gradient(for: mode) }
@@ -40,7 +44,6 @@ struct FingerGameView: View {
                 modePicker
                     .padding(.top, 16)
                 surface
-                if let result { resultBanner(result) }
             }
             .padding(.bottom, 8)
         } controls: {
@@ -109,6 +112,21 @@ struct FingerGameView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // On the board, which stays as it is. Pushing its edge up, whoever had their finger down there ended up behind the result,
+        // star and all.
+        .overlay(alignment: .top) {
+            if let result {
+                let board = surfaceSize.height, spot = resultSpot
+                resultBanner(result)
+                    .padding(.horizontal, 12)
+                    .alignmentGuide(.top) { banner in
+                        -min(max(spot - banner.height / 2, 12), max(12, board - 12 - banner.height))
+                    }
+                    // Fingers land on the board through it: the next round starts with them.
+                    .allowsHitTesting(false)
+                    .transition(.pop(calm: calmMotion))
+            }
+        }
     }
 
     private func color(for id: Int) -> Color {
@@ -176,11 +194,10 @@ struct FingerGameView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity)
-        .neonCard(colors, radius: 22, padding: 16, glow: 0.12)
+        .neonCard(colors, radius: 22, padding: 16, glow: 0.12, solid: true)
         .overlay {
             if case .one = result { ConfettiBurst(colors: colors, count: 28) }
         }
-        .transition(.pop(calm: calmMotion))
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("finger.result")
     }
@@ -235,13 +252,22 @@ struct FingerGameView: View {
         switch pickMode {
         case .one:
             guard let winner = FingerPick.chooseOne(ids, using: &generator) else { return }
+            // The others fade away: only the one chosen has to be seen.
+            makeRoom(for: 5 * line, over: [winner], radius: 66)
             Haptics.boom()
             withAnimation(.spring(duration: 0.45, bounce: 0.3)) { result = .one(winner) }
         case .teams:
             let teams = FingerPick.teams(ids, using: &generator)
+            makeRoom(for: 4 * line, over: ids, radius: 42)
             Haptics.success()
             withAnimation(.spring(duration: 0.45, bounce: 0.3)) { result = .teams(Set(teams.first)) }
         }
+    }
+
+    /// Chooses where a result about `height` tall goes, away from the circles of `ids`.
+    private func makeRoom(for height: CGFloat, over ids: [Int], radius: CGFloat) {
+        let marks = ids.compactMap { frozen[$0] }.map { FingerPick.Mark(y: $0.y, radius: radius) }
+        resultSpot = FingerPick.clearSpot(on: surfaceSize.height, for: height, marks: marks)
     }
 
     private func reset() {

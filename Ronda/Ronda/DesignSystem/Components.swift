@@ -906,6 +906,8 @@ struct StatTile: View {
         .modifier(NeonCard(colors: colors, otherColors: hotColors, showsOther: hot, paintsTint: true, radius: 18, padding: 12, glow: 0.10))
         .motion(.smooth(duration: 0.3), value: hot)
         .accessibilityElement(children: .combine)
+        // VoiceOver goes round the tile, not round the light it gives off, which reaches over its neighbours.
+        .contentShape(.accessibility, RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 
     private static let iconFont = Font.subheadline.weight(.bold)

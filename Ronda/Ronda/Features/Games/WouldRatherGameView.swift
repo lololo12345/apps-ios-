@@ -44,6 +44,8 @@ struct WouldRatherGameView: View {
                     .transition(.deal(reduceMotion: reduceMotion))
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("rather.card")
+                    // They take what they need of all that the rest can spare.
+                    .layoutPriority(2)
                 }
                 Group {
                     if case .countdown(let value) = phase {
@@ -66,7 +68,10 @@ struct WouldRatherGameView: View {
                             .transition(.swap(calm: reduceMotion))
                     }
                 }
-                .frame(height: 90)
+                // Room for the numbers of the countdown. While they vote there are names below, and on a small iPhone it is the first
+                // to give some up.
+                .frame(minHeight: 44, maxHeight: 90)
+                .layoutPriority(1)
                 Spacer(minLength: 4)
             }
         } controls: {
@@ -82,22 +87,23 @@ struct WouldRatherGameView: View {
     }
 
     private func option(_ text: String, letter: String, hand: String, tint: Color) -> some View {
-        HStack(spacing: 14) {
-            VStack(spacing: 4) {
-                Text(letter)
-                    .font(.system(.title2, design: .rounded, weight: .black))
-                Image(systemName: hand).font(.caption.weight(.bold))
+        GivesWay(from: 118, to: 66) {
+            HStack(spacing: 14) {
+                VStack(spacing: 4) {
+                    Text(letter)
+                        .font(.system(.title2, design: .rounded, weight: .black))
+                    Image(systemName: hand).font(.caption.weight(.bold))
+                }
+                .foregroundStyle(tint.isBright ? Neon.ink : .white)
+                .frame(width: 52, height: 64)
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(tint.gradient))
+                Text(text)
+                    .font(.system(largeCards ? .title : .title3, design: .rounded, weight: .bold))
+                    .multilineTextAlignment(.leading)
+                    .minimumScaleFactor(0.6)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .foregroundStyle(tint.isBright ? Neon.ink : .white)
-            .frame(width: 52, height: 64)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(tint.gradient))
-            Text(text)
-                .font(.system(largeCards ? .title : .title3, design: .rounded, weight: .bold))
-                .multilineTextAlignment(.leading)
-                .minimumScaleFactor(0.6)
-                .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, minHeight: 118)
         .neonCard([tint, tint.opacity(0.5)], padding: 18)
     }
 
@@ -162,5 +168,23 @@ struct WouldRatherGameView: View {
             Haptics.success()
             withAnimation(.spring(duration: 0.4, bounce: 0.15)) { phase = .pick }
         }
+    }
+}
+
+/// As tall as what it holds, and never less than `from`; where that much is not to be had (a small iPhone, a lot of names below) it
+/// comes down, little by little, as far as `to`.
+private struct GivesWay: Layout {
+    let from: CGFloat
+    let to: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let content = subviews.first else { return .zero }
+        let natural = content.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+        let tallest = max(natural.height, from)
+        return CGSize(width: proposal.width ?? natural.width, height: min(tallest, max(to, proposal.height ?? tallest)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center, proposal: ProposedViewSize(bounds.size))
     }
 }
