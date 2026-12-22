@@ -60,7 +60,9 @@ class Walk: XCTestCase {
     @MainActor
     func firstRun(_ app: XCUIApplication, beforeHome ready: () -> Void = {}) {
         tap("age.adult", app, then: 2)
-        app.swipeLeft()
+        // Slowly, with the finger on it all the way: the colours of the next page come in with it.
+        let finger = app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.4))
+        finger.press(forDuration: 0.05, thenDragTo: finger.withOffset(CGVector(dx: -260, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0)
         rest(2)
         for _ in 0..<3 { tap("tutorial.next", app, then: 2) }
         tap("tutorial.start", app, then: 1.5)

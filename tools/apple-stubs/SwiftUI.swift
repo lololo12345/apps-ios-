@@ -378,7 +378,11 @@ public struct Angle: Hashable, Comparable, Sendable { public var degrees: Double
     public static func < (a: Angle, b: Angle) -> Bool { a.degrees < b.degrees }
     public static func + (a: Angle, b: Angle) -> Angle { a } ; public static func - (a: Angle, b: Angle) -> Angle { a } ; public static prefix func - (a: Angle) -> Angle { a } }
 public struct ProjectionTransform: Equatable, Sendable {
+    public var m11: CGFloat = 1, m12: CGFloat = 0, m13: CGFloat = 0, m21: CGFloat = 0, m22: CGFloat = 1, m23: CGFloat = 0, m31: CGFloat = 0, m32: CGFloat = 0, m33: CGFloat = 1
     public init() {}
+    public var isIdentity: Bool { true }
+    @discardableResult public mutating func invert() -> Bool { true }
+    public func inverted() -> ProjectionTransform { self }
     public init(_ m: CGAffineTransform) {}
     public init(_ m: CATransform3D) {}
     public func concatenating(_ rhs: ProjectionTransform) -> ProjectionTransform { self }

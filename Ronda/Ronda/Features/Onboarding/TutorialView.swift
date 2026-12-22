@@ -4,9 +4,10 @@ import SwiftUI
 /// age question and the player list, and again whenever someone opens it from Ajustes → Ayuda.
 ///
 /// Smooth by construction: the pages are a paging scroll view (the system moves them, at the display's full rate),
-/// their depth effect is a scroll transition (offset and scale only, nothing laid out again), the lights behind crossfade
-/// once per page, the little scene on each page only plays while that page is on screen, and every page is ready before
-/// anybody gets to it.
+/// their depth effect is a scroll transition (offset and scale only, nothing laid out again), and everything around them (the
+/// lights behind, the dots, the button) goes from the colours of one page to those of the next with the finger, painted one over
+/// another so that only opacities change. The little scene on each page only plays while that page is on screen, and every page is
+/// ready before anybody gets to it.
 struct TutorialView: View {
     /// «Saltar» the first time; «Cerrar» from Ajustes.
     var skipTitle = "Saltar"
@@ -14,39 +15,24 @@ struct TutorialView: View {
     let finish: @MainActor () -> Void
 
     @Environment(PartySession.self) private var session
+    @State private var place = TutorialPlace()
+    /// The page the scroll view is on, or is going to.
     @State private var page: Int? = 0
     /// Pages already made: the first one comes in alone, and the rest follow as soon as it has settled, one at a time.
     @State private var made = 1
 
     var body: some View {
-        let current = page ?? 0
-        let step = TutorialStep(rawValue: current) ?? .welcome
-        let last = current == TutorialStep.allCases.count - 1
         let lexicon = session.lexicon
         let canUseHot = session.canUseHot
+        let playing = place.rest
         ZStack {
-            // The lights take the colours of each page, crossfading as it changes.
-            ZStack {
-                NightBackground(colors: step.colors)
-                    .id(current)
-                    .transition(.opacity)
-            }
-            .motion(.smooth(duration: 0.6), value: current)
+            TutorialLights(place: place, made: made)
 
             VStack(spacing: 0) {
-                HStack {
-                    Spacer()
-                    Button(skipTitle, action: finish)
-                        .font(.subheadline.weight(.semibold))
-                        .buttonStyle(.glass)
-                        .preparesNextPage()
-                        .opacity(last ? 0 : 1)
-                        .disabled(last)
-                        .motion(.smooth(duration: 0.3), value: last)
-                        .accessibilityIdentifier("tutorial.skip")
-                }
-                .padding(.horizontal, Metrics.gutter)
-                .frame(height: 48)
+                TutorialSkip(place: place, title: skipTitle, action: finish)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .padding(.horizontal, Metrics.gutter)
+                    .frame(height: 48)
 
                 ScrollView(.horizontal) {
                     HStack(spacing: 0) {
@@ -54,7 +40,7 @@ struct TutorialView: View {
                             // A page still to be made keeps its place: the dots can go anywhere from the start.
                             ZStack {
                                 if item.rawValue < made {
-                                    TutorialPage(step: item, active: item.rawValue == current, lexicon: lexicon, canUseHot: canUseHot)
+                                    TutorialPage(step: item, active: item.rawValue == playing, lexicon: lexicon, canUseHot: canUseHot)
                                 }
                             }
                             .containerRelativeFrame(.horizontal)
@@ -66,28 +52,24 @@ struct TutorialView: View {
                 .scrollTargetBehavior(.paging)
                 .scrollPosition(id: $page)
                 .scrollIndicators(.hidden)
+                .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                    geometry.contentOffset.x / max(geometry.containerSize.width, 1)
+                } action: { _, way in
+                    place.moved(to: way)
+                }
+                // Someone in a hurry: the page the finger is heading for is made now.
+                .onScrollPhaseChange { _, phase in
+                    if phase != .idle { make(place.page + 1) }
+                }
 
                 VStack(spacing: 18) {
-                    PageDots(colors: TutorialStep.allCases.map { $0.colors[0] }, current: current) { index in
-                        go(to: index)
-                    }
-                    BigButton(title: last ? "¡A jugar!" : "Siguiente", symbol: last ? "party.popper.fill" : "arrow.right",
-                              tint: step.colors[0], identifier: last ? "tutorial.start" : "tutorial.next") {
-                        if last {
-                            Haptics.success()
-                            finish()
-                        } else {
-                            go(to: current + 1)
-                        }
-                    }
-                    .preparesNextPage(when: last)
-                    .motion(.smooth(duration: 0.35), value: current)
+                    PageDots(place: place) { go(to: $0) }
+                    TutorialButton(place: place, next: { go(to: place.page + 1) }, finish: finish)
                 }
                 .padding(.horizontal, Metrics.gutter)
                 .padding(.bottom, 12)
             }
         }
-        .onChange(of: page) { Haptics.select() }
         .task {
             let all = TutorialStep.allCases.count
             guard made < all, (try? await Task.sleep(for: .milliseconds(600))) != nil else { return }
@@ -100,9 +82,174 @@ struct TutorialView: View {
 
     private func go(to index: Int) {
         guard TutorialStep.allCases.indices.contains(index) else { return }
-        // Someone in a hurry: the page they are going to is made now.
-        made = max(made, index + 1)
+        make(index)
         withAnimation(.smooth(duration: 0.45)) { page = index }
+    }
+
+    /// The pages up to this one, if any is still to be made.
+    private func make(_ index: Int) {
+        let wanted = min(index + 1, TutorialStep.allCases.count)
+        if made < wanted { made = wanted }
+    }
+}
+
+/// Where the pages are, moved by the finger or by «Siguiente». Only what goes from the colours of one page to those of the next
+/// follows it all the way; the rest of the screen finds out when another page takes over, or when one comes to rest.
+@MainActor @Observable
+final class TutorialPlace {
+    /// 0 on the first page, 1 on the second one, and everything in between on the way from one to the other.
+    private(set) var way: CGFloat = 0
+    /// The page that takes up most of the screen.
+    private(set) var page = 0
+    /// The last one that came to rest.
+    private(set) var rest = 0
+    /// How dark the words on the button are: 1 on the light neons, 0 (white) on the deep ones. They change in the middle of the
+    /// way, together with the colour under them.
+    private(set) var ink: CGFloat
+    /// How much of the last page is in: «Saltar» goes away with it.
+    private(set) var end: CGFloat = 0
+
+    private static let last = TutorialStep.allCases.count - 1
+    /// The pages whose colour asks for dark words on it.
+    private static let bright = TutorialStep.allCases.map(\.colors[0].isBright)
+
+    init() { ink = Self.ink(at: 0) }
+
+    var isLast: Bool { page == Self.last }
+
+    func moved(to way: CGFloat) {
+        let way = min(max(way, 0), CGFloat(Self.last))
+        guard way != self.way else { return }
+        self.way = way
+        let ink = Self.ink(at: way), end = share(of: Self.last)
+        if ink != self.ink { self.ink = ink }
+        if end != self.end { self.end = end }
+        let nearest = Int(way.rounded())
+        if nearest != page {
+            page = nearest
+            Haptics.select()
+        }
+        // A point short of it is close enough: its scene can start.
+        if nearest != rest, abs(way - CGFloat(nearest)) < 0.003 { rest = nearest }
+    }
+
+    /// How much of a page's colours lies over those of the page before: none until the pages set off for it, all of it once there.
+    func share(of index: Int) -> CGFloat {
+        min(max(way - CGFloat(index - 1), 0), 1)
+    }
+
+    private static func ink(at way: CGFloat) -> CGFloat {
+        let from = min(Int(way), last), to = min(from + 1, last)
+        guard bright[from] != bright[to] else { return bright[from] ? 1 : 0 }
+        let part = min(max((way - CGFloat(from) - 0.3) / 0.4, 0), 1)
+        return bright[to] ? part : 1 - part
+    }
+}
+
+/// The lights of every page, one over another: each one covers the ones before it as its page comes in.
+private struct TutorialLights: View {
+    let place: TutorialPlace
+    /// The pages that have been made: the nights of the rest can wait too.
+    let made: Int
+
+    var body: some View {
+        ZStack {
+            ForEach(TutorialStep.allCases.prefix(made)) { step in
+                NightBackground(colors: step.colors)
+                    // Under a night that covers it whole there is nothing of it to draw.
+                    .opacity(place.share(of: step.rawValue + 1) < 1 ? place.share(of: step.rawValue) : 0)
+            }
+        }
+    }
+}
+
+/// «Saltar», which goes away as the last page comes in: there is nothing left to skip.
+private struct TutorialSkip: View {
+    let place: TutorialPlace
+    let title: String
+    let action: @MainActor () -> Void
+
+    var body: some View {
+        let gone = place.end
+        Button(title, action: action)
+            .font(.subheadline.weight(.semibold))
+            .buttonStyle(.glass)
+            .preparesNextPage()
+            .scaleEffect(1 - gone * 0.4)
+            .opacity(1 - gone)
+            .disabled(gone > 0.5)
+            .accessibilityIdentifier("tutorial.skip")
+    }
+}
+
+/// «Siguiente» and, on the last page, «¡A jugar!»: as big as any other big button, but its colour goes along with the pages. Each
+/// page's lies over the one before it, and the words are there in dark and in white.
+private struct TutorialButton: View {
+    let place: TutorialPlace
+    let next: @MainActor () -> Void
+    let finish: @MainActor () -> Void
+    @State private var taps = 0
+
+    var body: some View {
+        let last = place.isLast
+        let title = last ? "¡A jugar!" : "Siguiente"
+        Button {
+            guard BigButtonGate.open(cooldown: 0.35) else { return }
+            taps += 1
+            if last {
+                Haptics.success()
+                finish()
+            } else {
+                next()
+            }
+        } label: {
+            TutorialButtonWords(place: place, title: title, symbol: last ? "party.popper.fill" : "arrow.right", taps: taps)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background { TutorialTint(place: place) }
+                .glassKeyLight(in: .capsule)
+                .glassPane(in: .capsule)
+                .contentShape(.capsule)
+        }
+        .buttonStyle(GlassKeyStyle())
+        .preparesNextPage(when: last)
+        .accessibilityLabel(title)
+        .accessibilityIdentifier(last ? "tutorial.start" : "tutorial.next")
+    }
+}
+
+private struct TutorialButtonWords: View {
+    let place: TutorialPlace
+    let title: String
+    let symbol: String
+    let taps: Int
+
+    var body: some View {
+        let ink = place.ink
+        ZStack {
+            BigButtonLabel(title: title, symbol: symbol, taps: taps)
+                .foregroundStyle(Color.white)
+                .opacity(1 - ink)
+            BigButtonLabel(title: title, symbol: symbol, taps: taps)
+                .foregroundStyle(Neon.ink)
+                .opacity(ink)
+        }
+    }
+}
+
+private struct TutorialTint: View {
+    let place: TutorialPlace
+
+    var body: some View {
+        ZStack {
+            ForEach(TutorialStep.allCases) { step in
+                Capsule()
+                    .fill(step.colors[0])
+                    .opacity(place.share(of: step.rawValue + 1) < 1 ? place.share(of: step.rawValue) : 0)
+            }
+            Capsule()
+                .strokeBorder(LinearGradient(colors: [.white.opacity(0.4), .white.opacity(0.06)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
+        }
     }
 }
 
@@ -364,8 +511,7 @@ private struct TableScene: View {
                 }
             Text(Self.names[index])
                 .font(.caption.weight(.bold))
-                .foregroundStyle(up ? Color.primary : Color.secondary)
-                .opacity(up ? 1 : 0.75)
+                .opacity(up ? 1 : 0.5)
         }
         .scaleEffect(up ? 1.1 : 0.92)
     }
@@ -464,9 +610,12 @@ private struct CardScene: View {
     private func chip(_ index: Int) -> some View {
         let on = index == marked
         let tint = Self.tints[index]
-        return Text(Self.names[index])
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(on ? (tint.isBright ? Neon.ink : Color.white) : Color.primary)
+        let name = Text(Self.names[index]).font(.subheadline.weight(.semibold))
+        // The name in both of its colours, one over the other: all that changes is which one shows.
+        return ZStack {
+            name.foregroundStyle(Color.primary).opacity(on ? 0 : 1)
+            name.foregroundStyle(tint.isBright ? Neon.ink : Color.white).opacity(on ? 1 : 0)
+        }
             .padding(.horizontal, 16)
             .padding(.vertical, 9)
             .background(Capsule().fill(tint).opacity(on ? 1 : 0))
@@ -515,10 +664,12 @@ private struct RulesScene: View {
                 RowLabel(title: "Castigos", symbol: "flame.fill", colors: [Neon.orange, Neon.crimson])
                 HStack(spacing: 0) {
                     ForEach(Self.levels.indices, id: \.self) { index in
-                        Text(Self.levels[index])
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(index == level ? Color.white : Color.secondary)
-                            .frame(width: Self.segment, height: 32)
+                        let name = Text(Self.levels[index]).font(.subheadline.weight(.semibold))
+                        ZStack {
+                            name.foregroundStyle(Color.secondary).opacity(index == level ? 0 : 1)
+                            name.foregroundStyle(Color.white).opacity(index == level ? 1 : 0)
+                        }
+                        .frame(width: Self.segment, height: 32)
                     }
                 }
                 .background(alignment: .leading) {
@@ -572,54 +723,60 @@ private struct RulesScene: View {
     }
 }
 
-/// Where you are: a capsule of glass with a dot per page. The bright one slides along to the next page, taking its colour on the way,
-/// and the dot it finds there passes behind it. Offsets and opacities only: swapping a dot's fill for another kind of fill makes a new
-/// layer, and until it is drawn there is no dot at all.
+/// Where you are: a capsule of glass with a dot per page. The bright one slides along with the finger, taking the colour of the next
+/// page on the way, and the dot it finds there passes behind it. Offsets and opacities only: swapping a dot's fill for another kind of
+/// fill makes a new layer, and until it is drawn there is no dot at all.
 private struct PageDots: View {
-    /// One per page.
-    let colors: [Color]
-    let current: Int
+    let place: TutorialPlace
     let select: (Int) -> Void
 
-    private static let dot: CGFloat = 7
-    private static let bright: CGFloat = 24
-    private static let step: CGFloat = 14
-
     var body: some View {
-        ZStack(alignment: .leading) {
-            ForEach(colors.indices, id: \.self) { index in
-                Circle()
-                    .fill(Color.primary.opacity(0.22))
-                    .frame(width: Self.dot, height: Self.dot)
-                    .offset(x: CGFloat(index) * Self.step + (index > current ? Self.bright - Self.dot : 0))
-            }
-            ZStack {
-                // Each colour lies over the ones before it, so the bright dot is never see-through half-way.
-                ForEach(colors.indices, id: \.self) { index in
-                    Rectangle()
-                        .fill(colors[index].gradient)
-                        .opacity(index <= current ? 1 : 0)
+        Dots(place: place)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .glassEffect(.regular, in: .capsule)
+            .accessibilityElement()
+            .accessibilityLabel("Página")
+            .accessibilityValue("\(place.page + 1) de \(TutorialStep.allCases.count)")
+            .accessibilityIdentifier("tutorial.dots")
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment: select(place.page + 1)
+                case .decrement: select(place.page - 1)
+                @unknown default: break
                 }
             }
-            .frame(width: Self.bright, height: Self.dot)
-            .clipShape(.capsule)
-            .offset(x: CGFloat(current) * Self.step)
-        }
-        .frame(width: CGFloat(colors.count - 1) * Self.step + Self.bright, alignment: .leading)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 9)
-        .glassEffect(.regular, in: .capsule)
-        .motion(.snappy(duration: 0.35), value: current)
-        .accessibilityElement()
-        .accessibilityLabel("Página")
-        .accessibilityValue("\(current + 1) de \(colors.count)")
-        .accessibilityIdentifier("tutorial.dots")
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: select(current + 1)
-            case .decrement: select(current - 1)
-            @unknown default: break
+    }
+
+    private struct Dots: View {
+        let place: TutorialPlace
+
+        private static let dot: CGFloat = 7
+        private static let bright: CGFloat = 24
+        private static let step: CGFloat = 14
+
+        var body: some View {
+            let steps = TutorialStep.allCases
+            ZStack(alignment: .leading) {
+                ForEach(steps) { step in
+                    Circle()
+                        .fill(Color.primary.opacity(0.22))
+                        .frame(width: Self.dot, height: Self.dot)
+                        .offset(x: CGFloat(step.rawValue) * Self.step + (1 - place.share(of: step.rawValue)) * (Self.bright - Self.dot))
+                }
+                ZStack {
+                    // Each colour lies over the ones before it, so the bright dot is never see-through half-way.
+                    ForEach(steps) { step in
+                        Rectangle()
+                            .fill(step.colors[0].gradient)
+                            .opacity(place.share(of: step.rawValue))
+                    }
+                }
+                .frame(width: Self.bright, height: Self.dot)
+                .clipShape(.capsule)
+                .offset(x: place.way * Self.step)
             }
+            .frame(width: CGFloat(steps.count - 1) * Self.step + Self.bright, alignment: .leading)
         }
     }
 }

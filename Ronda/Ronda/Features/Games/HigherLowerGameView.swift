@@ -38,7 +38,7 @@ struct HigherLowerGameView: View {
                         if game.streak > 0 {
                             // A streak is on fire: the flame flickers.
                             Label {
-                                Text(game.streak == 1 ? "1 acierto" : "\(game.streak) aciertos seguidos")
+                                Text(game.streak == 1 ? "1 acierto" : "\(game.streak) seguidos")
                                     .contentTransition(.numericText(value: Double(game.streak)))
                             } icon: {
                                 Image(systemName: "flame.fill")
@@ -50,6 +50,9 @@ struct HigherLowerGameView: View {
                             .transition(.alongside(spacing: 10, calm: reduceMotion))
                         }
                     }
+                    // One line whatever the pot and the streak: a second one would push the card up.
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
                     .accessibilityIdentifier("hl.pot")
                 }
 

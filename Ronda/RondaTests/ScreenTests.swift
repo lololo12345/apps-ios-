@@ -120,6 +120,41 @@ struct ScreenTests {
         }
     }
 
+    /// Turning a card over: while it faces away it is off the screen, and none of its turns is one that cannot be undone, which
+    /// SwiftUI draws flat and whole, as if the card had not turned at all.
+    @Test(arguments: [130.0, 160.0]) func aCardThatFacesAwayIsNotThere(width: Double) {
+        let card = CGSize(width: width, height: width * 1.45)
+        for angle in stride(from: -180.0, through: 180.0, by: 0.25) {
+            let turned = FlipEffect(angle: angle).effectValue(size: card)
+            var back = turned
+            let canBeUndone = back.invert()
+            #expect(canBeUndone, "\(angle)°")
+            #expect((turned.m31 > 10_000) == (abs(angle) >= FlipEffect.edge), "\(angle)°")
+        }
+        #expect(FlipEffect(angle: 0).effectValue(size: card) == ProjectionTransform())
+    }
+
+    /// The colours of the welcome pages go along with the finger, and a scene starts only when its page comes to rest.
+    @Test func theTutorialGoesFromOnePageToTheNextWithTheFinger() {
+        let place = TutorialPlace()
+        #expect(place.share(of: 0) == 1 && place.share(of: 1) == 0)
+        // Magenta asks for white words, and cyan for dark ones.
+        #expect(place.ink == 0)
+        place.moved(to: 0.5)
+        #expect(place.share(of: 0) == 1 && place.share(of: 1) == 0.5 && place.share(of: 2) == 0)
+        #expect(abs(place.ink - 0.5) < 0.001)
+        #expect(place.page == 1 && place.rest == 0)
+        place.moved(to: 0.999)
+        #expect(place.page == 1 && place.rest == 1 && place.ink == 1)
+        // Pulled beyond either end, nothing goes further than the page there is.
+        place.moved(to: -0.3)
+        #expect(place.way == 0 && place.page == 0 && place.rest == 0)
+        place.moved(to: 3.25)
+        #expect(!place.isLast && place.end == 0.25)
+        place.moved(to: 4.2)
+        #expect(place.isLast && place.way == 4 && place.end == 1 && place.share(of: 4) == 1 && place.share(of: 5) == 0)
+    }
+
     @Test func theFirstEveningGoesThroughEveryPageOnceAndEndsAtHome() {
         let name = "ronda.tests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: name)!

@@ -417,6 +417,8 @@ struct PlayerPicker: View {
         EvenGrid(columns: .atLeast(narrowest), spacing: 8) {
             ForEach(players) { player in
                 let isOn = selection.contains(player.id)
+                // Like the big buttons: dark text on a light neon (cyan, lime, amber), white on the deep ones.
+                let ink = accent.isBright ? Neon.ink : Color.white
                 Button {
                     if single {
                         selection = isOn ? [] : [player.id]
@@ -427,26 +429,54 @@ struct PlayerPicker: View {
                     }
                     Haptics.select()
                 } label: {
-                    Text(player.name)
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .padding(.horizontal, 10)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
-                        // Like the big buttons: dark text on a light neon (cyan, lime, amber), white on the deep ones.
-                        .foregroundStyle(isOn ? (accent.isBright ? Neon.ink : Color.white) : Color.primary)
-                        .overlay { Capsule().strokeBorder(isOn ? .white.opacity(0.35) : Neon.hairline, lineWidth: isOn ? 1 : 0.8) }
-                        .glassKeyLight(in: Capsule())
-                        // Glass chips: clear when off, filled with the game's colour when picked.
-                        .glassPane(isOn ? accent : accent.opacity(0.08), in: .capsule)
-                        .motion(.snappy(duration: 0.22), value: isOn)
+                    // Picked, the game's colour fills the chip and the name turns to its own ink, both painted over the glass and
+                    // both at once. Glass that changes its tint does it in a flash, and it is not only its own: the others in the
+                    // container could flash with it.
+                    ZStack {
+                        name(of: player)
+                            .foregroundStyle(Color.primary)
+                            .opacity(isOn ? 0 : 1)
+                        if isOn {
+                            name(of: player)
+                                .foregroundStyle(ink)
+                                .transition(.opacity)
+                        }
+                    }
+                    .background {
+                        if isOn {
+                            Capsule()
+                                .fill(accent)
+                                .overlay { Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 1) }
+                                .transition(.opacity)
+                        }
+                    }
+                    .overlay {
+                        Capsule()
+                            .strokeBorder(Neon.hairline, lineWidth: 0.8)
+                            .opacity(isOn ? 0 : 1)
+                    }
+                    .glassKeyLight(in: Capsule())
+                    .glassPane(accent.opacity(0.08), in: .capsule)
+                    .motion(.snappy(duration: 0.22), value: isOn)
+                    // The whole chip, not only the letters.
+                    .contentShape(.capsule)
                 }
                 .buttonStyle(GlassKeyStyle())
+                .accessibilityLabel(player.name)
                 .accessibilityAddTraits(isOn ? .isSelected : [])
                 .accessibilityIdentifier("pick.\(player.name)")
             }
         }
+    }
+
+    private func name(of player: Player) -> some View {
+        Text(player.name)
+            .font(.subheadline.weight(.semibold))
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 10)
     }
 }
 
@@ -501,8 +531,9 @@ struct BigButton: View {
     /// Taps closer together than this are ignored, so a double tap never skips a card or a turn.
     var cooldown: Double = 0.35
     let action: () -> Void
-    /// Each tap plays the icon's own gesture: the arrow pushes forward, the check stamps, the hand waves.
     @State private var taps = 0
+    /// It has had to wait for something at least once: from then on it also carries its label as it looks while it waits.
+    @State private var waits = false
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
@@ -511,46 +542,71 @@ struct BigButton: View {
             taps += 1
             action()
         } label: {
-            Label {
-                // One line always: a long name («Soy Maximiliano: ver el punto») shrinks a little instead of
-                // making one button taller than its neighbour.
-                Text(title)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-                    // «Elige a quien perdió» gives way to «Bebe 3 sorbos» as a name is picked.
-                    .phrase(title)
-            } icon: {
-                if let symbol {
-                    Image(systemName: symbol)
-                        .iconMotion(.fitting(symbol), trigger: taps)
-                        // «Encender la mecha», «Todos estamos de acuerdo»: the flame on the button is alight.
-                        .flameFlicker(symbol)
-                        // Some icons are taller than the line of text. They never make their button taller than the one before
-                        // it: everything above would give a little jump.
-                        .padding(.vertical, -6)
+            // The label is there in each of its colours, one over another, and all that changes is which one shows: a colour that
+            // turns into another is drawn again on every frame, and from one of ours to the system's the icon goes missing for one.
+            ZStack {
+                BigButtonLabel(title: title, symbol: symbol, taps: taps)
+                    .foregroundStyle(textColor)
+                    .opacity(isEnabled ? 1 : 0)
+                if waits || !isEnabled {
+                    // Dim, the glass loses its colour: the dark text of the light neons would be lost on the night, and the white
+                    // of the others on the light page.
+                    BigButtonLabel(title: title, symbol: symbol, taps: taps)
+                        .foregroundStyle(Color.primary)
+                        .opacity(isEnabled ? 0 : 1)
+                        .transition(.opacity)
+                        .accessibilityHidden(true)
                 }
             }
-            // The icon moves over for the new words.
-            .motion(.smooth(duration: 0.28), value: title)
-            .font(.headline)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 8)
-            .foregroundStyle(textColor)
         }
         .modifier(BigButtonStyle(prominent: prominent))
         .tint(tint)
         // Dim while it waits for a pick; it lights up the moment it can be used.
         .motion(.smooth(duration: 0.22), value: isEnabled)
+        .onChange(of: isEnabled, initial: true) { if !isEnabled { waits = true } }
+        .accessibilityLabel(title)
         .accessibilityIdentifier(identifier ?? title)
     }
 
     private var textColor: Color {
-        // Dim, the glass loses its colour: the dark text of the light neons would be lost on the night, and the white of the
-        // others on the light page.
-        guard isEnabled else { return .primary }
         guard prominent else { return tint.ink }
         // Dark text on light neon (lime, cyan, amber): white on them is tiring to read.
         return tint.isBright ? Neon.ink : .white
+    }
+}
+
+/// The words of a big button and its icon, in the colour of whatever is around them.
+struct BigButtonLabel: View {
+    let title: String
+    let symbol: String?
+    /// Each tap plays the icon's own gesture: the arrow pushes forward, the check stamps, the hand waves.
+    let taps: Int
+
+    var body: some View {
+        Label {
+            // One line always: a long name («Soy Maximiliano: ver el punto») shrinks a little instead of
+            // making one button taller than its neighbour.
+            Text(title)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                // «Elige a quien perdió» gives way to «Bebe 3 sorbos» as a name is picked.
+                .phrase(title)
+        } icon: {
+            if let symbol {
+                Image(systemName: symbol)
+                    .iconMotion(.fitting(symbol), trigger: taps)
+                    // «Encender la mecha», «Todos estamos de acuerdo»: the flame on the button is alight.
+                    .flameFlicker(symbol)
+                    // Some icons are taller than the line of text. They never make their button taller than the one before
+                    // it: everything above would give a little jump.
+                    .padding(.vertical, -6)
+            }
+        }
+        // The icon moves over for the new words.
+        .motion(.smooth(duration: 0.28), value: title)
+        .font(.headline)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 8)
     }
 }
 
@@ -831,9 +887,11 @@ struct StatTile: View {
                 .iconMotion(.fitting(symbol), trigger: value)
             }
             line(Self.valueFont) {
+                // At its full size whenever it fits; only then the short one, and only a long name that has no short one shrinks.
                 ViewThatFits(in: .horizontal) {
                     valueText(value)
                     if let compactValue { valueText(compactValue) }
+                    valueText(compactValue ?? value).minimumScaleFactor(0.5)
                 }
                 .motion(.snappy, value: value)
             }
@@ -845,7 +903,7 @@ struct StatTile: View {
                 .minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .modifier(NeonCard(colors: colors, otherColors: hotColors, showsOther: hot, radius: 18, padding: 12, glow: 0.10))
+        .modifier(NeonCard(colors: colors, otherColors: hotColors, showsOther: hot, paintsTint: true, radius: 18, padding: 12, glow: 0.10))
         .motion(.smooth(duration: 0.3), value: hot)
         .accessibilityElement(children: .combine)
     }
@@ -856,10 +914,9 @@ struct StatTile: View {
     /// A line as tall as its font, whatever goes in it: some symbols are taller than others and a long name has to shrink, but
     /// the three tiles are always the same height, with what they say on the same line.
     private func line<Line: View>(_ font: Font, @ViewBuilder _ content: () -> Line) -> some View {
-        ZStack(alignment: Alignment(horizontal: .leading, vertical: .firstTextBaseline)) {
-            Text(verbatim: "0").font(font).hidden()
-            content()
-        }
+        Text(verbatim: "0").font(font).hidden()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: Alignment(horizontal: .leading, vertical: .firstTextBaseline)) { content() }
     }
 
     private func icon(_ colors: [Color]) -> some View {
@@ -877,6 +934,5 @@ struct StatTile: View {
             .monospacedDigit()
             .contentTransition(.numericText())
             .lineLimit(1)
-            .minimumScaleFactor(0.5)
     }
 }

@@ -284,6 +284,9 @@ struct NeonCard: ViewModifier {
     /// paint the whole card again on every frame.
     var otherColors: [Color]?
     var showsOther = false
+    /// For those that change, from before they have their other colours: what would be the tint of the glass is painted with the
+    /// rest. Glass changes its tint in a flash, and with it the container draws all of its panes again.
+    var paintsTint = false
     var radius: CGFloat = Metrics.radius
     var padding: CGFloat = 20
     /// Strength of the coloured light under the card (0 = none). Small cards that sit side by side use little or
@@ -300,9 +303,9 @@ struct NeonCard: ViewModifier {
     func body(content: Content) -> some View {
         let dark = scheme == .dark
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        let shown = showsOther ? otherColors ?? colors : colors
         // Luz tenue: softer wash and rim, and only a hint of light under the card.
         let wash = dimLights ? 0.55 : 1
+        let tint = (dark ? 0.16 : 0.12) * wash
         let glow = dimLights ? self.glow * 0.35 : self.glow
         content
             .padding(padding)
@@ -311,6 +314,7 @@ struct NeonCard: ViewModifier {
                 painted { first, last in
                     shape.fill(LinearGradient(colors: [first.opacity((dark ? 0.24 : 0.16) * wash), last.opacity((dark ? 0.08 : 0.05) * wash)],
                                               startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .background { if paintsTint { shape.fill(first.opacity(tint)) } }
                 }
             }
             // Neon rim: the two colours meet through a brighter, glassy highlight.
@@ -330,7 +334,7 @@ struct NeonCard: ViewModifier {
             // Real Liquid Glass, tinted with the card's colour: it refracts the night lights behind it. After the rim and the
             // shine, so they are part of what it carries: in a `GlassEffectContainer`, whatever is laid over a pane later on is
             // drawn under it.
-            .glassPane((shown.first ?? Neon.violet).opacity((dark ? 0.16 : 0.12) * wash), in: shape, solid: solid)
+            .glassPane(paintsTint ? nil : (colors.first ?? Neon.violet).opacity(tint), in: shape, solid: solid)
             // Neon glow under the card: a radial gradient instead of a blurred shadow. Same look, but nothing is
             // blurred while cards deal, flip or scroll, so everything stays at the display's full refresh rate.
             // More of it comes out below than above, as if the card floated a little over its own light.
@@ -605,6 +609,8 @@ struct DeckDealModifier: ViewModifier {
 /// seen only while it faces the table: the old card goes edge-on and the new one comes round, like a real card.
 struct FlipEffect: GeometryEffect {
     var angle: Double
+    /// From here on, in degrees, it faces away.
+    nonisolated static let edge = 89.5
 
     nonisolated var animatableData: Double {
         get { angle }
@@ -613,11 +619,12 @@ struct FlipEffect: GeometryEffect {
 
     nonisolated func effectValue(size: CGSize) -> ProjectionTransform {
         guard angle != 0 else { return ProjectionTransform() }
-        // Facing away it stays edge-on, where there is nothing of it to see.
-        let turn = abs(angle) < 90 ? angle : 90
+        // Facing away there is nothing of it to see: it waits far from the screen. Not edge-on, where it would be just as thin: a
+        // turn of exactly 90° cannot be undone, and SwiftUI draws whatever has one flat and whole, as if it had none.
+        guard abs(angle) < Self.edge else { return ProjectionTransform(CGAffineTransform(translationX: 100_000, y: 0)) }
         var card = CATransform3DIdentity
         card.m34 = -0.5 / max(size.width, size.height, 1)
-        card = CATransform3DRotate(card, CGFloat(turn * .pi / 180), 0, 1, 0)
+        card = CATransform3DRotate(card, CGFloat(angle * .pi / 180), 0, 1, 0)
         card = CATransform3DTranslate(card, -size.width / 2, -size.height / 2, 0)
         return ProjectionTransform(card)
             .concatenating(ProjectionTransform(CGAffineTransform(translationX: size.width / 2, y: size.height / 2)))
