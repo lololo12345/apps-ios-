@@ -25,7 +25,7 @@ struct CustomCardsView: View {
             VStack(spacing: 24) {
                 ScreenTitle(title: "Mis cartas", colors: [Neon.magenta, Neon.violet])
                     .padding(.bottom, -8)
-                GlassSection(title: "Nueva carta", footer: footer, tint: Neon.magenta) {
+                GlassSection(title: "Nueva carta", footer: footer, tint: Neon.magenta, lineInset: 0) {
                     if session.canUseHot {
                         CardModePicker(mode: $mode, prefix: "custom")
                     }
@@ -219,7 +219,7 @@ private struct CustomCardList: View {
     }
 
     var body: some View {
-        GlassSection(title: cards.isEmpty ? "Tus cartas" : cards.count == 1 ? "1 carta tuya" : "\(cards.count) cartas tuyas", tint: Neon.violet) {
+        GlassSection(title: cards.isEmpty ? "Tus cartas" : cards.count == 1 ? "1 carta tuya" : "\(cards.count) cartas tuyas", tint: Neon.violet, lineInset: 0) {
             if cards.isEmpty {
                 Text("Aún no has escrito ninguna para este juego.")
                     .foregroundStyle(.secondary)
@@ -336,7 +336,7 @@ struct PasteCardsSheet: View {
                 VStack(spacing: 20) {
                     GlassSection(title: "Tu lista",
                                  footer: "Una por línea, numeradas o seguidas. La app las separa, les pone el principio que les falte y quita las repetidas.",
-                                 tint: Neon.magenta) {
+                                 tint: Neon.magenta, lineInset: 0) {
                         if session.canUseHot {
                             CardModePicker(mode: $mode, prefix: "paste")
                         }
@@ -423,7 +423,7 @@ struct PasteCardsSheet: View {
     private func preview(_ batch: CustomCardRules.Batch) -> some View {
         if !batch.cards.isEmpty || batch.repeated > 0 {
             GlassSection(title: batch.cards.count == 1 ? "1 carta nueva" : "\(batch.cards.count) cartas nuevas",
-                         footer: repeatedNote(batch.repeated), tint: Neon.violet) {
+                         footer: repeatedNote(batch.repeated), tint: Neon.violet, lineInset: 0) {
                 if batch.cards.isEmpty {
                     Text("Todas estaban ya en este juego.")
                         .foregroundStyle(.secondary)

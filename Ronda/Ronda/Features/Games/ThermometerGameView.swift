@@ -290,13 +290,17 @@ struct ThermoDial: View {
                     NeedleHand(needle: needle, length: radius - 22)
                         .transition(.opacity)
                 }
+                // The colour itself, here and in the needle: on glass, iOS turns a shape filled with `.primary` into a faint veil.
                 Circle()
-                    .fill(.primary)
-                    .frame(width: 22, height: 22)
+                    .fill(Color.primary)
+                    .frame(width: 24, height: 24)
                     .overlay { Circle().fill(colors.last ?? Neon.crimson).padding(6) }
             }
             .frame(width: width, height: width)
-            .contentShape(Rectangle())
+            // Only the upper half takes up room. Nothing is cut: the lower half of the hub rests between the two labels.
+            .frame(height: radius, alignment: .top)
+            // The dial and a little around it: a finger resting on the text below must not send the needle to one end.
+            .contentShape(Rectangle().inset(by: -14))
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { value in
@@ -310,8 +314,6 @@ struct ThermoDial: View {
                     },
                 including: interactive ? .all : .subviews
             )
-            .frame(height: radius, alignment: .top)
-            .clipped()
         }
         .aspectRatio(2, contentMode: .fit)
         .accessibilityElement()
@@ -371,11 +373,27 @@ private struct NeedleHand: View {
     let length: CGFloat
 
     var body: some View {
-        Capsule()
-            .fill(.primary)
-            .frame(width: 6, height: length)
+        NeedleShape()
+            .fill(Color.primary)
+            // An edge in the opposite colour instead of a shadow, which would be blurred again at every turn: the needle stands
+            // out on the white zone too.
+            .background { NeedleShape().stroke(Neon.canvas.opacity(0.45), lineWidth: 3) }
+            .frame(width: 9, height: length)
             .offset(y: -length / 2)
             .rotationEffect(.degrees(-90 + 1.8 * needle.value))
+    }
+}
+
+/// A clock hand: wide at the foot, fine at the tip, and both ends round.
+private struct NeedleShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let foot = rect.width / 2
+        let tip = rect.width / 5
+        var path = Path()
+        path.addArc(center: CGPoint(x: rect.midX, y: rect.minY + tip), radius: tip, startAngle: .degrees(180), endAngle: .degrees(360), clockwise: false)
+        path.addArc(center: CGPoint(x: rect.midX, y: rect.maxY - foot), radius: foot, startAngle: .degrees(0), endAngle: .degrees(180), clockwise: false)
+        path.closeSubpath()
+        return path
     }
 }
 

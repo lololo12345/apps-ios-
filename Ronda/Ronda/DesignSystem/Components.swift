@@ -523,6 +523,9 @@ struct BigButton: View {
                         .iconMotion(.fitting(symbol), trigger: taps)
                         // «Encender la mecha», «Todos estamos de acuerdo»: the flame on the button is alight.
                         .flameFlicker(symbol)
+                        // Some icons are taller than the line of text. They never make their button taller than the one before
+                        // it: everything above would give a little jump.
+                        .padding(.vertical, -6)
                 }
             }
             .font(.headline)

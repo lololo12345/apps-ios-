@@ -70,13 +70,24 @@ struct DuelsGameView: View {
                         .transition(.pop(calm: calmMotion))
                     }
                 }
+                .padding(.horizontal, Metrics.gutter)
                 .padding(.top, 20)
                 .padding(.bottom, 12)
                 .motion(.smooth, value: lastResult)
             }
             .scrollIndicators(.hidden)
+            // With many players the list goes on behind the button and fades there, instead of ending in a straight cut through
+            // the last card.
+            .safeAreaBar(edge: .bottom, spacing: 0) {
+                DuelStartButton(picks: picks, tint: colors.first ?? Neon.magenta) { startDuel() }
+                    .padding(.horizontal, Metrics.gutter)
+                    .padding(.top, 8)
+                    .padding(.bottom, 12)
+            }
+            // As wide as the screen, or the light around the cards would be cut at the sides.
+            .padding(.horizontal, -Metrics.gutter)
         } controls: {
-            DuelStartButton(picks: picks, tint: colors.first ?? Neon.magenta) { startDuel() }
+            EmptyView()
         }
         .fullScreenCover(isPresented: Binding(get: { fighters != nil }, set: { if !$0 { fighters = nil } })) {
             if let fighters {

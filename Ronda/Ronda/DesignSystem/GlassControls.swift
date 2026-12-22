@@ -125,6 +125,8 @@ struct GlassSection<Content: View>: View {
     let title: String
     var footer: String?
     var tint: Color = Neon.violet
+    /// Where the hairlines start: under the titles of rows with an icon; 0 where the text starts at the edge.
+    var lineInset: CGFloat = 44
     @ViewBuilder let content: Content
 
     @Environment(\.colorScheme) private var scheme
@@ -147,7 +149,7 @@ struct GlassSection<Content: View>: View {
                             Rectangle()
                                 .fill(Neon.hairline)
                                 .frame(height: 0.5)
-                                .padding(.leading, 44)
+                                .padding(.leading, lineInset)
                         }
                         row.padding(.vertical, 11)
                     }

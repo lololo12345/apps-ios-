@@ -81,21 +81,28 @@ struct ScoreboardView: View {
     }
 
     private func podium(_ top: [SipLedger.Standing]) -> some View {
-        // Classic podium order: 2nd, 1st, 3rd. A step nobody has earned yet keeps its place empty, so the first one
-        // stays in the middle even when only one or two players have points.
+        // Classic podium order: 2nd, 1st, 3rd. A step nobody has earned yet is only sketched, so the podium is whole and the
+        // first one stays in the middle even when only one or two players have points.
         GlassEffectContainer(spacing: 6) {
             HStack(alignment: .bottom, spacing: 10) {
                 ForEach([1, 0, 2], id: \.self) { index in
                     if top.indices.contains(index) {
                         step(top[index])
                     } else {
-                        Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .strokeBorder(Color.primary.opacity(0.14), style: StrokeStyle(lineWidth: 1, lineCap: .round, dash: [2, 6]))
+                            .frame(height: Self.steps[index])
+                            .frame(maxWidth: .infinity)
+                            .accessibilityHidden(true)
                     }
                 }
             }
         }
         .padding(.top, 10)
     }
+
+    /// How high the first, the second and the third stand.
+    private static let steps: [CGFloat] = [150, 110, 80]
 
     /// The way up of a step or a bar when the scoreboard opens, `delay` seconds after the sheet starts to come up.
     private func rise(after delay: Double) -> Animation? {
@@ -105,7 +112,7 @@ struct ScoreboardView: View {
     private func step(_ standing: SipLedger.Standing) -> some View {
         // Ties share a step: medal and height follow the ranking position, not the slot.
         let rank = min(max(standing.position - 1, 0), 2)
-        let full: CGFloat = [150, 110, 80][rank]
+        let full = Self.steps[rank]
         let low: CGFloat = 28
         // Each step is a block of tinted Liquid Glass: gold, orange and magenta, with a magenta glow at its foot.
         let tint = [Neon.amber, Neon.orange, Neon.magenta][rank]
