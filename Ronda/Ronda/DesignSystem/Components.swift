@@ -6,6 +6,9 @@ import UIKit
 struct GameScaffold<Content: View, Controls: View>: View {
     let game: GameKind
     let mode: PartyMode
+    /// A round is at stake. iOS closes a screen that has grown out of a tile with a swipe down or a pinch, and the phone goes
+    /// from hand to hand: meanwhile only ✕ closes the game, and the edges of the screen ask twice.
+    var locked = false
     @ViewBuilder let content: Content
     @ViewBuilder let controls: Controls
 
@@ -86,6 +89,8 @@ struct GameScaffold<Content: View, Controls: View>: View {
             RulesSheet(game: game, colors: colors, lexicon: session.lexicon, roundSeconds: session.roundLength.rawValue)
                 .presentationDetents([.medium, .large])
         }
+        .interactiveDismissDisabled(locked)
+        .defersSystemGestures(on: locked ? .all : [])
         // Ajustes → Pantalla siempre encendida: the phone never locks in the middle of a round.
         .onAppear { UIApplication.shared.isIdleTimerDisabled = session.keepAwake }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }

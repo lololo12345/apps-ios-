@@ -278,6 +278,29 @@ final class RondaUITests: XCTestCase {
         close(app)
     }
 
+    /// iOS closes a screen that has grown out of a tile with a swipe down or a pinch. With a round at stake, a hand brushing
+    /// the screen as the phone goes round the table must not end it.
+    @MainActor
+    func testABrushNeverEndsARound() {
+        let app = launch(["-revealAnswers"])
+        XCTAssertTrue(app.buttons["game.normal.impostor"].waitForExistence(timeout: 8))
+        open("game.normal.impostor", in: app, expecting: "impostor.seen")
+        app.buttons["impostor.seen"].tap()
+        XCTAssertTrue(app.buttons["impostor.seen"].waitForExistence(timeout: 4))
+        app.swipeDown(velocity: .fast)
+        XCTAssertTrue(app.buttons["impostor.seen"].waitForExistence(timeout: 4), "A swipe down closed the round")
+        app.pinch(withScale: 0.4, velocity: -2)
+        XCTAssertTrue(app.buttons["impostor.seen"].waitForExistence(timeout: 4), "A pinch closed the round")
+        XCTAssertFalse(app.buttons["game.normal.impostor"].isHittable)
+        close(app)
+        // Everybody's fingers slide on El Dedo.
+        open("game.normal.finger", in: app)
+        app.swipeDown(velocity: .fast)
+        app.pinch(withScale: 0.4, velocity: -2)
+        XCTAssertTrue(app.buttons["game.close"].waitForExistence(timeout: 4), "Fingers closed El Dedo")
+        close(app)
+    }
+
     @MainActor
     func testJuryFingerAndConfessions() {
         let app = launch(["-revealAnswers"])

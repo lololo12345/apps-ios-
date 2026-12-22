@@ -38,7 +38,7 @@ struct CharadesGameView: View {
     private var actor: String { session.currentPlayer?.name ?? "quien tenga el turno" }
 
     var body: some View {
-        GameScaffold(game: .charades, mode: mode) {
+        GameScaffold(game: .charades, mode: mode, locked: phase == .acting) {
             VStack(spacing: 22) {
                 Spacer(minLength: 4)
                 switch phase {

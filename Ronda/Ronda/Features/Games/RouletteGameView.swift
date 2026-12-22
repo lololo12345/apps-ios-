@@ -21,7 +21,7 @@ struct RouletteGameView: View {
     private let spinDuration: Double = 3.2
 
     var body: some View {
-        GameScaffold(game: .roulette, mode: mode) {
+        GameScaffold(game: .roulette, mode: mode, locked: spinning) {
             VStack(spacing: 18) {
                 Spacer(minLength: 0)
                 Text("Gira \(session.currentPlayer?.name ?? "")")

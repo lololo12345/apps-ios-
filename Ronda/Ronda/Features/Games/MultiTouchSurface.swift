@@ -1,6 +1,12 @@
 import SwiftUI
 import UIKit
 
+/// A view that keeps its fingers to itself: when they slide or spread, no gesture of the screen around it may take them away
+/// (the pinch that closes a game, for one).
+class GreedyTouchView: UIView {
+    override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool { false }
+}
+
 /// A surface that reports every finger on it (SwiftUI gestures only follow one), for «El Dedo».
 struct MultiTouchSurface: UIViewRepresentable {
     /// Called on every change with the current fingers and where they are, in the surface's coordinates.
@@ -18,7 +24,7 @@ struct MultiTouchSurface: UIViewRepresentable {
         view.onChange = onChange
     }
 
-    final class TouchView: UIView {
+    final class TouchView: GreedyTouchView {
         var onChange: (([Int: CGPoint]) -> Void)?
         private var ids: [ObjectIdentifier: Int] = [:]
         private var points: [Int: CGPoint] = [:]
@@ -69,7 +75,7 @@ struct TouchDownSurface: UIViewRepresentable {
         view.onTouchDown = onTouchDown
     }
 
-    final class TouchView: UIView {
+    final class TouchView: GreedyTouchView {
         var onTouchDown: (() -> Void)?
 
         override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {

@@ -37,7 +37,7 @@ struct ConfessionsGameView: View {
     private var players: [Player] { session.players }
 
     var body: some View {
-        GameScaffold(game: .confessions, mode: mode) {
+        GameScaffold(game: .confessions, mode: mode, locked: phase != .prompt) {
             VStack(spacing: 16) {
                 Spacer(minLength: 6)
                 Group {

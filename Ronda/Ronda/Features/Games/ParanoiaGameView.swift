@@ -30,7 +30,7 @@ struct ParanoiaGameView: View {
     private var reader: String { session.currentPlayer?.name ?? "quien tenga el móvil" }
 
     var body: some View {
-        GameScaffold(game: .paranoia, mode: mode) {
+        GameScaffold(game: .paranoia, mode: mode, locked: phase == .secret || phase == .named) {
             VStack(spacing: 18) {
                 Spacer(minLength: 8)
                 ZStack {

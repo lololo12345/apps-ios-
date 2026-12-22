@@ -16,7 +16,7 @@ struct HigherLowerGameView: View {
     private let colors = GameKind.higherLower.gradient(for: .normal)
 
     var body: some View {
-        GameScaffold(game: .higherLower, mode: .normal) {
+        GameScaffold(game: .higherLower, mode: .normal, locked: (game?.pot ?? 0) > 0) {
             VStack(spacing: 18) {
                 Spacer(minLength: 0)
                 Text("Le toca a \(session.currentPlayer?.name ?? "—")")

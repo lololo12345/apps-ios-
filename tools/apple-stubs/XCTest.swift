@@ -59,6 +59,7 @@ public struct XCUIGestureVelocity: Sendable { public static let slow = Self(), f
     public func press(forDuration: TimeInterval, thenDragTo: XCUIElement, withVelocity: XCUIGestureVelocity, thenHoldForDuration: TimeInterval) {}
     public var firstMatch: XCUIElement { self }
     public func typeText(_ t: String) {}
+    public func pinch(withScale scale: CGFloat, velocity: CGFloat) {}
     public func swipeUp(velocity: XCUIGestureVelocity = .default) {}; public func swipeDown(velocity: XCUIGestureVelocity = .default) {}; public func swipeLeft(velocity: XCUIGestureVelocity = .default) {}; public func swipeRight(velocity: XCUIGestureVelocity = .default) {}
     public func coordinate(withNormalizedOffset: CGVector) -> XCUICoordinate { .init() }
     public func screenshot() -> XCUIScreenshot { .init() }

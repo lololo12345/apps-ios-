@@ -34,7 +34,8 @@ struct FingerGameView: View {
     private static let teamColors: [Color] = [Neon.cyan, Neon.magenta]
 
     var body: some View {
-        GameScaffold(game: .finger, mode: mode) {
+        // Always: everybody's hands are on the screen.
+        GameScaffold(game: .finger, mode: mode, locked: true) {
             VStack(spacing: 14) {
                 modePicker
                     .padding(.top, 10)

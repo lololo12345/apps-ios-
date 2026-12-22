@@ -36,7 +36,7 @@ struct BombGameView: View {
     private var penalty: Int { PromptDecks.penalty(for: .bomb, mode: mode) }
 
     var body: some View {
-        GameScaffold(game: .bomb, mode: mode) {
+        GameScaffold(game: .bomb, mode: mode, locked: phase == .burning) {
             VStack(spacing: 22) {
                 Spacer(minLength: 0)
                 VStack(spacing: 8) {

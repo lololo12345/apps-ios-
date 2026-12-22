@@ -43,7 +43,7 @@ struct ForeheadGameView: View {
     private var correctCount: Int { answers.filter(\.correct).count }
 
     var body: some View {
-        GameScaffold(game: .forehead, mode: mode) {
+        GameScaffold(game: .forehead, mode: mode, locked: phase != .ready && phase != .done) {
             VStack(spacing: 18) {
                 Spacer(minLength: 4)
                 switch phase {

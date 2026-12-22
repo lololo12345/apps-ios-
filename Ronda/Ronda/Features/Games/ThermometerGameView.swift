@@ -29,7 +29,7 @@ struct ThermometerGameView: View {
     private var giver: String { session.currentPlayer?.name ?? "quien tenga el turno" }
 
     var body: some View {
-        GameScaffold(game: .thermometer, mode: mode) {
+        GameScaffold(game: .thermometer, mode: mode, locked: phase == .target || phase == .guess) {
             VStack(spacing: 18) {
                 Spacer(minLength: 4)
                 Group {

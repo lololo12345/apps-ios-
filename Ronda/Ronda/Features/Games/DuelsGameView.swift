@@ -191,6 +191,8 @@ struct DuelArena: View {
             }
         }
         .statusBarHidden()
+        // Fingers land all over it, up to the edges: the time and the home bar ask twice.
+        .defersSystemGestures(on: .all)
         // The duel arena is always dark: two players face each other over full-screen colour flashes.
         .environment(\.colorScheme, .dark)
         .onAppear {

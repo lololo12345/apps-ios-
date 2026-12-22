@@ -19,7 +19,7 @@ struct CircleGameView: View {
     }
 
     var body: some View {
-        GameScaffold(game: .circle, mode: mode) {
+        GameScaffold(game: .circle, mode: mode, locked: drawn != nil && game?.isFinished == false) {
             VStack(spacing: 16) {
                 Spacer(minLength: 0)
                 Text(game?.isFinished == true ? "¡Ronda terminada!" : "Le toca a \(session.currentPlayer?.name ?? "—")")

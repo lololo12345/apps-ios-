@@ -32,7 +32,7 @@ struct JuryGameView: View {
     private var players: [Player] { session.players }
 
     var body: some View {
-        GameScaffold(game: .jury, mode: mode) {
+        GameScaffold(game: .jury, mode: mode, locked: phase != .question && phase != .results) {
             VStack(spacing: 18) {
                 Spacer(minLength: 6)
                 Group {

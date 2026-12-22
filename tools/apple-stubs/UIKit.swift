@@ -83,6 +83,7 @@ public final class UIImage: NSObject, @unchecked Sendable {
     public func addSubview(_ view: UIView) {}
     public func removeFromSuperview() {}
     public func snapshotView(afterScreenUpdates afterUpdates: Bool) -> UIView? { nil }
+    open func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool { true }
     @discardableResult public func endEditing(_ force: Bool) -> Bool { true }
     public struct AnimationOptions: OptionSet, Sendable {
         public let rawValue: UInt

@@ -67,7 +67,7 @@ jobs:
             sleep 2
             TEST_RUNNER_FILM=1 xcodebuild test-without-building -project "$APP.xcodeproj" -scheme "$APP" \
               -destination "id=$SIM_ID" -derivedDataPath DerivedData -only-testing:"${APP}UITests/FilmTests/$SCENE" \
-              CODE_SIGNING_ALLOWED=NO 2>&1 | tee "film/$SCENE.log" | grep -E "Test Case|error:|Falta|Executed|skipped" | cut -c1-220 | tail -60 || true
+              CODE_SIGNING_ALLOWED=NO 2>&1 | tee "film/$SCENE.log" | grep -E "Test Case|error:|Falta|GESTO|Executed|skipped" | cut -c1-220 | tail -60 || true
             kill -INT "$RECORDER"
             wait "$RECORDER" || true
             cat record.log

@@ -37,8 +37,17 @@ struct ImpostorGameView: View {
     private var lexicon: Lexicon { session.lexicon }
     private var players: [Player] { session.players }
 
+    /// From the moment someone has seen their role until the round is settled.
+    private var atStake: Bool {
+        switch phase {
+        case .deal(0): hasPeeked
+        case .result: false
+        default: true
+        }
+    }
+
     var body: some View {
-        GameScaffold(game: .impostor, mode: mode) {
+        GameScaffold(game: .impostor, mode: mode, locked: atStake) {
             VStack(spacing: 18) {
                 Spacer(minLength: 8)
                 Group {

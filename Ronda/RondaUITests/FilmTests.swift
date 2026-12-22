@@ -216,6 +216,41 @@ final class FilmTests: Walk {
         rest(1)
     }
 
+    /// The gestures iOS puts on a screen that has grown out of a tile, a swipe down and a pinch: what they look like in a game with
+    /// nothing at stake, and that they do nothing in the middle of a round. The log says what each one did.
+    @MainActor
+    func testFilmGestures() {
+        Self.stopWaitingForStillness()
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-film", "-revealAnswers"]
+        app.launch()
+        rest(3)
+        func tell(_ gesture: String, _ game: String) {
+            rest(1.6)
+            print("GESTO \(gesture) en \(game): \(app.buttons["game.close"].exists ? "sigue abierto" : "se ha cerrado")")
+        }
+        func reopen(_ id: String) {
+            if !app.buttons["game.close"].exists { tap(id, app, then: 1.6) }
+        }
+        reopen("game.normal.neverHave")
+        app.swipeDown(velocity: .slow)
+        tell("deslizar despacio", "Yo nunca")
+        reopen("game.normal.neverHave")
+        app.swipeDown(velocity: .fast)
+        tell("deslizar deprisa", "Yo nunca")
+        reopen("game.normal.neverHave")
+        app.pinch(withScale: 0.4, velocity: -1.5)
+        tell("pellizcar", "Yo nunca")
+        if app.buttons["game.close"].exists { tap("game.close", app, then: 1.6) }
+        reopen("game.normal.impostor")
+        tap("impostor.seen", app)
+        app.swipeDown(velocity: .fast)
+        tell("deslizar deprisa", "El Impostor a medias")
+        app.pinch(withScale: 0.4, velocity: -1.5)
+        tell("pellizcar", "El Impostor a medias")
+        if app.buttons["game.close"].exists { tap("game.close", app, then: 1.6) }
+    }
+
     /// The first time the app opens: the age question, the pages that explain it and the players' names.
     @MainActor
     private func firstRun(_ app: XCUIApplication) {
