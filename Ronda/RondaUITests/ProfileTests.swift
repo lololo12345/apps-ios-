@@ -154,7 +154,7 @@ final class ProfileTests: Walk {
         Self.stopWaitingForStillness()
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-film", flag]
-        app.launch()
+        launch(app)
         // The home comes to rest.
         rest(3)
         return app

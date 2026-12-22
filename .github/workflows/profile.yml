@@ -1,10 +1,15 @@
 name: Perfil
 
-# Mide en qué gasta el tiempo la app: cada test de `<App>UITests/ProfileTests.swift` repite una cosa (abrir y cerrar un juego, pasar
-# cartas, cambiar de apartado…) con la app compilada como la de verdad (Release) mientras `sample` toma muestras de sus hilos
-# (Instruments no consigue engancharse a una app del simulador en estas máquinas). La escena avisa, con el archivo
-# /tmp/perfil-listo, de que ya empieza lo que hay que medir: el arranque de la app queda fuera. No comprueba nada ni bloquea la
-# CI: se lanza a mano, o al cambiar `.github/profile-request` (su primera línea es la app; con «solo: testA testB», solo esas).
+# Mide en qué gasta el tiempo la app, compilada como la de verdad (Release). No comprueba nada ni bloquea la CI: se lanza a mano, o al
+# cambiar `.github/profile-request`, cuya primera línea es la app. Mide de dos maneras:
+#
+#   «solo: testA testB» (o ninguna línea: todas)  muestras. Cada test de `<App>UITests/ProfileTests.swift` repite una cosa (abrir y
+#       cerrar un juego, pasar cartas, cambiar de apartado…) mientras `sample` mira qué hacen sus hilos (Instruments no consigue
+#       engancharse a una app del simulador en estas máquinas). La escena avisa, con el archivo /tmp/perfil-listo, de que ya empieza lo
+#       que hay que medir: el arranque de la app queda fuera. Dice EN QUÉ se va el tiempo.
+#   «medidor: testA testB»  el medidor (`tools/profile/meter.m`), con esos tests de ProfileTests o de FilmTests: cuánto tiene parada a
+#       la pantalla cada toque y qué capas se dibujan de nuevo. Dice CUÁNDO, y con él dentro la app va a su paso, sin que nadie la pare.
+#       Si solo está esta línea, no se toman muestras.
 on:
   workflow_dispatch:
   push:
@@ -63,6 +68,25 @@ jobs:
           sleep 8
           xcrun simctl terminate "$SIM_ID" "$BUNDLE" || true
           mkdir -p perfil
+          ONLY=$(sed -n 's/^solo: *//p' ../.github/profile-request)
+          METERED=$(sed -n 's/^medidor: *//p' ../.github/profile-request)
+          if [ -n "$METERED" ]; then
+            xcrun -sdk iphonesimulator clang -dynamiclib -fobjc-arc -O2 -arch arm64 -mios-simulator-version-min=26.0 \
+              -framework UIKit -framework QuartzCore -framework Foundation -o meter.dylib ../tools/profile/meter.m
+          fi
+          for SCENE in $METERED; do
+            echo "::group::$SCENE (medidor)"
+            TESTS=ProfileTests
+            grep -q "func $SCENE()" "${APP}UITests/FilmTests.swift" && TESTS=FilmTests
+            TEST_RUNNER_PROFILE=1 TEST_RUNNER_FILM=1 TEST_RUNNER_METER="$PWD/meter.dylib" TEST_RUNNER_METER_OUT="$PWD/perfil/$SCENE.medidor.txt" \
+              TEST_RUNNER_METER_MARKS="$PWD/perfil/$SCENE.marcas.txt" \
+              xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM_ID" \
+              -only-testing:"${APP}UITests/$TESTS/$SCENE" > "perfil/$SCENE.medidor.log" 2>&1 || true
+            grep -E "error:|Falta|Executed" "perfil/$SCENE.medidor.log" | cut -c1-200 | sort -u | head -10 || true
+            echo "::endgroup::"
+          done
+          if [ -n "$METERED" ]; then python3 -I ../tools/meter_report.py perfil 200 60 | tee perfil/medidor.txt; fi
+          if [ -n "$METERED" ] && [ -z "$ONLY" ]; then exit 0; fi
           # The launch, from the very first instant: the app starts stopped, and is let go once the sampling has begun. Twice: opening
           # at the home, and the first time ever.
           for START in "arranque -uiTesting -film" "arranque-primera-vez -uiTesting -film -freshInstall"; do
@@ -76,7 +100,6 @@ jobs:
             xcrun simctl terminate "$SIM_ID" "$BUNDLE" || true
           done
           READY=/tmp/perfil-listo
-          ONLY=$(sed -n 's/^solo: *//p' ../.github/profile-request)
           for SCENE in ${ONLY:-$(sed -n 's/^ *func \(test[A-Za-z]*\)().*/\1/p' "${APP}UITests/ProfileTests.swift")}; do
             echo "::group::$SCENE"
             rm -f "$READY"

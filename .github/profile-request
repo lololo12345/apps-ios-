@@ -1,4 +1,4 @@
 Ronda
 
-6: lo de la 4 y la 5 (páginas que solo mueven su dibujo, personas sin el efecto del sistema, iconos leídos al arrancar, la portada montada mientras nadie escribe), y las páginas del tutorial.
-solo: testRest testScroll testOpenAndClose testSections testSheets testEveryGame testFlips testFirstHome testTutorial
+7: el medidor, por primera vez: cuánto tiene parada a la pantalla cada toque de los dos recorridos de la película, y qué capas se dibujan de nuevo al cambiar de apartado, con las hojas y en el tutorial.
+medidor: testFilm testFilmTheRest testSections testSheets testTutorial

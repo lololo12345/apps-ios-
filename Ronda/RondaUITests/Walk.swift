@@ -10,12 +10,37 @@ class Walk: XCTestCase {
     @MainActor
     func rest(_ seconds: Double) { Thread.sleep(forTimeInterval: seconds) }
 
+    /// Opens the app, with the meter inside when there is one (`.github/workflows/profile.yml`, `tools/profile/meter.m`): it writes down
+    /// how long the app keeps the screen waiting after each touch, and what it draws again.
+    @MainActor
+    func launch(_ app: XCUIApplication) {
+        let environment = ProcessInfo.processInfo.environment
+        if let meter = environment["METER"], let notes = environment["METER_OUT"] {
+            app.launchEnvironment["DYLD_INSERT_LIBRARIES"] = meter
+            app.launchEnvironment["METER_OUT"] = notes
+        }
+        app.launch()
+    }
+
+    /// What is about to be touched, for the meter's report; «.» when what comes next is no longer because of it (looking for the next
+    /// button keeps the app busy too).
+    func mark(_ name: String) {
+        guard let path = ProcessInfo.processInfo.environment["METER_MARKS"] else { return }
+        if !FileManager.default.fileExists(atPath: path) { FileManager.default.createFile(atPath: path, contents: nil) }
+        guard let file = FileHandle(forWritingAtPath: path) else { return }
+        file.seekToEndOfFile()
+        file.write(Data("\(Date().timeIntervalSince1970) \(name)\n".utf8))
+        file.closeFile()
+    }
+
     @MainActor
     func tap(_ id: String, _ app: XCUIApplication, then seconds: Double = 1.4) {
         let button = app.buttons[id].firstMatch
         guard button.waitForExistence(timeout: 6) else { return XCTFail("Falta \(id)") }
+        mark(id)
         button.tap()
         rest(seconds)
+        mark(".")
     }
 
     /// Down a sheet until a button can be seen whole.
@@ -50,8 +75,10 @@ class Walk: XCTestCase {
             if now == place { break }
             place = now
         }
+        mark(id)
         tile.tap()
         rest(1.6)
+        mark(".")
         steps()
         tap("game.close", app, then: 1.6)
     }

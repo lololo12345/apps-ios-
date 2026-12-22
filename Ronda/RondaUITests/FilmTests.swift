@@ -13,13 +13,13 @@ final class FilmTests: Walk {
         Self.stopWaitingForStillness()
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-film", "-freshInstall"]
-        app.launch()
+        launch(app)
         rest(2.5)
         firstRun(app)
         app.terminate()
 
         app.launchArguments = ["-uiTesting", "-film", "-revealAnswers"]
-        app.launch()
+        launch(app)
         // The entrance, and the icons saying hello.
         rest(4)
 
@@ -103,7 +103,7 @@ final class FilmTests: Walk {
         Self.stopWaitingForStillness()
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-film", "-revealAnswers"]
-        app.launch()
+        launch(app)
         rest(3)
 
         // A tile held and dragged onto another one, and back.
@@ -225,7 +225,7 @@ final class FilmTests: Walk {
         Self.stopWaitingForStillness()
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-film", "-revealAnswers", "-lowPower"]
-        app.launch()
+        launch(app)
         rest(3)
         for painted in [false, true] {
             if painted {
@@ -269,7 +269,7 @@ final class FilmTests: Walk {
         Self.stopWaitingForStillness()
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-film", "-revealAnswers"]
-        app.launch()
+        launch(app)
         rest(3)
         func tell(_ gesture: String, _ game: String) {
             rest(1.6)
@@ -304,7 +304,7 @@ final class FilmTests: Walk {
         Self.stopWaitingForStillness()
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-film", "-revealAnswers"]
-        app.launch()
+        launch(app)
         rest(3)
         let title = app.descendants(matching: .any)["game.title"].firstMatch
         let screen = app.windows.firstMatch
