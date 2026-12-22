@@ -269,14 +269,20 @@ struct DisplaySettings: ViewModifier {
             .environment(\.largeCards, largeCards)
             .environment(\.dimLights, dimLights)
             .environment(\.motionSpeed, speed)
+            // A text or a symbol that turns into another does it at once. Inside an animation iOS melts one into the other by itself, and
+            // draws it again on every frame until it ends, though nothing in it may change but its place. Whatever has to change softly says
+            // how, and only moves and fades (`phrase`, `Rolling`).
+            .contentTransition(.identity)
             .transaction { speed.adjust(&$0) }
-            .background { KeepsItsTint().frame(width: 0, height: 0) }
     }
 }
 
 /// Under a sheet, iOS turns whatever has the tint of the app to grey. Nobody sees it, behind the sheet, but it is a change for the whole
 /// screen, and every word of the home was drawn again as the sheet came up and as it went down. This keeps the tint as it is.
-private struct KeepsItsTint: UIViewRepresentable {
+///
+/// Only for the home, that lies under all of them. In a sheet it did the opposite: iOS takes it back as the sheet goes away, and everything
+/// in it was drawn once more on its way down.
+struct KeepsItsTint: UIViewRepresentable {
     func makeUIView(context: Context) -> UIView {
         let view = Anchor()
         view.isUserInteractionEnabled = false

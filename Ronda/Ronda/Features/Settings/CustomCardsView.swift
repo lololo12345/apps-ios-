@@ -45,7 +45,7 @@ struct CustomCardsView: View {
         }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
-        .background(NightBackground(colors: [Neon.magenta, Neon.violet]))
+        .nightPage([Neon.magenta, Neon.violet])
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: mode) {
             withAnimation(.smooth(duration: 0.3)) {
@@ -219,7 +219,8 @@ private struct CustomCardList: View {
     }
 
     var body: some View {
-        GlassSection(title: cards.isEmpty ? "Tus cartas" : cards.count == 1 ? "1 carta tuya" : "\(cards.count) cartas tuyas", tint: Neon.violet, lineInset: 0) {
+        GlassSection(title: cards.isEmpty ? "Tus cartas" : cards.count == 1 ? "1 carta tuya" : "\(cards.count) cartas tuyas", count: cards.count,
+                     tint: Neon.violet, lineInset: 0) {
             if cards.isEmpty {
                 Text("Aún no has escrito ninguna para este juego.")
                     .foregroundStyle(.secondary)
@@ -352,7 +353,7 @@ struct PasteCardsSheet: View {
             }
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
-            .background(NightBackground(colors: [Neon.magenta, Neon.violet]))
+            .nightPage([Neon.magenta, Neon.violet])
             .navigationTitle("Pegar una lista")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -422,7 +423,7 @@ struct PasteCardsSheet: View {
     @ViewBuilder
     private func preview(_ batch: CustomCardRules.Batch) -> some View {
         if !batch.cards.isEmpty || batch.repeated > 0 {
-            GlassSection(title: batch.cards.count == 1 ? "1 carta nueva" : "\(batch.cards.count) cartas nuevas",
+            GlassSection(title: batch.cards.count == 1 ? "1 carta nueva" : "\(batch.cards.count) cartas nuevas", count: batch.cards.count,
                          footer: repeatedNote(batch.repeated), tint: Neon.violet, lineInset: 0) {
                 if batch.cards.isEmpty {
                     Text("Todas estaban ya en este juego.")

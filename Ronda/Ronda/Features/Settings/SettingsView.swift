@@ -46,7 +46,7 @@ struct SettingsView: View {
                     built += 1
                 }
             }
-            .background(NightBackground(colors: [Neon.violet, Neon.cyan]))
+            .nightPage([Neon.violet, Neon.cyan])
             // The title lives in the content (ScreenTitle): the bar only holds «Listo».
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -458,7 +458,7 @@ struct GameVisibilityView: View {
             .padding(.bottom, 32)
         }
         .scrollIndicators(.hidden)
-        .background(NightBackground(colors: [Neon.cyan, Neon.violet]))
+        .nightPage([Neon.cyan, Neon.violet])
         .navigationBarTitleDisplayMode(.inline)
     }
 

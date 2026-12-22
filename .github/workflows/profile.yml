@@ -1,7 +1,7 @@
 name: Perfil
 
 # Mide en qué gasta el tiempo la app, compilada como la de verdad (Release). No comprueba nada ni bloquea la CI: se lanza a mano, o al
-# cambiar `.github/profile-request`, cuya primera línea es la app. Mide de dos maneras:
+# cambiar `.github/profile-request`, cuya primera línea es la app. Mide de tres maneras:
 #
 #   «solo: testA testB» (o ninguna línea: todas)  muestras. Cada test de `<App>UITests/ProfileTests.swift` repite una cosa (abrir y
 #       cerrar un juego, pasar cartas, cambiar de apartado…) mientras `sample` mira qué hacen sus hilos (Instruments no consigue
@@ -10,6 +10,8 @@ name: Perfil
 #   «medidor: testA testB»  el medidor (`tools/profile/meter.m`), con esos tests de ProfileTests o de FilmTests: cuánto tiene parada a
 #       la pantalla cada toque y qué capas se dibujan de nuevo. Dice CUÁNDO, y con él dentro la app va a su paso, sin que nadie la pare.
 #       Si solo está esta línea, no se toman muestras.
+#   «banco»  el banco de pruebas (`<App>Tests/Workbench.swift`): cuánto cuesta poner en la pantalla cada pieza, una a una. Dice QUÉ
+#       aligerar. Sin una línea «solo:», tampoco se toman muestras.
 on:
   workflow_dispatch:
   push:
@@ -71,6 +73,15 @@ jobs:
           mkdir -p perfil
           ONLY=$(sed -n 's/^solo: *//p' ../.github/profile-request)
           METERED=$(sed -n 's/^medidor: *//p' ../.github/profile-request)
+          BENCH=$(sed -n '/^banco/p' ../.github/profile-request)
+          if [ -n "$BENCH" ]; then
+            echo "::group::banco de pruebas"
+            TEST_RUNNER_BENCH="$PWD/perfil/banco.txt" xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM_ID" \
+              -only-testing:"${APP}Tests/Workbench" > perfil/banco.log 2>&1 || true
+            grep -E "error:|issue|Executed|Test run" perfil/banco.log | cut -c1-200 | sort -u | head -10 || true
+            cat perfil/banco.txt || true
+            echo "::endgroup::"
+          fi
           if [ -n "$METERED" ]; then
             xcrun -sdk iphonesimulator clang -dynamiclib -fobjc-arc -O2 -arch arm64 -mios-simulator-version-min=26.0 \
               -framework UIKit -framework QuartzCore -framework CoreGraphics -framework Foundation -o meter.dylib ../tools/profile/meter.m
@@ -87,16 +98,18 @@ jobs:
             echo "::endgroup::"
           done
           if [ -n "$METERED" ]; then python3 -I ../tools/meter_report.py perfil 200 60 | tee perfil/medidor.txt; fi
-          if [ -n "$METERED" ] && [ -z "$ONLY" ]; then exit 0; fi
-          # The launch, from the very first instant: the app starts stopped, and is let go once the sampling has begun. Twice: opening
-          # at the home, and the first time ever.
+          if [ -n "$METERED$BENCH" ] && [ -z "$ONLY" ]; then exit 0; fi
+          # The launch, from its first instants: `sample` waits for the app to exist. Twice: opening at the home, and the first time ever.
+          pkill -f "${APP}UITests-Runner" || true
           for START in "arranque -uiTesting -film" "arranque-primera-vez -uiTesting -film -freshInstall"; do
             set -- $START
             NAME=$1; shift
-            PID=$(xcrun simctl launch --wait-for-debugger "$SIM_ID" "$BUNDLE" "$@" | awk '{print $NF}')
-            sudo sample "$PID" 5 2 -mayDie -file "perfil/$NAME.sample.txt" & SAMPLER=$!
+            sudo sample "$APP" 4 3 -wait -mayDie -file "perfil/$NAME.sample.txt" & SAMPLER=$!
             sleep 2
-            sudo kill -CONT "$PID" || true
+            xcrun simctl launch "$SIM_ID" "$BUNDLE" "$@" || true
+            # It never waits more than a minute and a half, in case it does not see the app.
+            for _ in $(seq 180); do ps -p "$SAMPLER" > /dev/null || break; sleep 0.5; done
+            sudo pkill -x sample || true
             wait "$SAMPLER" || true
             xcrun simctl terminate "$SIM_ID" "$BUNDLE" || true
           done

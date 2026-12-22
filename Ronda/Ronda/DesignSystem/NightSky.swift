@@ -30,8 +30,9 @@ struct NightSky: Hashable {
         far = colors.last ?? Neon.cyan
         self.dark = dark
         self.dim = dim
-        columns = max(2, Int((size.width / Self.pointsPerPixel).rounded(.up)))
-        rows = max(2, Int((size.height / Self.pointsPerPixel).rounded(.up)))
+        // A hair less: the same height added up in two ways (a veil and the night behind it) must not give one row more.
+        columns = max(2, Int((size.width / Self.pointsPerPixel - 0.01).rounded(.up)))
+        rows = max(2, Int((size.height / Self.pointsPerPixel - 0.01).rounded(.up)))
         self.clock = clock
     }
 
@@ -138,7 +139,8 @@ struct NightSky: Hashable {
         }
         guard let picture = paint() else { return nil }
         Self.painted.insert((self, picture), at: 0)
-        if Self.painted.count > 16 { Self.painted.removeLast() }
+        // A page with its veil, in the light and in the dark, takes four.
+        if Self.painted.count > 24 { Self.painted.removeLast() }
         return picture
     }
 }
@@ -177,8 +179,19 @@ struct NightBackground: View {
     }
 }
 
-/// The top of the night once more, in front of a list with no bar of its own: whatever slides up behind the clock and the
-/// battery melts into the night, instead of running into them until neither can be read. Where nothing is behind, nobody can
+extension View {
+    /// The night behind a page that scrolls under a bar, and the veil in front of it, right under the bar (see `NightVeil`). It takes
+    /// the place of the haze iOS puts there: that one is worked out again on every frame, and going from the dark to the light with
+    /// the page open it stayed dark, a grey smear across the top.
+    func nightPage(_ colors: [Color]) -> some View {
+        scrollEdgeEffectHidden(true, for: .top)
+            .overlay { NightVeil(colors: colors) }
+            .background(NightBackground(colors: colors))
+    }
+}
+
+/// The top of the night once more, in front of a list: whatever slides up behind the clock and the battery, or behind the buttons
+/// of a bar, melts into the night, instead of running into them until neither can be read. Where nothing is behind, nobody can
 /// tell it is there: it is the very same picture. Painted once too, so scrolling under it costs next to nothing (the blur iOS
 /// puts under its bars is worked out again on every frame).
 struct NightVeil: View {
@@ -188,6 +201,7 @@ struct NightVeil: View {
 
     var body: some View {
         GeometryReader { proxy in
+            // The strip with the clock or, in a sheet, its bar.
             let clock = proxy.safeAreaInsets.top
             let screen = CGSize(width: proxy.size.width, height: clock + proxy.size.height + proxy.safeAreaInsets.bottom)
             ZStack(alignment: .top) {

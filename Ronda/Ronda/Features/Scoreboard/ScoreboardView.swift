@@ -10,48 +10,46 @@ struct ScoreboardView: View {
     var body: some View {
         let standings = session.ledger.standings(for: session.players)
         NavigationStack {
-            ZStack {
-                NightBackground(colors: [Neon.amber, Neon.magenta])
-                ScrollView {
-                    VStack(spacing: 22) {
-                        if session.ledger.total(for: session.players) == 0 {
-                            ContentUnavailableView {
-                                Label {
-                                    Text("Aún no hay marcador")
-                                } icon: {
-                                    // The empty trophy waits for a winner, held up now and then.
-                                    Image(systemName: "trophy")
-                                        .idleIconMotion(.lift, rest: 3.5, delay: 0.9)
-                                }
-                            } description: {
-                                Text("Jugad un poco: cada vez que alguien \(session.lexicon.soberMode ? "sume puntos" : "beba"), aparecerá aquí.")
+            ScrollView {
+                VStack(spacing: 22) {
+                    if session.ledger.total(for: session.players) == 0 {
+                        ContentUnavailableView {
+                            Label {
+                                Text("Aún no hay marcador")
+                            } icon: {
+                                // The empty trophy waits for a winner, held up now and then.
+                                Image(systemName: "trophy")
+                                    .idleIconMotion(.lift, rest: 3.5, delay: 0.9)
                             }
-                            .padding(.top, 40)
-                            .transition(.pop(calm: reduceMotion))
-                        } else {
-                            // Only who has something on the board climbs the podium: no medal for 0.
-                            podium(Array(standings.prefix(3).filter { $0.sips > 0 }))
-                                .transition(.pop(calm: reduceMotion))
-                            // One container for every row: their glass is drawn in a single pass. Its spacing is under
-                            // the gap, so they only touch, like drops, while two of them swap places.
-                            GlassEffectContainer(spacing: 4) {
-                                VStack(spacing: 8) {
-                                    ForEach(Array(standings.enumerated()), id: \.element.player.id) { index, standing in
-                                        row(standing, max: standings.first?.sips ?? 1, index: index)
-                                    }
-                                }
-                            }
-                            .transition(.pop(calm: reduceMotion))
-                            Text(summary(standings))
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .multilineTextAlignment(.center)
-                                .phrase(summary(standings))
+                        } description: {
+                            Text("Jugad un poco: cada vez que alguien \(session.lexicon.soberMode ? "sume puntos" : "beba"), aparecerá aquí.")
                         }
+                        .padding(.top, 40)
+                        .transition(.pop(calm: reduceMotion))
+                    } else {
+                        // Only who has something on the board climbs the podium: no medal for 0.
+                        podium(Array(standings.prefix(3).filter { $0.sips > 0 }))
+                            .transition(.pop(calm: reduceMotion))
+                        // One container for every row: their glass is drawn in a single pass. Its spacing is under
+                        // the gap, so they only touch, like drops, while two of them swap places.
+                        GlassEffectContainer(spacing: 4) {
+                            VStack(spacing: 8) {
+                                ForEach(Array(standings.enumerated()), id: \.element.player.id) { index, standing in
+                                    row(standing, max: standings.first?.sips ?? 1, index: index)
+                                }
+                            }
+                        }
+                        .transition(.pop(calm: reduceMotion))
+                        Text(summary(standings))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                            .phrase(summary(standings))
                     }
-                    .padding(Metrics.gutter)
                 }
+                .padding(Metrics.gutter)
             }
+            .nightPage([Neon.amber, Neon.magenta])
             .navigationTitle("Marcador")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -120,15 +118,19 @@ struct ScoreboardView: View {
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         return VStack(spacing: 6) {
             VStack(spacing: 6) {
-                Text(["🥇", "🥈", "🥉"][rank]).font(.largeTitle)
-                    .contentTransition(.opacity)
-                    // The medal pops out once its step is up.
-                    .scaleEffect(grown ? 1 : 0.2, anchor: .bottom)
-                    .opacity(grown ? 1 : 0)
-                    .motion(rise(after: 0.45 + Double(2 - rank) * 0.16), value: grown)
-                    // Where it goes is the business of its step: left to its own, later animation, it would ride up after the
-                    // name and cross it.
-                    .geometryGroup()
+                ZStack {
+                    // Someone draws level: one medal fades into the other.
+                    Text(["🥇", "🥈", "🥉"][rank]).font(.largeTitle)
+                        .id(rank)
+                        .transition(.opacity)
+                }
+                // The medal pops out once its step is up.
+                .scaleEffect(grown ? 1 : 0.2, anchor: .bottom)
+                .opacity(grown ? 1 : 0)
+                .motion(rise(after: 0.45 + Double(2 - rank) * 0.16), value: grown)
+                // Where it goes is the business of its step: left to its own, later animation, it would ride up after the
+                // name and cross it.
+                .geometryGroup()
                 podiumName(standing.player.name)
             }
             // Whoever is on the step rides up with it.
@@ -140,10 +142,9 @@ struct ScoreboardView: View {
                     Rim([.white.opacity(0.7), .white.opacity(0.1)], in: .rounded(14), from: .top, to: .bottom)
                 }
                 .overlay(alignment: .top) {
-                    Text("\(standing.sips)")
+                    // «−1» in a row below: the number rolls on its step too.
+                    Rolling(standing.sips)
                         .font(.title.weight(.black).monospacedDigit())
-                        // «−1» in a row below: the number rolls on its step too.
-                        .contentTransition(.numericText(value: Double(standing.sips)))
                         .foregroundStyle(tint.isBright ? Neon.ink : Color.white)
                         .padding(.top, 10)
                         .opacity(grown ? 1 : 0)
@@ -197,10 +198,9 @@ struct ScoreboardView: View {
                     .motion(rise(after: 0.25 + Double(min(index, 8)) * 0.05), value: grown)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Text("\(standing.sips)")
+            Rolling(standing.sips, whole: true)
                 .font(.headline.monospacedDigit())
                 .frame(minWidth: 30, alignment: .trailing)
-                .contentTransition(.numericText(value: Double(standing.sips)))
             Button {
                 withAnimation(.snappy) { session.undoSip(for: standing.player) }
                 Haptics.select()

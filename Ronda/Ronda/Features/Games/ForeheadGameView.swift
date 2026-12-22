@@ -135,12 +135,10 @@ struct ForeheadGameView: View {
         return ZStack {
             if case .countdown(let value) = phase {
                 VStack(spacing: 10) {
-                    Text("\(value)")
+                    Rolling(value)
                         .font(.system(size: 120, weight: .black, design: .rounded))
-                        // All as wide as each other: rolling from a wide one to a narrow one, the gradient cuts the first.
                         .monospacedDigit()
                         .gradientText(colors)
-                        .contentTransition(.numericText(countsDown: true))
                         .countdownBeat(value)
                     Text("¡A la frente!")
                         .font(.title2.weight(.bold))
@@ -187,13 +185,16 @@ struct ForeheadGameView: View {
     private var clock: some View {
         HStack(spacing: 12) {
             ForeheadTimer(seconds: secondsLeft, start: start, total: total, tint: colors.first ?? Neon.amber)
-            Label("\(correctCount)", systemImage: "checkmark.circle.fill")
-                .font(.title2.weight(.black))
-                .contentTransition(.numericText())
-                .foregroundStyle(Neon.lime.ink)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .glassPane(Neon.lime.opacity(0.18), in: .capsule)
+            Label {
+                Rolling(correctCount)
+            } icon: {
+                Image(systemName: "checkmark.circle.fill")
+            }
+            .font(.title2.weight(.black))
+            .foregroundStyle(Neon.lime.ink)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .glassPane(Neon.lime.opacity(0.18), in: .capsule)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("forehead.clock")
@@ -209,7 +210,6 @@ struct ForeheadGameView: View {
         return VStack(spacing: 14) {
             Text("\(correctCount) \(correctCount == 1 ? "acierto" : "aciertos")")
                 .font(.system(.largeTitle, design: .rounded, weight: .black))
-                .contentTransition(.numericText())
             Text(detail)
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(.secondary)
@@ -379,12 +379,10 @@ private struct ForeheadTimer: View {
             Circle().stroke(Neon.hairline, lineWidth: 7)
             TimedRing(start: start, end: start.addingTimeInterval(total), lineWidth: 7, colors: [hurry ? Neon.crimson : tint])
                 .id(start)
-            Text("\(secondsLeft)")
+            Rolling(secondsLeft)
                 .font(.system(size: 22, weight: .black, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(hurry ? Neon.crimson : .primary)
-                .contentTransition(.numericText(countsDown: true))
-                .motion(.snappy(duration: 0.3), value: secondsLeft)
         }
         .frame(width: 62, height: 62)
     }

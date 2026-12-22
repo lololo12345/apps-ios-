@@ -125,10 +125,29 @@ static BOOL isScreen(UIView *view) { return strstr(class_getName(object_getClass
 static void tell(UIView *view, NSString *what) {
     if (what.length == 0) return;
     NSString *line = [[what stringByReplacingOccurrencesOfString:@" " withString:@""] stringByReplacingOccurrencesOfString:@"\n" withString:@""];
-    fprintf(out, "H %.4f %p %.400s\n", wall(), view, line.UTF8String);
+    fprintf(out, "H %.4f %p %.1800s\n", wall(), view, line.UTF8String);
 }
 
-/// Los rasgos que no eran así antes.
+/// Lo que está en marcha, de dentro afuera: quién ha pedido el cambio.
+static NSString *callers(void) {
+    NSMutableArray *names = [NSMutableArray array];
+    for (NSString *frame in NSThread.callStackSymbols) {
+        // «4   UIKitCore   0x0000000185e0 -[UIView loQueSea] + 120»
+        NSRange start = [frame rangeOfString:@" 0x"], end = [frame rangeOfString:@" + " options:NSBackwardsSearch];
+        if (start.location == NSNotFound || end.location == NSNotFound || end.location < NSMaxRange(start)) continue;
+        NSString *rest = [frame substringWithRange:NSMakeRange(NSMaxRange(start), end.location - NSMaxRange(start))];
+        NSRange space = [rest rangeOfString:@" "];
+        if (space.location == NSNotFound) continue;
+        NSString *name = [rest substringFromIndex:NSMaxRange(space)];
+        // Lo de siempre al final de la pila, y lo del propio medidor, no dicen nada.
+        if ([name hasPrefix:@"__"] || [name containsString:@"block_invoke"] || [name isEqualToString:@"callers"]) continue;
+        [names addObject:name.length > 90 ? [name substringToIndex:90] : name];
+        if (names.count == 26) break;
+    }
+    return [names componentsJoinedByString:@"<"];
+}
+
+/// Los rasgos que no eran así antes. Los de dentro de iOS no salen en la descripción: esos, por su nombre.
 static NSString *difference(UITraitCollection *before, UITraitCollection *after) {
     NSArray<NSString *> *(^list)(UITraitCollection *) = ^(UITraitCollection *traits) {
         NSString *text = traits.description ?: @"";
@@ -138,6 +157,10 @@ static NSString *difference(UITraitCollection *before, UITraitCollection *after)
     NSSet *known = [NSSet setWithArray:list(before)];
     NSMutableArray *fresh = [NSMutableArray array];
     for (NSString *trait in list(after)) if (![known containsObject:trait]) [fresh addObject:trait];
+    if (fresh.count == 0) {
+        for (Class trait in (id<NSFastEnumeration>)[after changedTraitsFromTraitCollection:before]) [fresh addObject:NSStringFromClass(trait)];
+        [fresh addObject:callers()];
+    }
     return [fresh componentsJoinedByString:@","];
 }
 

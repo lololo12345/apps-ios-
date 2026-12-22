@@ -1,6 +1,7 @@
 Ronda
 
-10: con los bordes pintados una sola vez y la portada quieta: cuánto tarda ahora cada toque, qué cambios llegan a una pantalla entera, y en
-qué se va el tiempo al abrir Ajustes, ¿Quién juega?, el Marcador y Mis cartas, y al pasar de claro a oscuro.
+11: el banco de pruebas (cuánto cuesta cada pieza), el medidor con los bordes pintados una sola vez y la portada quieta, y muestras de lo que
+más tarda: el arranque, abrir Ajustes, ¿Quién juega? y Mis cartas, y pasar de claro a oscuro.
+banco
 medidor: testFilm testFilmTheRest testSections testSheets testTutorial
-solo: testFirstSettings testFirstPlayers testFirstCustomCards testSettingsAgain testPlayersAgain testScoreAgain testLightAndDark
+solo: testFirstSettings testFirstPlayers testFirstCustomCards testSettingsAgain testPlayersAgain testLightAndDark

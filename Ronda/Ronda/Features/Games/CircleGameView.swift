@@ -29,17 +29,19 @@ struct CircleGameView: View {
                     .accessibilityIdentifier("circle.player")
                 if let game {
                     HStack(spacing: 14) {
-                        Label(game.cardsLeft == 1 ? "1 carta" : "\(game.cardsLeft) cartas", systemImage: "rectangle.stack.fill")
-                            .contentTransition(.numericText(countsDown: true))
                         Label {
-                            Text("Reyes: \(game.kingsDrawn)/4")
+                            Rolling(game.cardsLeft == 1 ? "1 carta" : "\(game.cardsLeft) cartas", value: Double(game.cardsLeft))
+                        } icon: {
+                            Image(systemName: "rectangle.stack.fill")
+                        }
+                        Label {
+                            Rolling("Reyes: \(game.kingsDrawn)/4", value: Double(game.kingsDrawn))
                         } icon: {
                             // Another king: the crown is held up.
                             Image(systemName: "crown.fill")
                                 .iconMotion(.lift, trigger: game.kingsDrawn)
                         }
                         .foregroundStyle(game.kingsDrawn >= 3 ? Neon.crimson : .secondary)
-                        .contentTransition(.numericText())
                     }
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.secondary)

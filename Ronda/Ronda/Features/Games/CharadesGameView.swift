@@ -236,13 +236,12 @@ private struct CharadesClock: View {
             TimedRing(start: start, end: start.addingTimeInterval(total), lineWidth: 12,
                       colors: hurry ? [Neon.crimson, Neon.orange, Neon.crimson] : colors + [colors[0]])
                 .id(start)
-            Text("\(secondsLeft)")
+            Rolling(secondsLeft)
                 .font(.system(size: 52, weight: .black, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(hurry ? Neon.crimson : .primary)
-                .contentTransition(.numericText(countsDown: true))
                 .scaleEffect(hurry && !reduceMotion ? 1.08 : 1)
-                .motion(.snappy(duration: 0.3), value: secondsLeft)
+                .motion(.snappy(duration: 0.3), value: hurry)
         }
         .frame(width: 150, height: 150)
         .accessibilityElement(children: .combine)

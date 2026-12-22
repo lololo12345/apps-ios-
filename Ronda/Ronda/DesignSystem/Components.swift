@@ -384,11 +384,17 @@ struct SipBadge: View {
     let lexicon: Lexicon
     var prefix: String?
 
+    /// It changes while it is on the screen (the pot of Mayor o menor): the number rolls up like a counter.
+    var rolls = false
+
     var body: some View {
+        let text = (prefix.map { $0 + " " } ?? "") + lexicon.sips(count)
         Label {
-            // The pot rolls up like a counter.
-            Text((prefix.map { $0 + " " } ?? "") + lexicon.sips(count))
-                .contentTransition(.numericText(value: Double(count)))
+            if rolls {
+                Rolling(text, value: Double(count))
+            } else {
+                Text(text)
+            }
         } icon: {
             // The glass tips (the star of the points twinkles) when the stake changes: the pot of Mayor o menor grows
             // with every hit.
@@ -636,9 +642,11 @@ private struct WaitingButtonFace: View {
             BigButtonLabel(title: title, symbol: symbol, taps: taps)
                 .foregroundStyle(tint.isBright ? Neon.ink : Color.white)
                 .opacity(isEnabled ? 1 : 0)
+            // Dim by its colour, not by its opacity: while a game was opening, iOS left that out, and the words went from white to grey in
+            // one go at the end.
             BigButtonLabel(title: title, symbol: symbol, taps: taps)
-                .foregroundStyle(Color.primary)
-                .opacity(isEnabled ? 0 : 0.7)
+                .foregroundStyle(Neon.mark.opacity(0.7))
+                .opacity(isEnabled ? 0 : 1)
                 .accessibilityHidden(true)
         }
         // As tall as the system's.
@@ -668,10 +676,10 @@ struct BigButtonLabel: View {
     var body: some View {
         Label {
             // One line always: a long name («Soy Maximiliano: ver el punto») shrinks a little instead of
-            // making one button taller than its neighbour.
+            // making one button taller than its neighbour. With big letters on a small iPhone it takes a bit more than a little.
             Text(title)
                 .lineLimit(1)
-                .minimumScaleFactor(0.75)
+                .minimumScaleFactor(0.6)
                 // «Elige a quien perdió» gives way to «Bebe 3 sorbos» as a name is picked.
                 .phrase(title)
         } icon: {
@@ -950,7 +958,7 @@ private struct BadgeIcon: View {
     }
 }
 
-/// Number + label in a small neon tile ("4 · Jugadores"). Numbers roll when they change.
+/// Number + label in a small neon tile ("4 · Jugadores"), or a name. The number rolls when it changes.
 struct StatTile: View {
     let value: String
     let label: String
@@ -973,16 +981,21 @@ struct StatTile: View {
                 .iconMotion(.fitting(symbol), trigger: value)
             }
             line(Self.valueFont) {
-                // At its full size whenever it fits; only then the short one, and only a long name that has no short one shrinks.
-                ViewThatFits(in: .horizontal) {
-                    valueText(value)
-                    if let compactValue { valueText(compactValue) }
-                    valueText(compactValue ?? value).minimumScaleFactor(0.5)
+                if let number = Int(value) {
+                    Rolling(number)
+                } else {
+                    // At its full size whenever it fits; only then the short one, and only a long name that has no short one shrinks.
+                    ViewThatFits(in: .horizontal) {
+                        name(value)
+                        if let compactValue { name(compactValue) }
+                        name(compactValue ?? value).minimumScaleFactor(0.5)
+                    }
+                    .phrase(value)
                 }
-                .motion(.snappy, value: value)
             }
+            .font(Self.valueFont)
+            .monospacedDigit()
             Text(label)
-                .contentTransition(.opacity)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
@@ -1016,11 +1029,7 @@ struct StatTile: View {
             .transition(.opacity)
     }
 
-    private func valueText(_ text: String) -> some View {
-        Text(text)
-            .font(Self.valueFont)
-            .monospacedDigit()
-            .contentTransition(.numericText())
-            .lineLimit(1)
+    private func name(_ text: String) -> some View {
+        Text(text).lineLimit(1)
     }
 }

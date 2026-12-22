@@ -81,6 +81,8 @@ open class NSItemProvider: NSObject, @unchecked Sendable {
 @MainActor public final class UIEvent: NSObject {}
 
 public final class UIColor: NSObject, @unchecked Sendable {
+    public static var systemPink: UIColor { UIColor(white: 0, alpha: 1) }
+    public func setFill() {}
     public var cgColor: CGColor { CGColor() }
     public init(red: CGFloat, green: CGFloat, blue: CGFloat, alpha: CGFloat) {}
     public init(hue: CGFloat, saturation: CGFloat, brightness: CGFloat, alpha: CGFloat) {}
@@ -114,7 +116,7 @@ public final class UIImage: NSObject, @unchecked Sendable {
     public func pngData() -> Data? { nil }
 }
 public final class UIGraphicsImageRendererFormat: NSObject { public override init() {}; public var scale: CGFloat = 1; public var opaque = false }
-public final class UIGraphicsImageRendererContext: NSObject {}
+public final class UIGraphicsImageRendererContext: NSObject { public func fill(_ rect: CGRect) {} }
 public final class UIGraphicsImageRenderer: NSObject {
     public init(size: CGSize) {}
     public init(size: CGSize, format: UIGraphicsImageRendererFormat) {}
@@ -164,6 +166,7 @@ public final class CABasicAnimation: CAAnimation {
 }
 public final class CATransaction: NSObject {
     public class func begin() {}
+    public class func flush() {}
     public class func commit() {}
     public class func setDisableActions(_ flag: Bool) {}
 }
@@ -204,6 +207,8 @@ public final class UIBezierPath: NSObject {
     public func addGestureRecognizer(_ recognizer: UIGestureRecognizer) {}
     open func layoutSubviews() {}
     public func setNeedsLayout() {}
+    public func layoutIfNeeded() {}
+    public var isHidden: Bool { get { false } set {} }
     open func didMoveToWindow() {}
     public enum TintAdjustmentMode: Int, Sendable { case automatic, normal, dimmed }
     public var tintAdjustmentMode: TintAdjustmentMode { get { .automatic } set {} }
@@ -226,10 +231,16 @@ public struct UIEdgeInsets: Equatable, Sendable { public var top: CGFloat = 0, l
     public var isDragging: Bool { false }
     public var isDecelerating: Bool { false }
 }
-@MainActor public final class UIWindow: UIView { public var windowScene: UIWindowScene? { nil }; public var screen: UIScreen { UIScreen() } }
+@MainActor public final class UIWindow: UIView {
+    public init(windowScene: UIWindowScene) { super.init() }
+    public var windowScene: UIWindowScene? { nil }
+    public var screen: UIScreen { UIScreen() }
+    public var rootViewController: UIViewController? { get { nil } set {} }
+}
+public func CACurrentMediaTime() -> CFTimeInterval { 0 }
 @MainActor public final class UIScreen: NSObject { public nonisolated override init() {}; public var maximumFramesPerSecond: Int { 120 }; public var bounds: CGRect { .zero } }
 @MainActor open class UIScene: UIResponder {}
-@MainActor public final class UIWindowScene: UIScene { public var screen: UIScreen { UIScreen() }; public var keyWindow: UIWindow? { nil } }
+@MainActor public final class UIWindowScene: UIScene { public var screen: UIScreen { UIScreen() }; public var keyWindow: UIWindow? { nil }; public var windows: [UIWindow] { [] } }
 
 @MainActor public protocol UIGestureRecognizerDelegate: AnyObject {
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool

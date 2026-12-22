@@ -277,6 +277,38 @@ struct ScreenTests {
         #expect(height("¡Acierto! Caballo de Bastos. El bote sube a 1 sorbo.", leaving: 10) == empty)
     }
 
+    // MARK: - Numbers that roll
+
+    @Test func aNumberIsCutIntoDigitsThatKeepTheirPlace() {
+        #expect(RollPiece.pieces(of: "37").map(\.text) == ["3", "7"])
+        // The units and the tens change; the words after them stay as they are.
+        let before = Set(RollPiece.pieces(of: "19 cartas").map(\.id)), after = Set(RollPiece.pieces(of: "20 cartas").map(\.id))
+        #expect(before.intersection(after).count == 1)
+        // The units are still the units with one digit less.
+        #expect(RollPiece.pieces(of: "10").last?.id == RollPiece.pieces(of: "0").last?.id)
+        #expect(Set(RollPiece.pieces(of: "Reyes: 1/4").map(\.id)).intersection(RollPiece.pieces(of: "Reyes: 2/4").map(\.id)).count == 3)
+        for text in ["", "0", "11", "1.111", "Reyes: 4/4", " 12 ", "1 jugador · añade al menos otro"] {
+            let pieces = RollPiece.pieces(of: text)
+            #expect(Set(pieces.map(\.id)).count == pieces.count, "Two pieces of «\(text)» look like the same one")
+            #expect(pieces.map(\.text).joined().replacingOccurrences(of: "\u{A0}", with: " ") == text)
+        }
+    }
+
+    /// In pieces it takes the same room as in one: no space is lost on the way. Without room for all of it, it shrinks, and nothing is cut.
+    @Test(arguments: ["37 cartas", "Reyes: 2/4", "Si fallas, bebes 12 sorbos"]) func aNumberThatRollsTakesTheRoomOfItsText(text: String) {
+        func size(_ view: some View, width: CGFloat = 1000) -> CGSize {
+            UIHostingController(rootView: view.font(.headline.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.5))
+                .sizeThatFits(in: CGSize(width: width, height: 1000))
+        }
+        let plain = size(Text(text)), rolling = size(Rolling(text, value: 1))
+        #expect(abs(plain.width - rolling.width) < 3)
+        #expect(abs(plain.height - rolling.height) < 1)
+        let narrow = size(Rolling(text, value: 1), width: plain.width * 0.7)
+        #expect(narrow.width <= plain.width * 0.7 + 1)
+        #expect(narrow.width > plain.width * 0.6)
+        #expect(narrow.height < rolling.height)
+    }
+
     /// The symbols read in the background as Ronda opens: a name with a typo would be looked up for nothing, and the real one would
     /// still have to be found when it is drawn.
     @Test func everySymbolOnTheShelfExists() {

@@ -283,10 +283,9 @@ struct DuelArena: View {
     private func content(for side: Duel.Side) -> some View {
         switch phase {
         case .countdown(let value):
-            Text("\(value)")
+            Rolling(value)
                 .font(.system(size: 80, weight: .black, design: .rounded))
                 .monospacedDigit()
-                .contentTransition(.numericText(countsDown: true))
                 .countdownBeat(value)
                 // The first of the colours lands in its place right away: nothing may be left there.
                 .transition(.asymmetric(insertion: .swap(calm: calmMotion), removal: kind == .colors ? .identity : .swap(calm: calmMotion)))
@@ -446,10 +445,8 @@ private struct TapCountText: View {
     let side: Duel.Side
 
     var body: some View {
-        let count = side == .top ? taps.top : taps.bottom
-        Text("\(count)")
+        // Ten or more a second: each one is in its place before the next.
+        Rolling(side == .top ? taps.top : taps.bottom, pace: 2.6)
             .font(.system(size: 72, weight: .black, design: .rounded).monospacedDigit())
-            .contentTransition(.numericText())
-            .motion(.snappy(duration: 0.15), value: count)
     }
 }

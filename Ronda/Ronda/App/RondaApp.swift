@@ -18,6 +18,7 @@ struct RondaApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                .background { KeepsItsTint().frame(width: 0, height: 0) }
                 .displaySettings(session)
                 .environment(session)
                 .environment(tipJar)

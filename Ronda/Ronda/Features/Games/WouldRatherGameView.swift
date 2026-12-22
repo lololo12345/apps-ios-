@@ -49,17 +49,17 @@ struct WouldRatherGameView: View {
                 }
                 Group {
                     if case .countdown(let value) = phase {
-                        Text("\(value)")
+                        Rolling(value)
                             .font(.system(size: 80, weight: .black, design: .rounded))
-                            // All as wide as each other: rolling from a wide one to a narrow one, the gradient cuts the first.
                             .monospacedDigit()
                             .gradientText(colors)
-                            .contentTransition(.numericText(countsDown: true))
                             .countdownBeat(value)
                             .transition(.swap(calm: reduceMotion))
                     } else if phase == .pick {
                         Label("¡Votad ya! Arriba A, abajo B", systemImage: "hand.raised.fill")
                             .font(.headline)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                             .padding(.horizontal, 14).padding(.vertical, 8)
                             .glassPane(colors[0].opacity(0.25), in: .capsule)
                             .transition(.swap(calm: reduceMotion))
@@ -130,7 +130,8 @@ struct WouldRatherGameView: View {
             }
         case .pick:
             VStack(spacing: 12) {
-                Text("¿Quién ha quedado en minoría? (empate: nadie)")
+                // «Empate: siguiente», says the button while nobody is picked.
+                Text("¿Quién ha quedado en minoría?")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)

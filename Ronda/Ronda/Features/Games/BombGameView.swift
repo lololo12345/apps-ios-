@@ -200,19 +200,26 @@ private struct BombDrawing: View {
     var body: some View {
         let heat = fuse.heat
         let ticks = fuse.ticks
+        let exploded = phase == .exploded
         ZStack {
-            if phase == .exploded && !reduceMotion && !LaunchOptions.holdsStill {
+            if exploded && !reduceMotion && !LaunchOptions.holdsStill {
                 ShockWave()
             }
-            // One font size for both: the blast grows with a transform (a font size can't animate, it jumps), and
-            // drawn at the big size and scaled down, the emoji stays sharp.
-            Text(phase == .exploded ? "💥" : "💣")
-                .font(.system(size: 150))
-                .scaleEffect(phase == .exploded ? 1 : (phase == .burning && ticks.isMultiple(of: 2) && !reduceMotion ? 0.9 : 0.8))
-                .rotationEffect(.degrees(phase == .burning && !reduceMotion ? (ticks.isMultiple(of: 2) ? -4 : 4) : 0))
-                .motion(.spring(duration: 0.18, bounce: 0.5), value: ticks)
-                .motion(.spring(duration: 0.4, bounce: 0.4), value: phase)
-                .accessibilityLabel(phase == .exploded ? "La bomba ha explotado" : "Bomba")
+            // Two drawings, each made once. The bomb is gone in the very frame in which the blast bursts out of its place; for the next
+            // round the blast shrinks away and another bomb is set down.
+            ZStack {
+                // One font size for both: the blast grows with a transform (a font size can't animate, it jumps), and
+                // drawn at the big size and scaled down, the emoji stays sharp.
+                Text(exploded ? "💥" : "💣")
+                    .font(.system(size: 150))
+                    .accessibilityLabel(exploded ? "La bomba ha explotado" : "Bomba")
+                    .id(exploded)
+                    .transition(change)
+            }
+            .scaleEffect(exploded ? 1 : (phase == .burning && ticks.isMultiple(of: 2) && !reduceMotion ? 0.9 : 0.8))
+            .rotationEffect(.degrees(phase == .burning && !reduceMotion ? (ticks.isMultiple(of: 2) ? -4 : 4) : 0))
+            .motion(.spring(duration: 0.18, bounce: 0.5), value: ticks)
+            .motion(.spring(duration: 0.4, bounce: 0.4), value: phase)
         }
         // A faint light that is always there and a strong one over it, both drawn once: the heat only turns the second one up.
         // Colours that grow little by little would paint the light again on every frame, all the way to the bang. Behind, so it
@@ -227,6 +234,12 @@ private struct BombDrawing: View {
             .scaleEffect(0.9 + heat * 0.3)
             .motion(.easeInOut(duration: 0.4), value: heat)
         }
+    }
+
+    private var change: AnyTransition {
+        let resting = AnyTransition.pop(calm: reduceMotion)
+        guard phase == .exploded else { return .asymmetric(insertion: resting, removal: .identity) }
+        return .asymmetric(insertion: reduceMotion ? .identity : .scale(scale: 0.7), removal: resting)
     }
 }
 

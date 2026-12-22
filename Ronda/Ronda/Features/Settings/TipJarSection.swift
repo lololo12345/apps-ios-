@@ -142,7 +142,7 @@ struct TipJarSection: View {
                 Text(jar.given == 1 ? "Ya me has invitado una vez." : "Ya me has invitado \(jar.given) veces.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                    .contentTransition(.numericText(value: Double(jar.given)))
+                    .phrase(jar.given)
             }
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
@@ -269,7 +269,8 @@ private struct TipTile: View {
     private var priceTag: some View {
         ZStack {
             Text(price)
-                .contentTransition(.numericText())
+                // The App Store says it a moment later.
+                .phrase(price)
                 .opacity(buying ? 0 : 1)
             if buying {
                 ProgressView()

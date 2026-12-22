@@ -120,6 +120,8 @@ private struct GlassLens: View {
 /// Rows are separated by hairlines automatically.
 struct GlassSection<Content: View>: View {
     let title: String
+    /// The number in the title, when it has one that changes («3 cartas tuyas»): it rolls.
+    var count: Int?
     var footer: String?
     var tint: Color = Neon.violet
     /// Where the hairlines start: under the titles of rows with an icon; 0 where the text starts at the edge.
@@ -131,14 +133,18 @@ struct GlassSection<Content: View>: View {
     var body: some View {
         let radius: CGFloat = 24
         VStack(alignment: .leading, spacing: 8) {
-            Text(title.uppercased())
-                .font(.footnote.weight(.heavy))
-                .tracking(0.8)
-                .foregroundStyle(.secondary)
-                // «3 CARTAS TUYAS»: the number rolls when it changes.
-                .contentTransition(.numericText())
-                .padding(.horizontal, 8)
-                .accessibilityAddTraits(.isHeader)
+            Group {
+                if let count {
+                    Rolling(title.uppercased(), value: Double(count))
+                } else {
+                    Text(title.uppercased())
+                }
+            }
+            .font(.footnote.weight(.heavy))
+            .tracking(0.8)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 8)
+            .accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) {
                 Group(subviews: content) { rows in
                     ForEach(rows) { row in

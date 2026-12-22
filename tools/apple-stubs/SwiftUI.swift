@@ -150,6 +150,7 @@ public struct EnvironmentValues: Sendable {
     public var accessibilityVoiceOverEnabled: Bool { false }
     public var scenePhase: ScenePhase { get { .active } set {} }
     public var dynamicTypeSize: DynamicTypeSize { get { .large } set {} }
+    public var minimumScaleFactor: CGFloat { get { 1 } set {} }
     public var editMode: Binding<EditMode>? { get { nil } set {} }
     public var displayScale: CGFloat { get { 3 } set {} }
     public var locale: Locale { get { .current } set {} }
@@ -432,7 +433,7 @@ extension View {
     public nonisolated func alignmentGuide(_ g: VerticalAlignment, computeValue: @escaping @Sendable (ViewDimensions) -> CGFloat) -> some View { m }
     public nonisolated func geometryGroup() -> some View { m }
 }
-public struct ViewDimensions { public var width: CGFloat { 0 }; public var height: CGFloat { 0 } }
+public struct ViewDimensions: Equatable { public var width: CGFloat { 0 }; public var height: CGFloat { 0 }; public subscript(guide: HorizontalAlignment) -> CGFloat { 0 }; public subscript(guide: VerticalAlignment) -> CGFloat { 0 } }
 public struct SafeAreaRegions: OptionSet, Sendable { public let rawValue: UInt; public init(rawValue: UInt) { self.rawValue = rawValue }; public static let all = Self(rawValue: 3), container = Self(rawValue: 1), keyboard = Self(rawValue: 2) }
 public enum ContentMode: Sendable { case fit, fill }
 
@@ -878,6 +879,7 @@ public struct ProposedViewSize: Equatable, Sendable {
 public protocol LayoutValueKey { associatedtype Value; static var defaultValue: Value { get } }
 public struct LayoutSubview: Equatable {
     public func sizeThatFits(_ proposal: ProposedViewSize) -> CGSize { .zero }
+    public func dimensions(in proposal: ProposedViewSize) -> ViewDimensions { ViewDimensions() }
     public func place(at position: CGPoint, anchor: UnitPoint = .topLeading, proposal: ProposedViewSize) {}
     public subscript<K: LayoutValueKey>(key: K.Type) -> K.Value { K.defaultValue }
     public var priority: Double { 0 }
@@ -1126,4 +1128,4 @@ extension UIGestureRecognizerRepresentable { public func updateUIGestureRecogniz
 extension UIGestureRecognizerRepresentable where Coordinator == Void { public func makeCoordinator(converter: CoordinateSpaceConverter) {} }
 @MainActor @preconcurrency public struct UIGestureRecognizerRepresentableContext<R: UIGestureRecognizerRepresentable> { public var coordinator: R.Coordinator { fatalError() }; public var converter: UIGestureRecognizerRepresentableCoordinateSpaceConverter { fatalError() } }
 @MainActor @preconcurrency public struct UIGestureRecognizerRepresentableCoordinateSpaceConverter { public var localLocation: CGPoint { .zero }; public var localTranslation: CGPoint? { nil }; public var localVelocity: CGPoint? { nil }; public func location(in s: some CoordinateSpaceProtocol) -> CGPoint { .zero } }
-@MainActor open class UIHostingController<Content: View> { public init(rootView: Content) {}; public func sizeThatFits(in size: CGSize) -> CGSize { size } }
+@MainActor open class UIHostingController<Content: View>: UIViewController { public init(rootView: Content) { super.init() }; public func sizeThatFits(in size: CGSize) -> CGSize { size } }

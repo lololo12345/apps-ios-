@@ -40,9 +40,8 @@ struct PlayersView: View {
                 }
             } header: {
                 if !session.players.isEmpty {
-                    Text(session.players.count == 1 ? "1 jugador · añade al menos otro" : "\(session.players.count) jugadores · arrastra para ordenar")
-                        .contentTransition(.numericText(value: Double(session.players.count)))
-                        .motion(.snappy, value: session.players.count)
+                    Rolling(session.players.count == 1 ? "1 jugador · añade al menos otro" : "\(session.players.count) jugadores · arrastra para ordenar",
+                            value: Double(session.players.count))
                 }
             } footer: {
                 // Right under the field while there is nobody; then the names push it down.
@@ -101,7 +100,8 @@ private struct PlayerSeat: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Text("\(number)")
+            // Someone sits down before them, leaves or moves: the seat's number rolls.
+            Rolling(number)
                 .font(.subheadline.weight(.heavy).monospacedDigit())
                 .foregroundStyle(tint.isBright ? Neon.ink : Color.white)
                 .frame(width: 30, height: 30)
@@ -109,9 +109,6 @@ private struct PlayerSeat: View {
                     Circle().fill(LinearGradient(colors: [tint, tint.mix(with: .white, by: 0.25)], startPoint: .bottom, endPoint: .top))
                 }
                 .overlay(Circle().strokeBorder(.white.opacity(0.35), lineWidth: 0.8))
-                // Someone sits down before them, leaves or moves: the seat's number rolls.
-                .contentTransition(.numericText(value: Double(number)))
-                .motion(.snappy, value: number)
             Text(name)
                 .font(.headline)
                 .lineLimit(1)

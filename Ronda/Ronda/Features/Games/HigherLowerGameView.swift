@@ -34,12 +34,12 @@ struct HigherLowerGameView: View {
                     .frame(height: 160 * 1.45)
 
                     HStack(spacing: 10) {
-                        SipBadge(count: max(1, game.pot), lexicon: session.lexicon, prefix: session.lexicon.soberMode ? "Si fallas, sumas" : "Si fallas, bebes")
+                        SipBadge(count: max(1, game.pot), lexicon: session.lexicon, prefix: session.lexicon.soberMode ? "Si fallas, sumas" : "Si fallas, bebes",
+                                 rolls: true)
                         if game.streak > 0 {
                             // A streak is on fire: the flame flickers.
                             Label {
-                                Text(game.streak == 1 ? "1 acierto" : "\(game.streak) seguidos")
-                                    .contentTransition(.numericText(value: Double(game.streak)))
+                                Rolling(game.streak == 1 ? "1 acierto" : "\(game.streak) seguidos", value: Double(game.streak))
                             } icon: {
                                 Image(systemName: "flame.fill")
                                     .iconMotion(.flare, trigger: game.streak)
