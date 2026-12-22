@@ -87,15 +87,20 @@ struct WouldRatherGameView: View {
     }
 
     private func option(_ text: String, letter: String, hand: String, tint: Color) -> some View {
-        GivesWay(from: 118, to: 66) {
+        GivesWay(from: 154, to: 56, air: 18, tightest: 8) {
             HStack(spacing: 14) {
-                VStack(spacing: 4) {
-                    Text(letter)
-                        .font(.system(.title2, design: .rounded, weight: .black))
-                    Image(systemName: hand).font(.caption.weight(.bold))
+                let name = Text(letter).font(.system(.title2, design: .rounded, weight: .black))
+                // Without room for both, the letter alone.
+                ViewThatFits(in: .vertical) {
+                    VStack(spacing: 4) {
+                        name
+                        Image(systemName: hand).font(.caption.weight(.bold))
+                    }
+                    name
                 }
                 .foregroundStyle(tint.isBright ? Neon.ink : .white)
-                .frame(width: 52, height: 64)
+                .frame(width: 52)
+                .frame(minHeight: 40, idealHeight: 64, maxHeight: 64)
                 .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(tint.gradient))
                 Text(text)
                     .font(.system(largeCards ? .title : .title3, design: .rounded, weight: .bold))
@@ -103,8 +108,9 @@ struct WouldRatherGameView: View {
                     .minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .padding(.horizontal, 18)
         }
-        .neonCard([tint, tint.opacity(0.5)], padding: 18)
+        .neonCard([tint, tint.opacity(0.5)], padding: 0)
     }
 
     @ViewBuilder
@@ -171,20 +177,23 @@ struct WouldRatherGameView: View {
     }
 }
 
-/// As tall as what it holds, and never less than `from`; where that much is not to be had (a small iPhone, a lot of names below) it
-/// comes down, little by little, as far as `to`.
+/// As tall as what it holds, with `air` above and below, and never less than `from`. Where that much is not to be had (a small iPhone,
+/// big text, a lot of names below) it comes down little by little, as far as `to`: first the air goes, and only then does the text shrink.
 private struct GivesWay: Layout {
     let from: CGFloat
     let to: CGFloat
+    let air: CGFloat
+    let tightest: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         guard let content = subviews.first else { return .zero }
         let natural = content.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
-        let tallest = max(natural.height, from)
+        let tallest = max(natural.height + air * 2, from)
         return CGSize(width: proposal.width ?? natural.width, height: min(tallest, max(to, proposal.height ?? tallest)))
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        subviews.first?.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center, proposal: ProposedViewSize(bounds.size))
+        subviews.first?.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center,
+                              proposal: ProposedViewSize(width: bounds.width, height: bounds.height - tightest * 2))
     }
 }

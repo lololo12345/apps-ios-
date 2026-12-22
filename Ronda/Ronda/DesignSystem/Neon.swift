@@ -29,6 +29,10 @@ enum Neon {
         traits.userInterfaceStyle == .dark ? UIColor.white.withAlphaComponent(0.09) : UIColor.black.withAlphaComponent(0.08)
     })
 
+    /// What is painted on glass and has to stand out, like the needle of a gauge. The colour of the texts won't do: on glass, iOS turns
+    /// a shape filled with `Color.primary` (or `.primary`) into a veil that can hardly be seen.
+    static let mark = adaptive(dark: 0xFFFFFF, light: 0x07060D)
+
     static func accent(for mode: PartyMode) -> Color { mode == .hot ? crimson : violet }
 
     private static func adaptive(dark: UInt32, light: UInt32, lightOpacity: CGFloat = 1) -> Color {

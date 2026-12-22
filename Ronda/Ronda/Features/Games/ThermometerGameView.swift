@@ -317,9 +317,8 @@ struct ThermoDial: View {
                     NeedleHand(needle: needle, length: radius - 22)
                         .transition(.opacity)
                 }
-                // The colour itself, here and in the needle: on glass, iOS turns a shape filled with `.primary` into a faint veil.
                 Circle()
-                    .fill(Color.primary)
+                    .fill(Neon.mark)
                     .frame(width: 24, height: 24)
                     .overlay { Circle().fill(colors.last ?? Neon.crimson).padding(6) }
             }
@@ -402,7 +401,7 @@ private struct NeedleHand: View {
 
     var body: some View {
         NeedleShape()
-            .fill(Color.primary)
+            .fill(Neon.mark)
             // An edge in the opposite colour instead of a shadow, which would be blurred again at every turn: the needle stands
             // out on the white zone too.
             .background { NeedleShape().stroke(Neon.canvas.opacity(0.45), lineWidth: 3) }

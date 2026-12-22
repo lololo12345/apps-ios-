@@ -908,6 +908,23 @@ final class RondaUITests: XCTestCase {
         snapshot("92-long-duels", app, settled: true)
         close(app)
 
+        // The two screens with the most on them: the names, a question and all that goes with it.
+        open("game.normal.wouldRather", in: app)
+        app.buttons["rather.vote"].tap()
+        XCTAssertTrue(app.buttons["rather.next"].waitForExistence(timeout: 8))
+        snapshot("92b-long-would-rather", app, settled: true)
+        XCTAssertTrue(app.buttons["game.close"].isHittable)
+        close(app)
+
+        open("game.normal.jury", in: app)
+        app.buttons["jury.start"].tap()
+        XCTAssertTrue(app.buttons["jury.open"].waitForExistence(timeout: 5))
+        app.buttons["jury.open"].tap()
+        XCTAssertTrue(app.buttons["jury.cast"].waitForExistence(timeout: 5))
+        snapshot("92c-long-jury", app, settled: true)
+        // In the middle of a round only ✕ closes the game.
+        close(app)
+
         open("game.normal.roulette", in: app)
         app.buttons["roulette.spin"].tap()
         sleep(4)
