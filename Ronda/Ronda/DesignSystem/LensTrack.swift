@@ -127,7 +127,10 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
             .accessibilityLabel(label(option))
             .accessibilityAddTraits(option == selection ? [.isButton, .isSelected] : [.isButton])
             .accessibilityIdentifier(identifier(option))
-            .accessibilityAction { choose(option) }
+            .accessibilityAction {
+                touched()
+                choose(option)
+            }
     }
 
     /// The finger moved: the lens layers follow it; the options only hear about it when it crosses into another one.

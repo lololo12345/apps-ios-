@@ -119,6 +119,7 @@ public final class UIGraphicsImageRenderer: NSObject {
     public var alpha: CGFloat { get { 1 } set {} }
     public var transform: CGAffineTransform { get { .identity } set {} }
     public var window: UIWindow? { nil }
+    public var superview: UIView? { nil }
     public func addSubview(_ view: UIView) {}
     public func removeFromSuperview() {}
     public func snapshotView(afterScreenUpdates afterUpdates: Bool) -> UIView? { nil }
@@ -142,7 +143,13 @@ public final class UIGraphicsImageRenderer: NSObject {
     public func addCompletion(_ completion: @escaping (Int) -> Void) {}
     public func startAnimation(afterDelay delay: TimeInterval) {}
 }
-@MainActor open class UIScrollView: UIView { public var panGestureRecognizer: UIPanGestureRecognizer { fatalError() } }
+public struct UIEdgeInsets: Equatable, Sendable { public var top: CGFloat = 0, left: CGFloat = 0, bottom: CGFloat = 0, right: CGFloat = 0; public init() {} }
+@MainActor open class UIScrollView: UIView {
+    public var panGestureRecognizer: UIPanGestureRecognizer { fatalError() }
+    public var contentOffset: CGPoint { get { .zero } set {} }
+    public var contentSize: CGSize { get { .zero } set {} }
+    public var adjustedContentInset: UIEdgeInsets { .init() }
+}
 @MainActor public final class UIWindow: UIView { public var windowScene: UIWindowScene? { nil }; public var screen: UIScreen { UIScreen() } }
 @MainActor public final class UIScreen: NSObject { public nonisolated override init() {}; public var maximumFramesPerSecond: Int { 120 }; public var bounds: CGRect { .zero } }
 @MainActor open class UIScene: UIResponder {}

@@ -32,7 +32,9 @@ struct RouletteGameView: View {
                     WheelView(titles: wheel.segments.map { session.lexicon.adapt($0.title) }, palette: palette)
                         .equatable()
                         .rotationEffect(.degrees(rotation))
-                        .frame(width: 300, height: 300)
+                        // As big as this, or as what a small iPhone with big text leaves for it.
+                        .frame(maxWidth: 300, maxHeight: 300)
+                        .aspectRatio(1, contentMode: .fit)
                         // A still lens of Liquid Glass on the hub: the colours of the wheel swirl under it as it spins.
                         .overlay {
                             Image(systemName: "sparkles")
@@ -49,10 +51,8 @@ struct RouletteGameView: View {
                         // Static glow behind the wheel (a background never affects layout, and unlike a
                         // shadow on the rotating wheel it is not recomputed on every frame of the spin).
                         .background {
-                            Circle()
-                                .fill(RadialGradient(colors: [(colors.first ?? .clear).opacity(0.45), .clear], center: .center, startRadius: 120, endRadius: 190))
-                                .frame(width: 380, height: 380)
-                                .allowsHitTesting(false)
+                            SoftLight(colors: [(colors.first ?? .clear).opacity(0.45)], core: 0.64)
+                                .padding(-40)
                         }
                     WheelPointer()
                         .rotationEffect(.degrees(pointer), anchor: .top)
@@ -61,6 +61,8 @@ struct RouletteGameView: View {
                 }
                 .accessibilityElement()
                 .accessibilityLabel("Ruleta")
+                // After the prize and before the gaps above and below, which would otherwise take their share of its place.
+                .layoutPriority(0.5)
 
                 // The room of the prize is there from the start: the wheel spins and brakes without moving from its place.
                 RoomFor {

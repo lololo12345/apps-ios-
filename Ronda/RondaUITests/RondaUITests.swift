@@ -49,6 +49,7 @@ final class RondaUITests: XCTestCase {
         let screen = app.windows.firstMatch.frame
         // The previous game finishes shrinking back into its tile.
         Thread.sleep(forTimeInterval: 0.5)
+        let top: CGFloat = 110, bottom = screen.maxY - 40
         for _ in 0..<10 {
             var place = tile.frame
             for _ in 0..<12 {
@@ -57,8 +58,12 @@ final class RondaUITests: XCTestCase {
                 if now == place { break }
                 place = now
             }
-            if place.minY > 110 && place.maxY < screen.maxY - 40 { return }
-            if place.minY <= 110 { app.swipeDown(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
+            if place.minY > top && place.maxY < bottom { return }
+            // As far as it takes and no more, by a finger that stops before it lets go: on a small iPhone every swipe went right past
+            // the tile. It drags from between the two columns.
+            let missing = min(max(place.midY - (top + bottom) / 2, -screen.height / 2), screen.height / 2)
+            let finger = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: missing > 0 ? 0.85 : 0.3))
+            finger.press(forDuration: 0.05, thenDragTo: finger.withOffset(CGVector(dx: 0, dy: -missing)), withVelocity: .default, thenHoldForDuration: 0.15)
         }
         XCTFail("Cannot reach \(tile.label): it stays at \(tile.frame)")
     }
@@ -844,8 +849,8 @@ final class RondaUITests: XCTestCase {
         picker.tap()
         XCTAssertTrue(app.buttons["hot.accept"].waitForExistence(timeout: 5))
         Thread.sleep(forTimeInterval: 1)
-        XCTAssertEqual(picker.frame.minY, place, accuracy: 1, "The header has jumped")
         snapshot("100-hot-from-below", app)
+        XCTAssertEqual(picker.frame.minY, place, accuracy: 1, "The header has jumped")
         app.buttons["mode.normal"].tap()
         Thread.sleep(forTimeInterval: 0.8)
 

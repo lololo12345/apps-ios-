@@ -149,6 +149,8 @@ struct ConfessionsGameView: View {
                         .font(.headline)
                         .multilineTextAlignment(.center)
                 }
+                // Whole on any iPhone: with little room, it is the confession above that gets smaller.
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
                 .glassPane((colors.first ?? Neon.rose).opacity(0.18), in: RoundedRectangle(cornerRadius: 18, style: .continuous))

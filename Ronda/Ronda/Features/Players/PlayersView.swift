@@ -155,13 +155,16 @@ private struct PlayerEntry: View {
         VStack(alignment: .leading, spacing: 8) {
             field
             if rejected != nil {
-                Text(session.players.count >= PlayerRules.maxPlayers
-                     ? "Ya sois \(PlayerRules.maxPlayers): es el máximo de jugadores."
-                     : "Ese nombre ya está o no es válido.")
+                Label(session.players.count >= PlayerRules.maxPlayers
+                      ? "Ya sois \(PlayerRules.maxPlayers): es el máximo de jugadores."
+                      : "Ese nombre ya está o no es válido.", systemImage: "exclamationmark.circle.fill")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Neon.orange.ink)
-                    .padding(.horizontal, 16)
-                    .transition(.offset(y: -10).combined(with: .opacity))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7)
+                    // A pane of its own: on a small iPhone the first names go by right behind it, and nothing could be read.
+                    .glassPane(Neon.orange.opacity(0.16), in: .capsule)
+                    .transition(.pop(calm: calmMotion))
             }
         }
         // Nobody yet: the keyboard comes up by itself, once the screen has slid in. Two big movements at once would get

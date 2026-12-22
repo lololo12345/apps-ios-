@@ -78,11 +78,8 @@ struct HomeView: View {
                 .animation(nil, value: mode)
             }
             .scrollIndicators(.hidden)
-            .onScrollPhaseChange { _, phase, context in
-                // The icons keep still while the list moves.
-                conductor.setScrolling(phase.isScrolling)
-                place.note(context.geometry)
-            }
+            // The icons keep still while the list moves.
+            .onScrollPhaseChange { _, phase in conductor.setScrolling(phase.isScrolling) }
 
             HomeVeil(mode: mode)
         }
@@ -166,6 +163,7 @@ struct HomeView: View {
                                   made = Set(PartyMode.allCases)
                                   place.hold()
                               })
+            .background { ListAnchor(place: place).frame(width: 1, height: 1) }
     }
 
     private var lockedHot: some View {
@@ -188,20 +186,33 @@ struct HomeView: View {
 private final class ListPlace {
     /// The content is never shorter than this.
     private(set) var floor: CGFloat = 0
-    /// What the content has to measure for the list to stay where it last came to rest.
-    @ObservationIgnored private var needed: CGFloat = 0
+    /// Something inside the list, to get to it.
+    @ObservationIgnored weak var anchor: UIView?
 
-    func note(_ list: ScrollGeometry) {
-        // The list goes from one end of the window to the other, behind the clock and all. Its `containerSize` is not to be trusted
-        // for this: worked out with it, the content ended up too short, and the header jumped all the same.
-        let screen = UIApplication.shared.frontWindow?.bounds.height ?? list.containerSize.height
-        needed = min(list.contentSize.height, list.contentOffset.y + screen - list.contentInsets.bottom)
-    }
-
-    /// A finger is on the picker: another section may be about to come in.
+    /// A finger is on the picker: another section may be about to come in, and the content has to measure enough for the list to stay
+    /// where it is. That is read from the list itself, right now: what `onScrollPhaseChange` tells as it comes to rest is some twenty
+    /// points behind, and the header jumped by as many.
     func hold() {
+        var view = anchor
+        while let inner = view, !(inner is UIScrollView) { view = inner.superview }
+        guard let list = view as? UIScrollView else { return }
+        let needed = min(list.contentSize.height, list.contentOffset.y + list.bounds.height - list.adjustedContentInset.bottom)
         if floor != needed { floor = needed }
     }
+}
+
+/// Unseen, inside the list: through it, `ListPlace` finds the list.
+private struct ListAnchor: UIViewRepresentable {
+    let place: ListPlace
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.isUserInteractionEnabled = false
+        place.anchor = view
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) {}
 }
 
 /// Reads the place of the list by itself: holding it lays out the list again, and redraws nothing in it.
