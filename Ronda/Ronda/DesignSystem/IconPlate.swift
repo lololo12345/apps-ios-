@@ -77,7 +77,7 @@ struct PlateSketch: Hashable {
             easel.fill(outline(inset: 0), colors, to: CGPoint(x: side, y: side))
             // Light from above, down to the middle.
             let inset = badge ? side * 0.06 : 0
-            easel.fill(outline(inset: inset), [.white.opacity(badge ? 0.45 : 0.35), .white.opacity(0)],
+            easel.fill(outline(inset: inset), [.white.opacity(badge ? 0.45 : 0.35), .clear],
                        from: CGPoint(x: 0, y: inset), to: CGPoint(x: 0, y: side / 2))
             // The edge, inside.
             let line: CGFloat = badge ? 1 : 0.8

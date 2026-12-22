@@ -21,16 +21,13 @@ struct Easel {
     }
 
     private func gradient(_ colors: [Color]) -> CGGradient? {
-        // Ours, that are the same in light and in dark.
-        let shown = colors.map { color in
-            let color = color.resolve(in: EnvironmentValues())
-            return CGColor(srgbRed: CGFloat(color.red), green: CGFloat(color.green), blue: CGFloat(color.blue), alpha: CGFloat(color.opacity))
+        let shown = colors.blended().map { color in
+            CGColor(srgbRed: CGFloat(color.red), green: CGFloat(color.green), blue: CGFloat(color.blue), alpha: CGFloat(color.opacity))
         }
         return CGGradient(colorsSpace: space, colors: (shown.count > 1 ? shown : shown + shown) as CFArray, locations: nil)
     }
 
-    /// Fills a shape with colours that turn into one another on the way from a point to another one. Whatever has to fade away ends in the same
-    /// colour with no opacity, not in `.clear`, which is black.
+    /// Fills a shape with colours that turn into one another on the way from a point to another one.
     func fill(_ path: Path, _ colors: [Color], from start: CGPoint = .zero, to end: CGPoint) {
         guard let gradient = gradient(colors) else { return }
         inside(path) { context.drawLinearGradient(gradient, start: start, end: end, options: [.drawsBeforeStartLocation, .drawsAfterEndLocation]) }
@@ -40,7 +37,7 @@ struct Easel {
 
     /// A round light that goes out on its way from one distance of its centre to another.
     func glow(_ color: Color, in path: Path? = nil, at centre: CGPoint, from near: CGFloat = 0, to far: CGFloat) {
-        guard let gradient = gradient([color, color.opacity(0)]) else { return }
+        guard let gradient = gradient([color, .clear]) else { return }
         inside(path) {
             context.drawRadialGradient(gradient, startCenter: centre, startRadius: near, endCenter: centre, endRadius: far, options: .drawsBeforeStartLocation)
         }
@@ -64,6 +61,35 @@ struct Easel {
         painting()
         context.restoreGState()
     }
+}
+
+extension [Color] {
+    /// The colours of a gradient, blended the way iOS blends them, step by step and evenly spread: whatever is painted by hand has to match
+    /// what SwiftUI draws beside it. It goes through a space made for the eye (halfway from cyan to violet there is a light blue, where a plain
+    /// average gives a dull one), and each colour counts for as much as it can be seen: on its way to `.clear` it fades without turning black.
+    ///
+    /// Ours, that are the same in light and in dark.
+    func blended(steps: Int = 8) -> [Color.Resolved] {
+        let shown = map { $0.resolve(in: EnvironmentValues()) }
+        guard let last = shown.last, shown.count > 1 else { return shown }
+        var way: [Color.Resolved] = []
+        for (one, next) in zip(shown, shown.dropFirst()) {
+            for step in 0..<steps {
+                let part = Float(step) / Float(steps)
+                let opacity = one.opacity + (next.opacity - one.opacity) * part
+                let share = opacity > 0 ? next.opacity * part / opacity : part
+                var colour = one.whole.mix(with: next.whole, by: Double(share)).resolve(in: EnvironmentValues())
+                colour.opacity = opacity
+                way.append(colour)
+            }
+        }
+        return way + [last]
+    }
+}
+
+private extension Color.Resolved {
+    /// The colour alone, with nothing to be seen through it.
+    var whole: Color { Color(.sRGB, red: Double(red), green: Double(green), blue: Double(blue), opacity: 1) }
 }
 
 /// Pictures already painted. When there is no room for one more, the one nobody has asked for in the longest time leaves.

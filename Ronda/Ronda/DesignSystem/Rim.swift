@@ -175,9 +175,8 @@ private struct RimSketch: Hashable {
             let y = Self.stretched((CGFloat(row) + 0.5) / scale, cap: cap.height, from: small.height, to: height)
             return Float((y - start.y) * way.y / length)
         }
-        // Each colour with its opacity already in it, which is how the system blends them too.
-        let stops = colors.map { color in
-            let shown = color.resolve(in: EnvironmentValues())
+        // Each colour with its opacity already in it, as the picture wants them.
+        let stops = colors.blended().map { shown in
             let part = 255 * min(max(shown.opacity, 0), 1)
             return Stop(blue: min(max(shown.blue, 0), 1) * part, green: min(max(shown.green, 0), 1) * part,
                         red: min(max(shown.red, 0), 1) * part, alpha: part)

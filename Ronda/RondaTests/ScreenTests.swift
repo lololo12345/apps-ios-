@@ -163,7 +163,7 @@ struct ScreenTests {
             ?? pixels(Capsule().strokeBorder(paint, lineWidth: 1.2))
         let rim = try pixels(Rim(colors, in: edge.radius.map { .rounded($0) } ?? .capsule, lineWidth: 1.2, from: edge.way.from, to: edge.way.to))
         let (covered, average, worst) = Self.difference(stroke, rim)
-        print("Borde \(edge.rawValue): \(covered) píxeles, diferencia media \(average), la mayor \(worst)")
+        print("✔ Borde \(edge.rawValue): \(covered) píxeles, diferencia media \(average), la mayor \(worst)")
         #expect(covered > 6 * Int(edge.size.width + edge.size.height))
         #expect(average < 8, "De media se aparta \(average) niveles de 255")
     }
@@ -217,7 +217,7 @@ struct ScreenTests {
         }
         let canvas = CGSize(width: 90, height: 90)
         let round = try Self.difference(pixels(badge, size: canvas), pixels(IconPlate(.badge, side: size, colors: colors).environment(\.dimLights, dim), size: canvas))
-        print("Insignia: \(round.covered) píxeles, diferencia media \(round.average), la mayor \(round.worst)")
+        print("✔ Insignia: \(round.covered) píxeles, diferencia media \(round.average), la mayor \(round.worst)")
         #expect(round.covered > 138 * 138)
         #expect(round.average < 3, "De media se aparta \(round.average) niveles de 255")
 
@@ -226,9 +226,24 @@ struct ScreenTests {
             .frame(width: 30, height: 30)
         let small = CGSize(width: 40, height: 40)
         let square = try Self.difference(pixels(tile, size: small), pixels(IconPlate(.tile, side: 30, colors: colors).environment(\.dimLights, dim), size: small))
-        print("Ficha de Ajustes: \(square.covered) píxeles, diferencia media \(square.average), la mayor \(square.worst)")
+        print("✔ Ficha de Ajustes: \(square.covered) píxeles, diferencia media \(square.average), la mayor \(square.worst)")
         #expect(square.covered > 80 * 90)
         #expect(square.average < 3, "De media se aparta \(square.average) niveles de 255")
+    }
+
+    /// The colours of what is painted by hand, against the ones SwiftUI blends: with nothing over them, and as they fade away.
+    @Test func paintedColoursAreBlendedTheWayTheSystemDoes() throws {
+        let size = CGSize(width: 96, height: 8)
+        for colors in [[Neon.cyan, Neon.violet], [Neon.lime, Neon.magenta], [Neon.lime.opacity(0.9), .white.opacity(0.22), Neon.violet.opacity(0.8)], [Neon.amber, .clear]] {
+            let system = try pixels(LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing), size: size)
+            let picture = try #require(Easel.paint(width: 288, height: 24, scale: 3) { easel in
+                easel.fill(Path(CGRect(origin: .zero, size: size)), colors, to: CGPoint(x: size.width, y: 0))
+            })
+            let painted = try pixels(Image(decorative: picture, scale: 3), size: size)
+            let away = Self.difference(system, painted)
+            print("✔ Mezcla de \(colors.count): diferencia media \(away.average), la mayor \(away.worst)")
+            #expect(away.average < 2 && away.worst < 12, "De media se aparta \(away.average) niveles de 255; donde más, \(away.worst)")
+        }
     }
 
     /// Turning a card over: while it faces away it is off the screen, and none of its turns is one that cannot be undone, which
