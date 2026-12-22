@@ -132,28 +132,45 @@ private struct TimeSettings: View {
         GlassSection(title: "Tiempos",
                      footer: "Rondas: lo que dura cada turno de Mímica y En la frente. Mecha: cuánto puede tardar en explotar La Bomba.",
                      tint: Neon.cyan) {
-            HStack(spacing: 10) {
-                RowLabel(title: "Rondas", symbol: "timer", colors: [Neon.violet, Neon.cyan],
-                         trigger: session.roundLength)
-                Spacer(minLength: 0)
+            ChoiceRow(label: RowLabel(title: "Rondas", symbol: "timer", colors: [Neon.violet, Neon.cyan],
+                                      trigger: session.roundLength)) {
                 GlassSegmented(options: RoundLength.allCases, selection: $session.roundLength, compact: true,
                                title: \.title, colors: { _ in [Neon.violet, Neon.cyan] },
                                identifier: { "roundLength.\($0.rawValue)" })
-                    .frame(maxWidth: 210)
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("settings.roundLength")
-            HStack(spacing: 10) {
-                RowLabel(title: "Mecha", symbol: "burst.fill", colors: [Neon.crimson, Neon.orange],
-                         trigger: session.fuseLength)
-                Spacer(minLength: 0)
+            ChoiceRow(label: RowLabel(title: "Mecha", symbol: "burst.fill", colors: [Neon.crimson, Neon.orange],
+                                      trigger: session.fuseLength)) {
                 GlassSegmented(options: FuseLength.allCases, selection: $session.fuseLength, compact: true,
                                title: \.title, colors: { _ in [Neon.crimson, Neon.orange] },
                                identifier: { "fuse.\($0.rawValue)" })
-                    .frame(maxWidth: 210)
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("settings.fuse")
+        }
+    }
+}
+
+/// A title with its choices beside it or, when the text is big, under it: side by side the longest one would have to shrink
+/// and be smaller than the rest.
+private struct ChoiceRow<Choices: View>: View {
+    let label: RowLabel
+    @ViewBuilder let choices: Choices
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        if typeSize > .large {
+            VStack(alignment: .leading, spacing: 12) {
+                label
+                choices
+            }
+        } else {
+            HStack(spacing: 10) {
+                label
+                Spacer(minLength: 0)
+                choices.frame(maxWidth: 210)
+            }
         }
     }
 }

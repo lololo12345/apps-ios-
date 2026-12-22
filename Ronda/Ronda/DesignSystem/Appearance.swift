@@ -39,6 +39,7 @@ enum Appearance: String, CaseIterable, Identifiable, Sendable {
 struct AppearancePicker: View {
     @Binding var selection: Appearance
     @Environment(\.calmMotion) private var calmMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         LensTrack(options: Appearance.allCases, selection: selection, spacing: 6,
@@ -67,12 +68,17 @@ struct AppearancePicker: View {
                 .overlay {
                     RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Neon.hairline, lineWidth: 1)
                 }
-            Label(option.title, systemImage: option.symbol)
-                .font(.caption.weight(.semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .modifier(LensTone(highlighted: highlighted, magnified: false, onLens: .primary))
-                .motion(.snappy(duration: 0.2), value: highlighted)
+            HStack(spacing: 8) {
+                // With big text the names take its place: «Automático» would have to shrink next to «Claro» and «Oscuro».
+                if typeSize <= .xLarge { Image(systemName: option.symbol) }
+                Text(option.title)
+            }
+            .font(.caption.weight(.semibold))
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .modifier(LensTone(highlighted: highlighted, magnified: false, onLens: .primary))
+            .motion(.snappy(duration: 0.2), value: highlighted)
         }
         .padding(7)
         .contentShape(.rect)
