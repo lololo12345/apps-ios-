@@ -180,6 +180,7 @@ extension View {
 
 // MARK: Animation
 public protocol VectorArithmetic: AdditiveArithmetic { mutating func scale(by rhs: Double); var magnitudeSquared: Double { get } }
+extension VectorArithmetic { public func scaled(by rhs: Double) -> Self { self } }
 extension Double: VectorArithmetic { public mutating func scale(by rhs: Double) {}; public var magnitudeSquared: Double { 0 } }
 extension CGFloat: VectorArithmetic { public mutating func scale(by rhs: Double) {}; public var magnitudeSquared: Double { 0 } }
 public struct EmptyAnimatableData: VectorArithmetic, Sendable {
@@ -237,6 +238,11 @@ public struct Transaction {
     public var disablesAnimations = false
     public var isContinuous = false
 }
+public struct AnimationContext<Value: VectorArithmetic> { public var isLogicallyComplete = false }
+@preconcurrency public protocol CustomAnimation: Hashable, Sendable {
+    func animate<V: VectorArithmetic>(value: V, time: TimeInterval, context: inout AnimationContext<V>) -> V?
+}
+extension Animation { public init<A: CustomAnimation>(_ base: A) { self = .default } }
 public struct AnimationCompletionCriteria: Hashable, Sendable { public static let logicallyComplete = Self(), removed = Self() }
 @discardableResult public func withAnimation<Result>(_ animation: Animation? = .default, _ body: () throws -> Result) rethrows -> Result { try body() }
 @discardableResult public func withAnimation<Result>(_ animation: Animation? = .default, completionCriteria: AnimationCompletionCriteria = .logicallyComplete, _ body: () throws -> Result, completion: @escaping () -> Void) rethrows -> Result { try body() }
@@ -1046,6 +1052,10 @@ extension TextSelectability where Self == EnabledTextSelectability { public stat
 public struct Link<Label: View>: _Primitive { public init(destination: URL, @ViewBuilder label: () -> Label) {} }
 extension Link where Label == Text { public init(_ title: String, destination: URL) {} }
 public struct ShareLink<Label: View>: _Primitive { public init(item: String, @ViewBuilder label: () -> Label) {} }
+public struct Tab<Value, Content: View>: _Primitive {
+    public init(_ title: String, systemImage: String, value: Value, @ViewBuilder content: () -> Content) where Value: Hashable {}
+    public init(_ title: String, systemImage: String, @ViewBuilder content: () -> Content) where Value == Never {}
+}
 public struct TabView<Selection, Content: View>: _Primitive { public init(selection: Binding<Selection>, @ViewBuilder content: () -> Content) {} }
 public struct EditButton: _Primitive { public init() {} }
 

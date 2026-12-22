@@ -161,11 +161,62 @@ struct Roulette: Sendable {
         }
     }
 
+    /// The crossings that can be felt in the hand, at least `gap` apart: while the wheel flies, slices go past faster than the
+    /// motor can tap.
+    static func felt(_ crossings: [Double], apart gap: Double) -> [Double] {
+        var felt: [Double] = []
+        for moment in crossings where moment - (felt.last ?? -.infinity) >= gap { felt.append(moment) }
+        return felt
+    }
+
     /// Which segment is under the top pointer for a given rotation.
     func segment(atRotation rotation: Double) -> Int {
         let slice = 360.0 / Double(segments.count)
         var angle = (360 - rotation.truncatingRemainder(dividingBy: 360)).truncatingRemainder(dividingBy: 360)
         if angle < 0 { angle += 360 }
         return min(segments.count - 1, Int(angle / slice))
+    }
+}
+
+/// How the pointer over the wheel moves during a whole spin, known from the start: every slice that goes past pushes its tip
+/// aside and, until the next one comes, it springs back as far as it has time to. So it is held aside while the wheel flies,
+/// quivers more and more as it brakes, and swings freely after the last slice.
+struct PointerSwing: Hashable, Sendable {
+    /// When each slice goes past, in seconds from the start of the spin.
+    let moments: [Double]
+
+    /// How far aside a slice pushes the tip, in degrees.
+    static let push = 14.0
+    /// How long the push takes.
+    static let rise = 0.012
+    /// The spring that takes it back: turns (in radians) per second, and how soon it calms down.
+    private static let pace = 28.0, calm = 10.0
+    /// By then a swing is less than a twentieth of a degree.
+    private static let rest = 0.6
+
+    /// Seconds from the start of the spin until the pointer is still again.
+    var end: Double { moments.last.map { $0 + Self.rise + Self.rest } ?? 0 }
+
+    /// Degrees away from pointing straight down.
+    func angle(at time: Double) -> Double {
+        // The last slice that has gone past.
+        var low = 0, high = moments.count
+        while low < high {
+            let middle = (low + high) / 2
+            if moments[middle] <= time { low = middle + 1 } else { high = middle }
+        }
+        guard low > 0 else { return 0 }
+        let since = time - moments[low - 1]
+        guard since < Self.rise else { return Self.released(since - Self.rise) }
+        // Being pushed aside, from wherever the one before had let it get to.
+        let from = low > 1 ? Self.released(moments[low - 1] - moments[low - 2] - Self.rise) : 0
+        return from + (Self.push - from) * since / Self.rise
+    }
+
+    /// A spring let go `seconds` ago from as far aside as it goes: it comes back, goes past, and calms down.
+    private static func released(_ seconds: Double) -> Double {
+        guard seconds > 0 else { return push }
+        guard seconds < rest else { return 0 }
+        return push * exp(-calm * seconds) * (cos(pace * seconds) + calm / pace * sin(pace * seconds))
     }
 }

@@ -42,11 +42,17 @@
    Avisa solo de capturas casi vacías (a mitad de animación) o repetidas (un toque que no hizo nada); además, míralas:
    textos cortados, solapes, contraste, datos vacíos. Si algo se ve mal, se arregla antes de entregar.
    Las transiciones no se ven en una captura: cambia `.github/film-request` (primera línea, la app) y `film.yml` graba en vídeo
-   cada recorrido de `<App>UITests/FilmTests.swift`. Descarga el artefacto `film` y saca los fotogramas con `ffmpeg`.
-   Para saber en qué gasta el tiempo cada cambio de pantalla: `.github/profile-request` y `profile.yml` (Instruments, en Release;
-   escenas en `<App>UITests/ProfileTests.swift`, artefacto `perfil`); `tools/profile_report.py <App> <carpeta>` lo resume.
+   cada recorrido de `<App>UITests/FilmTests.swift` (una línea `solo: testA testB` graba solo esos). Descarga el artefacto `film`
+   y saca los fotogramas con `ffmpeg` (`-ss` antes de `-i` cae en otro sitio: usa el filtro `select`).
+   Para saber en qué gasta el tiempo cada cambio de pantalla: `.github/profile-request` y `profile.yml` (`sample`, en Release:
+   Instruments no consigue engancharse en la CI; escenas en `<App>UITests/ProfileTests.swift`, que avisan con `measure()` de cuándo
+   empezar; artefacto `perfil`); `tools/profile_report.py <App> <carpeta>` lo resume.
+   Compara SIEMPRE las capturas nuevas con las de una versión anterior, por parejas: así se ve lo que se ha perdido por el camino
+   (un borde, un número), que en una hoja suelta no llama la atención.
 5. Entrega el `.ipa` solo de un commit con la CI en verde, y comprueba que el widget va dentro (`Payload/<App>.app/PlugIns`).
 6. Actualiza el README de la app con las mejores capturas (`<App>/docs/screenshots/`).
+7. La documentación se sube junto con código de la app: un push que solo la toca sustituye a la prueba que estuviera en cola y no
+   prueba nada.
 
 ## Cómo construir una app de Android (flujo)
 1. `python3 tools/new_android_app.py <Nombre> <application.id> --display "…" --summary "…" --accent HEX --background HEX`
@@ -72,7 +78,18 @@
   cambia (el anillo del reloj, no la tarjeta de cristal de al lado). Cuentas atrás: guarda la hora de fin y dibuja
   el tiempo desde ella, nunca un estado que cambie cada 100 ms. Los anillos de cuenta atrás, con una sola animación
   lineal hasta la hora de fin (`TimedRing` en Ronda) y el número en un estado que cambia una vez por segundo.
-  Las capas fijas del fondo, con `.drawingGroup()`.
+- El fondo de una pantalla, como un cuadro pequeño pintado una vez y estirado (`NightSky` en Ronda). Con `.drawingGroup()`, al
+  deslizarse se vuelve a dibujar entero en cada fotograma, siempre uno tarde: sale una franja negra y el hilo principal espera.
+- Nunca un `symbolEffect` que se repite, ni un texto, símbolo o degradado que cambia de color poco a poco: se redibujan en cada
+  fotograma. Los iconos se mueven con transformaciones; los colores, con copias superpuestas de las que solo cambia la opacidad.
+  Tampoco se anima el tinte de un cristal (cambia de golpe): el color se pinta encima y se anima su opacidad.
+- Las pantallas que van una al lado de otra (páginas, apartados) se mantienen vivas, y se crean cuando el dedo toca lo que las
+  abre, no al soltarlo. Para pocas fichas, un `Layout` normal mejor que una rejilla perezosa.
+- Si un apartado es más corto que la pantalla, la lista bajada se cae a su final de golpe, con la cabecera: hay que sujetar su
+  altura (`HeldInPlace` en Ronda).
+- Una lista sin barra pasa por detrás de la hora y no se lee nada: que se funda con el fondo (`NightVeil` en Ronda).
+- Un muelle que rebota se pasa de largo: con `bounce` 0.42, un 10 % del recorrido; con 0.22, un 2 %. Cerca del borde de la
+  pantalla, el segundo.
 - Nada de guardar en disco en el hilo principal en cada toque (UserDefaults de mazos, historiales): en segundo plano.
 - Toques rápidos o de varios a la vez (carreras, reflejos): una vista UIKit con `touchesBegan`, no `onTapGesture`
   (que salta al levantar el dedo y sigue un solo toque).
@@ -120,6 +137,15 @@
 - Dentro de un `GlassEffectContainer`, el cristal sigue a su vista cuando se MUEVE, pero no cuando se ENCOGE (`scaleEffect`,
   `scrollTransition` con escala, un estilo de botón que encoge): asoma un segundo borde por abajo y por la derecha. Ahí solo
   desplazamientos y cambios de tamaño reales; los botones, con `GlassKeyStyle` (se hunden y se encienden, como en Ronda).
+- Dentro de un `GlassEffectContainer`, todo lo que va encima del cristal (borde, brillo, números) se pone ANTES de `glassEffect`: lo
+  que se superpone después se dibuja debajo y no se ve.
+- Nada de cristal en las filas de una `List`: la fila le corta la sombra. Van pintadas.
+- Una vista con una animación propia que empieza más tarde que la de su grupo (la medalla de un podio) necesita `.geometryGroup()`
+  para moverse con él.
+- Una marca de selección son dos símbolos superpuestos, no `contentTransition(.symbolEffect(.replace))`, que se queda a medias.
+- Un juego abierto con el zoom nativo se cierra con un gesto (deslizar, pellizcar): `interactiveDismissDisabled` lo impide
+  mientras hay una ronda en juego.
+- Los brillos y sombras con margen negativo agrandan lo que VoiceOver y los tests creen que mide la vista: `accessibilityHidden`.
 - En un `ForEach`, los ids no pueden repetirse dentro del mismo contenedor (p. ej. huecos de calendario
   `0..<lead` y días `0..<30`): usa ids negativos o distintos, o faltarán celdas.
 - No cierres un `fullScreenCover` para abrir otro enseguida: cambia el contenido dentro del mismo (`.id(...)`).
@@ -137,10 +163,13 @@
 - Flags de test: `-uiTesting` (datos limpios en memoria) y otros propios (`-seedHistory`, `-revealAnswers`…)
   para sembrar datos de capturas o marcar respuestas. Nunca afectan a un arranque normal.
 - La barra de búsqueda flotante de iOS 26 puede tapar elementos: ábrelos por búsqueda o desplázate.
+- Antes de tocar una ficha de una lista, tráela entera a la pantalla y espera a que la lista se pare: en un borde, el toque cae en
+  la de al lado. Y comprueba que se ha abierto esa.
 - Cierra las hojas con su botón (con identificador), no con gestos.
 - `snapshot` espera medio segundo para no capturar transiciones a medias.
 - La CI repite una vez un test de interfaz que falla (`-retry-tests-on-failure`): un fallo que se repite es un error real.
-- Si un trabajo de la CI sale «cancelled» sin pasos, GitHub no encontró un Mac: relánzalo, no es un fallo del código.
+- Si un trabajo de la CI sale «cancelled» sin pasos, GitHub no encontró un Mac en unos 15 minutos: relánzalo, no es un fallo del
+  código.
 - No metas llamadas que modifican estado dentro de `#expect`.
 
 **Android (Compose)**

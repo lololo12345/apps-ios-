@@ -85,7 +85,21 @@ public final class UIImage: NSObject, @unchecked Sendable {
     public init?(named: String) { nil }
     public init?(systemName: String) { nil }
     public init?(data: Data) { nil }
+    public init(cgImage: CGImage, scale: CGFloat, orientation: Orientation) {}
+    public enum Orientation: Int, Sendable { case up, down, left, right, upMirrored, downMirrored, leftMirrored, rightMirrored }
     public var size: CGSize { .zero }
+    public var scale: CGFloat { 1 }
+    public var imageOrientation: Orientation { .up }
+    public var cgImage: CGImage? { nil }
+    public func draw(in rect: CGRect) {}
+    public func pngData() -> Data? { nil }
+}
+public final class UIGraphicsImageRendererFormat: NSObject { public override init() {}; public var scale: CGFloat = 1; public var opaque = false }
+public final class UIGraphicsImageRendererContext: NSObject {}
+public final class UIGraphicsImageRenderer: NSObject {
+    public init(size: CGSize) {}
+    public init(size: CGSize, format: UIGraphicsImageRendererFormat) {}
+    public func image(actions: (UIGraphicsImageRendererContext) -> Void) -> UIImage { UIImage(data: Data())! }
 }
 @MainActor open class UIView: UIResponder {
     public nonisolated override init() { super.init() }

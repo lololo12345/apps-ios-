@@ -373,6 +373,39 @@ struct PartyMechanicsTests {
         #expect(wheel.crossings(from: 90, to: 90).isEmpty)
     }
 
+    @Test func thePointerIsHeldAsideWhileTheWheelFliesAndEndsPointingStraightDown() {
+        let wheel = Roulette(segments: CardBank.rouletteHot)
+        let seconds = 3.2
+        let crossings = wheel.crossings(from: 0, to: wheel.rotation(landingOn: 3, from: 0)).map { $0 * seconds }
+        let swing = PointerSwing(moments: crossings)
+        let frames = stride(from: 0, through: swing.end + 0.1, by: 1.0 / 120).map { (time: $0, angle: swing.angle(at: $0)) }
+        #expect(PointerSwing(moments: []).angle(at: 1) == 0 && PointerSwing(moments: []).end == 0)
+        // Never further than a slice can push it, and it barely lets go while they come one on top of another.
+        #expect(frames.allSatisfy { abs($0.angle) <= PointerSwing.push + 0.001 })
+        #expect(frames.filter { $0.time > 0.1 && $0.time < 0.6 }.allSatisfy { $0.angle > 10 })
+        // Whole swings at the end: aside, past the middle, and still when it is over (nobody sees it stop).
+        let last = crossings.last ?? 0
+        #expect(swing.angle(at: last + PointerSwing.rise) > 13.9)
+        #expect(frames.contains { $0.time > last && $0.angle < -3 })
+        #expect(abs(swing.angle(at: swing.end - 0.001)) < 0.05 && swing.angle(at: swing.end + 1) == 0)
+        // No jumps: a push is quick, everything else moves little by little.
+        for (now, next) in zip(frames, frames.dropFirst()) where !crossings.contains(where: { $0 > now.time - PointerSwing.rise && $0 <= next.time }) {
+            #expect(abs(next.angle - now.angle) < 3.2)
+        }
+    }
+
+    @Test func theTicksInTheHandAreNeverCloserThanTheMotorCanGive() {
+        let wheel = Roulette(segments: CardBank.rouletteNormal)
+        let crossings = wheel.crossings(from: 0, to: wheel.rotation(landingOn: 0, from: 0)).map { $0 * 3.2 }
+        let felt = Roulette.felt(crossings, apart: 0.045)
+        #expect(felt.first == crossings.first && felt.last == crossings.last && felt.count < crossings.count)
+        #expect(zip(felt, felt.dropFirst()).allSatisfy { $1 - $0 >= 0.045 })
+        // Once the wheel is slow enough, every slice is felt.
+        let slow = zip(crossings, crossings.dropFirst()).filter { $1 - $0 >= 0.09 }.map(\.1)
+        #expect(slow.count > 3 && slow.allSatisfy { felt.contains($0) })
+        #expect(Roulette.felt([], apart: 0.045).isEmpty)
+    }
+
     @Test func rouletteRespectsWeights() {
         let wheel = Roulette(segments: [
             .init(title: "A", detail: "", spinnerSips: 0, everyoneSips: 0, weight: 9),

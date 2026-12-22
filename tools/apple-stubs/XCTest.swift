@@ -1,4 +1,5 @@
 @_exported import Foundation
+import UIKit
 // Predicates written as text («isSelected == true») only exist on Darwin.
 public final class NSPredicate: NSObject { public init(format: String, _ args: Any...) {} }
 open class XCTestCase: NSObject {
@@ -15,9 +16,10 @@ open class XCTestCase: NSObject {
 }
 open class XCTestExpectation: NSObject, @unchecked Sendable { public func fulfill() {} }
 public final class XCTNSPredicateExpectation: XCTestExpectation, @unchecked Sendable { public init(predicate: NSPredicate, object: Any?) {} }
-public final class XCTWaiter: NSObject { public enum Result: Sendable { case completed, timedOut }; public static func wait(for e: [XCTestExpectation], timeout: TimeInterval) -> Result { .completed } }
-public final class XCTAttachment: NSObject { public init(screenshot: XCUIScreenshot) {}; public init(string: String) {}; public var name: String?; public var lifetime: Lifetime = .keepAlways; public enum Lifetime { case keepAlways, deleteOnSuccess } }
-public final class XCUIScreenshot: NSObject { public var pngRepresentation: Data { Data() } }
+public final class XCTWaiter: NSObject { public enum Result: Sendable { case completed, timedOut }; public override init() {}; public static func wait(for e: [XCTestExpectation], timeout: TimeInterval) -> Result { .completed }; public func wait(for e: [XCTestExpectation], timeout: TimeInterval) -> Result { .completed } }
+public final class XCTAttachment: NSObject { public init(screenshot: XCUIScreenshot) {}; public init(image: UIImage) {}; public init(string: String) {}; public var name: String?; public var lifetime: Lifetime = .keepAlways; public enum Lifetime { case keepAlways, deleteOnSuccess } }
+public final class XCUIScreenshot: NSObject { public var pngRepresentation: Data { Data() }; public var image: UIImage { UIImage(data: Data())! } }
+@MainActor public final class XCUIScreen: NSObject { public static var main: XCUIScreen { fatalError() }; public func screenshot() -> XCUIScreenshot { .init() } }
 public func XCTAssertTrue(_ e: @autoclosure () throws -> Bool, _ m: @autoclosure () -> String = "", file: StaticString = #filePath, line: UInt = #line) {}
 public func XCTAssertFalse(_ e: @autoclosure () throws -> Bool, _ m: @autoclosure () -> String = "", file: StaticString = #filePath, line: UInt = #line) {}
 public func XCTAssertEqual<T: Equatable>(_ a: @autoclosure () throws -> T, _ b: @autoclosure () throws -> T, _ m: @autoclosure () -> String = "", file: StaticString = #filePath, line: UInt = #line) {}
@@ -92,4 +94,4 @@ public struct CGVector: Equatable, Sendable { public var dx: CGFloat, dy: CGFloa
     public var state: State { .runningForeground }
     public func wait(for s: State, timeout: TimeInterval) -> Bool { true }
 }
-@MainActor public final class XCUIDevice: NSObject { public static var shared: XCUIDevice { fatalError() }; public func press(_ b: Button) {}; public enum Button: Sendable { case home }; public enum Appearance: Sendable { case light, dark }; public var appearance: Appearance { get { .dark } set {} } }
+@MainActor public final class XCUIDevice: NSObject { public static var shared: XCUIDevice { fatalError() }; public func press(_ b: Button) {}; public enum Button: Sendable { case home }; public enum Appearance: Sendable { case light, dark }; public enum Orientation: Sendable { case unknown, portrait, portraitUpsideDown, landscapeLeft, landscapeRight }; public var orientation: Orientation { get { .portrait } set {} }; public var appearance: Appearance { get { .dark } set {} } }

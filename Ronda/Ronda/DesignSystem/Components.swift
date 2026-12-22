@@ -782,17 +782,21 @@ struct StatTile: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            ZStack {
-                icon(colors).opacity(hot ? 0 : 1)
-                if let hotColors { icon(hotColors).opacity(hot ? 1 : 0) }
+            line(Self.iconFont) {
+                ZStack {
+                    icon(colors).opacity(hot ? 0 : 1)
+                    if let hotColors { icon(hotColors).opacity(hot ? 1 : 0) }
+                }
+                // Plays when its number changes: someone joins, drinks, or it's someone else's turn.
+                .iconMotion(.fitting(symbol), trigger: value)
             }
-            // Plays when its number changes: someone joins, drinks, or it's someone else's turn.
-            .iconMotion(.fitting(symbol), trigger: value)
-            ViewThatFits(in: .horizontal) {
-                valueText(value)
-                if let compactValue { valueText(compactValue) }
+            line(Self.valueFont) {
+                ViewThatFits(in: .horizontal) {
+                    valueText(value)
+                    if let compactValue { valueText(compactValue) }
+                }
+                .motion(.snappy, value: value)
             }
-            .motion(.snappy, value: value)
             Text(label)
                 .contentTransition(.opacity)
                 .font(.caption.weight(.semibold))
@@ -806,17 +810,29 @@ struct StatTile: View {
         .accessibilityElement(children: .combine)
     }
 
+    private static let iconFont = Font.subheadline.weight(.bold)
+    private static let valueFont = Font.system(.title3, design: .rounded, weight: .heavy)
+
+    /// A line as tall as its font, whatever goes in it: some symbols are taller than others and a long name has to shrink, but
+    /// the three tiles are always the same height, with what they say on the same line.
+    private func line<Line: View>(_ font: Font, @ViewBuilder _ content: () -> Line) -> some View {
+        ZStack(alignment: Alignment(horizontal: .leading, vertical: .firstTextBaseline)) {
+            Text(verbatim: "0").font(font).hidden()
+            content()
+        }
+    }
+
     private func icon(_ colors: [Color]) -> some View {
         Image(systemName: symbol)
             // Sips turn into points: the drop becomes a star.
             .contentTransition(.symbolEffect(.replace))
-            .font(.subheadline.weight(.bold))
+            .font(Self.iconFont)
             .gradientText(colors)
     }
 
     private func valueText(_ text: String) -> some View {
         Text(text)
-            .font(.system(.title3, design: .rounded, weight: .heavy))
+            .font(Self.valueFont)
             .monospacedDigit()
             .contentTransition(.numericText())
             .lineLimit(1)

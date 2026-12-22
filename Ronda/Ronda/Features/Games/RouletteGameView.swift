@@ -12,9 +12,8 @@ struct RouletteGameView: View {
     @State private var result: (segment: Roulette.Segment, player: Player?)?
     @State private var resolveTask: Task<Void, Never>?
     @State private var tickTask: Task<Void, Never>?
-    /// Each slice that passes flicks the pointer. Kept in its own object, read only by the pointer: the flicks
-    /// redraw a small arrow, not the wheel and the cards around it.
-    @State private var pointer = PointerFlicks()
+    /// Goes up by a whole turn with every spin, which leaves the pointer as it was: `PointerAnimation` moves it meanwhile.
+    @State private var pointer: Double = 0
 
     private var wheel: Roulette { Roulette(segments: mode == .hot ? CardBank.rouletteHot : CardBank.rouletteNormal) }
     private var colors: [Color] { GameKind.roulette.gradient(for: mode) }
@@ -55,7 +54,8 @@ struct RouletteGameView: View {
                                 .frame(width: 380, height: 380)
                                 .allowsHitTesting(false)
                         }
-                    WheelPointer(pointer: pointer)
+                    WheelPointer()
+                        .rotationEffect(.degrees(pointer), anchor: .top)
                         .offset(y: -14)
                         .accessibilityHidden(true)
                 }
@@ -117,7 +117,15 @@ struct RouletteGameView: View {
         withTimedAnimation(.timingCurve(1.0 / 3, 1, 2.0 / 3, 1, duration: spinDuration)) {
             rotation = target
         }
-        startTicks(from: start, to: target)
+        if !reduceMotion {
+            let crossings = wheel.crossings(from: start, to: target).map { $0 * spinDuration }
+            // The whole spin of the pointer is one animation too, set off at the same time as the wheel: it never falls out of
+            // step with it, and nothing has to wake up sixty times a second to flick it.
+            if !calmMotion, !LaunchOptions.holdsStill {
+                withTimedAnimation(Animation(PointerAnimation(swing: PointerSwing(moments: crossings)))) { pointer += 360 }
+            }
+            startTicks(crossings)
+        }
         resolveTask?.cancel()
         resolveTask = Task {
             try? await Task.sleep(for: .seconds(spinDuration))
@@ -134,21 +142,17 @@ struct RouletteGameView: View {
         }
     }
 
-    /// A tick (and a flick of the pointer) each time a slice passes the pointer: fast at first, slower and slower as the
-    /// wheel brakes. Each one waits for its own moment of the spin, so a late one never delays the rest.
-    private func startTicks(from start: Double, to end: Double) {
+    /// A tick in the hand as the slices go past: fast at first, slower and slower as the wheel brakes. Each one waits for its
+    /// own moment of the spin, so a late one never delays the rest.
+    private func startTicks(_ crossings: [Double]) {
         tickTask?.cancel()
-        let haptics = Haptics.enabled
-        let flicks = !calmMotion && !LaunchOptions.holdsStill
-        guard haptics || flicks, !reduceMotion else { return }
-        let crossings = wheel.crossings(from: start, to: end)
+        guard Haptics.enabled else { return }
         let begin = ContinuousClock.now
         tickTask = Task {
-            for moment in crossings {
-                try? await Task.sleep(until: begin + .seconds(moment * spinDuration), tolerance: .zero, clock: .continuous)
+            for moment in Roulette.felt(crossings, apart: 0.045) {
+                try? await Task.sleep(until: begin + .seconds(moment), tolerance: .zero, clock: .continuous)
                 if Task.isCancelled { return }
-                if haptics { Haptics.tick(intensity: 0.5) }
-                if flicks { pointer.count += 1 }
+                Haptics.tick(intensity: 0.5)
             }
         }
     }
@@ -162,16 +166,20 @@ struct RouletteGameView: View {
     }
 }
 
-@MainActor
-@Observable
-final class PointerFlicks {
-    var count = 0
+/// Moves the pointer through a whole spin. It is asked for a full turn (which looks the same at both ends) and answers with
+/// where the slices going past leave it at each moment.
+private struct PointerAnimation: CustomAnimation {
+    let swing: PointerSwing
+
+    func animate<V: VectorArithmetic>(value: V, time: TimeInterval, context: inout AnimationContext<V>) -> V? {
+        guard time < swing.end else { return nil }
+        // The wheel turns clockwise, so a slice pushes the tip to the right: the pointer turns the other way.
+        return value.scaled(by: -swing.angle(at: time) / 360)
+    }
 }
 
 /// The arrow over the wheel: each slice that passes knocks its tip aside and it springs back, like a real peg.
 private struct WheelPointer: View {
-    let pointer: PointerFlicks
-
     var body: some View {
         arrow
             .foregroundStyle(.white)
@@ -180,16 +188,6 @@ private struct WheelPointer: View {
                 arrow
                     .foregroundStyle(.black.opacity(0.35))
                     .offset(y: 2)
-            }
-            .keyframeAnimator(initialValue: 0.0, trigger: pointer.count) { content, angle in
-                content.rotationEffect(.degrees(angle), anchor: .top)
-            } keyframes: { _ in
-                // The wheel turns clockwise, so a passing slice pushes the tip to the right.
-                KeyframeTrack {
-                    CubicKeyframe(-14, duration: 0.04)
-                    CubicKeyframe(5, duration: 0.1)
-                    CubicKeyframe(0, duration: 0.12)
-                }
             }
     }
 
