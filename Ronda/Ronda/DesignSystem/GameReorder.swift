@@ -54,7 +54,8 @@ extension View {
                 withAnimation(calm ? nil : .snappy) { session.moveGame(kind, by: 1, among: shown) }
             }
             .onDrop(of: [.plainText], isTargeted: drag.dropTarget(kind, session: session, calm: calm, conductor: conductor)) { _ in
-                drag.drop()
+                if let moved = drag.kind { conductor?.landed(moved) }
+                return drag.drop()
             }
     }
 }

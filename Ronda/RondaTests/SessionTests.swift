@@ -246,9 +246,34 @@ struct SessionTests {
         }
         #expect(IconConductor.nextSolo(order: order, visible: [.bomb], after: .bomb, using: &generator) == .bomb)
         #expect(IconConductor.nextSolo(order: order, visible: [], after: nil, using: &generator) == nil)
+        // A game nobody has opened yet invites about three times as often as the others.
+        var invitations: [GameKind: Int] = [:]
+        for _ in 0..<6000 {
+            guard let next = IconConductor.nextSolo(order: order, visible: all, after: nil, opened: all.subtracting([.bomb]), using: &generator) else { continue }
+            invitations[next, default: 0] += 1
+        }
+        let bomb = invitations.removeValue(forKey: .bomb) ?? 0
+        #expect(Double(bomb) > 1.5 * Double(invitations.values.max() ?? 0))
         // Calmer the longer nobody touches the phone.
         #expect(IconConductor.rest(idle: 0) < IconConductor.rest(idle: 30))
         #expect(IconConductor.rest(idle: 30) < IconConductor.rest(idle: 300))
+    }
+
+    @Test func theWaveSpreadsFromTheGameJustClosed() {
+        let order = GameKind.games(for: .normal)
+        let all = Set(order)
+        // From nowhere in particular: one after another, as they are in the grid, and only those on screen.
+        #expect(IconConductor.wave(order: order, visible: all, from: nil) == order.map { [$0] })
+        let some = Set(order.prefix(5))
+        #expect(IconConductor.wave(order: order, visible: some, from: nil).flatMap { $0 } == Array(order.prefix(5)))
+        #expect(IconConductor.wave(order: order, visible: some, from: order[8]).count == 5)
+        #expect(IconConductor.wave(order: order, visible: [], from: order[0]).isEmpty)
+        // From the fifth tile (third row, left): itself, then the one beside, above and below it, and so on. Each once.
+        let steps = IconConductor.wave(order: order, visible: all, from: order[4])
+        #expect(steps.first == [order[4]])
+        #expect(Set(steps[1]) == [order[2], order[5], order[6]])
+        #expect(steps.flatMap { $0 }.count == order.count)
+        #expect(Set(steps.flatMap { $0 }) == all)
     }
 
     @Test func newDisplaySettingsAreRemembered() {

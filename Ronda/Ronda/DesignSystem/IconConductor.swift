@@ -3,8 +3,11 @@ import SwiftUI
 /// Conducts the game icons of the home screen, so they move with some sense instead of each on its own clock:
 /// - one gesture at a time, never on the tile that just moved nor right next to it;
 /// - only tiles that can be seen (most of their surface on screen) ever move;
-/// - a wave across the screen when the home shows up, comes back from a game or changes section;
-/// - still while the list scrolls or a tile is being dragged, and for a moment after;
+/// - a wave across the screen when the home shows up or changes section; back from a game, it spreads from the tile of
+///   that game, like a drop in water, as the tile lands;
+/// - the games nobody has opened yet invite more often than the others;
+/// - still while the list scrolls or a tile is being dragged, and for a moment after; the one dropped in a new place
+///   settles in with its gesture;
 /// - livelier right after a touch, calmer the longer nobody touches the phone (less distraction, less battery).
 /// Each badge watches only its own cue: a beat redraws one icon, never the grid.
 @MainActor
@@ -30,6 +33,10 @@ final class IconConductor {
     @ObservationIgnored private var lastTouch = Date.now
     @ObservationIgnored private var last: GameKind?
     @ObservationIgnored private var waveWanted = true
+    /// Games opened since the app started.
+    @ObservationIgnored private var opened: Set<GameKind> = []
+    /// The game just opened: the next wave starts from its tile.
+    @ObservationIgnored private var source: GameKind?
 
     func cue(for kind: GameKind) -> Cue {
         if let cue = cues[kind] { return cue }
@@ -66,6 +73,20 @@ final class IconConductor {
     /// The tiles on screen will greet with a wave on the next beat (a new section slid in).
     func wave() { waveWanted = true }
 
+    /// A game opens from its tile.
+    func open(_ kind: GameKind) {
+        opened.insert(kind)
+        source = kind
+    }
+
+    /// A tile was dropped in its new place.
+    func landed(_ kind: GameKind) {
+        Task {
+            guard await pause(0.35) else { return }
+            play(kind)
+        }
+    }
+
     /// Plays until the task is cancelled (a game covers the home, the app goes to the background, calm motion).
     /// `speed` is Ajustes → Animaciones: «Rápidas» shortens every pause.
     func run(speed: Double) async {
@@ -76,16 +97,19 @@ final class IconConductor {
                 waveWanted = false
                 // Lets the tiles settle (entrance, slide, zoom back from a game) before greeting.
                 guard await pause(0.6 / speed) else { return }
-                for kind in order.filter(visible.contains) {
+                let steps = Self.wave(order: order, visible: visible, from: source)
+                source = nil
+                for step in steps {
                     if waveWanted || isQuiet { break }
-                    play(kind)
+                    step.forEach(play)
                     guard await pause(0.14 / speed) else { return }
                 }
                 continue
             }
             guard await pause(Self.rest(idle: Date.now.timeIntervalSince(lastTouch)) / speed) else { return }
             var generator = SystemRandomNumberGenerator()
-            guard !isQuiet, let kind = Self.nextSolo(order: order, visible: visible, after: last, using: &generator) else { continue }
+            guard !isQuiet,
+                  let kind = Self.nextSolo(order: order, visible: visible, after: last, opened: opened, using: &generator) else { continue }
             play(kind)
         }
     }
@@ -102,10 +126,24 @@ final class IconConductor {
     /// The icons that can move now: on screen, in the section showing, with enough players.
     private var visible: Set<GameKind> { (onScreen[section] ?? []).intersection(movable) }
 
+    /// The steps of a wave, and the icons that move in each: the tile it starts from, those round it, those round these…
+    /// From no tile in particular, one after another, as they are in the grid.
+    nonisolated static func wave(order: [GameKind], visible: Set<GameKind>, from source: GameKind?) -> [[GameKind]] {
+        let shown = order.indices.filter { visible.contains(order[$0]) }
+        guard let source, visible.contains(source), let start = order.firstIndex(of: source) else { return shown.map { [order[$0]] } }
+        // Rows and columns away from the start, in a grid of two columns.
+        let rings = Dictionary(grouping: shown) { (index: Int) -> Int in
+            let rows: Int = abs(index / 2 - start / 2)
+            let columns: Int = abs(index % 2 - start % 2)
+            return rows + columns
+        }
+        return rings.sorted { $0.key < $1.key }.map { ring in ring.value.map { order[$0] } }
+    }
+
     /// The next icon to move: any tile on screen but the last one and its neighbours (beside, above and below it
     /// in the two columns). With only the last one or its neighbours on screen, any of them but the last; with only
-    /// the last, that one; with none, none.
-    nonisolated static func nextSolo(order: [GameKind], visible: Set<GameKind>, after last: GameKind?,
+    /// the last, that one; with none, none. A game nobody has opened yet has three tickets in the draw; the others, one.
+    nonisolated static func nextSolo(order: [GameKind], visible: Set<GameKind>, after last: GameKind?, opened: Set<GameKind> = [],
                                      using generator: inout some RandomNumberGenerator) -> GameKind? {
         let options = order.filter(visible.contains)
         guard !options.isEmpty else { return nil }
@@ -115,7 +153,8 @@ final class IconConductor {
             return abs(index - lastIndex) > 2
         }
         let pool = far.isEmpty ? options.filter { $0 != last } : far
-        return (pool.isEmpty ? options : pool).randomElement(using: &generator)
+        let tickets = (pool.isEmpty ? options : pool).flatMap { Array(repeating: $0, count: opened.contains($0) ? 1 : 3) }
+        return tickets.randomElement(using: &generator)
     }
 
     private func play(_ kind: GameKind) {

@@ -718,6 +718,8 @@ struct StatTile: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Image(systemName: symbol)
+                // Sips turn into points: the drop becomes a star.
+                .contentTransition(.symbolEffect(.replace))
                 .font(.subheadline.weight(.bold))
                 .gradientText(colors)
                 // Plays when its number changes: someone joins, drinks, or it's someone else's turn.
@@ -729,6 +731,7 @@ struct StatTile: View {
             }
             .motion(.snappy, value: value)
             Text(label)
+                .contentTransition(.opacity)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)

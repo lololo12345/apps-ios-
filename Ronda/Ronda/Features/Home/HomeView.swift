@@ -43,7 +43,7 @@ struct HomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     header
-                    HomeStats().appearAnimation(order: 1)
+                    HomeStats(route: route).appearAnimation(order: 1)
                     modePicker.appearAnimation(order: 2)
                     // Each section is a page: what belongs to it (Suave/Fiesta, the Hot cards, the games) slides
                     // in and out with it, as one piece. Moves only: no pane of glass is ever faded.
@@ -214,6 +214,7 @@ private struct GamesPage: View {
                 let game = ActiveGame(kind: kind, mode: mode)
                 Button {
                     Haptics.tap(.medium)
+                    conductor.open(kind)
                     route.game = game
                 } label: {
                     GameTile(kind: kind, mode: mode, enabled: enabled, lexicon: session.lexicon, cue: conductor.cue(for: kind))
@@ -388,31 +389,57 @@ private struct HeaderIconButton: View {
     }
 }
 
-/// Players, the tally and whose turn it is, in three small neon tiles. A view of its own: a sip given during a game
-/// redraws these three tiles, not the whole home screen waiting under the game.
+/// Players, the tally and whose turn it is, in three small neon tiles. While a game or a sheet covers the home they keep
+/// saying what they said, so a sip given there redraws nothing here; once it gets out of the way, the numbers roll to
+/// the new ones, where everybody can see them.
 private struct HomeStats: View {
+    let route: HomeRoute
     @Environment(PartySession.self) private var session
+    /// What the tiles say.
+    @State private var shown: Facts?
 
-    /// Players, the tally and whose turn it is, in three small neon tiles.
     var body: some View {
-        let total = session.ledger.total(for: session.players)
-        return GlassEffectContainer(spacing: 0) {
+        let news = route.game == nil && route.sheet == nil ? Facts(session) : nil
+        let facts = shown ?? news ?? Facts(session)
+        // One family of colours per section: cool neons in Normal, warm ones in Hot.
+        let hot = session.mode == .hot
+        let firstName = facts.turn.split(separator: " ").first.map(String.init)
+        GlassEffectContainer(spacing: 0) {
             HStack(spacing: 10) {
-                // One family of colours per section: cool neons in Normal, warm ones in Hot.
-                let hot = session.mode == .hot
-                StatTile(value: "\(session.players.count)", label: "Jugadores", symbol: "person.2.fill",
+                StatTile(value: "\(facts.players)", label: "Jugadores", symbol: "person.2.fill",
                          colors: hot ? [Neon.rose, Neon.crimson] : [Neon.cyan, Neon.violet])
-                StatTile(value: "\(total)", label: session.lexicon.unitTitle, symbol: session.soberMode ? "star.fill" : "drop.fill",
+                StatTile(value: "\(facts.total)", label: facts.unit, symbol: facts.sober ? "star.fill" : "drop.fill",
                          colors: hot ? [Neon.magenta, Neon.rose] : [Neon.violet, Neon.magenta])
-                let name = session.currentPlayer?.name ?? "—"
-                let firstName = name.split(separator: " ").first.map(String.init)
-                StatTile(value: name, label: "Le toca", symbol: "sparkles",
+                StatTile(value: facts.turn, label: "Le toca", symbol: "sparkles",
                          colors: hot ? [Neon.orange, Neon.magenta] : [Neon.magenta, Neon.cyan],
-                         compactValue: firstName == name ? nil : firstName)
+                         compactValue: firstName == facts.turn ? nil : firstName)
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home.stats")
+        .task(id: news) {
+            guard let news, news != shown else { return }
+            // The game shrinks back into its tile, the sheet goes down: then.
+            if shown != nil, !LaunchOptions.holdsStill, (try? await Task.sleep(for: .milliseconds(420))) == nil { return }
+            withAnimation(.snappy) { shown = news }
+        }
+    }
+
+    private struct Facts: Equatable {
+        let players: Int
+        let total: Int
+        let unit: String
+        let sober: Bool
+        let turn: String
+
+        @MainActor
+        init(_ session: PartySession) {
+            players = session.players.count
+            total = session.ledger.total(for: session.players)
+            unit = session.lexicon.unitTitle
+            sober = session.soberMode
+            turn = session.currentPlayer?.name ?? "—"
+        }
     }
 }
 
