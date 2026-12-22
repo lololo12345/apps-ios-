@@ -1,0 +1,90 @@
+# Que una app de SwiftUI vaya fluida: lo que se ha medido
+
+Lo aprendido puliendo Ronda con vídeo fotograma a fotograma y con un medidor del hilo principal. Las reglas cortas están en `CLAUDE.md`;
+aquí está el porqué y el componente de Ronda que ya lo resuelve (`Ronda/Ronda/DesignSystem/`). Tiempos de la CI: sirven para comparar, no
+son los de un iPhone.
+
+## Cómo se mira
+- **La película** (`film.yml`) salta en el tiempo: saca todos los fotogramas con `-vf setpts=N*10 -fps_mode passthrough -enc_time_base 1/600`
+  y dale a cada uno su hora con `ffprobe -show_entries packet=pts` (ordenadas). Así se ve lo que cambia en un solo fotograma.
+- **El medidor** (`profile.yml`, línea «medidor: testA testB»; vale con los recorridos de la película) apunta cada toque, cada pasada larga del
+  hilo principal, cada capa que se dibuja y qué cambios (rasgos, tinte) llegan a una pantalla entera: `tools/meter_report.py <carpeta>`. En qué
+  se va cada pasada larga: `tools/profile/pass_report.py`. Un medidor que apunta la pila en cada cambio frena lo que mide.
+- **El banco** (línea «banco: test…»; `RondaTests/Workbench.swift`) dice cuánto tarda cada pieza en salir. Compara solo dentro de una misma
+  pasada: la misma pieza varía el doble según el procesador que le toque.
+- **Otro iPhone** (`device.yml`, el SE): los tests de interfaz en la pantalla más pequeña.
+- Una prueba cancelada sigue ocupando su Mac (sus pasos llevan `if: always()`): `gh api -X POST repos/<repo>/actions/runs/<id>/force-cancel`.
+- Los tests de lógica, sin copias del simulador (`parallelizable = "NO"` en el scheme): con ellas tardan más y pueden pasarse dos veces.
+
+## Lo que se repinta sin que nadie lo pida
+- **Números**: `contentTransition(.numericText())` dibuja el texto en cada fotograma (era el 92 % de lo que se dibujaba jugando) → `Rolling`.
+- **Cualquier texto, color o símbolo que cambia dentro de una animación** se funde solo, repintándose hasta que termina →
+  `.contentTransition(.identity)` en la raíz de cada pantalla (`displaySettings`).
+- **Símbolos**: ni `symbolEffect` de una vez ni un símbolo que se convierte en otro. Gestos propios con transformaciones (`iconMotion`), y
+  `.phrase(symbol)` para cambiarlo.
+- **Colores que se convierten en otros**: dos copias superpuestas y solo cambia la opacidad (`LensTone`, `TwoToneCard`, `iconInk`). De un color
+  nuestro a uno del sistema, además, el símbolo desaparece un instante. De un relleno liso a un degradado, igual: es otra capa.
+- **Bordes en degradado** (`strokeBorder` con `LinearGradient`): los pinta enteros el procesador (10 ms cada uno en la CI) → `Rim`, un cuadro
+  pequeño estirado. **Varias capas de degradado que nunca cambian** (placa de un icono, vista previa) → un cuadro pintado una vez (`Easel`,
+  `Album`). `.drawingGroup()` nunca en lo que gira o aparece a menudo.
+- **Anillos** (`.trim` animado) y **luces que giran**: que los mueva Core Animation (`TimedRing`, `LivingRim`). Quietos en los tests, que
+  esperan a que nada se mueva.
+- **Un valor del entorno** que llega a toda una pantalla vuelve a dibujar todos sus textos. Lo que cambia a menudo va en un objeto `@Observable`
+  que se pasa una vez y solo lee quien lo usa (`Hush`, `PageTurn`, `GlassKeyPress`).
+- **Luces redondas** en un marco más estrecho terminan en una raya → `SoftLight`. Una cápsula estirada termina cuadrada → `FillBar`.
+
+## Mover
+- `.offset`, `.scaleEffect` y `.move(edge:)` avisan en cada fotograma a todo lo que llevan dentro. Lo que entra, sale o se pulsa mueve solo su
+  dibujo: un único `GeometryEffect` con `.ignoredByLayout()` (`.posed`, `.pose`, `PageShift`). **Nunca** en un cristal que está dentro de un
+  `GlassEffectContainer`: ahí, `.offset` de verdad.
+- Un giro 3D de 90° justos no tiene inversa y SwiftUI dibuja la vista plana, de frente: ese fotograma, fuera de la pantalla (`FlipEffect`).
+- Las opciones de un selector con lente, todas igual de altas: si la lente cambia de alto, su cristal se rehace en cada fotograma.
+- Los colores que cambian de una página a otra siguen al dedo (`onScrollGeometryChange` en un objeto que solo leen ellos).
+- Al cambiar de claro a oscuro, sin `withAnimation`: todos los textos se funden debajo de la foto que se desvanece.
+
+## Lo que cambia en su sitio
+- Una frase (`.phrase(valor)`): la vieja se va antes de que suba la nueva. `contentTransition(.opacity)` deja leer las dos a la vez y, con
+  degradado, corta la vieja a la anchura de la nueva. Las cuentas atrás con degradado, `.monospacedDigit()`, por lo mismo.
+- En un `ViewModifier`, `content.id(valor).transition(…)` da también a la copia que se va el contenido nuevo: la vista concreta, dentro de una
+  `View`.
+- Lo que ocupa el sitio de otra cosa entra con `.swap(calm:)`. Si hay que verlo YA («¡TOCA!»), lo viejo se quita de golpe: `removal: .identity`.
+- Lo que sale de un `ZStack` se va al fondo mientras sale: `.zIndex(1)` si tiene que pasar por delante.
+- En un `Layout` propio, lo que se va cuenta como una vista más hasta que termina: cambiar una celda por otra, con `.transition(.identity)`.
+- Un tablero centrado con un texto de una o dos líneas se mueve en cada turno: `RoomFor` guarda el hueco del más largo.
+
+## Abrir y cerrar
+- El trabajo de abrir se reparte por todo el árbol: lo que ayuda es que haya menos vistas y menos modificadores, o hacerlo antes o a trozos. Una
+  pantalla larga: primero lo que se ve, y el resto cuando ya está quieta (`TileSupply`, `SettingsView`).
+- Al abrir y al cerrar una hoja, iOS cambia un rasgo interno del cristal en la pantalla de debajo y vuelve a dibujar todos sus textos. Es cosa
+  suya. El tinte sí se puede sujetar (`KeepsItsTint`), pero solo en la pantalla de debajo de todas.
+- Antes de abrir una hoja con un campo enfocado debajo, `endEditing(true)`: al cerrarla, el teclado vuelve y descoloca el fondo.
+- La neblina que iOS pone bajo la barra de una hoja se calcula en cada fotograma y, al pasar de oscuro a claro, se queda oscura:
+  `scrollEdgeEffectHidden` y un velo propio (`nightPage`).
+
+## Que nada se corte ni se mueva de su sitio
+- En una pantalla «título · contenido · botones», un contenido que no cabe (nombres largos, letra grande, iPhone SE) empuja el título detrás del
+  reloj: `.frame(minHeight: 0, maxHeight: .infinity)` en el contenido y, donde pueda pasar, un `visualEffect` que lo encoge lo justo
+  (`FitsBetween`).
+- Con poca altura, los textos se quedan en una línea con puntos suspensivos: `.fixedSize(horizontal: false, vertical: true)` en los que mandan y
+  `.layoutPriority` en lo que cede con `Spacer`. `minimumScaleFactor` encoge también por falta de ALTURA.
+- Una frase suelta ocupa dos líneas con letra grande y entonces se va a la izquierda: `.multilineTextAlignment(.center)` en el armazón.
+- Un resultado que sale encima de la zona de juego no puede tapar lo elegido, ni encoger esa zona: se busca el hueco (`FingerPick.clearSpot`).
+- Los símbolos más altos que su línea estiran el botón: `.padding(.vertical, -6)`.
+- Dónde está una lista se lee en su `UIScrollView` (`ListAnchor`): lo que da `onScrollPhaseChange` al pararse va unos 20 pt por detrás.
+- Si el contenido de una lista encoge dentro de un `withAnimation`, su altura sigue el muelle, que se pasa: `.animation(nil, value:)` en el
+  `ScrollView`, no en lo que lleva dentro.
+
+## Cristal
+- Sobre cristal, una forma rellena de `.primary` o `Color.primary` sale como un velo casi invisible (un texto no): un color propio que cambie
+  con el modo (`Neon.mark`). En el pie de una `List`, `Color.secondary`.
+- El cristal de lo que se marca lleva siempre el mismo tinte y el color se pinta encima: en un `GlassEffectContainer`, cambiar uno hace
+  parpadear a sus vecinos.
+- Un botón `.glassProminent` que pasa de apagado a encendido toma su color al instante, pero el texto sigue blanco un tercio de segundo: el que
+  espera a que se elija algo va pintado (`BigButton(waits: true)`).
+- El cristal pequeño cambia de claro a oscuro él solo, y tarde. Es cosa del sistema.
+
+## Toques
+- `onTapGesture` se rinde si el iPhone está ocupado entre que el dedo baja y sube: un selector perdía toques. Un reconocedor propio (`SteadyTap`)
+  no.
+- En los tests de interfaz, el dedo que trae una ficha a la pantalla va con `withVelocity: .slow` y se queda quieto 0,3 s antes de soltar. No te
+  fíes del desplazamiento automático de `tap()`: en una pantalla pequeña mueve la lista y falla el toque.

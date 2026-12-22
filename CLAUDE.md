@@ -46,7 +46,8 @@
    y saca los fotogramas con `ffmpeg` (`-ss` antes de `-i` cae en otro sitio: usa el filtro `select`).
    Para saber en qué gasta el tiempo cada cambio de pantalla: `.github/profile-request` y `profile.yml` (`sample`, en Release:
    Instruments no consigue engancharse en la CI; escenas en `<App>UITests/ProfileTests.swift`, que avisan con `measure()` de cuándo
-   empezar; artefacto `perfil`); `tools/profile_report.py <App> <carpeta>` lo resume.
+   empezar; artefacto `perfil`); `tools/profile_report.py <App> <carpeta>` lo resume. Con una línea «medidor: testA» dice además cuándo se para
+   el hilo principal y qué se redibuja de más. Cómo se leen la película y el medidor, y todo lo que han enseñado: `docs/swiftui-fluido.md`.
    Compara SIEMPRE las capturas nuevas con las de una versión anterior, por parejas: así se ve lo que se ha perdido por el camino
    (un borde, un número), que en una hoja suelta no llama la atención.
 5. Entrega el `.ipa` solo de un commit con la CI en verde, y comprueba que el widget va dentro (`Payload/<App>.app/PlugIns`).
@@ -67,6 +68,8 @@
 
 ## Lista de calidad (lo aprendido en Relato, Ronda, Plan B, Isla, Chispa y Mochila)
 **Diseño y fluidez**
+- Antes de hacer o cambiar pantallas o animaciones de una app de iPhone, lee `docs/swiftui-fluido.md`: qué se repinta sin que nadie lo pida, cómo
+  se mueve y se cambia cada cosa, y el componente de Ronda que ya lo resuelve.
 - iOS 26 con Liquid Glass (`glassEffect`, `.buttonStyle(.glass/.glassProminent)`).
 - 120 Hz SIEMPRE, en todas las apps (nuevas y antiguas): `CADisableMinimumFrameDurationOnPhone` en el Info.plist
   (la plantilla lo trae; `ci_plan.py` y `check_swift.sh` fallan si falta). Juegos con SpriteKit:
@@ -76,8 +79,8 @@
 - Lo que se mueve sin parar (bordes que giran, brillos) se anima con una transformación (`rotationEffect` +
   `repeatForever`), no redibujándolo en un `TimelineView`. Si hace falta `TimelineView`, que envuelva solo lo que
   cambia (el anillo del reloj, no la tarjeta de cristal de al lado). Cuentas atrás: guarda la hora de fin y dibuja
-  el tiempo desde ella, nunca un estado que cambie cada 100 ms. Los anillos de cuenta atrás, con una sola animación
-  lineal hasta la hora de fin (`TimedRing` en Ronda) y el número en un estado que cambia una vez por segundo.
+  el tiempo desde ella, nunca un estado que cambie cada 100 ms. Los anillos de cuenta atrás los mueve Core
+  Animation hasta la hora de fin (`TimedRing` en Ronda), y el número va en un estado que cambia una vez por segundo.
 - El fondo de una pantalla, como un cuadro pequeño pintado una vez y estirado (`NightSky` en Ronda). Con `.drawingGroup()`, al
   deslizarse se vuelve a dibujar entero en cada fotograma, siempre uno tarde: sale una franja negra y el hilo principal espera.
 - Nunca un `symbolEffect` que se repite, ni un texto, símbolo o degradado que cambia de color poco a poco: se redibujan en cada
@@ -93,8 +96,9 @@
 - Nada de guardar en disco en el hilo principal en cada toque (UserDefaults de mazos, historiales): en segundo plano.
 - Toques rápidos o de varios a la vez (carreras, reflejos): una vista UIKit con `touchesBegan`, no `onTapGesture`
   (que salta al levantar el dedo y sigue un solo toque).
-- Animaciones con `.smooth`/`.snappy`/`.spring`, `contentTransition(.numericText())` en números, `symbolEffect` en iconos
-  y `sensoryFeedback` (con opción de desactivarlo en Ajustes).
+- Animaciones con `.smooth`/`.snappy`/`.spring` y `sensoryFeedback` (con opción de desactivarlo en Ajustes). Ni
+  `contentTransition(.numericText())` ni `symbolEffect`: iOS vuelve a dibujar el texto o el símbolo en cada fotograma. Un número que cambia, con
+  `Rolling` (Ronda), y los iconos, con gestos propios.
 - Fechas en español: `sentenceCased`, nunca `.capitalized` («Domingo, 15 De Noviembre» está mal).
 - Margen lateral de 16 pt; nada de scroll horizontal accidental; prueba los textos largos (Dynamic Type).
 - Al enfocar un campo de texto, el botón principal no puede quedar bajo el teclado: se envía con `onSubmit`
@@ -156,6 +160,8 @@
 **Lógica y contenido**
 - Todo lo que pueda ir en `<App>Kit` va ahí, con tests en `<App>Tests` (Swift Testing).
 - Contenido escrito a mano: sin duplicados, opciones distintas entre sí, sin respuestas ambiguas. Un test lo verifica.
+  Con miles de cartas, además: corrector ortográfico, y comparar cada una con las demás por palabras (las que repiten idea no son iguales
+  letra a letra, y el test no las ve).
 - Aleatoriedad reproducible con semilla (`SplitMix`) cuando todos deben ver lo mismo (retos diarios, planes del día).
 
 **Tests de interfaz**
