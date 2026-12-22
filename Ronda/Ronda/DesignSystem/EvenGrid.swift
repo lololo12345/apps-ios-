@@ -12,6 +12,8 @@ struct EvenGrid: Layout {
 
     var columns: Columns
     var spacing: CGFloat
+    /// Where the cells end up, for whoever needs to know which one is under a finger.
+    var places: PlaceMap?
 
     /// How tall each cell is by itself, measured once for each width.
     struct Cache {
@@ -36,6 +38,7 @@ struct EvenGrid: Layout {
         measure(subviews, width: bounds.width, cache: &cache)
         let cell = cellWidth(bounds.width)
         var top = bounds.minY
+        var cells: [CGRect] = []
         for row in rows(subviews.count, width: bounds.width) {
             let height = tallest(row, cache)
             for index in row {
@@ -44,9 +47,11 @@ struct EvenGrid: Layout {
                 let stretched = cache.heights[index] < height ? height : nil
                 subviews[index].place(at: CGPoint(x: left, y: top), anchor: .topLeading,
                                       proposal: ProposedViewSize(width: cell, height: stretched))
+                if places != nil { cells.append(CGRect(x: left - bounds.minX, y: top - bounds.minY, width: cell, height: height)) }
             }
             top += height + spacing
         }
+        places?.write(cells)
     }
 
     // MARK: - Measuring

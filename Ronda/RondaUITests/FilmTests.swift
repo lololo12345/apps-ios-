@@ -122,6 +122,11 @@ final class FilmTests: Walk {
         if never.waitForExistence(timeout: 6), truth.exists {
             truth.press(forDuration: 1, thenDragTo: never, withVelocity: .slow, thenHoldForDuration: 0.8)
             rest(1.5)
+            // And near the bottom edge, where the list goes on under it.
+            truth.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                .press(forDuration: 0.8, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.95)), withVelocity: .default,
+                       thenHoldForDuration: 1.5)
+            rest(1.5)
         }
 
         // Ajustes: the shortest rounds and fuse, and Mis cartas.

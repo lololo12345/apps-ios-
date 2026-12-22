@@ -107,6 +107,7 @@ open class NSItemProvider: NSObject, @unchecked Sendable {
 @MainActor public final class UITouch: NSObject {
     public func location(in view: UIView?) -> CGPoint { .zero }
     public var timestamp: TimeInterval { 0 }
+    public var view: UIView? { nil }
 }
 @MainActor public final class UIEvent: NSObject {}
 
@@ -207,6 +208,14 @@ open class CAAnimation: NSObject {
     public var preferredFrameRateRange: CAFrameRateRange { get { CAFrameRateRange(minimum: 0, maximum: 0) } set {} }
 }
 public struct CAFrameRateRange: Sendable { public init(minimum: Float, maximum: Float, preferred: Float? = nil) {} }
+@MainActor public final class UIUpdateInfo: NSObject { public nonisolated override init() {}; public var modelTime: TimeInterval { 0 } }
+@MainActor public final class UIUpdateLink: NSObject {
+    public init(view: UIView) {}
+    public var isEnabled = false
+    public var requiresContinuousUpdates = false
+    public var preferredFrameRateRange = CAFrameRateRange(minimum: 0, maximum: 0)
+    public func addAction(handler: @escaping (UIUpdateLink, UIUpdateInfo) -> Void) {}
+}
 public typealias CFTimeInterval = Double
 public final class CABasicAnimation: CAAnimation {
     public convenience init(keyPath: String?) { self.init() }
@@ -254,6 +263,7 @@ public final class UIBezierPath: NSObject {
     public class func animate(withDuration duration: TimeInterval, delay: TimeInterval, options: AnimationOptions = [],
                               animations: @escaping () -> Void, completion: ((Bool) -> Void)? = nil) {}
     public func addGestureRecognizer(_ recognizer: UIGestureRecognizer) {}
+    public func removeGestureRecognizer(_ recognizer: UIGestureRecognizer) {}
     open func layoutSubviews() {}
     public func setNeedsLayout() {}
     public func layoutIfNeeded() {}
@@ -272,6 +282,7 @@ public final class UIBezierPath: NSObject {
     public func startAnimation(afterDelay delay: TimeInterval) {}
 }
 public struct UIEdgeInsets: Equatable, Sendable { public var top: CGFloat = 0, left: CGFloat = 0, bottom: CGFloat = 0, right: CGFloat = 0; public init() {} }
+@MainActor open class UIControl: UIView {}
 @MainActor open class UIScrollView: UIView {
     public var panGestureRecognizer: UIPanGestureRecognizer { fatalError() }
     public var contentOffset: CGPoint { get { .zero } set {} }
@@ -315,12 +326,16 @@ extension UIGestureRecognizerDelegate {
     public var state: State = .possible
     public var view: UIView? { nil }
     public var cancelsTouchesInView = true
+    public var delaysTouchesEnded = true
     open func location(in view: UIView?) -> CGPoint { .zero }
     open func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {}
     open func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {}
     open func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {}
     open func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {}
     open func reset() {}
+    open func ignore(_ touch: UITouch, for event: UIEvent) {}
+    open func canPrevent(_ preventedGestureRecognizer: UIGestureRecognizer) -> Bool { true }
+    open func canBePrevented(by preventingGestureRecognizer: UIGestureRecognizer) -> Bool { true }
 }
 @MainActor open class UIPanGestureRecognizer: UIGestureRecognizer {
     public func translation(in view: UIView?) -> CGPoint { .zero }

@@ -32,6 +32,22 @@ final class ProfileTests: Walk {
         }
     }
 
+    /// A tile carried from one place to another and back, with the others making room.
+    @MainActor
+    func testMovingTiles() {
+        let app = open()
+        let one = app.buttons["game.normal.neverHave"], other = app.buttons["game.normal.truthOrDrink"]
+        guard one.waitForExistence(timeout: 6), other.waitForExistence(timeout: 3) else { return XCTFail("Faltan las fichas") }
+        let up = one.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)), down = other.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        measure()
+        for _ in 0..<5 {
+            up.press(forDuration: 0.7, thenDragTo: down, withVelocity: .slow, thenHoldForDuration: 0.4)
+            rest(0.8)
+            down.press(forDuration: 0.7, thenDragTo: up, withVelocity: .slow, thenHoldForDuration: 0.4)
+            rest(0.8)
+        }
+    }
+
     /// Into a game and back.
     @MainActor
     func testOpenAndClose() {

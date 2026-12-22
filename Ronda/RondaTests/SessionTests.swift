@@ -448,6 +448,68 @@ struct EvenGridTests {
     }
 }
 
+/// Moving the games with a finger: which place is under it, which one the card takes, and how the list goes on near its edges.
+@MainActor
+@Suite("Mover los juegos")
+struct ReorderTests {
+    /// Five tiles in two columns, as the grid of the home sets them out, after a title of 40 points.
+    private func places() -> PlaceMap {
+        let places = PlaceMap()
+        let tiles = EvenGrid(columns: .fixed(2), spacing: 12, places: places) {
+            ForEach(0..<5, id: \.self) { _ in Color.red.frame(height: 100) }
+        }
+        let renderer = ImageRenderer(content: tiles.frame(width: 212))
+        #expect(renderer.cgImage != nil)
+        places.corner = CGPoint(x: 0, y: 40)
+        return places
+    }
+
+    @Test func theGridWritesDownWhereEachPlaceIs() {
+        let places = places()
+        #expect(places.all == [CGRect(x: 0, y: 40, width: 100, height: 100), CGRect(x: 112, y: 40, width: 100, height: 100),
+                               CGRect(x: 0, y: 152, width: 100, height: 100), CGRect(x: 112, y: 152, width: 100, height: 100),
+                               CGRect(x: 0, y: 264, width: 100, height: 100)])
+        #expect(places[4]?.minY == 264 && places[5] == nil)
+        // A finger picks up what it is on, and nothing between two tiles nor over the title.
+        #expect(places.index(at: CGPoint(x: 150, y: 200)) == 3)
+        #expect(places.index(at: CGPoint(x: 106, y: 200)) == nil)
+        #expect(places.index(at: CGPoint(x: 50, y: 20)) == nil)
+    }
+
+    @Test func aCardTakesThePlaceItsMiddleIsWellInside() {
+        let places = places()
+        #expect(places.index(for: CGPoint(x: 50, y: 90), of: 5) == 0)
+        #expect(places.index(for: CGPoint(x: 160, y: 90), of: 5) == 1)
+        // Between two of them it stays where it is.
+        #expect(places.index(for: CGPoint(x: 106, y: 90), of: 5) == nil)
+        #expect(places.index(for: CGPoint(x: 50, y: 146), of: 5) == nil)
+        #expect(places.index(for: CGPoint(x: 50, y: 155), of: 5) == nil)
+        // Off to a side or above the first ones, the nearest.
+        #expect(places.index(for: CGPoint(x: -60, y: 200), of: 5) == 2)
+        #expect(places.index(for: CGPoint(x: 400, y: 200), of: 5) == 3)
+        #expect(places.index(for: CGPoint(x: 160, y: -300), of: 5) == 1)
+        // Past the last one, the last: below it, or in the gap beside it.
+        #expect(places.index(for: CGPoint(x: 50, y: 900), of: 5) == 4)
+        #expect(places.index(for: CGPoint(x: 160, y: 320), of: 5) == 4)
+        #expect(places.index(for: CGPoint(x: 160, y: 900), of: 4) == 3)
+        #expect(places.index(for: .zero, of: 0) == nil)
+    }
+
+    @Test func theListGoesFasterTheNearerTheEdge() {
+        // Nothing in the middle of the screen, nor just outside the reach of its edges.
+        #expect(EdgePull.pace(at: 430, from: 62, to: 840) == 0)
+        #expect(EdgePull.pace(at: 62 + EdgePull.reach, from: 62, to: 840) == 0)
+        #expect(EdgePull.pace(at: 840 - EdgePull.reach, from: 62, to: 840) == 0)
+        // Up near the top, down near the bottom; the nearer the faster, and never beyond the fastest.
+        let down = stride(from: 750.0, through: 840, by: 10).map { EdgePull.pace(at: $0, from: 62, to: 840) }
+        #expect(down.allSatisfy { $0 > 0 } && zip(down, down.dropFirst()).allSatisfy { $0 < $1 })
+        #expect(EdgePull.pace(at: 840, from: 62, to: 840) == EdgePull.fastest)
+        #expect(EdgePull.pace(at: 900, from: 62, to: 840) == EdgePull.fastest)
+        #expect(EdgePull.pace(at: 100, from: 62, to: 840) < 0)
+        #expect(EdgePull.pace(at: 0, from: 62, to: 840) == -EdgePull.fastest)
+    }
+}
+
 @MainActor
 @Suite("TipJar", .serialized)
 struct TipJarTests {

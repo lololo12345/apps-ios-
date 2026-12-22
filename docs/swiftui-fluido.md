@@ -42,8 +42,13 @@ son los de un iPhone.
 - Lo que entra y sale, con una `Transition` propia: una pose y una opacidad para los dos sentidos, cada una con su ritmo
   (`transaction(_:body:)`), como `Passage`. `asymmetric` + `combined` + `animation` cuelga los dos sentidos de cada vista que algún día podría
   irse, también mientras está quieta. Un test la vigila (`PassageTests`): una vista de UIKit dentro dice en cada fotograma dónde se dibuja.
+  iOS se queda con el TIPO de transición que tenía la vista al hacerse: si luego se le da otro, se va de golpe. El mismo tipo, con otros valores.
 - Un giro 3D de 90° justos no tiene inversa y SwiftUI dibuja la vista plana, de frente: ese fotograma, fuera de la pantalla (`FlipEffect`).
 - Las opciones de un selector con lente, todas igual de altas: si la lente cambia de alto, su cristal se rehace en cada fotograma.
+- **Arrastrar algo a otro sitio**: `.onDrag` levanta una foto de la ficha sin nada de lo que lleva encima del cristal (una tarjeta vacía), tarda en
+  arrancar y le pone el «+» verde de copiar. `GameReorder`: un reconocedor propio en la lista (0,4 s quieto), una copia pintada que sigue al dedo
+  solo con su dibujo, y los demás cambian de sitio con su `Layout`, que apunta dónde queda cada hueco (`PlaceMap`). Medir las fichas con
+  `onGeometryChange` no vale: mientras se mueven da sitios intermedios, y dos vecinas se cambian una y otra vez.
 - Los colores que cambian de una página a otra siguen al dedo (`onScrollGeometryChange` en un objeto que solo leen ellos).
 - Al cambiar de claro a oscuro, sin `withAnimation`: todos los textos se funden debajo de la foto que se desvanece.
 
@@ -62,6 +67,10 @@ son los de un iPhone.
   pantalla larga: primero lo que se ve, y el resto cuando ya está quieta (`TileSupply`, `SettingsView`).
 - Montar una pantalla de antemano en un `UIHostingController` que no está en ninguna ventana no hace nada: SwiftUI no la construye hasta que
   se va a ver, y luego tarda lo mismo.
+- Lo que despierta a otro servicio del iPhone, fuera del hilo principal: solo preguntar a `CMMotionManager` si hay sensor paraba la pantalla entre
+  0,3 y 4 s al abrir un juego (`TiltSensor`, con su `actor`).
+- Dos fases que enseñan la misma tarjeta (antes y después de revelar) van en el mismo `case`: en dos, SwiftUI la quita y pone otra igual, aunque el
+  `.id` no cambie.
 - Al abrir y al cerrar una hoja, iOS cambia un rasgo interno del cristal en la pantalla de debajo y vuelve a dibujar todos sus textos. Es cosa
   suya. El tinte sí se puede sujetar (`KeepsItsTint`), pero solo en la pantalla de debajo de todas.
 - Antes de abrir una hoja con un campo enfocado debajo, `endEditing(true)`: al cerrarla, el teclado vuelve y descoloca el fondo.

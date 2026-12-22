@@ -412,6 +412,7 @@ struct ResponsibilitySettings: View {
 struct GameVisibilityView: View {
     @Environment(PartySession.self) private var session
     @Environment(\.calmMotion) private var calmMotion
+    /// The row on its way to another place.
     @State private var drag = TileDrag()
 
     var body: some View {
@@ -421,29 +422,20 @@ struct GameVisibilityView: View {
                 ScreenTitle(title: "Juegos visibles", colors: [Neon.cyan, Neon.violet])
                 GlassSection(title: "Juegos",
                              footer: "Los juegos ocultos no salen en el inicio. Siempre queda al menos uno a la vista. Mantén pulsado un juego y arrástralo para cambiarlo de sitio, aquí o en el inicio.",
-                             tint: Neon.cyan) {
+                             tint: Neon.cyan, places: drag.places) {
                     ForEach(order) { kind in
-                        Toggle(isOn: binding(for: kind)) {
-                            HStack(spacing: 10) {
-                                // Each game's icon makes its own gesture when it's shown or hidden.
-                                RowLabel(title: kind.title, symbol: kind.symbol, colors: kind.gradient(for: .normal),
-                                         trigger: session.hiddenGames.contains(kind))
-                                Spacer(minLength: 0)
-                                // The grip says the row can be picked up.
-                                Image(systemName: "line.3.horizontal")
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(.tertiary)
-                                    .accessibilityHidden(true)
-                            }
-                        }
-                        .disabled(isLastVisible(kind))
-                        .contentShape(.rect)
-                        .reorderable(kind, among: order, drag: drag, session: session, calm: calmMotion) {
-                            RowDragPreview(kind: kind)
-                        }
-                        .accessibilityIdentifier("visible.\(kind.rawValue)")
+                        Toggle(isOn: binding(for: kind)) { VisibleGameLabel(kind: kind, hidden: session.hiddenGames.contains(kind)) }
+                            .disabled(isLastVisible(kind))
+                            .contentShape(.rect)
+                            .movable(kind, drag: drag, session: session, calm: calmMotion) { GameOrder.complete(session.gameOrder) }
+                            .accessibilityIdentifier("visible.\(kind.rawValue)")
                     }
                 }
+                .movesGames(drag, session: session, calm: calmMotion, onlyUpAndDown: true, order: { GameOrder.complete(session.gameOrder) }) { kind in
+                    FlyingRow(kind: kind)
+                }
+                // Over the section below too, when it goes that far.
+                .zIndex(1)
                 GlassSection(title: "Orden", footer: "Vuelve a poner los juegos como venían en la app.", tint: Neon.violet) {
                     ActionRow(title: "Orden original", symbol: "arrow.up.arrow.down", colors: [Neon.violet, Neon.cyan]) {
                         withAnimation(calmMotion ? nil : .snappy) { session.resetGameOrder() }
@@ -476,15 +468,38 @@ struct GameVisibilityView: View {
     }
 }
 
-/// What follows the finger while a game is dragged in Juegos visibles: its row on a solid card.
-private struct RowDragPreview: View {
+/// A game in Juegos visibles: its icon, its name and the grip that says the row can be picked up.
+private struct VisibleGameLabel: View {
     let kind: GameKind
+    let hidden: Bool
 
     var body: some View {
-        RowLabel(title: kind.title, symbol: kind.symbol, colors: kind.gradient(for: .normal))
-            .padding(.horizontal, 14)
-            .padding(.vertical, 11)
-            .frame(width: 300, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Neon.surfaceRaised))
+        HStack(spacing: 10) {
+            // Each game's icon makes its own gesture when it's shown or hidden.
+            RowLabel(title: kind.title, symbol: kind.symbol, colors: kind.gradient(for: .normal), trigger: hidden)
+            Spacer(minLength: 0)
+            Image(systemName: "line.3.horizontal")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+/// The row that goes along with the finger, on a card of its own.
+private struct FlyingRow: View {
+    let kind: GameKind
+    @Environment(PartySession.self) private var session
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        let hidden = session.hiddenGames.contains(kind)
+        Toggle(isOn: .constant(!hidden)) { VisibleGameLabel(kind: kind, hidden: hidden) }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // From one side of the pane to the other: the row itself stops short of its edges.
+            .background { shape.fill(Neon.surfaceRaised).padding(.horizontal, -14) }
+            .overlay {
+                Rim([Neon.cyan.opacity(0.5), .white.opacity(0.16), Neon.cyan.opacity(0.25)], in: .rounded(18)).padding(.horizontal, -14)
+            }
     }
 }

@@ -29,8 +29,6 @@ struct HomeView: View {
     @State private var route = HomeRoute()
     /// Decides which game icon moves, and when.
     @State private var conductor = IconConductor()
-    /// The tile being dragged to another place.
-    @State private var drag = TileDrag()
     /// The group has just accepted the Hot section: its card leaves like a page turned, and the games come in.
     @State private var consentAccepted = false
     /// What is already made. The section showing comes first; the other one little by little while nobody needs the phone or, at the
@@ -117,7 +115,7 @@ struct HomeView: View {
     }
 
     private func page(_ section: PartyMode) -> some View {
-        GamesPage(mode: section, settled: tilesVisible, route: route, conductor: conductor, drag: drag, supply: supply, zoom: zoom)
+        GamesPage(mode: section, settled: tilesVisible, route: route, conductor: conductor, supply: supply, zoom: zoom)
     }
 
     /// What stands before the games of Hot until the group says yes.
@@ -259,8 +257,8 @@ private struct SectionPage: ViewModifier {
     let showing: Bool
     /// Taken away for good (the warning of Hot, once accepted), it goes where this other section waits.
     var leaving: PartyMode?
-    /// It has finished leaving. Until then only its drawing had moved (see `PageShift`); now it really gets out of the way, once,
-    /// or a tile dragged over the section that shows could be dropped on this one.
+    /// It has finished leaving. Until then only its drawing had moved (see `PageShift`); now it really gets out of the way, once: whoever
+    /// asks where its tiles are (the conductor of the icons, a finger that holds one) finds them off the screen.
     @State private var parked = true
     @Environment(\.calmMotion) private var calmMotion
     @Environment(\.motionSpeed) private var speed
@@ -300,12 +298,13 @@ private struct GamesPage: View {
     let settled: Bool
     let route: HomeRoute
     let conductor: IconConductor
-    let drag: TileDrag
     let supply: TileSupply
     let zoom: Namespace.ID
 
     @Environment(PartySession.self) private var session
     @Environment(\.calmMotion) private var reduceMotion
+    /// The tile on its way to another place.
+    @State private var drag = TileDrag()
 
     var body: some View {
         let games = session.shownGames(for: mode)
@@ -324,6 +323,17 @@ private struct GamesPage: View {
             GlassEffectContainer(spacing: 4) {
                 tiles(games)
             }
+            // Hold a tile and take it to the place of another: the rest make room, live.
+            .movesGames(drag, session: session, calm: reduceMotion, conductor: conductor,
+                        isOpen: { session.mode == mode && (mode == .normal || session.hotUnlocked) },
+                        order: { session.shownGames(for: mode) }) { kind in
+                // The same tile, painted: glass can't pass over the glass of the others, nor go so lightly after a finger.
+                GameTile(kind: kind, mode: mode, enabled: session.players.count >= kind.minimumPlayers, lexicon: session.lexicon, solid: true)
+                    .background { RoundedRectangle(cornerRadius: GameTile.radius, style: .continuous).fill(Neon.canvas) }
+                    .environment(\.paintedPanes, true)
+            }
+            // Over the line below too, when it goes that far.
+            .zIndex(1)
             // The first time, the whole grid lights up at once while each tile rises to its place. On the container, never
             // on one tile: see `tiles`.
             .opacity(settled ? 1 : 0)
@@ -350,9 +360,9 @@ private struct GamesPage: View {
     /// The container draws the glass of every tile and follows where each one goes, but not its size nor its opacity: a
     /// tile here only ever moves. Scaled, it would leave the edge of its own glass sticking out behind it.
     private func tiles(_ games: [GameKind]) -> some View {
-        EvenGrid(columns: .fixed(2), spacing: 12) {
+        EvenGrid(columns: .fixed(2), spacing: 12, places: drag.places) {
             ForEach(Array(games.enumerated()), id: \.element) { index, kind in
-                TilePlace(index: index, supply: supply, tile: HomeTile(kind: kind, mode: mode, index: index, among: games,
+                TilePlace(index: index, supply: supply, tile: HomeTile(kind: kind, mode: mode, index: index,
                                                                        enabled: session.players.count >= kind.minimumPlayers,
                                                                        lexicon: session.lexicon, settled: settled,
                                                                        route: route, conductor: conductor, drag: drag, zoom: zoom))
@@ -392,8 +402,6 @@ private struct HomeTile: View {
     let kind: GameKind
     let mode: PartyMode
     let index: Int
-    /// The games on the grid, in their order.
-    let among: [GameKind]
     let enabled: Bool
     let lexicon: Lexicon
     let settled: Bool
@@ -409,6 +417,8 @@ private struct HomeTile: View {
         let shape = RoundedRectangle(cornerRadius: GameTile.radius, style: .continuous)
         let game = ActiveGame(kind: kind, mode: mode)
         Button {
+            // A finger that was moving a tile does nothing else.
+            guard drag.kind == nil else { return }
             Haptics.tap(.medium)
             conductor.open(kind)
             route.game = game
@@ -426,10 +436,7 @@ private struct HomeTile: View {
         // The whole tile and nothing else, for a finger and for VoiceOver alike.
         .contentShape([.interaction, .accessibility], shape)
         .disabled(!enabled)
-        // Hold and drag a tile onto another one: it takes that place and the rest make room, live.
-        .reorderable(kind, among: among, drag: drag, session: session, calm: reduceMotion, conductor: conductor) {
-            TileDragPreview(kind: kind, mode: mode)
-        }
+        .movable(kind, drag: drag, session: session, calm: reduceMotion) { session.shownGames(for: mode) }
         // Only a tile most of which can be seen ever moves its icon.
         .onScrollVisibilityChange(threshold: 0.6) { conductor.setVisible(kind, in: mode, $0) }
         .accessibilityIdentifier("game.\(mode.rawValue).\(kind.rawValue)")
@@ -566,38 +573,6 @@ private struct HomeStock: ViewModifier {
     }
 }
 
-/// What follows the finger while a tile is dragged: the tile's face on a solid card. Plain shapes, no glass, which
-/// a drag preview could not show over whatever lies under it.
-private struct TileDragPreview: View {
-    let kind: GameKind
-    let mode: PartyMode
-
-    var body: some View {
-        let colors = kind.gradient(for: mode)
-        VStack(alignment: .leading, spacing: 10) {
-            NeonBadge(symbol: kind.symbol, colors: colors)
-            Spacer(minLength: 0)
-            Text(kind.title)
-                .font(.headline)
-                .foregroundStyle(.white)
-                .lineLimit(2)
-        }
-        .padding(16)
-        .frame(width: 170, height: 150, alignment: .topLeading)
-        .background {
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(LinearGradient(colors: [(colors.first ?? Neon.violet).opacity(0.55), Neon.surface],
-                                     startPoint: .topLeading, endPoint: .bottomTrailing))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 22, style: .continuous)
-                        .strokeBorder(LinearGradient(colors: [colors.first ?? Neon.violet, .white.opacity(0.3), colors.last ?? Neon.cyan],
-                                                     startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2)
-                }
-        }
-        .environment(\.colorScheme, .dark)
-    }
-}
-
 /// Something that looks one way in Normal and another in Hot. The Hot one is made as soon as it may be needed, over the other,
 /// and from then on changing section only fades them. Colours and words that turn into others little by little are drawn
 /// again on every frame, right while two whole pages slide under them.
@@ -718,6 +693,8 @@ struct GameTile: View {
     var lexicon = Lexicon(soberMode: false)
     /// The home screen's conductor tells the icon when to move.
     var cue: IconConductor.Cue?
+    /// It lies over others (see `NeonCard.solid`).
+    var solid = false
     static let height: CGFloat = 150, padding: CGFloat = 16, radius: CGFloat = 22
     /// Every tile is as tall as the rest, and all of them grow with the size of the text.
     @ScaledMetric(relativeTo: .title3) private var height = GameTile.height
@@ -749,7 +726,7 @@ struct GameTile: View {
         // A game that needs more players fades its contents and its colours, never the glass itself: a faded pane of
         // glass is drawn off screen again on every frame of the scroll.
         .opacity(enabled ? 1 : 0.45)
-        .neonCard(enabled ? colors : colors.map { $0.opacity(0.35) }, radius: Self.radius, padding: Self.padding, glow: enabled ? 0.22 : 0)
+        .neonCard(enabled ? colors : colors.map { $0.opacity(0.35) }, radius: Self.radius, padding: Self.padding, glow: enabled && !solid ? 0.22 : 0, solid: solid)
         .accessibilityElement(children: .combine)
     }
 }

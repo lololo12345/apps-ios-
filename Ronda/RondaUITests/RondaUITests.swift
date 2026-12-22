@@ -559,8 +559,8 @@ final class RondaUITests: XCTestCase {
         }
     }
 
-    /// A game held and dragged onto another one takes its place on the home screen, and stays there. Ajustes →
-    /// Juegos visibles shows the same order and «Orden original» puts the app's own back.
+    /// A game held and dragged onto another one takes its place on the home screen, and stays there. Ajustes → Juegos visibles shows the same
+    /// order, its rows can be moved the same way and «Orden original» puts the app's own back. Held near the edge, the list goes on by itself.
     @MainActor
     func testReorderGames() {
         let app = launch()
@@ -572,7 +572,9 @@ final class RondaUITests: XCTestCase {
         let first = never.frame
         XCTAssertLessThan(first.minY, truth.frame.minY)
         truth.press(forDuration: 1.2, thenDragTo: never, withVelocity: .slow, thenHoldForDuration: 1.0)
-        // Verdad o trago takes the first place (top left) and Yo nunca makes room.
+        // Verdad o trago takes the first place (top left) and Yo nunca makes room. While it is in the air its place is empty, for the tests too.
+        XCTAssertTrue(truth.waitForExistence(timeout: 5), "The tile did not come back")
+        XCTAssertFalse(app.buttons["game.close"].exists, "Letting go of the tile opened its game")
         var tries = 0
         while abs(truth.frame.minY - first.minY) > 4 && tries < 25 {
             Thread.sleep(forTimeInterval: 0.2)
@@ -597,6 +599,18 @@ final class RondaUITests: XCTestCase {
         XCTAssertLessThan(truthRow.frame.minY, neverRow.frame.minY)
         Thread.sleep(forTimeInterval: 0.5)
         snapshot("68b-visible-order", app)
+        // A row goes where the finger takes it too: down here, which is also how a sheet is closed, and neither the sheet nor its list move.
+        let daresRow = app.switches["visible.dares"]
+        let top = truthRow.frame.minY, isShown = truthRow.value as? String
+        truthRow.press(forDuration: 1.2, thenDragTo: daresRow, withVelocity: .slow, thenHoldForDuration: 0.6)
+        XCTAssertTrue(truthRow.waitForExistence(timeout: 5), "The row did not come back")
+        Thread.sleep(forTimeInterval: 0.6)
+        if truthRow.frame.minY <= daresRow.frame.minY { snapshot("zz-row-not-moved", app) }
+        XCTAssertEqual(neverRow.frame.minY, top, accuracy: 2)
+        XCTAssertGreaterThan(truthRow.frame.minY, daresRow.frame.minY)
+        XCTAssertLessThan(truthRow.frame.minY, app.switches["visible.impostor"].frame.minY)
+        // Its switch stays as it was.
+        XCTAssertEqual(truthRow.value as? String, isShown)
         let reset = app.buttons["visible.resetOrder"]
         reveal(reset, in: app)
         XCTAssertTrue(reset.isEnabled)
@@ -610,6 +624,17 @@ final class RondaUITests: XCTestCase {
         XCTAssertTrue(never.waitForExistence(timeout: 5))
         Thread.sleep(forTimeInterval: 0.8)
         XCTAssertLessThan(never.frame.minY, truth.frame.minY)
+
+        // Held at the bottom of the screen, the list goes on under it: the first game reaches places that were out of sight.
+        let far = app.buttons["game.normal.forehead"]
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.95))
+        never.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 1.2, thenDragTo: edge, withVelocity: .slow, thenHoldForDuration: 3)
+        XCTAssertTrue(never.waitForExistence(timeout: 5) && far.waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 0.6)
+        snapshot("68c-home-carried-far", app)
+        XCTAssertGreaterThan(never.frame.minY, far.frame.minY, "The list did not go on")
+        XCTAssertTrue(app.windows.firstMatch.frame.contains(CGPoint(x: never.frame.midX, y: never.frame.midY)), "It isn't where it was let go")
     }
 
     /// The glass lens follows the finger: dragged from one option to another, it settles there (on the home screen

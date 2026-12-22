@@ -35,6 +35,8 @@ struct ForeheadGameView: View {
     @State private var secondsLeft = SecondsLeft()
     @State private var clockTask: Task<Void, Never>?
     @State private var sensor = TiltSensor()
+    /// Every iPhone has one; it is known a moment after the game opens.
+    @State private var hasSensor = true
 
     private var colors: [Color] { GameKind.forehead.gradient(for: mode) }
     private var lexicon: Lexicon { session.lexicon }
@@ -76,6 +78,12 @@ struct ForeheadGameView: View {
             word = deck.draw() ?? ""
             sensor.onTilt = { tilt in answer(tilt) }
             Haptics.prepare()
+        }
+        .task {
+            // Once the game has finished opening.
+            guard (try? await Task.sleep(for: .milliseconds(700))) != nil else { return }
+            let answer = await sensor.wakeUp()
+            withAnimation(.smooth) { hasSensor = answer }
         }
         .onDisappear { stop() }
     }
@@ -266,10 +274,11 @@ struct ForeheadGameView: View {
                 BigButton(title: "¡Empezar!", symbol: "play.fill", tint: tint, identifier: "forehead.start") {
                     begin()
                 }
-                if !sensor.isAvailable && !LaunchOptions.isUITesting {
+                if !hasSensor {
                     Text("Este móvil no tiene sensor de movimiento: usad los botones.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
+                        .transition(.opacity)
                 }
             }
         case .countdown:

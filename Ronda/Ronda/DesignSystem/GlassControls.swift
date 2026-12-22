@@ -128,6 +128,8 @@ struct GlassSection<Content: View>: View {
     var tint: Color = Neon.violet
     /// Where the hairlines start: under the titles of rows with an icon; 0 where the text starts at the edge.
     var lineInset: CGFloat = 44
+    /// Where each row ends up, when they can be moved with a finger (`movesGames`).
+    var places: PlaceMap?
     @ViewBuilder let content: Content
 
     @Environment(\.colorScheme) private var scheme
@@ -147,16 +149,26 @@ struct GlassSection<Content: View>: View {
             .foregroundStyle(.secondary)
             .padding(.horizontal, 8)
             .accessibilityAddTraits(.isHeader)
-            VStack(spacing: 0) {
-                Group(subviews: content) { rows in
-                    ForEach(rows) { row in
-                        if row.id != rows.first?.id {
-                            Rectangle()
-                                .fill(Neon.hairline)
-                                .frame(height: 0.5)
-                                .padding(.leading, lineInset)
+            Group {
+                if let places {
+                    // Each row with its line, all of them the same: they change places without the ones around moving at all.
+                    EvenGrid(columns: .fixed(1), spacing: 0, places: places) {
+                        Group(subviews: content) { rows in
+                            ForEach(rows) { row in
+                                row.padding(.vertical, 11)
+                                    .overlay(alignment: .top) { if row.id != rows.first?.id { hairline } }
+                            }
                         }
-                        row.padding(.vertical, 11)
+                    }
+                    .onGeometryChange(for: CGPoint.self) { $0.frame(in: .named(PlaceMap.space)).origin } action: { places.corner = $0 }
+                } else {
+                    VStack(spacing: 0) {
+                        Group(subviews: content) { rows in
+                            ForEach(rows) { row in
+                                if row.id != rows.first?.id { hairline }
+                                row.padding(.vertical, 11)
+                            }
+                        }
                     }
                 }
             }
@@ -177,6 +189,13 @@ struct GlassSection<Content: View>: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var hairline: some View {
+        Rectangle()
+            .fill(Neon.hairline)
+            .frame(height: 0.5)
+            .padding(.leading, lineInset)
     }
 }
 

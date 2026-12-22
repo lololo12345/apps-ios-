@@ -196,9 +196,9 @@ struct Workbench {
                 empty.matchedTransitionSource(id: kind.rawValue, in: zoom) { $0.background(Neon.canvas).clipShape(shape) }
             }
         })
-        try await time("16 que se arrastran", grid { kind in
-            empty.reorderable(kind, among: games, drag: drag, session: session, calm: false, conductor: conductor) { Color.clear }
-        })
+        try await time("16 que se mueven con el dedo", grid { kind in
+            empty.movable(kind, drag: drag, session: session, calm: false) { games }
+        }.movesGames(drag, session: session, calm: false, conductor: conductor, order: { games }) { _ in Color.clear })
         try await time("16 que avisan de si se ven", grid { kind in
             empty.onScrollVisibilityChange(threshold: 0.6) { conductor.setVisible(kind, in: .normal, $0) }
         })
@@ -312,10 +312,10 @@ struct Workbench {
         try await time("18 interruptores a secas", rows { _ in Toggle("Luz", isOn: .constant(true)).labelsHidden() })
         try await time("18 interruptores con un texto", rows { kind in Toggle(kind.title, isOn: .constant(true)) })
         try await time("18 interruptores con su fila", rows { kind in Toggle(isOn: .constant(true)) { grip(kind) } })
-        try await time("… que se arrastran", rows { kind in
+        try await time("… que se mueven con el dedo", rows { kind in
             Toggle(isOn: .constant(true)) { grip(kind) }
-                .reorderable(kind, among: games, drag: drag, session: session, calm: false, conductor: conductor) { Color.clear }
-        })
+                .movable(kind, drag: drag, session: session, calm: false) { games }
+        }.movesGames(drag, session: session, calm: false, order: { games }) { _ in Color.clear })
         try await time("… en su apartado", ScrollView {
             GlassSection(title: "Juegos") { ForEach(games) { kind in Toggle(isOn: .constant(true)) { grip(kind) } } }
         })
@@ -653,8 +653,8 @@ extension Workbench {
         try await watch("… en algo que se mide", turning.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { _ in })
         try await watch("… en algo que avisa de si se ve", ScrollView { turning.onScrollVisibilityChange(threshold: 0.6) { _ in } })
         try await watch("… en algo que crece al abrirse", Zoomed { zoom in turning.matchedTransitionSource(id: 1, in: zoom) })
-        try await watch("… en algo que se arrastra", turning.reorderable(.neverHave, among: GameKind.allCases, drag: drag, session: session, calm: false,
-                                                                         conductor: conductor) { Color.clear })
+        try await watch("… en algo que se mueve con el dedo", turning.movable(.neverHave, drag: drag, session: session, calm: false) { [.neverHave] }
+            .movesGames(drag, session: session, calm: false, conductor: conductor, order: { [.neverHave] }) { _ in Color.clear })
         try await watch("… en un hueco que se mide", GeometryReader { _ in turning })
         try await watch("… junto a una vista de UIKit", VStack { turning; KeepsItsTint().frame(width: 1, height: 1) })
         try await watch("… junto a un anillo del reloj", VStack {

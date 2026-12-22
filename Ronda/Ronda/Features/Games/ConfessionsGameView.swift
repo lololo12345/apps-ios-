@@ -48,9 +48,8 @@ struct ConfessionsGameView: View {
                         handoverCard(step: step)
                     case .writing(let step):
                         writingCard(step: step)
-                    case .reading(let index):
-                        confessionCard(index: index, verdict: nil)
-                    case .revealed(let index, let verdict):
+                    case .reading(let index), .revealed(let index, _):
+                        // One and the same: as two cases, the card would go away for another one like it.
                         confessionCard(index: index, verdict: verdict)
                     }
                 }
@@ -68,6 +67,11 @@ struct ConfessionsGameView: View {
             newRound(dealing: false)
             Haptics.prepare()
         }
+    }
+
+    /// Whether the table was right, once the author is known.
+    private var verdict: Confession.Verdict? {
+        if case .revealed(_, let verdict) = phase { verdict } else { nil }
     }
 
     /// Revealing the author keeps the same card on screen (the verdict pops in); every other step deals a new one.

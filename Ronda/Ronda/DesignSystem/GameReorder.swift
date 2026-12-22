@@ -1,61 +1,497 @@
 import SwiftUI
-import UniformTypeIdentifiers
+import Synchronization
+import UIKit
+// What a recogniser of one's own needs: its touches, and a state it can write.
+#if canImport(UIKit.UIGestureRecognizerSubclass)
+import UIKit.UIGestureRecognizerSubclass
+#endif
 
-/// The game being dragged to another place, on the home screen or in Ajustes → Juegos visibles. Kept out of
-/// observation: picking a game up never redraws the screen.
-@MainActor
-final class TileDrag {
-    var kind: GameKind?
+/// Where each of the places that games can take is, whatever game is there now. The layout writes it down as it sets them out, maybe away from
+/// the main thread: nothing has to measure the tiles one by one, and it already knows where they are going while they are still on their way.
+final class PlaceMap: Sendable {
+    /// What holds the games (`movesGames`): everything is measured from its corner.
+    static let space = "movable.games"
 
-    /// What a dragged game carries: its name, as plain text.
-    func pickUp(_ kind: GameKind) -> NSItemProvider {
-        self.kind = kind
-        Haptics.tap(.medium)
-        return NSItemProvider(object: kind.rawValue as NSString)
+    private struct Places {
+        var rects: [CGRect] = []
+        var corner = CGPoint.zero
     }
 
-    /// For `.onDrop(isTargeted:)`: the moment the dragged game is over `target`, it takes that place and the others
-    /// make room, live, like the icons of the iPhone's home screen.
-    func dropTarget(_ target: GameKind, session: PartySession, calm: Bool, conductor: IconConductor? = nil) -> Binding<Bool> {
-        Binding {
-            false
-        } set: { [weak self] isOver in
-            guard isOver, let moving = self?.kind, moving != target else { return }
-            conductor?.touched()
-            withAnimation(calm ? nil : .snappy(duration: 0.32)) { session.moveGame(moving, to: target) }
-            Haptics.select()
-        }
+    private let places = Mutex(Places())
+
+    /// The places from first to last, measured from the corner of the layout.
+    func write(_ rects: [CGRect]) { places.withLock { $0.rects = rects } }
+
+    /// The corner of the layout, when it isn't that of `space`: rows have a title and an edge around them.
+    var corner: CGPoint {
+        get { places.withLock { $0.corner } }
+        set { places.withLock { $0.corner = newValue } }
     }
 
-    /// The game was let go.
-    func drop() -> Bool {
-        kind = nil
-        return true
+    var all: [CGRect] {
+        places.withLock { places in places.rects.map { $0.offsetBy(dx: places.corner.x, dy: places.corner.y) } }
+    }
+
+    subscript(index: Int) -> CGRect? {
+        let places = all
+        return places.indices.contains(index) ? places[index] : nil
+    }
+
+    /// The place under a finger.
+    func index(at point: CGPoint) -> Int? { all.firstIndex { $0.contains(point) } }
+
+    /// The place that a card takes, by where its middle is: well inside one of them, so that it never hesitates between two. Off to a side, above the
+    /// first ones or past the last, the nearest.
+    func index(for middle: CGPoint, of count: Int) -> Int? {
+        let places = all.prefix(count)
+        guard let first = places.first, let last = places.last else { return nil }
+        let whole = places.reduce(first) { $0.union($1) }
+        let edge = CGSize(width: first.width * 0.1, height: first.height * 0.1)
+        let point = CGPoint(x: min(max(middle.x, whole.minX + edge.width + 1), whole.maxX - edge.width - 1),
+                            y: max(middle.y, whole.minY + edge.height + 1))
+        if let index = places.firstIndex(where: { $0.insetBy(dx: edge.width, dy: edge.height).contains(point) }) { return index }
+        let isPast = point.y >= last.maxY - edge.height || (point.y > last.minY && point.x > last.maxX)
+        return isPast ? places.count - 1 : nil
     }
 }
 
-extension View {
-    /// Hold and drag to move a game; drop it on another one to take its place.
-    /// `shown` is the list the game is in, as it is on screen (VoiceOver moves it past its neighbours there).
-    func reorderable<Preview: View>(_ kind: GameKind, among shown: [GameKind], drag: TileDrag, session: PartySession, calm: Bool,
-                                    conductor: IconConductor? = nil, @ViewBuilder preview: () -> Preview) -> some View {
-        self
-            .onDrag {
-                conductor?.touched()
-                return drag.pickUp(kind)
-            } preview: {
-                preview()
+/// Moving the games to another place with a finger, on the home screen and in Ajustes → Juegos visibles: hold one for a moment and it comes off the
+/// screen, goes along with the finger, and the others make room for it as it passes by, like the icons of the iPhone.
+///
+/// It isn't the system's drag and drop, on purpose. That one lifts a picture of the tile without anything that lies on its glass (an empty card),
+/// takes a while to start moving, and marks it with the green sign of something that will be copied.
+@MainActor
+@Observable
+final class TileDrag {
+    /// The game in the air. Its place goes on being its own, empty, and moves with it.
+    private(set) var kind: GameKind?
+    /// Up, over the others: a little bigger, with its shadow. It comes down as it lands.
+    private(set) var isUp = false
+    /// The top left corner of its card, among the games, and its size. Apart from the rest, so that following a finger concerns only the card.
+    private(set) var corner = CGPoint.zero
+    private(set) var size = CGSize.zero
+
+    @ObservationIgnored let places = PlaceMap()
+    @ObservationIgnored fileprivate var rules: Rules?
+    /// Unseen, under the games and as big as all of them: the finger and the list are found through it.
+    @ObservationIgnored fileprivate weak var ground: UIView?
+    @ObservationIgnored private weak var hold: UIGestureRecognizer?
+    /// From the corner of the card to the finger that holds it.
+    @ObservationIgnored private var grip = CGSize.zero
+    /// How many have been picked up: the one that is landing knows that another has taken off.
+    @ObservationIgnored private var flights = 0
+    @ObservationIgnored private var glide: EdgeGlide?
+
+    /// What it needs to know about the games, read at each moment: moving one changes the order before the screen has been told.
+    struct Rules {
+        /// These games are the ones that show, and a finger may move them.
+        let isOpen: () -> Bool
+        let order: () -> [GameKind]
+        let move: (_ kind: GameKind, _ target: GameKind) -> Void
+        /// Rows only go up and down.
+        let onlyUpAndDown: Bool
+        let calm: Bool
+        let speed: MotionSpeed
+        let conductor: IconConductor?
+    }
+
+    // MARK: - The finger
+
+    /// There is a game under the finger that has just landed.
+    fileprivate func hasGame(under hold: UIGestureRecognizer) -> Bool {
+        guard let ground, let rules, rules.isOpen(), let index = places.index(at: hold.location(in: ground)) else { return false }
+        return index < rules.order().count
+    }
+
+    fileprivate func pickUp(with hold: UIGestureRecognizer) {
+        guard let ground, let rules else { return }
+        let finger = hold.location(in: ground), order = rules.order()
+        guard let index = places.index(at: finger), index < order.count, let place = places[index] else { return }
+        self.hold = hold
+        flights += 1
+        grip = CGSize(width: finger.x - place.minX, height: finger.y - place.minY)
+        // The card takes the place of the tile at once, exactly over it, and rises from there (`rise`).
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) {
+            isUp = false
+            corner = place.origin
+            size = place.size
+            kind = order[index]
+        }
+        Haptics.tap(.medium)
+        rules.conductor?.touched()
+        let list = ground.list
+        // The scroll was waiting for this same finger: it won't have it.
+        list?.panGestureRecognizer.isEnabled = false
+        list?.panGestureRecognizer.isEnabled = true
+        glide = EdgeGlide(list: list, ground: ground, finger: hold) { [weak self] in self?.follow() }
+    }
+
+    /// The card is there.
+    fileprivate func rise() {
+        guard let rules, hold != nil else { return }
+        withAnimation(rules.calm ? nil : rules.speed.adjust(.spring(duration: 0.3, bounce: 0.35))) { isUp = true }
+    }
+
+    /// The finger has moved, or the list under it.
+    fileprivate func follow() {
+        guard let kind, let hold, let ground, let rules else { return }
+        let finger = hold.location(in: ground)
+        corner = CGPoint(x: rules.onlyUpAndDown ? corner.x : finger.x - grip.width, y: finger.y - grip.height)
+        rules.conductor?.touched()
+        glide?.follow(hold)
+        let order = rules.order()
+        guard let index = places.index(for: CGPoint(x: corner.x + size.width / 2, y: corner.y + size.height / 2), of: order.count),
+              index < order.count, order[index] != kind else { return }
+        withAnimation(rules.calm ? nil : rules.speed.adjust(.snappy(duration: 0.32))) { rules.move(kind, order[index]) }
+        Haptics.select()
+    }
+
+    /// The finger lets go: the card goes to its place, and becomes the tile again.
+    fileprivate func letGo() {
+        glide?.stop()
+        glide = nil
+        hold = nil
+        guard let kind, let rules, let index = rules.order().firstIndex(of: kind), let place = places[index] else { return self.kind = nil }
+        let flight = flights
+        guard !rules.calm else { return land(flight) }
+        withAnimation(rules.speed.adjust(.spring(duration: 0.34, bounce: 0.16)), completionCriteria: .logicallyComplete) {
+            corner = place.origin
+            isUp = false
+        } completion: { [weak self] in
+            self?.land(flight)
+        }
+    }
+
+    private func land(_ flight: Int) {
+        guard flight == flights, let kind else { return }
+        self.kind = nil
+        rules?.conductor?.landed(kind)
+    }
+}
+
+private extension UIView {
+    /// The list this view is in.
+    var list: UIScrollView? {
+        var view = superview
+        while let inner = view, !(inner is UIScrollView) { view = inner.superview }
+        return view as? UIScrollView
+    }
+}
+
+// MARK: - Holding
+
+/// A finger that stays where it landed for a moment, and then goes wherever it wants. It is told straight away what it does, with no action to call.
+///
+/// SwiftUI's own would leave the way clear for the button under it, which every tile is; this one comes first as soon as it starts, and whatever
+/// was going on under the finger (the button, the scroll of the list) is over.
+private final class SteadyHold: UIGestureRecognizer {
+    var canStart: () -> Bool = { false }
+    var started: () -> Void = {}
+    var moved: () -> Void = {}
+    var ended: () -> Void = {}
+    /// Seven naps, some 0.42 s: longer than any tap, however unhurried.
+    private static let nap: Duration = .milliseconds(60)
+    private static let naps = 7
+    /// Further than this before its time, it is on its way somewhere: it scrolls.
+    private static let reach: CGFloat = 10
+
+    /// Where the finger landed and where it is now, in the window.
+    private var landing: CGPoint?
+    private var finger: CGPoint?
+    private var waiting: Task<Void, Never>?
+    private var isHolding = false
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesBegan(touches, with: event)
+        // One finger at a time: another one that lands meanwhile changes nothing.
+        guard landing == nil else { return touches.forEach { ignore($0, for: event) } }
+        guard touches.count == 1, let touch = touches.first, !isListMoving, !isOnControl(touch) else { return state = .failed }
+        landing = touch.location(in: nil)
+        finger = landing
+        guard canStart() else { return state = .failed }
+        waiting = Task { [weak self] in
+            // A busy app hears late that the finger has already gone, and a tap would pass for a hold: the time it was busy doesn't count.
+            var left = Self.naps
+            while left > 0 {
+                let start = ContinuousClock.now
+                guard (try? await Task.sleep(for: Self.nap)) != nil else { return }
+                if ContinuousClock.now - start < Self.nap * 3 { left -= 1 }
             }
+            guard let self, state == .possible else { return }
+            // By now the list may be going with the finger.
+            guard !isListMoving else { return state = .failed }
+            isHolding = true
+            state = .began
+            started()
+        }
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesMoved(touches, with: event)
+        guard let landing, let touch = touches.first else { return }
+        let point = touch.location(in: nil)
+        finger = point
+        if isHolding {
+            state = .changed
+            moved()
+        } else if hypot(point.x - landing.x, point.y - landing.y) > Self.reach {
+            state = .failed
+        }
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesEnded(touches, with: event)
+        state = isHolding ? .ended : .failed
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesCancelled(touches, with: event)
+        state = isHolding ? .cancelled : .failed
+    }
+
+    /// Always at the end, however it ends.
+    override func reset() {
+        super.reset()
+        waiting?.cancel()
+        waiting = nil
+        landing = nil
+        finger = nil
+        if isHolding {
+            isHolding = false
+            ended()
+        }
+    }
+
+    /// Asked again after the list has moved under a finger that stays still, it is another place in there.
+    override func location(in view: UIView?) -> CGPoint {
+        guard let finger else { return super.location(in: view) }
+        return view?.convert(finger, from: nil) ?? finger
+    }
+
+    override func canBePrevented(by preventingGestureRecognizer: UIGestureRecognizer) -> Bool { false }
+
+    /// A switch can also be slid, slowly: it keeps its finger.
+    private func isOnControl(_ touch: UITouch) -> Bool {
+        var view = touch.view
+        while let inner = view, inner !== self.view {
+            if inner is UIControl { return true }
+            view = inner.superview
+        }
+        return false
+    }
+
+    /// A finger that lands on a list on the move is only there to stop it.
+    private var isListMoving: Bool {
+        guard let list = view as? UIScrollView else { return false }
+        return list.isDragging || list.isDecelerating
+    }
+}
+
+/// Unseen, as big as the games over it. It brings the list the finger that holds them.
+private struct DragGround: UIViewRepresentable {
+    let drag: TileDrag
+    let rules: TileDrag.Rules
+
+    func makeUIView(context: Context) -> GroundView {
+        let view = GroundView(frame: .zero)
+        view.isUserInteractionEnabled = false
+        // Until it is known whether a finger holds or taps, whatever is under it (a switch) hears of everything all the same.
+        view.hold.delaysTouchesEnded = false
+        drag.ground = view
+        drag.rules = rules
+        view.hold.canStart = { [weak drag, unowned hold = view.hold] in drag?.hasGame(under: hold) ?? false }
+        view.hold.started = { [weak drag, unowned hold = view.hold] in drag?.pickUp(with: hold) }
+        view.hold.moved = { [weak drag] in drag?.follow() }
+        view.hold.ended = { [weak drag] in drag?.letGo() }
+        return view
+    }
+
+    func updateUIView(_ view: GroundView, context: Context) { drag.rules = rules }
+
+    final class GroundView: UIView {
+        let hold = SteadyHold()
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            // Of the list and not of the tiles: it hears of every finger, whatever is under it, exactly as its own scroll does.
+            hold.view?.removeGestureRecognizer(hold)
+            if window != nil { list?.addGestureRecognizer(hold) }
+        }
+    }
+}
+
+// MARK: - Beyond the edge
+
+/// How fast the list goes on by itself while a card is held near the top or the bottom of the screen, in points per second.
+enum EdgePull {
+    /// This near the edge it starts.
+    static let reach: CGFloat = 96
+    static let fastest: CGFloat = 760
+
+    /// Nothing in the middle of the screen; from there on, more and more until the very edge.
+    static func pace(at y: CGFloat, from top: CGFloat, to bottom: CGFloat) -> CGFloat {
+        let above = (top + reach - y) / reach, below = (y - bottom + reach) / reach
+        let depth = min(1, max(above, below, 0))
+        return depth * depth * fastest * (above > below ? -1 : 1)
+    }
+}
+
+@MainActor
+private final class EdgeGlide {
+    private weak var list: UIScrollView?
+    private weak var ground: UIView?
+    private let moved: () -> Void
+    /// How high the finger was as it picked the card up, until it goes somewhere: a tile that was already near the edge must not set off the list.
+    private var start: CGFloat?
+    private var link: UIUpdateLink?
+    private var last: TimeInterval?
+    private var pace: CGFloat = 0
+
+    init(list: UIScrollView?, ground: UIView, finger hold: UIGestureRecognizer, moved: @escaping () -> Void) {
+        self.list = list
+        self.ground = ground
+        self.moved = moved
+        start = list.map { hold.location(in: $0).y - $0.contentOffset.y }
+    }
+
+    func follow(_ hold: UIGestureRecognizer) {
+        guard let list else { return }
+        let y = hold.location(in: list).y - list.contentOffset.y
+        if let start, abs(y - start) < 24 { return }
+        start = nil
+        pace = EdgePull.pace(at: y, from: list.adjustedContentInset.top, to: list.bounds.height - list.adjustedContentInset.bottom)
+        if pace != 0 { go(on: list) } else { stop() }
+    }
+
+    private func go(on list: UIScrollView) {
+        guard link == nil else { return }
+        last = nil
+        let link = UIUpdateLink(view: list)
+        link.requiresContinuousUpdates = true
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
+        link.addAction { [weak self] _, info in self?.step(at: info.modelTime) }
+        link.isEnabled = true
+        self.link = link
+    }
+
+    func stop() {
+        link?.isEnabled = false
+        link = nil
+    }
+
+    private func step(at time: TimeInterval) {
+        defer { last = time }
+        guard let last, let list, let ground else { return }
+        // Up to where the first games show, and down to the end of the list.
+        let inset = list.adjustedContentInset
+        let first = max(-inset.top, ground.convert(CGPoint.zero, to: list).y - inset.top - EdgePull.reach)
+        let end = max(-inset.top, list.contentSize.height - list.bounds.height + inset.bottom)
+        let offset = list.contentOffset
+        let wanted = offset.y + pace * min(time - last, 1.0 / 30)
+        // Never backwards: a list that is already higher up than the first games stays where it is.
+        let next = pace < 0 ? max(wanted, min(first, offset.y)) : min(wanted, max(end, offset.y))
+        guard next != offset.y else { return }
+        list.contentOffset = CGPoint(x: offset.x, y: next)
+        moved()
+    }
+}
+
+// MARK: - The card
+
+/// The game in the air, over the rest.
+private struct FlyingCard<Card: View>: View {
+    let drag: TileDrag
+    let calm: Bool
+    @ViewBuilder let card: (GameKind) -> Card
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            if let kind = drag.kind {
+                let isUp = drag.isUp
+                card(kind)
+                    .frame(width: drag.size.width, height: drag.size.height)
+                    .background {
+                        SoftLight(colors: [.black.opacity(scheme == .dark ? 0.6 : 0.3), .black.opacity(scheme == .dark ? 0.25 : 0.1)], core: 0.45)
+                            .padding(EdgeInsets(top: -10, leading: -30, bottom: -46, trailing: -30))
+                            .opacity(isUp ? 1 : 0)
+                    }
+                    .posed(scale: isUp && !calm ? 1.05 : 1)
+                    .onAppear { drag.rise() }
+                    .modifier(AtItsCorner(drag: drag))
+                    .id(kind)
+                    // Exactly over its tile, as it takes off and as it lands: it is there at once, and only its colour, more solid than glass, has to go.
+                    .transition(.asymmetric(insertion: .identity, removal: .opacity.animation(.easeOut(duration: 0.18))))
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// By itself: it is all that changes while a finger moves the card.
+private struct AtItsCorner: ViewModifier {
+    let drag: TileDrag
+
+    func body(content: Content) -> some View { content.posed(x: drag.corner.x, y: drag.corner.y) }
+}
+
+/// Its place stays empty while the game is in the air.
+private struct LeavesItsPlace: ViewModifier {
+    let kind: GameKind
+    let drag: TileDrag
+
+    func body(content: Content) -> some View { content.opacity(drag.kind == kind ? 0 : 1) }
+}
+
+extension View {
+    /// The games in this view can be moved with a finger: hold one, and take it to the place of another. It goes on whatever holds all of them,
+    /// inside a list, and each game brings its `movable`.
+    /// - Parameters:
+    ///   - onlyUpAndDown: for rows, which have nowhere to go sideways.
+    ///   - isOpen: whether these games are the ones that show.
+    ///   - order: the games as they are now, from the first place to the last.
+    ///   - card: what goes along with the finger, as big as the place of the game: solid, for it passes over the others.
+    func movesGames<Card: View>(_ drag: TileDrag, session: PartySession, calm: Bool, conductor: IconConductor? = nil, onlyUpAndDown: Bool = false,
+                                isOpen: @escaping () -> Bool = { true }, order: @escaping () -> [GameKind],
+                                @ViewBuilder card: @escaping (GameKind) -> Card) -> some View {
+        modifier(MovesGames(drag: drag, session: session, calm: calm, conductor: conductor, onlyUpAndDown: onlyUpAndDown,
+                            isOpen: isOpen, order: order, card: card))
+    }
+
+    /// One of the games of `movesGames`.
+    func movable(_ kind: GameKind, drag: TileDrag, session: PartySession, calm: Bool, order: @escaping () -> [GameKind]) -> some View {
+        modifier(LeavesItsPlace(kind: kind, drag: drag))
             // VoiceOver can't drag: it moves the game one place at a time instead.
             .accessibilityAction(named: "Mover antes") {
-                withAnimation(calm ? nil : .snappy) { session.moveGame(kind, by: -1, among: shown) }
+                withAnimation(calm ? nil : .snappy) { session.moveGame(kind, by: -1, among: order()) }
             }
             .accessibilityAction(named: "Mover después") {
-                withAnimation(calm ? nil : .snappy) { session.moveGame(kind, by: 1, among: shown) }
+                withAnimation(calm ? nil : .snappy) { session.moveGame(kind, by: 1, among: order()) }
             }
-            .onDrop(of: [.plainText], isTargeted: drag.dropTarget(kind, session: session, calm: calm, conductor: conductor)) { _ in
-                if let moved = drag.kind { conductor?.landed(moved) }
-                return drag.drop()
+    }
+}
+
+private struct MovesGames<Card: View>: ViewModifier {
+    let drag: TileDrag
+    let session: PartySession
+    let calm: Bool
+    let conductor: IconConductor?
+    let onlyUpAndDown: Bool
+    let isOpen: () -> Bool
+    let order: () -> [GameKind]
+    let card: (GameKind) -> Card
+    @Environment(\.motionSpeed) private var speed
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                DragGround(drag: drag, rules: TileDrag.Rules(isOpen: isOpen, order: order, move: { session.moveGame($0, to: $1) },
+                                                             onlyUpAndDown: onlyUpAndDown, calm: calm, speed: speed, conductor: conductor))
             }
+            .overlay(alignment: .topLeading) { FlyingCard(drag: drag, calm: calm, card: card) }
+            .coordinateSpace(.named(PlaceMap.space))
     }
 }
