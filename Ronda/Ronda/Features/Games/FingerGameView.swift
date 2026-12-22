@@ -42,7 +42,6 @@ struct FingerGameView: View {
                 if let result { resultBanner(result) }
             }
             .padding(.bottom, 8)
-            .motion(.spring(duration: 0.4, bounce: 0.2), value: result)
         } controls: {
             controls
         }
@@ -249,7 +248,7 @@ struct FingerGameView: View {
         Haptics.select()
         countdown?.cancel()
         // All in one change: the result that leaves keeps its challenge instead of flashing the next one.
-        withAnimation {
+        withAnimation(.dealing) {
             task = deck.draw() ?? task
             frozen = [:]
             // Fingers still on the glass carry on: the next round starts as soon as they move or someone else joins.

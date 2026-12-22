@@ -62,7 +62,6 @@ struct CharadesGameView: View {
                 }
                 Spacer(minLength: 4)
             }
-            .motion(.spring(duration: 0.4, bounce: 0.2), value: phase)
         } controls: {
             controls
         }
@@ -152,7 +151,7 @@ struct CharadesGameView: View {
                 }
                 BigButton(title: "Otra palabra", symbol: "shuffle", tint: colors[0], prominent: false, identifier: "charades.skip") {
                     Haptics.select()
-                    withAnimation(.spring(duration: 0.42, bounce: 0.16)) { dealWord() }
+                    withAnimation(.dealing) { dealWord() }
                 }
             }
         case .acting:
@@ -167,7 +166,7 @@ struct CharadesGameView: View {
         case .guessed, .timeUp:
             BigButton(title: "Siguiente actor", symbol: "arrow.right", tint: colors[0], identifier: "charades.next") {
                 // All in one change: the result that leaves keeps its actor and its word instead of flashing the next.
-                withAnimation {
+                withAnimation(.dealing) {
                     session.nextTurn()
                     dealWord()
                     phase = .ready
@@ -187,7 +186,7 @@ struct CharadesGameView: View {
         // The phone never locks in the middle of a round, even with Pantalla siempre encendida off.
         UIApplication.shared.isIdleTimerDisabled = true
         Haptics.tap(.heavy)
-        withAnimation { phase = .acting }
+        withAnimation(.dealing) { phase = .acting }
         clockTask?.cancel()
         clockTask = Task {
             // Wakes up on each whole second left, so the number changes exactly when the ring crosses it
@@ -219,7 +218,7 @@ struct CharadesGameView: View {
             Haptics.boom()
             session.give(penalty, to: session.currentPlayer)
         }
-        withAnimation { phase = guessed ? .guessed : .timeUp }
+        withAnimation(.dealing) { phase = guessed ? .guessed : .timeUp }
     }
 }
 

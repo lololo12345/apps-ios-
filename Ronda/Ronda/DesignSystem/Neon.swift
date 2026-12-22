@@ -170,6 +170,12 @@ func withTimedAnimation(_ animation: Animation, _ body: () -> Void) {
     withTransaction(transaction, body)
 }
 
+extension Animation {
+    /// A card is dealt. The same spring in every game for the card that leaves, the one that comes, their buttons and the
+    /// words around them, so the whole screen moves as one.
+    static var dealing: Animation { .spring(duration: 0.42, bounce: 0.16) }
+}
+
 /// Passes the display settings down from a root view: the app itself, every sheet and every full-screen game.
 struct DisplaySettings: ViewModifier {
     let lightEffects: Bool

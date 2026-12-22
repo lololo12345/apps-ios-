@@ -70,7 +70,6 @@ struct DuelsGameView: View {
                     }
                 }
                 .padding(.vertical, 12)
-                .motion(.snappy(duration: 0.25), value: kind)
                 .motion(.smooth, value: lastResult)
             }
             .scrollIndicators(.hidden)

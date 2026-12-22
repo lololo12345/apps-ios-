@@ -51,7 +51,6 @@ struct JuryGameView: View {
                 .transition(.deal(reduceMotion: reduceMotion))
                 Spacer(minLength: 6)
             }
-            .motion(.spring(duration: 0.42, bounce: 0.16), value: phase)
         } controls: {
             controls
         }
@@ -211,11 +210,11 @@ struct JuryGameView: View {
             VStack(spacing: 10) {
                 BigButton(title: "Empezar la votación", symbol: "checklist", tint: tint, identifier: "jury.start") {
                     Haptics.tap(.medium)
-                    withAnimation { phase = .handover(0) }
+                    withAnimation(.dealing) { phase = .handover(0) }
                 }
                 BigButton(title: "Otra pregunta", symbol: "shuffle", tint: tint, prominent: false, identifier: "jury.skip") {
                     Haptics.select()
-                    withAnimation {
+                    withAnimation(.dealing) {
                         question = deck.draw() ?? question
                         dealt += 1
                     }
@@ -224,7 +223,7 @@ struct JuryGameView: View {
         case .handover(let step):
             BigButton(title: "Soy \(voter(step)?.name ?? ""): votar", symbol: "lock.open.fill", tint: tint, identifier: "jury.open") {
                 Haptics.tap(.medium)
-                withAnimation { phase = .voting(step) }
+                withAnimation(.dealing) { phase = .voting(step) }
             }
         case .voting(let step):
             VStack(spacing: 12) {
@@ -246,7 +245,7 @@ struct JuryGameView: View {
 
     /// All in one change: the results that leave keep their question and votes instead of flashing the next one.
     private func newRound(dealing: Bool = true, passingTurn: Bool = false) {
-        withAnimation(dealing ? .default : nil) {
+        withAnimation(dealing ? .dealing : nil) {
             if passingTurn { session.nextTurn() }
             tally = JuryTally()
             barsShown = false
@@ -262,11 +261,11 @@ struct JuryGameView: View {
         tally.vote(for: choice)
         Haptics.success()
         if step + 1 < players.count {
-            withAnimation { phase = .handover(step + 1) }
+            withAnimation(.dealing) { phase = .handover(step + 1) }
         } else {
             session.give(JuryTally.penalty, to: tally.verdict)
             Haptics.boom()
-            withAnimation { phase = .results }
+            withAnimation(.dealing) { phase = .results }
         }
     }
 }

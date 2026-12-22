@@ -45,9 +45,6 @@ struct TipJarSection: View {
                     .accessibilityIdentifier("tips.notice")
             }
         }
-        .motion(.snappy, value: jar.given)
-        .motion(.smooth, value: jar.notice)
-        .motion(.smooth, value: jar.status)
         // Normally already loaded at launch; this retries when Ajustes opens after a failed or empty answer.
         .task { await jar.load() }
         .onAppear {

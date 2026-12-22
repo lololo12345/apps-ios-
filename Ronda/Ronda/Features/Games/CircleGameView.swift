@@ -96,7 +96,6 @@ struct CircleGameView: View {
                 }
                 Spacer(minLength: 0)
             }
-            .motion(.spring(duration: 0.6, bounce: 0.24), value: drawn?.card)
         } controls: {
             VStack(spacing: 10) {
                 if game?.isFinished == true {

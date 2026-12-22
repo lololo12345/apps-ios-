@@ -49,7 +49,6 @@ struct ParanoiaGameView: View {
                 .transition(.deal(reduceMotion: reduceMotion))
                 Spacer(minLength: 8)
             }
-            .motion(.spring(duration: 0.4, bounce: 0.15), value: phase)
         } controls: {
             controls
         }
@@ -88,7 +87,7 @@ struct ParanoiaGameView: View {
         case .handover:
             BigButton(title: "Soy \(reader): ver la pregunta", symbol: "eye.fill", tint: colors[0], identifier: "paranoia.read") {
                 Haptics.tap(.medium)
-                withAnimation { phase = .secret }
+                withAnimation(.dealing) { phase = .secret }
             }
         case .secret:
             VStack(spacing: 10) {
@@ -98,7 +97,7 @@ struct ParanoiaGameView: View {
                     .multilineTextAlignment(.center)
                 BigButton(title: "Ya he dicho un nombre", symbol: "megaphone.fill", tint: colors[0], identifier: "paranoia.said") {
                     Haptics.tap(.medium)
-                    withAnimation { phase = .named }
+                    withAnimation(.dealing) { phase = .named }
                 }
             }
         case .named:
@@ -115,7 +114,7 @@ struct ParanoiaGameView: View {
                         BigButton(title: lexicon.soberMode ? "Saberla: +\(lexicon.amount(penalty))" : "Saberla: bebe \(lexicon.amount(penalty))", symbol: "eye.fill", tint: colors[0], identifier: "paranoia.reveal") {
                             session.give(penalty, to: named.wrappedValue)
                             Haptics.success()
-                            withAnimation { phase = .revealed }
+                            withAnimation(.dealing) { phase = .revealed }
                         }
                         .disabled(named.wrappedValue.isEmpty)
                     }
@@ -130,7 +129,7 @@ struct ParanoiaGameView: View {
 
     private func next() {
         // All in one change: the card that leaves keeps its own question instead of flashing the next one.
-        withAnimation {
+        withAnimation(.dealing) {
             session.nextTurn()
             question = deck.draw() ?? question
             dealt += 1

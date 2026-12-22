@@ -63,8 +63,6 @@ struct HigherLowerGameView: View {
                 }
                 Spacer(minLength: 0)
             }
-            .motion(.spring(duration: 0.6, bounce: 0.24), value: game?.current)
-            .motion(.spring(duration: 0.4, bounce: 0.25), value: message?.text)
         } controls: {
             VStack(spacing: 10) {
                 ButtonRow {
@@ -83,7 +81,6 @@ struct HigherLowerGameView: View {
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
             }
-            .motion(.smooth, value: game?.canStand)
         }
         .onAppear { Haptics.prepare() }
     }

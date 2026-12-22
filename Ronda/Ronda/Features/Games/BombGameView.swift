@@ -65,7 +65,6 @@ struct BombGameView: View {
                     .multilineTextAlignment(.center)
                 Spacer(minLength: 0)
             }
-            .motion(.smooth(duration: 0.3), value: category)
         } controls: {
             controls
         }
@@ -103,7 +102,7 @@ struct BombGameView: View {
                     light()
                 }
                 BigButton(title: "Otra categoría", symbol: "shuffle", tint: Neon.orange, prominent: false, identifier: "bomb.skip") {
-                    withAnimation { category = categories.draw() ?? category }
+                    withAnimation(.dealing) { category = categories.draw() ?? category }
                     Haptics.select()
                 }
             }
@@ -121,7 +120,7 @@ struct BombGameView: View {
                 PlayerPick(players: session.players, single: true, accent: Neon.orange) { holder in
                     BigButton(title: holder.wrappedValue.isEmpty ? "Elige a quien perdió" : session.lexicon.drink(penalty).capitalizedFirst, symbol: "arrow.right", tint: Neon.orange, identifier: "bomb.next") {
                         session.give(penalty, to: holder.wrappedValue)
-                        withAnimation(.smooth) {
+                        withAnimation(.dealing) {
                             phase = .ready
                             fuse.heat = 0
                             category = categories.draw() ?? category

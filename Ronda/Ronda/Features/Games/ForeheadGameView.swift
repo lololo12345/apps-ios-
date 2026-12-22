@@ -64,7 +64,6 @@ struct ForeheadGameView: View {
                 }
                 Spacer(minLength: 4)
             }
-            .motion(.spring(duration: 0.4, bounce: 0.18), value: phase)
         } controls: {
             controls
         }
@@ -273,7 +272,7 @@ struct ForeheadGameView: View {
         case .done:
             BigButton(title: "Siguiente jugador", symbol: "arrow.right", tint: tint, identifier: "forehead.next") {
                 // All in one change: the summary that leaves keeps its player and its answers.
-                withAnimation {
+                withAnimation(.dealing) {
                     session.nextTurn()
                     answers = []
                     word = deck.draw() ?? word
@@ -292,7 +291,7 @@ struct ForeheadGameView: View {
         clockTask = Task {
             // 3, 2, 1 while the player lifts the phone to their forehead.
             for value in stride(from: 3, through: 1, by: -1) {
-                withAnimation { phase = .countdown(value) }
+                withAnimation(.dealing) { phase = .countdown(value) }
                 Haptics.tap(.medium)
                 try? await Task.sleep(for: .milliseconds(LaunchOptions.holdsStill ? 300 : 900))
                 if Task.isCancelled { return }
@@ -302,7 +301,7 @@ struct ForeheadGameView: View {
             Haptics.success()
             UIApplication.shared.isIdleTimerDisabled = true
             sensor.start()
-            withAnimation { phase = .playing }
+            withAnimation(.dealing) { phase = .playing }
             // Wakes up on each whole second left, so the round ends exactly when the clock shows 0.
             while !Task.isCancelled {
                 let elapsed = Date.now.timeIntervalSince(start)
@@ -345,7 +344,7 @@ struct ForeheadGameView: View {
         case .flop(let drink): session.give(drink, to: session.currentPlayer)
         case .star, .fine: break
         }
-        withAnimation { phase = .done }
+        withAnimation(.dealing) { phase = .done }
     }
 
     /// Also runs when the game closes: the screen lock is then left to GameScaffold, which turns it back on.

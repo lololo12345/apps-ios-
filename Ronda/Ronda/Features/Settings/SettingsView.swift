@@ -193,7 +193,8 @@ private struct ScreenSettings: View {
                          trigger: session.lightEffects)
             }
             .accessibilityIdentifier("settings.lightEffects")
-            Toggle(isOn: $session.autoSaver) {
+            // In Low Power Mode the row above gains or loses a line: the page makes room for it smoothly.
+            Toggle(isOn: $session.autoSaver.animation(.smooth(duration: 0.3))) {
                 RowLabel(title: "Ahorro automático", symbol: "battery.25", colors: [Neon.lime, Neon.amber],
                          detail: "Sin brillos ni luces que se mueven en modo de bajo consumo", trigger: session.autoSaver)
             }

@@ -197,10 +197,10 @@ final class TipJar {
                 if let tip = Tip(productID: product.id) { loaded[tip] = product }
             }
             products = loaded
-            status = loaded.isEmpty ? .unavailable : .ready
+            withAnimation(.smooth) { status = loaded.isEmpty ? .unavailable : .ready }
         } catch {
             // Only a network failure is «sin conexión»: any other answer means Apple has nothing to sell here.
-            status = !products.isEmpty ? .ready : Self.isConnectionError(error) ? .offline : .unavailable
+            withAnimation(.smooth) { status = !products.isEmpty ? .ready : Self.isConnectionError(error) ? .offline : .unavailable }
         }
     }
 
@@ -223,7 +223,7 @@ final class TipJar {
     /// alert says why.
     func buy(_ tip: Tip, using purchase: Purchaser) async {
         guard purchasing == nil else { return }
-        notice = nil
+        say(nil)
         purchasing = tip
         defer { purchasing = nil }
         if status != .ready { await load() }
@@ -245,14 +245,14 @@ final class TipJar {
             case .success(let result):
                 await settle(result, tapped: true)
             case .pending:
-                notice = "La invitación está pendiente de aprobación. Cuando se apruebe, llegará sola."
+                say("La invitación está pendiente de aprobación. Cuando se apruebe, llegará sola.")
             case .userCancelled:
                 break
             @unknown default:
                 break
             }
         } catch {
-            notice = Self.message(for: error)
+            say(Self.message(for: error))
         }
     }
 
@@ -264,11 +264,11 @@ final class TipJar {
             await transaction.finish()
             guard Tip(productID: transaction.productID) != nil, transaction.revocationDate == nil,
                   thanked.insert(transaction.id).inserted else { return }
-            if notice != nil { notice = nil }
+            say(nil)
             thank(haptic: tapped)
         case .unverified(let transaction, _):
             await transaction.finish()
-            if tapped { notice = "Apple no ha podido confirmar la invitación. Si se ha cobrado, te llegará el recibo." }
+            if tapped { say("Apple no ha podido confirmar la invitación. Si se ha cobrado, te llegará el recibo.") }
         }
     }
 
@@ -289,8 +289,14 @@ final class TipJar {
         explanation = why
     }
 
+    /// The note under the menu. Animated here, where it changes, so what lies below it in Ajustes moves along with it.
+    private func say(_ note: String?) {
+        guard notice != note else { return }
+        withAnimation(.smooth) { notice = note }
+    }
+
     private func thank(haptic: Bool) {
-        given += 1
+        withAnimation(.snappy) { given += 1 }
         // No buzz in the middle of a game for an Ask to Buy approved later.
         if haptic { Haptics.success() }
         // One small number after a purchase, never on a game tap: fine on the main thread.
@@ -298,7 +304,7 @@ final class TipJar {
     }
 
     func retry() async {
-        notice = nil
+        say(nil)
         await load()
     }
 

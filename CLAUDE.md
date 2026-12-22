@@ -100,6 +100,11 @@
 - Al pasar de ronda, cambia TODO (datos, turno y fase) dentro del mismo `withAnimation`: lo que se cambia justo antes se
   aplica sin animar, y la carta que sale enseña un instante la palabra o la pregunta de la ronda siguiente.
 - Botones y tarjetas de cristal nunca aparecen con `.opacity` a secas: `.pop(calm:)`, `.controls(calm:)` o un movimiento.
+- Una sola animación por cambio. Si va en `withAnimation`, no añadas alrededor un `.animation(_:value:)` con otra curva: la tarjeta
+  y el hueco de los botones se mueven a ritmos distintos y tiembla. Y un `.animation(_:value:)` dentro de una sección no mueve lo
+  que tiene debajo (salta): anima donde cambia el dato.
+- El modo de bajo consumo apaga los brillos y lo que se mueve solo, nunca las transiciones: esas solo se quitan con «Reducir
+  movimiento» o con Animaciones → Sin.
 - Dentro de un `GlassEffectContainer`, el cristal sigue a su vista cuando se MUEVE, pero no cuando se ENCOGE (`scaleEffect`,
   `scrollTransition` con escala, un estilo de botón que encoge): asoma un segundo borde por abajo y por la derecha. Ahí solo
   desplazamientos y cambios de tamaño reales; los botones, con `GlassKeyStyle` (se hunden y se encienden, como en Ronda).

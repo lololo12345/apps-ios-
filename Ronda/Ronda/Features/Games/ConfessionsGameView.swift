@@ -58,7 +58,6 @@ struct ConfessionsGameView: View {
                 .transition(.deal(reduceMotion: reduceMotion))
                 Spacer(minLength: 6)
             }
-            .motion(.spring(duration: 0.42, bounce: 0.16), value: phase)
         } controls: {
             controls
         }
@@ -187,11 +186,11 @@ struct ConfessionsGameView: View {
             VStack(spacing: 10) {
                 BigButton(title: "Empezar a escribir", symbol: "pencil", tint: tint, identifier: "confess.start") {
                     Haptics.tap(.medium)
-                    withAnimation { phase = .handover(0) }
+                    withAnimation(.dealing) { phase = .handover(0) }
                 }
                 BigButton(title: "Otra pregunta", symbol: "shuffle", tint: tint, prominent: false, identifier: "confess.skip") {
                     Haptics.select()
-                    withAnimation {
+                    withAnimation(.dealing) {
                         prompt = deck.draw() ?? prompt
                         dealt += 1
                     }
@@ -201,7 +200,7 @@ struct ConfessionsGameView: View {
             BigButton(title: "Soy \(writer(step)?.name ?? ""): escribir", symbol: "pencil.line", tint: tint, identifier: "confess.open") {
                 Haptics.tap(.medium)
                 draft.text = ""
-                withAnimation { phase = .writing(step) }
+                withAnimation(.dealing) { phase = .writing(step) }
             }
         case .writing(let step):
             ButtonRow {
@@ -231,7 +230,7 @@ struct ConfessionsGameView: View {
                 if last {
                     newRound(passingTurn: true)
                 } else {
-                    withAnimation { phase = .reading(index + 1) }
+                    withAnimation(.dealing) { phase = .reading(index + 1) }
                 }
             }
         }
@@ -241,11 +240,10 @@ struct ConfessionsGameView: View {
 
     /// All in one change: the confession that leaves stays as it was instead of flashing the next question.
     private func newRound(dealing: Bool = true, passingTurn: Bool = false) {
-        withAnimation(dealing ? .default : nil) {
+        withAnimation(dealing ? .dealing : nil) {
             if passingTurn { session.nextTurn() }
             written = []
             shuffled = []
-            draft.text = ""
             firstSeat = players.firstIndex { $0.id == session.currentPlayer?.id } ?? 0
             prompt = deck.draw() ?? prompt
             dealt += 1
@@ -261,16 +259,16 @@ struct ConfessionsGameView: View {
         advance(after: step)
     }
 
+    /// The answer goes away with its card, still written: the field is wiped when the next writer opens theirs.
     private func advance(after step: Int) {
-        draft.text = ""
         typing = false
         if step + 1 < players.count {
-            withAnimation { phase = .handover(step + 1) }
+            withAnimation(.dealing) { phase = .handover(step + 1) }
         } else if written.isEmpty {
             // Everybody passed: next question.
             newRound(passingTurn: true)
         } else {
-            withAnimation {
+            withAnimation(.dealing) {
                 shuffled = Confession.shuffled(written, using: &generator)
                 phase = .reading(0)
             }

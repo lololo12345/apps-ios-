@@ -44,7 +44,6 @@ struct ThermometerGameView: View {
                 .transition(.deal(reduceMotion: reduceMotion))
                 Spacer(minLength: 4)
             }
-            .motion(.spring(duration: 0.42, bounce: 0.16), value: phase)
         } controls: {
             controls
         }
@@ -197,11 +196,11 @@ struct ThermometerGameView: View {
             VStack(spacing: 10) {
                 BigButton(title: "Soy \(giver): ver el punto", symbol: "eye.fill", tint: tint, identifier: "thermo.peek") {
                     Haptics.tap(.medium)
-                    withAnimation { phase = .target }
+                    withAnimation(.dealing) { phase = .target }
                 }
                 BigButton(title: "Otra escala", symbol: "shuffle", tint: tint, prominent: false, identifier: "thermo.skip") {
                     Haptics.select()
-                    withAnimation(.spring(duration: 0.42, bounce: 0.16)) {
+                    withAnimation(.dealing) {
                         drawSpectrum()
                         dealt += 1
                     }
@@ -211,7 +210,7 @@ struct ThermometerGameView: View {
             BigButton(title: "Ya he dado la pista", symbol: "eye.slash.fill", tint: tint, identifier: "thermo.clue") {
                 Haptics.tap(.medium)
                 needle.value = 50
-                withAnimation { phase = .guess }
+                withAnimation(.dealing) { phase = .guess }
             }
         case .guess:
             BigButton(title: "¡Aquí!", symbol: "scope", tint: tint, identifier: "thermo.lock") {
@@ -237,7 +236,7 @@ struct ThermometerGameView: View {
     /// All in one change: the dial that leaves keeps its scale and its point instead of flashing the next ones. The
     /// needle goes back to the middle once the next clue has been given.
     private func newRound(dealing: Bool = true, passingTurn: Bool = false) {
-        withAnimation(dealing ? .default : nil) {
+        withAnimation(dealing ? .dealing : nil) {
             if passingTurn { session.nextTurn() }
             drawSpectrum()
             target = Thermometer.target(using: &generator)

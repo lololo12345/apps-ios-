@@ -61,7 +61,6 @@ struct PromptGameView: View {
                 }
                 Spacer(minLength: 8)
             }
-            .motion(.spring(duration: 0.3), value: pointingPhase)
         } controls: {
             controls
         }
@@ -170,7 +169,7 @@ struct PromptGameView: View {
 
     private func next(advanceTurn: Bool) {
         // All in one change: the card that leaves stays as it was, and the buttons go with it.
-        withAnimation(.spring(duration: 0.45, bounce: 0.18)) {
+        withAnimation(.dealing) {
             pointingPhase = .question
             if advanceTurn { session.nextTurn() }
             draw()

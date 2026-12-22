@@ -67,7 +67,6 @@ struct WouldRatherGameView: View {
                 .frame(height: 90)
                 Spacer(minLength: 4)
             }
-            .motion(.spring(duration: 0.3), value: phase)
         } controls: {
             controls
         }
@@ -143,7 +142,7 @@ struct WouldRatherGameView: View {
     }
 
     private func next() {
-        withAnimation(.spring(duration: 0.45, bounce: 0.18)) {
+        withAnimation(.dealing) {
             phase = .question
             draw()
         }

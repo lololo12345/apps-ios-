@@ -65,7 +65,6 @@ struct ImpostorGameView: View {
                 .transition(.deal(reduceMotion: reduceMotion))
                 Spacer(minLength: 8)
             }
-            .motion(.spring(duration: 0.42, bounce: 0.16), value: phase)
         } controls: {
             controls
         }
@@ -261,7 +260,7 @@ struct ImpostorGameView: View {
             BigButton(title: last ? "Todos lo han visto" : "Visto. Pasa a \(name(seat(for: step + 1)))",
                       symbol: last ? "checkmark" : "arrow.right", tint: tint, identifier: "impostor.seen") {
                 Haptics.tap(.medium)
-                withAnimation {
+                withAnimation(.dealing) {
                     hasPeeked = Self.revealForTests
                     phase = last ? .clues : .deal(step + 1)
                 }
@@ -270,7 +269,7 @@ struct ImpostorGameView: View {
         case .clues:
             BigButton(title: "¡A votar!", symbol: "hand.point.up.left.fill", tint: tint, identifier: "impostor.vote") {
                 Haptics.tap(.medium)
-                withAnimation { phase = .vote }
+                withAnimation(.dealing) { phase = .vote }
             }
         case .vote:
             VStack(spacing: 12) {
@@ -301,7 +300,7 @@ struct ImpostorGameView: View {
 
     /// All in one change: the card that leaves keeps its own word instead of flashing the next round's.
     private func newRound(dealing: Bool = true, passingTurn: Bool = false) {
-        withAnimation(dealing ? .default : nil) {
+        withAnimation(dealing ? .dealing : nil) {
             if passingTurn { session.nextTurn() }
             accused = nil
             hasPeeked = Self.revealForTests
@@ -321,7 +320,7 @@ struct ImpostorGameView: View {
         accused = choice
         if round.isImpostor(seat) {
             Haptics.success()
-            withAnimation { phase = .caught }
+            withAnimation(.dealing) { phase = .caught }
         } else {
             finish(.escaped)
         }
@@ -344,6 +343,6 @@ struct ImpostorGameView: View {
             session.give(ImpostorRound.escapePenalty, to: everyoneElse)
             Haptics.boom()
         }
-        withAnimation { phase = .result(outcome) }
+        withAnimation(.dealing) { phase = .result(outcome) }
     }
 }

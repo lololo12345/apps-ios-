@@ -48,10 +48,12 @@ struct CustomCardsView: View {
         .background(NightBackground(colors: [Neon.magenta, Neon.violet]))
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: mode) {
-            if !Self.games(for: mode).contains(game) { game = .neverHave }
-            notice = nil
+            withAnimation(.smooth(duration: 0.3)) {
+                if !Self.games(for: mode).contains(game) { game = .neverHave }
+                notice = nil
+            }
         }
-        .onChange(of: game) { notice = nil }
+        .onChange(of: game) { withAnimation(.smooth(duration: 0.3)) { notice = nil } }
         .sheet(isPresented: $pasting) {
             PasteCardsSheet(game: $game, mode: $mode) { batch in
                 withAnimation(.snappy) { notice = CustomCardRules.summary(of: batch) }
@@ -77,7 +79,8 @@ private struct NewCardField: View {
 
     @Environment(\.modelContext) private var context
     @State private var draft = ""
-    /// The last card tried that was already in the game. The warning stays while the field still says the same.
+    /// The last card tried that was already in the game. The warning stays while the field still says the same. It comes
+    /// and goes inside an animation, so the cards below make room for it instead of jumping.
     @State private var rejected: String?
     /// A card that is already there shakes the field.
     @State private var shakes: CGFloat = 0
@@ -93,7 +96,14 @@ private struct NewCardField: View {
                     .submitLabel(.done)
                     .onChange(of: draft) { _, text in
                         guard text.contains(where: \.isNewline) else {
-                            if !text.isEmpty, notice != nil { notice = nil }
+                            let staleNote = !text.isEmpty && notice != nil
+                            let staleWarning = rejected != nil && rejected != CustomCardRules.normalize(text, for: game)
+                            if staleNote || staleWarning {
+                                withAnimation(.snappy(duration: 0.25)) {
+                                    if staleNote { notice = nil }
+                                    if staleWarning { rejected = nil }
+                                }
+                            }
                             return
                         }
                         if text.split(whereSeparator: \.isNewline).count > 1 {
@@ -120,20 +130,15 @@ private struct NewCardField: View {
                 .accessibilityIdentifier("custom.add")
             }
             .modifier(ShakeEffect(shakes: shakes, amplitude: calmMotion ? 0 : 8))
-            if showsDuplicate {
+            if rejected != nil {
                 Label("Esa carta ya la tienes en este juego.", systemImage: "exclamationmark.circle.fill")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Neon.crimson.ink)
                     .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
-        .motion(.snappy(duration: 0.22), value: showsDuplicate)
-        .onChange(of: game) { rejected = nil }
-        .onChange(of: mode) { rejected = nil }
-    }
-
-    private var showsDuplicate: Bool {
-        rejected != nil && rejected == CustomCardRules.normalize(draft, for: game)
+        .onChange(of: game) { withAnimation(.smooth(duration: 0.3)) { rejected = nil } }
+        .onChange(of: mode) { withAnimation(.smooth(duration: 0.3)) { rejected = nil } }
     }
 
     private var placeholder: String {
@@ -160,9 +165,9 @@ private struct NewCardField: View {
             withAnimation(.snappy) {
                 CustomCard.insert(batch.cards, game: game, mode: mode, into: context)
                 notice = CustomCardRules.summary(of: batch)
+                rejected = nil
             }
             draft = ""
-            rejected = nil
             if batch.cards.isEmpty {
                 Haptics.warning()
             } else {
@@ -173,7 +178,7 @@ private struct NewCardField: View {
         }
         guard let card = CustomCardRules.normalize(text, for: game) else { return }
         guard !CustomCardRules.isDuplicate(card, of: existing) else {
-            rejected = card
+            withAnimation(.snappy(duration: 0.25)) { rejected = card }
             withAnimation(.linear(duration: 0.45)) { shakes += 1 }
             Haptics.warning()
             return
@@ -181,7 +186,8 @@ private struct NewCardField: View {
         // The new card opens its place at the top of the list.
         withAnimation(.snappy) {
             context.insert(CustomCard(game: game, mode: mode, text: card))
-            if notice != nil { notice = nil }
+            notice = nil
+            rejected = nil
         }
         draft = ""
         added += 1
@@ -286,9 +292,9 @@ private struct CustomCardList: View {
         let doomed = cards
         withAnimation(.snappy) {
             for card in doomed { context.delete(card) }
+            notice = nil
         }
         shown = Self.page
-        notice = nil
         Haptics.success()
     }
 }
