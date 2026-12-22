@@ -506,6 +506,23 @@ struct Workbench {
 
     @Test func theFirstTimeOfTheOthers() async throws { try await openEverything(preparing: 1) }
 
+    /// The same, once the home has rehearsed everything (`Rehearsal`): what each piece takes, all at once and unseen, and what is left for the
+    /// finger that opens it.
+    @Test func theFirstTimeRehearsed() async throws {
+        let games = GameKind.allCases.map { ActiveGame(kind: $0, mode: .normal) }
+        for piece in Rehearsal.pieces(games: games) {
+            try await Task.sleep(for: .milliseconds(60))
+            let start = Self.worked()
+            Rehearsal.rehearse(piece, session: session, tips: tips)
+            note(String(format: "%8.1f  ensayo de %@", Self.worked() - start, piece.name as NSString))
+        }
+        note("  aparte  imagen  segunda   (ya ensayado todo)")
+        for kind in GameKind.allCases { try await firstTime("juego: \(kind.title)", prepared: false, GameRouter(game: ActiveGame(kind: kind, mode: .normal))) }
+        try await firstTime("Ajustes", prepared: false, HomeSheet(sheet: .settings) {})
+        try await firstTime("¿Quién juega?", prepared: false, HomeSheet(sheet: .players) {})
+        try await firstTime("Marcador", prepared: false, HomeSheet(sheet: .scoreboard) {})
+    }
+
     private func openEverything(preparing half: Int) async throws {
         note("  aparte  imagen  segunda   (hacerlo sin enseñarlo; su primera imagen; y la segunda vez)")
         for (index, kind) in GameKind.allCases.enumerated() {

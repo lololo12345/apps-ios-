@@ -98,7 +98,7 @@ struct HomeView: View {
             withAnimation(.page) { session.hotUnlocked = true }
         }
         .onChange(of: mode, initial: true) { prepare(mode) }
-        .modifier(HomeStock(route: route, supply: supply))
+        .modifier(HomeStock(route: route, supply: supply, conductor: conductor))
         .modifier(HomeIcons(route: route, conductor: conductor))
         .modifier(HomePresentations(route: route, zoom: zoom))
         .onAppear {
@@ -484,7 +484,6 @@ private struct HomeVeil: View {
 private struct HomePresentations: ViewModifier {
     @Bindable var route: HomeRoute
     let zoom: Namespace.ID
-    @Environment(PartySession.self) private var session
 
     func body(content: Content) -> some View {
         content
@@ -496,27 +495,38 @@ private struct HomePresentations: ViewModifier {
                     .navigationTransition(.zoom(sourceID: game.id, in: zoom))
             }
             .sheet(item: $route.sheet) { sheet in
-                Group {
-                    switch sheet {
-                    case .players:
-                        NavigationStack {
-                            PlayersView()
-                                .toolbar {
-                                    ToolbarItem(placement: .confirmationAction) {
-                                        Button("Listo") { route.sheet = nil }
-                                    }
-                                }
-                        }
-                    case .scoreboard:
-                        ScoreboardView()
-                    case .settings:
-                        SettingsView()
-                            .modelContainer(CardStore.container)
-                    }
-                }
-                // Each sheet is a root of its own: it gets the display settings (Animaciones, Luz tenue…) again.
-                .displaySettings(session)
+                HomeSheet(sheet: sheet) { route.sheet = nil }
             }
+    }
+}
+
+/// What opens from the header of the home.
+struct HomeSheet: View {
+    let sheet: HomeRoute.Sheet
+    let close: () -> Void
+    @Environment(PartySession.self) private var session
+
+    var body: some View {
+        Group {
+            switch sheet {
+            case .players:
+                NavigationStack {
+                    PlayersView()
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("Listo", action: close)
+                            }
+                        }
+                }
+            case .scoreboard:
+                ScoreboardView()
+            case .settings:
+                SettingsView()
+                    .modelContainer(CardStore.container)
+            }
+        }
+        // Each sheet is a root of its own: it gets the display settings (Animaciones, Luz tenue…) again.
+        .displaySettings(session)
     }
 }
 
@@ -547,7 +557,9 @@ private struct HomeIcons: ViewModifier {
 private struct HomeStock: ViewModifier {
     let route: HomeRoute
     let supply: TileSupply
+    let conductor: IconConductor
     @Environment(PartySession.self) private var session
+    @Environment(TipJar.self) private var tips
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.pageTurn) private var turn
 
@@ -561,6 +573,11 @@ private struct HomeStock: ViewModifier {
         content.task(id: order) {
             guard let order, (try? await Task.sleep(for: .seconds(0.9))) != nil else { return }
             await supply.fill(order.sections, games: order.games)
+            // The bench measures what things take the first time, and the UI tests go straight to what they open.
+            guard !Task.isCancelled, !LaunchOptions.isUnitTesting, !LaunchOptions.holdsStill else { return }
+            // Of the games of both sections, once: they are the same screens.
+            let games = order.sections.flatMap { section in session.shownGames(for: section).map { ActiveGame(kind: $0, mode: section) } }
+            await Rehearsal.run(Rehearsal.pieces(games: games), session: session, tips: tips) { conductor.isResting }
         }
     }
 

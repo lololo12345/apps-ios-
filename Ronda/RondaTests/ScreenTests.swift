@@ -467,3 +467,72 @@ struct ScreenTests {
         #expect(GameKind.allCases.allSatisfy { SymbolShelf.names.contains($0.symbol) })
     }
 }
+
+/// What opens from the home is made once beforehand, while nobody touches anything (`Rehearsal`).
+@MainActor
+@Suite("Ensayos")
+struct RehearsalTests {
+    /// Nobody has played and nothing has been written down: a screen in no window doesn't know that it has been made.
+    @Test func aRehearsalLeavesNoTrace() throws {
+        let name = "ronda.tests.rehearsal.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let session = PartySession(defaults: defaults, uiTesting: false)
+        for player in ["Ana", "Leo", "Sara", "Hugo"] { #expect(session.addPlayer(named: player)) }
+        session.ageStatus = .adult
+        let tips = TipJar(defaults: defaults, uiTesting: true, testStore: nil)
+        func written() -> [String]? {
+            // A new session waits for whatever the others are still writing.
+            _ = PartySession(defaults: defaults, uiTesting: false)
+            return defaults.persistentDomain(forName: name)?.keys.sorted()
+        }
+        let ledger = session.ledger, turn = session.turn.current, kept = written()
+
+        let games = GameKind.allCases.map { ActiveGame(kind: $0, mode: $0.belongs(to: .normal) ? .normal : .hot) }
+        let pieces = Rehearsal.pieces(games: games)
+        // Every game and every sheet, each one once, and the first game before anything else.
+        #expect(Set(pieces.map(\.name)).count == pieces.count)
+        #expect(pieces.first?.name == "juego \(games[0].kind.rawValue)")
+        #expect(games.allSatisfy { game in pieces.contains { $0.name == "juego \(game.kind.rawValue)" } })
+        for piece in pieces { Rehearsal.rehearse(piece, session: session, tips: tips) }
+
+        #expect(session.ledger == ledger && session.turn.current == turn && session.players.count == 4)
+        #expect(written() == kept)
+    }
+
+    /// Games deal their first card as they appear, and clocks start with a task of their screen: neither happens here.
+    @Test func whatIsRehearsedNeverAppears() async throws {
+        let session = PartySession(defaults: .standard, uiTesting: true), tips = TipJar(defaults: .standard, uiTesting: true, testStore: nil)
+        var seen: [String] = []
+        let piece = Rehearsal.Piece("prueba que mira") {
+            Text(verbatim: "hola").onAppear { seen.append("aparece") }.task { seen.append("empieza") }
+        }
+        Rehearsal.rehearse(piece, session: session, tips: tips)
+        try await Task.sleep(for: .milliseconds(250))
+        #expect(seen.isEmpty)
+    }
+
+    /// With a finger on the screen it waits, and as soon as something opens it stops.
+    @Test func aRehearsalWaitsForAGoodMoment() async {
+        let session = PartySession(defaults: .standard, uiTesting: true), tips = TipJar(defaults: .standard, uiTesting: true, testStore: nil)
+        var made: [String] = [], looks = 0
+        let pieces = ["una", "otra"].map { name in Rehearsal.Piece("prueba \(name)") { Self.noted { made.append(name) } } }
+        await Rehearsal.run(pieces, session: session, tips: tips) {
+            looks += 1
+            return looks > 3
+        }
+        #expect(made == ["una", "otra"] && looks == 5)
+        // What has been rehearsed once is not made again.
+        await Rehearsal.run(pieces, session: session, tips: tips) { true }
+        #expect(made == ["una", "otra"])
+        let late = Task { await Rehearsal.run([Rehearsal.Piece("prueba tarde") { Self.noted { made.append("tarde") } }], session: session, tips: tips) { true } }
+        late.cancel()
+        await late.value
+        #expect(made == ["una", "otra"])
+    }
+
+    private static func noted(_ note: () -> Void) -> some View {
+        note()
+        return Text(verbatim: "hola")
+    }
+}

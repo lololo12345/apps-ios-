@@ -36,6 +36,7 @@ final class IconConductor {
     @ObservationIgnored private var isScrolling = false
     @ObservationIgnored private var quietUntil = Date.distantPast
     @ObservationIgnored private var lastTouch = Date.now
+    @ObservationIgnored private var lastGesture = Date.distantPast
     @ObservationIgnored private var last: GameKind?
     /// Games opened since the app started.
     @ObservationIgnored private var opened: Set<GameKind> = []
@@ -112,6 +113,9 @@ final class IconConductor {
         }
     }
 
+    /// Nobody is touching anything and no icon is in the middle of its gesture: a good moment for whatever keeps the phone busy for an instant.
+    var isResting: Bool { !isQuiet && Date.now.timeIntervalSince(lastTouch) > 1 && Date.now.timeIntervalSince(lastGesture) > 1.2 }
+
     // MARK: - Choosing
 
     private var isQuiet: Bool { isScrolling || Date.now < quietUntil }
@@ -159,6 +163,7 @@ final class IconConductor {
 
     private func play(_ kind: GameKind) {
         last = kind
+        lastGesture = .now
         cue(for: kind, in: section).plays += 1
     }
 
