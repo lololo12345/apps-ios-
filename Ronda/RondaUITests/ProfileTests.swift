@@ -3,7 +3,8 @@ import XCTest
 /// Not a check: each test repeats one thing over and over while `.github/workflows/profile.yml` takes samples of the app, built like the
 /// real one (Release), to find with data what makes a change of screen heavy. Skipped in every other run.
 ///
-/// Every scene moves for some 40 seconds and never waits for the app to stand still.
+/// Every scene gives the sign to start measuring (`measure`), moves for some 40 seconds and never waits for the app to stand
+/// still.
 final class ProfileTests: Walk {
     override func setUpWithError() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["PROFILE"] == "1", "Solo cuando se mide")
@@ -14,6 +15,7 @@ final class ProfileTests: Walk {
     @MainActor
     func testRest() {
         _ = open()
+        measure()
         rest(34)
     }
 
@@ -21,6 +23,7 @@ final class ProfileTests: Walk {
     @MainActor
     func testScroll() {
         let app = open()
+        measure()
         for _ in 0..<9 {
             app.swipeUp(velocity: .fast)
             rest(0.9)
@@ -33,6 +36,7 @@ final class ProfileTests: Walk {
     @MainActor
     func testOpenAndClose() {
         let app = open()
+        measure()
         for _ in 0..<9 {
             tap("game.normal.neverHave", app, then: 1.2)
             tap("game.close", app, then: 1.2)
@@ -44,6 +48,7 @@ final class ProfileTests: Walk {
     func testCards() {
         let app = open()
         tap("game.normal.neverHave", app)
+        measure()
         for _ in 0..<26 { tap("prompt.next", app, then: 0.8) }
     }
 
@@ -53,6 +58,7 @@ final class ProfileTests: Walk {
         let app = open()
         tap("mode.hot", app)
         tap("hot.accept", app)
+        measure()
         for _ in 0..<7 {
             tap("mode.normal", app, then: 1.2)
             tap("mode.hot", app, then: 1.2)
@@ -68,6 +74,7 @@ final class ProfileTests: Walk {
     @MainActor
     func testSheets() {
         let app = open()
+        measure()
         for _ in 0..<4 {
             tap("home.settings", app, then: 1.2)
             tap("Listo", app, then: 1)
@@ -82,8 +89,29 @@ final class ProfileTests: Walk {
     @MainActor
     func testEveryGame() {
         let app = open()
+        measure()
         for game in ["neverHave", "mostLikely", "truthOrDrink", "impostor", "jury", "confessions", "forehead", "thermometer"] {
             play("game.normal.\(game)", in: app) {}
+        }
+    }
+
+    /// The wheel, one spin after another: the longest animation of the app.
+    @MainActor
+    func testRoulette() {
+        let app = open()
+        play("game.normal.roulette", in: app) {
+            measure()
+            for _ in 0..<8 { tap("roulette.spin", app, then: 4) }
+        }
+    }
+
+    /// The fuse of the bomb, burning until it goes off.
+    @MainActor
+    func testBomb() {
+        let app = open()
+        play("game.normal.bomb", in: app) {
+            measure()
+            tap("bomb.start", app, then: 32)
         }
     }
 
@@ -93,8 +121,16 @@ final class ProfileTests: Walk {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-film", "-revealAnswers"]
         app.launch()
-        // The time it takes to start measuring.
-        rest(5)
+        // The home comes to rest.
+        rest(3)
         return app
+    }
+
+    /// What has to be measured starts now: `profile.yml` waits for this file (the simulator shares the disk of the Mac), so the
+    /// time it took to open the app is left out.
+    @MainActor
+    private func measure() {
+        FileManager.default.createFile(atPath: "/tmp/perfil-listo", contents: nil)
+        rest(1.5)
     }
 }

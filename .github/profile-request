@@ -1,3 +1,3 @@
 Ronda
 
-2: las llamas y el trofeo ya no se redibujan en cada fotograma; muestras desde el principio de cada escena.
+3: el fondo es un cuadro ya pintado, la cabecera y las fichas no se repintan al cambiar de apartado, y se mide solo la escena.

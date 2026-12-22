@@ -1,9 +1,10 @@
 name: Perfil
 
 # Mide en qué gasta el tiempo la app: cada test de `<App>UITests/ProfileTests.swift` repite una cosa (abrir y cerrar un juego, pasar
-# cartas, cambiar de apartado…) con la app compilada como la de verdad (Release) mientras se toman muestras de sus hilos, con
-# Instruments si consigue engancharse a ella y si no con `sample`. No comprueba nada ni bloquea la CI: se lanza a mano, o al cambiar
-# `.github/profile-request` (su primera línea es la app).
+# cartas, cambiar de apartado…) con la app compilada como la de verdad (Release) mientras `sample` toma muestras de sus hilos
+# (Instruments no consigue engancharse a una app del simulador en estas máquinas). La escena avisa, con el archivo
+# /tmp/perfil-listo, de que ya empieza lo que hay que medir: el arranque de la app queda fuera. No comprueba nada ni bloquea la
+# CI: se lanza a mano, o al cambiar `.github/profile-request` (su primera línea es la app; con «solo: testA testB», solo esas).
 on:
   workflow_dispatch:
   push:
@@ -56,52 +57,30 @@ jobs:
           XCTESTRUN=$(ls DerivedData/Build/Products/*.xctestrun | head -1)
           APP_PATH="DerivedData/Build/Products/Release-iphonesimulator/$APP.app"
           BUNDLE=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP_PATH/Info.plist")
-          # The first launch on a cold simulator is slow, and nobody's fault. Meanwhile, which way can Instruments get hold of the app?
-          # Finding out that it can't takes it up to a minute: better now than in the middle of every scene.
+          # The first launch on a cold simulator is slow, and nobody's fault: out of what is measured.
           xcrun simctl install "$SIM_ID" "$APP_PATH"
-          PID=$(xcrun simctl launch "$SIM_ID" "$BUNDLE" -uiTesting | sed 's/.*: //')
+          xcrun simctl launch "$SIM_ID" "$BUNDLE" -uiTesting || true
           sleep 8
-          mkdir -p perfil prueba
-          HOW=""
-          for WAY in "--device $SIM_ID --attach $PID" "--device $SIM_ID --attach $APP" "--attach $APP"; do
-            echo "Instruments con $WAY"
-            if perl -e 'alarm shift; exec @ARGV' 75 xcrun xctrace record --template 'Time Profiler' $WAY --time-limit 3s --no-prompt \
-                 --output prueba/$RANDOM.trace; then
-              HOW="$WAY"
-              break
-            fi
-          done
-          HOW=${HOW//$PID/PID}
-          echo "Se medirá con: ${HOW:-sample}"
           xcrun simctl terminate "$SIM_ID" "$BUNDLE" || true
-          for SCENE in $(sed -n 's/^ *func \(test[A-Za-z]*\)().*/\1/p' "${APP}UITests/ProfileTests.swift"); do
+          mkdir -p perfil
+          READY=/tmp/perfil-listo
+          ONLY=$(sed -n 's/^solo: *//p' ../.github/profile-request)
+          for SCENE in ${ONLY:-$(sed -n 's/^ *func \(test[A-Za-z]*\)().*/\1/p' "${APP}UITests/ProfileTests.swift")}; do
             echo "::group::$SCENE"
-            xcrun simctl terminate "$SIM_ID" "$BUNDLE" 2>/dev/null || true
+            rm -f "$READY"
             TEST_RUNNER_PROFILE=1 xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM_ID" \
               -only-testing:"${APP}UITests/ProfileTests/$SCENE" > "perfil/$SCENE.log" 2>&1 &
             TEST=$!
-            PID=""
-            for _ in $(seq 480); do
-              PID=$(pgrep -x "$APP" | head -1 || true)
-              [ -n "$PID" ] && break
+            for _ in $(seq 960); do
+              { [ -e "$READY" ] || ! kill -0 "$TEST" 2>/dev/null; } && break
               sleep 0.25
             done
-            echo "pid $PID"
-            if [ -z "$HOW" ] || ! xcrun xctrace record --template 'Time Profiler' ${HOW//PID/$PID} --time-limit 34s --no-prompt \
-                 --output "perfil/$SCENE.trace"; then
-              # One every 4 ms: more often, the app is stopped so much that it no longer moves like the real one.
-              sudo sample "$PID" 30 4 -mayDie -file "perfil/$SCENE.sample.txt" || true
-            fi
+            [ -e "$READY" ] && echo "empieza la escena" || echo "la escena no ha avisado"
+            PID=$(pgrep -x "$APP" | head -1 || true)
+            # One every 4 ms: more often, the app is stopped so much that it no longer moves like the real one.
+            [ -n "$PID" ] && sudo sample "$PID" 30 4 -mayDie -file "perfil/$SCENE.sample.txt" || true
             wait "$TEST" || true
             grep -E "error:|Falta|Executed" "perfil/$SCENE.log" | cut -c1-200 | sort -u | head -10 || true
-            if [ -d "perfil/$SCENE.trace" ]; then
-              xcrun xctrace export --input "perfil/$SCENE.trace" --toc > "perfil/$SCENE.toc.xml" || true
-              xcrun xctrace export --input "perfil/$SCENE.trace" \
-                --xpath '/trace-toc/run[@number="1"]/data/table[@schema="time-profile"]' > "perfil/$SCENE.xml" || true
-              ls -lh "perfil/$SCENE.xml"
-              gzip -f "perfil/$SCENE.xml"
-              rm -rf "perfil/$SCENE.trace"
-            fi
             echo "::endgroup::"
           done
           ls -lh perfil
