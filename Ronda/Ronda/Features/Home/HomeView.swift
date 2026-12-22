@@ -234,10 +234,6 @@ private struct GamesPage: View {
                 // Only a tile most of which can be seen ever moves its icon.
                 .onScrollVisibilityChange(threshold: 0.6) { conductor.setVisible(kind, in: mode, $0) }
                 .accessibilityIdentifier("game.\(mode.rawValue).\(kind.rawValue)")
-                // The rows give a little as they come onto the screen, like a spring let go, and catch up with the rest.
-                .scrollTransition(.interactive, axis: .vertical) { content, phase in
-                    content.offset(y: reduceMotion ? 0 : CGFloat(phase.value) * 16)
-                }
                 // Staggered entrance the first time the home appears: each tile rises into place after the one before.
                 .offset(y: settled || reduceMotion ? 0 : 48 + CGFloat(index) * 10)
                 .motion(reduceMotion ? nil : .spring(duration: 0.55, bounce: 0.18).delay(Double(index) * 0.035), value: settled)
@@ -427,6 +423,9 @@ struct GameTile: View {
     var lexicon = Lexicon(soberMode: false)
     /// The home screen's conductor tells the icon when to move.
     var cue: IconConductor.Cue?
+    /// Every tile is as tall as the rest, and all of them grow with the size of the text.
+    @ScaledMetric(relativeTo: .title3) private var height: CGFloat = 150
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let colors = kind.gradient(for: mode)
@@ -445,9 +444,9 @@ struct GameTile: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.leading)
-                .lineLimit(2)
+                .lineLimit(typeSize > .xLarge ? 3 : 2)
         }
-        .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: height, alignment: .topLeading)
         .background(alignment: .bottomTrailing) {
             Image(systemName: kind.symbol)
                 .font(.system(size: 76, weight: .black))

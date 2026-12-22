@@ -1,0 +1,61 @@
+import XCTest
+
+/// Hands to walk through the app without ever waiting for it to stand still, as people do. `FilmTests` is recorded on video and
+/// `ProfileTests` is measured; neither checks anything, and both are skipped in every normal run.
+class Walk: XCTestCase {
+    override func setUpWithError() throws {
+        continueAfterFailure = true
+    }
+
+    @MainActor
+    func rest(_ seconds: Double) { Thread.sleep(forTimeInterval: seconds) }
+
+    @MainActor
+    func tap(_ id: String, _ app: XCUIApplication, then seconds: Double = 1.4) {
+        let button = app.buttons[id].firstMatch
+        guard button.waitForExistence(timeout: 6) else { return XCTFail("Falta \(id)") }
+        button.tap()
+        rest(seconds)
+    }
+
+    /// Opens a game from its tile, plays it and goes back home.
+    @MainActor
+    func play(_ id: String, in app: XCUIApplication, _ steps: () -> Void) {
+        let tile = app.buttons[id]
+        let screen = app.windows.firstMatch.frame
+        var swipes = 0
+        while !(tile.exists && tile.frame.minY > 110 && tile.frame.maxY < screen.maxY - 40) && swipes < 10 {
+            // Down the list; past the end, back up from the start.
+            if swipes < 6 { app.swipeUp(velocity: .slow) } else { app.swipeDown(velocity: .fast) }
+            rest(0.8)
+            swipes += 1
+        }
+        guard tile.exists else { return XCTFail("Falta \(id)") }
+        // A tap on a list that is still gliding only stops it, as in any app: first it comes to rest.
+        var place = tile.frame
+        for _ in 0..<10 {
+            rest(0.4)
+            let now = tile.frame
+            if now == place { break }
+            place = now
+        }
+        tile.tap()
+        rest(1.6)
+        steps()
+        tap("game.close", app, then: 1.6)
+    }
+
+    /// XCUITest waits for the app to stand still around every tap, and here everything must be seen moving: the wait is
+    /// taken away (from the test runner, never from the app).
+    @MainActor
+    static func stopWaitingForStillness() {
+        #if canImport(ObjectiveC)
+        guard let type = NSClassFromString("XCUIApplicationProcess") else { return }
+        let atOnce: @convention(block) (AnyObject, Bool, Bool) -> Bool = { _, _, _ in true }
+        for name in ["waitForQuiescenceIncludingAnimationsIdle:isPreEvent:", "waitForQuiescenceIncludingAnimationsIdle:"] {
+            guard let method = class_getInstanceMethod(type, NSSelectorFromString(name)) else { continue }
+            method_setImplementation(method, imp_implementationWithBlock(atOnce))
+        }
+        #endif
+    }
+}

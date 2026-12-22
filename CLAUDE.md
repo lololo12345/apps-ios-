@@ -43,6 +43,8 @@
    textos cortados, solapes, contraste, datos vacíos. Si algo se ve mal, se arregla antes de entregar.
    Las transiciones no se ven en una captura: cambia `.github/film-request` (primera línea, la app) y `film.yml` graba en vídeo
    el recorrido de `<App>UITests/FilmTests.swift`. Descarga el artefacto `film` y saca los fotogramas con `ffmpeg`.
+   Para saber en qué gasta el tiempo cada cambio de pantalla: `.github/profile-request` y `profile.yml` (Instruments, en Release;
+   escenas en `<App>UITests/ProfileTests.swift`, artefacto `perfil`).
 5. Entrega el `.ipa` solo de un commit con la CI en verde, y comprueba que el widget va dentro (`Payload/<App>.app/PlugIns`).
 6. Actualiza el README de la app con las mejores capturas (`<App>/docs/screenshots/`).
 
@@ -105,6 +107,16 @@
   que tiene debajo (salta): anima donde cambia el dato.
 - El modo de bajo consumo apaga los brillos y lo que se mueve solo, nunca las transiciones: esas solo se quitan con «Reducir
   movimiento» o con Animaciones → Sin.
+- Una animación implícita se apoya en la causa (la opción elegida, el dedo), nunca en una medida (`value: rect`): al abrir una hoja,
+  la primera medida también es un cambio, y la lente entra «buscando su sitio».
+- Lo que crece desde el suelo (barras, podios) necesita un hueco fijo con la altura final y `alignment: .bottom`; si solo se anima
+  `frame(height:)` dentro de un `VStack`, crece hacia abajo.
+- «Intro» en un `TextField` de una línea cierra el teclado, y volver a enfocar lo hace botar. Para escribir varios seguidos:
+  `axis: .vertical` y tratar el salto de línea en `onChange`. Al salir de la pantalla, `endEditing(true)` antes de cambiarla.
+- El cristal tarda más de medio segundo en pasar de claro a oscuro, y lo demás cambia al instante: encima va una foto de la pantalla
+  que se desvanece (`ScreenMelt` en Ronda).
+- Los efectos que dependen del sitio en la lista (`scrollTransition`) se ven también en reposo: con desplazamiento, la última fila
+  queda más separada que las demás.
 - Dentro de un `GlassEffectContainer`, el cristal sigue a su vista cuando se MUEVE, pero no cuando se ENCOGE (`scaleEffect`,
   `scrollTransition` con escala, un estilo de botón que encoge): asoma un segundo borde por abajo y por la derecha. Ahí solo
   desplazamientos y cambios de tamaño reales; los botones, con `GlassKeyStyle` (se hunden y se encienden, como en Ronda).
