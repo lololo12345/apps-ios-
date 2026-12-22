@@ -29,7 +29,7 @@ if [ ! -f "$MODULES/ready" ]; then
   }
   stub UIKit
   stub SwiftUI
-  stub StoreKit & stub SwiftData & stub CoreMotion & stub UniformTypeIdentifiers & stub XCTest & wait
+  stub StoreKit & stub SwiftData & stub CoreMotion & stub Metal & stub UniformTypeIdentifiers & stub XCTest & wait
   stub StoreKitTest
   touch "$MODULES/ready"
 fi
