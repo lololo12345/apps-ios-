@@ -98,19 +98,13 @@ struct HomeView: View {
                     // The card first learns how it will leave; the games come in on the next update.
                     consentAccepted = true
                 }
-                .transition(consentTransition)
+                // Accepted, it leaves by the left as the games come in after it, like a page turned.
+                .transition(.modePage(consentAccepted ? .normal : .hot, calm: reduceMotion, speed: speed))
             } else {
                 page(.hot)
                     .transition(.modePage(.hot, calm: reduceMotion, speed: speed))
             }
         }
-    }
-
-    /// Accepted, the Hot warning leaves by the left as the games come in after it, like a page turned.
-    private var consentTransition: AnyTransition {
-        let side = AnyTransition.modePage(.hot, calm: reduceMotion, speed: speed)
-        guard consentAccepted, !reduceMotion else { return side }
-        return .asymmetric(insertion: side, removal: AnyTransition.move(edge: .leading).animation(speed.adjust(.page)))
     }
 
     private var header: some View {
