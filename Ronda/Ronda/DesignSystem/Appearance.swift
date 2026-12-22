@@ -39,11 +39,13 @@ enum Appearance: String, CaseIterable, Identifiable, Sendable {
 struct AppearancePicker: View {
     @Binding var selection: Appearance
     @Environment(\.calmMotion) private var calmMotion
+    @Environment(\.motionSpeed) private var speed
 
     var body: some View {
         LensTrack(options: Appearance.allCases, selection: selection, spacing: 6,
                   bubble: AnyShape(TileLens.shape), liftScale: TileLens.liftScale,
                   select: { option in
+                      ScreenMelt.play(speed: speed.symbolSpeed)
                       withAnimation(calmMotion ? .smooth(duration: 0.2) : .bouncy(duration: 0.4, extraBounce: 0.08)) {
                           selection = option
                       }

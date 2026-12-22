@@ -191,6 +191,16 @@ private struct LensPlacement {
         return CGRect(x: x - target.width / 2, y: target.minY, width: target.width, height: target.height)
     }
 
+    /// What makes the lens travel: another option chosen, or the finger. Whatever else moves it (the sheet around it
+    /// finds its size, the text gets bigger) puts it where it belongs at once: nobody should ever see a lens looking for
+    /// its place as a screen comes in.
+    var cause: Cause { Cause(chosen: chosen, finger: drag.point) }
+
+    struct Cause: Equatable {
+        let chosen: Int
+        let finger: CGPoint?
+    }
+
     /// Glued to the finger while sliding (a hint of smoothing, no lag you can feel); a springy landing otherwise.
     var animation: Animation {
         if drag.point != nil { return .interactiveSpring(response: 0.16, dampingFraction: 0.86) }
@@ -245,7 +255,7 @@ private struct LensLayer<Content: View>: View {
                 .offset(x: rect.midX - width / 2, y: rect.midY - height / 2)
                 // When the lens moves and lands at once, the springy landing wins, so the drop back into the track
                 // wobbles like a drop of liquid.
-                .motion(place.animation, value: rect)
+                .motion(place.animation, value: place.cause)
                 .motion(.snappy(duration: 0.24), value: lifted)
                 .allowsHitTesting(false)
         }

@@ -46,54 +46,46 @@ struct CircleGameView: View {
                     .accessibilityIdentifier("circle.status")
                 }
 
-                if let drawn {
-                    ZStack {
+                // The deck waits face down: the first card turns over in its place, like all the ones after it.
+                ZStack {
+                    if let drawn {
                         SpanishCardView(card: drawn.card, size: 130)
                             .id(drawn.card.id)
                             .transition(.flip(reduceMotion: reduceMotion))
+                    } else {
+                        CardBackView(colors: colors, size: 130)
+                            .transition(.flip(reduceMotion: reduceMotion))
                     }
-                    .frame(height: 130 * 1.45)
-                    // One pane for every card: the new rule melts into it and the pane grows or shrinks to fit.
-                    VStack(spacing: 8) {
+                }
+                .frame(height: 130 * 1.45)
+                // One pane for everything: the new rule melts into it and the pane grows or shrinks to fit.
+                VStack(spacing: 8) {
+                    if let drawn {
                         if let drawer = drawn.drawer {
                             Text("Carta de \(drawer.name)".uppercased())
                                 .font(.footnote.weight(.heavy))
                                 .tracking(1.2)
                                 .foregroundStyle(.secondary)
                         }
-                        Text(drawn.rule.title)
-                            .font(.title2.weight(.black))
-                            .gradientText(drawn.finalKing ? [Neon.crimson, Neon.orange] : colors)
-                        Text(session.lexicon.adapt(drawn.rule.detail))
-                            .font(.body)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                        // «Apuntado en el marcador…»
-                        if let autoNote {
-                            Text(autoNote)
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(Neon.amber.ink)
-                        }
                     }
-                    .contentTransition(.opacity)
-                    .frame(maxWidth: .infinity)
-                    .neonCard(colors, padding: 18)
-                    .transition(.pop(calm: reduceMotion))
-                    .accessibilityIdentifier("circle.rule")
-                } else {
-                    VStack(spacing: 10) {
-                        Image(systemName: "suit.club.fill")
-                            .font(.system(size: 64))
-                            .gradientText(colors)
-                            // The club turns over now and then, like the cards about to come out.
-                            .idleIconMotion(.flip, rest: 2.6)
-                        Text("Las cartas están en círculo. Por turnos, sacad una y cumplid su norma.")
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
+                    Text(drawn?.rule.title ?? "Las cartas, en círculo")
+                        .font(.title2.weight(.black))
+                        .gradientText(drawn?.finalKing == true ? [Neon.crimson, Neon.orange] : colors)
+                    Text(drawn.map { session.lexicon.adapt($0.rule.detail) } ?? "Por turnos, sacad una y cumplid su norma.")
+                        .font(.body)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                    // «Apuntado en el marcador…»
+                    if let autoNote {
+                        Text(autoNote)
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Neon.amber.ink)
                     }
-                    .padding(.vertical, 40)
                 }
+                .contentTransition(.opacity)
+                .frame(maxWidth: .infinity)
+                .neonCard(colors, padding: 18)
+                .accessibilityIdentifier("circle.rule")
                 Spacer(minLength: 0)
             }
         } controls: {

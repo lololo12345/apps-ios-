@@ -113,7 +113,8 @@ final class FilmTests: XCTestCase {
             field.typeText(name + "\n")
             rest(0.8)
         }
-        tap("players.start", app, then: 3)
+        // Long enough to see the home screen settle after its first entrance.
+        tap("players.start", app, then: 7)
     }
 
     // MARK: - Hands
@@ -142,6 +143,14 @@ final class FilmTests: XCTestCase {
             swipes += 1
         }
         guard tile.exists else { return XCTFail("Falta \(id)") }
+        // A tap on a list that is still gliding only stops it, as in any app: first it comes to rest.
+        var place = tile.frame
+        for _ in 0..<10 {
+            rest(0.4)
+            let now = tile.frame
+            if now == place { break }
+            place = now
+        }
         tile.tap()
         rest(1.6)
         steps()

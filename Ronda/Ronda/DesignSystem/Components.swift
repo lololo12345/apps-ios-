@@ -573,6 +573,59 @@ struct SpanishCardView: View {
     }
 }
 
+/// The back of the same deck: a club on a panel in the game's colours. It has the size and the outline of `SpanishCardView`,
+/// which it turns into when the first card is drawn.
+struct CardBackView: View {
+    let colors: [Color]
+    var size: CGFloat = 170
+
+    var body: some View {
+        let tint = colors.first ?? Neon.cyan
+        let panel = RoundedRectangle(cornerRadius: size * 0.07, style: .continuous)
+        ZStack {
+            RoundedRectangle(cornerRadius: size * 0.1, style: .continuous)
+                .fill(Color(hex: 0xFBF7EE))
+            panel
+                .fill(LinearGradient(colors: colors.map { $0.mix(with: Neon.ink, by: 0.55) }, startPoint: .topLeading, endPoint: .bottomTrailing))
+                .overlay { CardLattice().stroke(.white.opacity(0.13), lineWidth: 1).clipShape(panel) }
+                .overlay { panel.strokeBorder(tint.opacity(0.75), lineWidth: 1.5) }
+                .padding(size * 0.06)
+            Image(systemName: "suit.club.fill")
+                .font(.system(size: size * 0.4))
+                .gradientText(colors.map { $0.mix(with: .white, by: 0.35) })
+                // The club turns over now and then, like the cards about to come out.
+                .idleIconMotion(.flip, rest: 2.6)
+        }
+        .frame(width: size, height: size * 1.45)
+        .background {
+            RoundedRectangle(cornerRadius: size * 0.2, style: .continuous)
+                .fill(RadialGradient(colors: [tint.opacity(0.4), tint.opacity(0.12), .clear], center: .center,
+                                     startRadius: size * 0.2, endRadius: size * 0.95))
+                .padding(-size * 0.25)
+                .offset(y: 8)
+                .allowsHitTesting(false)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// The crossed lines printed on the back of a card.
+private struct CardLattice: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let step: CGFloat = 13
+        var x = -rect.height
+        while x < rect.width {
+            path.move(to: CGPoint(x: rect.minX + x, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.minX + x + rect.height, y: rect.maxY))
+            path.move(to: CGPoint(x: rect.minX + x + rect.height, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.minX + x, y: rect.maxY))
+            x += step
+        }
+        return path
+    }
+}
+
 /// Glossy round badge with a symbol over a neon gradient (game tiles, stats).
 /// Plain shapes, not glass: tiles that open a game with the zoom transition must not carry `glassEffect`.
 struct NeonBadge: View {

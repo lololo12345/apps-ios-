@@ -734,7 +734,18 @@ final class RondaUITests: XCTestCase {
             snapshot(name, app)
         }
         app.buttons["tutorial.start"].tap()
-        XCTAssertTrue(app.textFields["players.field"].waitForExistence(timeout: 5))
+
+        // Return seats each player and the field waits for the next one. A name that is already there stays, to be fixed.
+        let field = app.textFields["players.field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        for name in ["Ana", "Leo", "Ana"] { field.typeText(name + "\n") }
+        XCTAssertTrue(app.staticTexts["Ese nombre ya está o no es válido."].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.staticTexts["2 jugadores · arrastra para cambiar el orden"].exists)
+        snapshot("85-players-return", app)
+        XCTAssertTrue(app.buttons["players.start"].isEnabled)
+        app.buttons["players.start"].tap()
+        XCTAssertTrue(app.buttons["home.settings"].waitForExistence(timeout: 8))
     }
 
     /// The welcome pages in light mode, for someone under 18 (points, no Hot), and again from Ajustes.

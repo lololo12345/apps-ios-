@@ -102,20 +102,25 @@ struct ScoreboardView: View {
     private func step(_ standing: SipLedger.Standing) -> some View {
         // Ties share a step: medal and height follow the ranking position, not the slot.
         let rank = min(max(standing.position - 1, 0), 2)
-        let height: CGFloat = grown ? [150, 110, 80][rank] : 28
+        let full: CGFloat = [150, 110, 80][rank]
+        let low: CGFloat = 28
         // Each step is a block of tinted Liquid Glass: gold, orange and magenta, with a magenta glow at its foot.
         let tint = [Neon.amber, Neon.orange, Neon.magenta][rank]
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         return VStack(spacing: 6) {
-            Text(["🥇", "🥈", "🥉"][rank]).font(.largeTitle)
-                .contentTransition(.opacity)
-                // The medal pops out once its step is up.
-                .scaleEffect(grown ? 1 : 0.2, anchor: .bottom)
-                .motion(rise(after: 0.45 + Double(2 - rank) * 0.16), value: grown)
-            podiumName(standing.player.name)
+            VStack(spacing: 6) {
+                Text(["🥇", "🥈", "🥉"][rank]).font(.largeTitle)
+                    .contentTransition(.opacity)
+                    // The medal pops out once its step is up.
+                    .scaleEffect(grown ? 1 : 0.2, anchor: .bottom)
+                    .motion(rise(after: 0.45 + Double(2 - rank) * 0.16), value: grown)
+                podiumName(standing.player.name)
+            }
+            // Whoever is on the step rides up with it.
+            .offset(y: grown ? 0 : full - low)
             shape
                 .fill(LinearGradient(colors: [.white.opacity(0.28), .clear, Neon.magenta.opacity(0.45)], startPoint: .top, endPoint: .bottom))
-                .frame(height: height)
+                .frame(height: grown ? full : low)
                 .glassPane(tint.opacity(0.85), in: shape)
                 .overlay {
                     shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.7), .white.opacity(0.1)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
@@ -129,6 +134,8 @@ struct ScoreboardView: View {
                         .padding(.top, 10)
                         .opacity(grown ? 1 : 0)
                 }
+                // Its foot never leaves the ground: the step has its whole place from the start and fills it from below.
+                .frame(height: full, alignment: .bottom)
         }
         .frame(maxWidth: .infinity)
         // Like a real podium: third first, then second, and the winner last.

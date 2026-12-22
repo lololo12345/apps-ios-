@@ -168,7 +168,13 @@ private struct GamesPage: View {
         let movable = games.filter { session.players.count >= $0.minimumPlayers }
         VStack(alignment: .leading, spacing: 20) {
             if mode == .normal {
+                // The first time it comes in with the rest, between the picker above and the tiles (it stood there alone
+                // while everything else was still on its way).
                 intensityPicker
+                    .opacity(settled ? 1 : 0)
+                    .scaleEffect(settled || reduceMotion ? 1 : 0.96)
+                    .offset(y: settled || reduceMotion ? 0 : 16)
+                    .motion(reduceMotion ? nil : .spring(duration: 0.55, bounce: 0.2).delay(0.18), value: settled)
             }
             // One container for every tile, like the stats above: the glass of the whole grid is drawn in one pass
             // while it scrolls, instead of one pass per tile. Its spacing is well under the gap, so tiles never melt.

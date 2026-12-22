@@ -85,6 +85,9 @@ struct PlayersView: View {
             if isFirstRun {
                 BigButton(title: session.players.count < 2 ? "Añade al menos 2 jugadores" : "¡A jugar!", symbol: "party.popper.fill", tint: Neon.magenta, identifier: "players.start") {
                     Haptics.success()
+                    // The keyboard goes down as the page leaves. By itself it would stay up over the home screen until the
+                    // very end, and then vanish.
+                    UIApplication.shared.frontWindow?.endEditing(true)
                     session.setupDone = true
                 }
                 .disabled(session.players.count < 2)
@@ -103,8 +106,10 @@ struct PlayersView: View {
 private struct PlayerEntry: View {
     @Environment(PartySession.self) private var session
     @Environment(\.calmMotion) private var calmMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var draft = ""
-    @State private var rejected = false
+    /// The last name that could not go in. The warning stays while the field still says the same.
+    @State private var rejected: String?
     /// A name that can't go in shakes the field, like a wrong password.
     @State private var shakes: CGFloat = 0
     /// Players added from here: the + turns once for each one.
@@ -113,19 +118,20 @@ private struct PlayerEntry: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            TextField("Nombre", text: $draft)
+            // Vertical so that Return writes a line break, which adds the name (`typed`). In a field of a single line it closes
+            // the keyboard: it went down and came back up with every player.
+            TextField("Nombre", text: $draft, axis: .vertical)
+                .lineLimit(1...(typeSize.isAccessibilitySize ? 2 : 1))
                 .textInputAutocapitalization(.words)
                 .autocorrectionDisabled()
                 .submitLabel(.next)
                 .focused($fieldFocused)
-                .onSubmit { add() }
-                // The warning goes away as soon as the name is being fixed.
-                .onChange(of: draft) { if rejected { withAnimation(.snappy) { rejected = false } } }
+                .onChange(of: draft) { _, text in typed(text) }
                 .padding(.vertical, 12)
                 .padding(.leading, 16)
                 .accessibilityIdentifier("players.field")
             Button {
-                add()
+                add(draft)
             } label: {
                 Image(systemName: "plus").font(.headline).frame(width: 22, height: 22)
                     .iconMotion(.turn, trigger: added)
@@ -152,7 +158,7 @@ private struct PlayerEntry: View {
             fieldFocused = true
         }
 
-        if rejected {
+        if rejected != nil {
             Text(session.players.count >= PlayerRules.maxPlayers
                  ? "Ya sois \(PlayerRules.maxPlayers): es el máximo de jugadores."
                  : "Ese nombre ya está o no es válido.")
@@ -163,17 +169,34 @@ private struct PlayerEntry: View {
         }
     }
 
-    private func add() {
-        // The new name slides into the list instead of popping in.
-        if withAnimation(.snappy, { session.addPlayer(named: draft) }) {
+    /// Return adds the name; several lines at once are a pasted list. The warning goes away as soon as the name is being
+    /// fixed.
+    private func typed(_ text: String) {
+        if text.contains(where: \.isNewline) {
+            add(text)
+        } else if let rejected, rejected != text {
+            withAnimation(.snappy) { self.rejected = nil }
+        }
+    }
+
+    /// Everyone in the text sits down, one name per line. They slide into the list instead of popping in.
+    private func add(_ text: String) {
+        var seated = 0
+        withAnimation(.snappy) {
+            for name in text.split(whereSeparator: \.isNewline) where session.addPlayer(named: String(name)) { seated += 1 }
+        }
+        if seated > 0 {
             draft = ""
-            rejected = false
             added += 1
             Haptics.tap()
-        } else if !draft.trimmingCharacters(in: .whitespaces).isEmpty {
-            withAnimation(.snappy) { rejected = true }
-            withAnimation(.linear(duration: 0.45)) { shakes += 1 }
-            Haptics.warning()
+        } else {
+            let name = text.filter { !$0.isNewline }
+            draft = name
+            if !name.trimmingCharacters(in: .whitespaces).isEmpty {
+                withAnimation(.snappy) { rejected = name }
+                withAnimation(.linear(duration: 0.45)) { shakes += 1 }
+                Haptics.warning()
+            }
         }
         fieldFocused = true
     }

@@ -81,6 +81,18 @@ public final class UIImage: NSObject, @unchecked Sendable {
     public var transform: CGAffineTransform { get { .identity } set {} }
     public var window: UIWindow? { nil }
     public func addSubview(_ view: UIView) {}
+    public func removeFromSuperview() {}
+    public func snapshotView(afterScreenUpdates afterUpdates: Bool) -> UIView? { nil }
+    @discardableResult public func endEditing(_ force: Bool) -> Bool { true }
+    public struct AnimationOptions: OptionSet, Sendable {
+        public let rawValue: UInt
+        public init(rawValue: UInt) { self.rawValue = rawValue }
+        public static let allowUserInteraction = AnimationOptions(rawValue: 1 << 1)
+        public static let curveEaseInOut = AnimationOptions([])
+        public static let curveEaseOut = AnimationOptions(rawValue: 2 << 16)
+    }
+    public class func animate(withDuration duration: TimeInterval, delay: TimeInterval, options: AnimationOptions = [],
+                              animations: @escaping () -> Void, completion: ((Bool) -> Void)? = nil) {}
     public func addGestureRecognizer(_ recognizer: UIGestureRecognizer) {}
     open func layoutSubviews() {}
     public func setNeedsLayout() {}
@@ -89,7 +101,7 @@ public final class UIImage: NSObject, @unchecked Sendable {
 @MainActor public final class UIWindow: UIView { public var windowScene: UIWindowScene? { nil }; public var screen: UIScreen { UIScreen() } }
 @MainActor public final class UIScreen: NSObject { public nonisolated override init() {}; public var maximumFramesPerSecond: Int { 120 }; public var bounds: CGRect { .zero } }
 @MainActor open class UIScene: UIResponder {}
-@MainActor public final class UIWindowScene: UIScene { public var screen: UIScreen { UIScreen() } }
+@MainActor public final class UIWindowScene: UIScene { public var screen: UIScreen { UIScreen() }; public var keyWindow: UIWindow? { nil } }
 
 @MainActor public protocol UIGestureRecognizerDelegate: AnyObject {
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool
