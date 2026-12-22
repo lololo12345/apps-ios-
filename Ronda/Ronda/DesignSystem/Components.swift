@@ -241,16 +241,18 @@ struct Eyebrow: View {
 
     var body: some View {
         let line = Text(text.uppercased())
-            // Where the card stays and only its words change, the old ones melt into the new.
-            .contentTransition(.opacity)
             .font(.footnote.weight(.heavy))
             .tracking(1.2)
             .multilineTextAlignment(alignment)
-        if let colors {
-            line.gradientText(colors)
-        } else {
-            line.foregroundStyle(.secondary)
+        Group {
+            if let colors {
+                line.gradientText(colors)
+            } else {
+                line.foregroundStyle(.secondary)
+            }
         }
+        // Where the card stays and only its words change («Solo Ana» → «Pista de Ana»).
+        .phrase(text)
     }
 }
 
@@ -512,12 +514,11 @@ struct BigButton: View {
             Label {
                 // One line always: a long name («Soy Maximiliano: ver el punto») shrinks a little instead of
                 // making one button taller than its neighbour.
-                // «Elige a quien perdió» melts into «Bebe 3 sorbos» as a name is picked.
                 Text(title)
-                    .contentTransition(.opacity)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
-                    .motion(.smooth(duration: 0.2), value: title)
+                    // «Elige a quien perdió» gives way to «Bebe 3 sorbos» as a name is picked.
+                    .phrase(title)
             } icon: {
                 if let symbol {
                     Image(systemName: symbol)
@@ -529,6 +530,8 @@ struct BigButton: View {
                         .padding(.vertical, -6)
                 }
             }
+            // The icon moves over for the new words.
+            .motion(.smooth(duration: 0.28), value: title)
             .font(.headline)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)

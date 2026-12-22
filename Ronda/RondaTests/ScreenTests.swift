@@ -141,6 +141,22 @@ struct ScreenTests {
 
     /// The symbols read in the background as Ronda opens: a name with a typo would be looked up for nothing, and the real one would
     /// still have to be found when it is drawn.
+    /// «Fallo…» in one line, «¡Acierto!…» in two, nothing before the first card: what is around them must not move.
+    @Test func theRoomOfTheLongestTextIsThereFromTheStart() {
+        func height(_ text: String) -> CGFloat {
+            let room = RoomFor {
+                Text("¡Acierto! Caballo de Espadas. El bote sube a 10 sorbos.").font(.headline)
+            } content: {
+                Text(text).font(.headline).phrase(text)
+            }
+            return UIHostingController(rootView: room).sizeThatFits(in: CGSize(width: 320, height: 800)).height
+        }
+        let empty = height("")
+        #expect(empty > 30, "Two lines of headline")
+        #expect(height("Fallo: 5 de Copas. Sara bebe 1 sorbo.") == empty)
+        #expect(height("¡Acierto! Caballo de Bastos. El bote sube a 1 sorbo.") == empty)
+    }
+
     @Test func everySymbolOnTheShelfExists() {
         for name in SymbolShelf.names { #expect(UIImage(systemName: name) != nil, "\(name) is not a symbol") }
         #expect(Set(SymbolShelf.names).count == SymbolShelf.names.count)

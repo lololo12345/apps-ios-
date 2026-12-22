@@ -87,7 +87,7 @@ struct CharadesGameView: View {
 
     private func wordCardFace(eyebrow: String, hint: String, peeking: Bool) -> some View {
         VStack(spacing: 14) {
-            // The same card before and during the round: its lines melt into the new ones.
+            // The same card before and during the round: only its lines change.
             Eyebrow(eyebrow, colors: colors)
             ZStack {
                 Text(word)
@@ -105,10 +105,10 @@ struct CharadesGameView: View {
             }
             .frame(maxWidth: .infinity, minHeight: 110)
             Text(hint)
-                .contentTransition(.opacity)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
+                .phrase(hint)
         }
         .frame(maxWidth: .infinity, minHeight: 220)
         .neonCard(colors, padding: 24)

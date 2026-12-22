@@ -29,6 +29,8 @@ struct BombGameView: View {
     /// ten times a second redraws the bomb, not the category card, the texts and the buttons around it.
     @State private var fuse = FuseState()
     @State private var fuseTask: Task<Void, Never>?
+    /// Two big buttons, one over the other.
+    @ScaledMetric(relativeTo: .headline) private var buttonsHeight: CGFloat = 110
     @State private var shakes: CGFloat = 0
     @State private var flash = false
 
@@ -55,11 +57,12 @@ struct BombGameView: View {
                 BombDrawing(fuse: fuse, phase: phase.drawing, reduceMotion: reduceMotion)
                     .frame(height: 230)
 
-                Text(statusText)
-                    .contentTransition(.opacity)
-                    .font(.headline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
+                RoomFor {
+                    status(Self.howTo)
+                } content: {
+                    status(statusText)
+                        .phrase(statusText)
+                }
                 Spacer(minLength: 0)
             }
         } controls: {
@@ -82,9 +85,18 @@ struct BombGameView: View {
         .onDisappear { fuseTask?.cancel() }
     }
 
+    private func status(_ text: String) -> some View {
+        Text(text)
+            .font(.headline)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+    }
+
+    private static let howTo = "Encended la mecha y pasad el móvil diciendo una palabra cada uno."
+
     private var statusText: String {
         switch phase {
-        case .ready: "Encended la mecha y pasad el móvil diciendo una palabra cada uno."
+        case .ready: Self.howTo
         case .burning: "¡Rápido! Di una palabra y pásala."
         case .exploded: "¡BOOM! Quien tenga el móvil en la mano, pierde."
         }
@@ -107,8 +119,8 @@ struct BombGameView: View {
             Text("No toques nada: solo pásala 🔥")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 18)
+                // As tall as the two buttons it takes the place of: the bomb must not move as its fuse is lit.
+                .frame(maxWidth: .infinity, minHeight: buttonsHeight)
         case .exploded:
             VStack(spacing: 12) {
                 Text("¿Quién la tenía?")

@@ -204,8 +204,7 @@ struct FingerGameView: View {
             Text(ready ? "Quietos…" : "Hacen falta al menos 2 dedos.")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.secondary)
-                .contentTransition(.opacity)
-                .motion(.smooth(duration: 0.2), value: ready)
+                .phrase(ready)
                 .frame(height: 52)
         }
     }

@@ -49,6 +49,8 @@ struct WouldRatherGameView: View {
                     if case .countdown(let value) = phase {
                         Text("\(value)")
                             .font(.system(size: 80, weight: .black, design: .rounded))
+                            // All as wide as each other: rolling from a wide one to a narrow one, the gradient cuts the first.
+                            .monospacedDigit()
                             .gradientText(colors)
                             .contentTransition(.numericText(countsDown: true))
                             .countdownBeat(value)

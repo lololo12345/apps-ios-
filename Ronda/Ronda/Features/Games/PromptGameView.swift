@@ -52,6 +52,8 @@ struct PromptGameView: View {
                 if case .countdown(let value) = pointingPhase {
                     Text("\(value)")
                         .font(.system(size: 96, weight: .black, design: .rounded))
+                        // All as wide as each other: rolling from a wide one to a narrow one, the gradient cuts the first.
+                        .monospacedDigit()
                         .gradientText(colors)
                         .contentTransition(.numericText(countsDown: true))
                         .countdownBeat(value)

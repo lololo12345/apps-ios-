@@ -283,6 +283,7 @@ struct DuelArena: View {
         case .countdown(let value):
             Text("\(value)")
                 .font(.system(size: 80, weight: .black, design: .rounded))
+                .monospacedDigit()
                 .contentTransition(.numericText(countsDown: true))
                 .countdownBeat(value)
                 .transition(.pop(calm: calmMotion))

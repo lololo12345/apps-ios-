@@ -23,10 +23,10 @@ struct RouletteGameView: View {
         GameScaffold(game: .roulette, mode: mode, locked: spinning) {
             VStack(spacing: 18) {
                 Spacer(minLength: 0)
-                Text("Gira \(session.currentPlayer?.name ?? "")")
+                Text(turnText)
                     .font(.title3.weight(.bold))
                     .gradientText(colors)
-                    .contentTransition(.opacity)
+                    .phrase(turnText)
 
                 ZStack(alignment: .top) {
                     WheelView(titles: wheel.segments.map { session.lexicon.adapt($0.title) }, palette: palette)
@@ -62,22 +62,23 @@ struct RouletteGameView: View {
                 .accessibilityElement()
                 .accessibilityLabel("Ruleta")
 
-                if let result, !spinning {
-                    VStack(spacing: 6) {
-                        if let player = result.player {
-                            Eyebrow("Le ha salido a \(player.name)")
-                        }
-                        Text(session.lexicon.adapt(result.segment.title))
-                            .font(.title2.weight(.black))
-                            .gradientText(colors)
-                        Text(session.lexicon.adapt(result.segment.detail))
-                            .font(.callout)
-                            .multilineTextAlignment(.center)
+                // The room of the prize is there from the start: the wheel spins and brakes without moving from its place.
+                RoomFor {
+                    prizeText(player: " ", title: " ", detail: wheel.segments.map(\.detail).max { $0.count < $1.count } ?? "")
+                        .padding(16)
+                } content: {
+                    if let result, !spinning {
+                        prizeText(player: result.player?.name, title: session.lexicon.adapt(result.segment.title),
+                                  detail: session.lexicon.adapt(result.segment.detail))
+                            .neonCard(colors, padding: 16)
+                            .transition(.pop(calm: calmMotion))
+                            .accessibilityIdentifier("roulette.result")
+                    } else if !spinning {
+                        // Before the first spin of the night.
+                        prizeText(player: nil, title: "¿Qué te tocará?", detail: "Girad por turnos y cumplid lo que salga.")
+                            .neonCard(colors, padding: 16)
+                            .transition(.pop(calm: calmMotion))
                     }
-                    .frame(maxWidth: .infinity)
-                    .neonCard(colors, padding: 16)
-                    .transition(.pop(calm: calmMotion))
-                    .accessibilityIdentifier("roulette.result")
                 }
                 Spacer(minLength: 0)
             }
@@ -93,6 +94,21 @@ struct RouletteGameView: View {
             resolveTask?.cancel()
             tickTask?.cancel()
         }
+    }
+
+    private var turnText: String { "Gira \(session.currentPlayer?.name ?? "")" }
+
+    private func prizeText(player: String?, title: String, detail: String) -> some View {
+        VStack(spacing: 6) {
+            if let player { Eyebrow("Le ha salido a \(player)") }
+            Text(title)
+                .font(.title2.weight(.black))
+                .gradientText(colors)
+            Text(detail)
+                .font(.callout)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private var palette: [Color] {

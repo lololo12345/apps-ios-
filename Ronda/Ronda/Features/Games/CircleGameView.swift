@@ -22,10 +22,10 @@ struct CircleGameView: View {
         GameScaffold(game: .circle, mode: mode, locked: drawn != nil && game?.isFinished == false) {
             VStack(spacing: 16) {
                 Spacer(minLength: 0)
-                Text(game?.isFinished == true ? "¡Ronda terminada!" : "Le toca a \(session.currentPlayer?.name ?? "—")")
+                Text(turnText)
                     .font(.title3.weight(.bold))
                     .gradientText(colors)
-                    .contentTransition(.opacity)
+                    .phrase(turnText)
                     .accessibilityIdentifier("circle.player")
                 if let game {
                     HStack(spacing: 14) {
@@ -58,31 +58,19 @@ struct CircleGameView: View {
                     }
                 }
                 .frame(height: 130 * 1.45)
-                // One pane for everything: the new rule melts into it and the pane grows or shrinks to fit.
-                VStack(spacing: 8) {
-                    if let drawn {
-                        if let drawer = drawn.drawer {
-                            Eyebrow("Carta de \(drawer.name)")
-                        }
-                    }
-                    Text(drawn?.rule.title ?? "Las cartas, en círculo")
-                        .font(.title2.weight(.black))
-                        .gradientText(drawn?.finalKing == true ? [Neon.crimson, Neon.orange] : colors)
-                    Text(drawn.map { session.lexicon.adapt($0.rule.detail) } ?? "Por turnos, sacad una y cumplid su norma.")
-                        .font(.body)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                    // «Apuntado en el marcador…»
-                    if let autoNote {
-                        Text(autoNote)
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(Neon.amber.ink)
-                    }
+                // One pane for all the rules: it grows or shrinks to fit the new one, always downwards. The deck, the turn and the
+                // count stay where they are on the table.
+                RoomFor {
+                    ruleText(drawer: " ", title: " ", detail: Self.longestRule(hot: mode == .hot), note: " ")
+                        .padding(18)
+                } content: {
+                    ruleText(drawer: drawn?.drawer?.name, title: drawn?.rule.title ?? "Las cartas, en círculo",
+                             detail: drawn.map { session.lexicon.adapt($0.rule.detail) } ?? "Por turnos, sacad una y cumplid su norma.",
+                             note: autoNote)
+                        .phrase(drawn?.card.id)
+                        .neonCard(colors, padding: 18)
+                        .accessibilityIdentifier("circle.rule")
                 }
-                .contentTransition(.opacity)
-                .frame(maxWidth: .infinity)
-                .neonCard(colors, padding: 18)
-                .accessibilityIdentifier("circle.rule")
                 Spacer(minLength: 0)
             }
         } controls: {
@@ -99,6 +87,35 @@ struct CircleGameView: View {
             }
         }
         .onAppear { Haptics.prepare() }
+    }
+
+    private var turnText: String {
+        game?.isFinished == true ? "¡Ronda terminada!" : "Le toca a \(session.currentPlayer?.name ?? "—")"
+    }
+
+    /// Whose card it is, its rule and what has gone straight to the scoreboard.
+    private func ruleText(drawer: String?, title: String, detail: String, note: String?) -> some View {
+        VStack(spacing: 8) {
+            if let drawer { Eyebrow("Carta de \(drawer)") }
+            Text(title)
+                .font(.title2.weight(.black))
+                .gradientText(drawn?.finalKing == true ? [Neon.crimson, Neon.orange] : colors)
+            Text(detail)
+                .font(.body)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            // «Apuntado en el marcador…»
+            if let note {
+                Text(note)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Neon.amber.ink)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private static func longestRule(hot: Bool) -> String {
+        (hot ? CircleGame.hotRules : CircleGame.normalRules).values.map(\.detail).max { $0.count < $1.count } ?? ""
     }
 
     private func restart() {

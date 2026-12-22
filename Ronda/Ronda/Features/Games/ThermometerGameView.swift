@@ -91,13 +91,14 @@ struct ThermometerGameView: View {
             if let spectrum {
                 scaleLabels(spectrum)
             }
-            Text(instruction)
-                .font(.callout.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .contentTransition(.opacity)
-                .accessibilityIdentifier("thermo.instruction")
+            // Always the room of the longest one: the dial stays under the finger from the clue to the result.
+            RoomFor(alignment: .center) {
+                instructionText(Self.clueInstruction)
+            } content: {
+                instructionText(instruction)
+                    .phrase(instruction)
+                    .accessibilityIdentifier("thermo.instruction")
+            }
         }
         .frame(maxWidth: .infinity)
         .neonCard(colors, padding: 20)
@@ -128,9 +129,19 @@ struct ThermometerGameView: View {
         }
     }
 
+    private static let clueInstruction = "Di en voz alta algo que, para ti, esté justo en la zona blanca. Luego pulsa el botón para esconderla."
+
+    private func instructionText(_ text: String) -> some View {
+        Text(text)
+            .font(.callout.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
     private var instruction: String {
         switch phase {
-        case .target: "Di en voz alta algo que, para ti, esté justo en la zona blanca. Luego pulsa el botón para esconderla."
+        case .target: Self.clueInstruction
         case .guess: "Entre todos, arrastrad la aguja hasta donde creáis que está el punto."
         case .reveal(let score): detail(for: score)
         case .handover: ""

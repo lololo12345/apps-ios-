@@ -164,12 +164,12 @@ struct GlassSection<Content: View>: View {
                     .allowsHitTesting(false)
             }
             if let footer {
-                // A note that says something else melts into it instead of jumping.
+                // The note of the option chosen now.
                 Text(footer)
-                    .contentTransition(.opacity)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                    .phrase(footer)
                     .padding(.horizontal, 8)
             }
         }

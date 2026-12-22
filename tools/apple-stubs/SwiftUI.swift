@@ -1119,4 +1119,4 @@ extension UIGestureRecognizerRepresentable { public func updateUIGestureRecogniz
 extension UIGestureRecognizerRepresentable where Coordinator == Void { public func makeCoordinator(converter: CoordinateSpaceConverter) {} }
 @MainActor @preconcurrency public struct UIGestureRecognizerRepresentableContext<R: UIGestureRecognizerRepresentable> { public var coordinator: R.Coordinator { fatalError() }; public var converter: UIGestureRecognizerRepresentableCoordinateSpaceConverter { fatalError() } }
 @MainActor @preconcurrency public struct UIGestureRecognizerRepresentableCoordinateSpaceConverter { public var localLocation: CGPoint { .zero }; public var localTranslation: CGPoint? { nil }; public var localVelocity: CGPoint? { nil }; public func location(in s: some CoordinateSpaceProtocol) -> CGPoint { .zero } }
-@MainActor open class UIHostingController<Content: View> { public init(rootView: Content) {} }
+@MainActor open class UIHostingController<Content: View> { public init(rootView: Content) {}; public func sizeThatFits(in size: CGSize) -> CGSize { size } }

@@ -19,10 +19,10 @@ struct HigherLowerGameView: View {
         GameScaffold(game: .higherLower, mode: .normal, locked: (game?.pot ?? 0) > 0) {
             VStack(spacing: 18) {
                 Spacer(minLength: 0)
-                Text("Le toca a \(session.currentPlayer?.name ?? "—")")
+                Text(turnText)
                     .font(.title3.weight(.bold))
                     .gradientText(colors)
-                    .contentTransition(.opacity)
+                    .phrase(turnText)
                     .accessibilityIdentifier("hl.player")
 
                 if let game {
@@ -47,19 +47,18 @@ struct HigherLowerGameView: View {
                             }
                             .font(.subheadline.weight(.bold))
                             .foregroundStyle(Neon.amber.ink)
-                            .transition(.pop(calm: reduceMotion))
+                            .transition(.alongside(spacing: 10, calm: reduceMotion))
                         }
                     }
                     .accessibilityIdentifier("hl.pot")
                 }
 
-                if let message {
-                    Text(message.text)
-                        .font(.headline)
-                        .foregroundStyle(message.good ? Neon.lime.ink : Neon.orange.ink)
-                        .multilineTextAlignment(.center)
-                        .id(message.text)
-                        .transition(.pop(calm: reduceMotion))
+                // One line or two, and none before the first card: there is always room for two, so the card never moves.
+                RoomFor {
+                    messageText("¡Acierto! Caballo de Espadas. El bote sube a 10 sorbos.", good: true)
+                } content: {
+                    messageText(message?.text ?? "", good: message?.good ?? true)
+                        .phrase(message?.text)
                 }
                 Spacer(minLength: 0)
             }
@@ -83,6 +82,15 @@ struct HigherLowerGameView: View {
             }
         }
         .onAppear { Haptics.prepare() }
+    }
+
+    private var turnText: String { "Le toca a \(session.currentPlayer?.name ?? "—")" }
+
+    private func messageText(_ text: String, good: Bool) -> some View {
+        Text(text)
+            .font(.headline)
+            .foregroundStyle(good ? Neon.lime.ink : Neon.orange.ink)
+            .multilineTextAlignment(.center)
     }
 
     private func guess(_ guess: HigherLowerGame.Guess) {

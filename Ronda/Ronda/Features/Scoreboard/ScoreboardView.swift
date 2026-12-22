@@ -43,10 +43,10 @@ struct ScoreboardView: View {
                             }
                             .transition(.pop(calm: reduceMotion))
                             Text(summary(standings))
-                                .contentTransition(.opacity)
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                                 .multilineTextAlignment(.center)
+                                .phrase(summary(standings))
                         }
                     }
                     .padding(Metrics.gutter)
@@ -174,10 +174,10 @@ struct ScoreboardView: View {
                 }
             }
         }
-        // Someone else climbs onto the step: the name melts into the new one.
-        .contentTransition(.opacity)
         .font(.headline)
         .multilineTextAlignment(.center)
+        // Someone else climbs onto the step.
+        .phrase(name)
     }
 
     private func row(_ standing: SipLedger.Standing, max: Int, index: Int) -> some View {

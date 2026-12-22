@@ -136,6 +136,8 @@ struct ForeheadGameView: View {
                 VStack(spacing: 10) {
                     Text("\(value)")
                         .font(.system(size: 120, weight: .black, design: .rounded))
+                        // All as wide as each other: rolling from a wide one to a narrow one, the gradient cuts the first.
+                        .monospacedDigit()
                         .gradientText(colors)
                         .contentTransition(.numericText(countsDown: true))
                         .countdownBeat(value)
@@ -144,15 +146,19 @@ struct ForeheadGameView: View {
                 }
                 .transition(.pop(calm: reduceMotion))
             } else {
-                Text(word)
-                    .font(.system(size: largeCards ? 64 : 54, weight: .black, design: .rounded))
-                    .multilineTextAlignment(.center)
-                    .minimumScaleFactor(0.4)
-                    .lineLimit(3)
-                    .opacity(flash == nil ? 1 : 0)
-                    .contentTransition(.opacity)
-                    .accessibilityIdentifier("forehead.word")
-                    .transition(.pop(calm: reduceMotion))
+                ZStack {
+                    Text(word)
+                        .font(.system(size: largeCards ? 64 : 54, weight: .black, design: .rounded))
+                        .multilineTextAlignment(.center)
+                        .minimumScaleFactor(0.4)
+                        .lineLimit(3)
+                        // The next word takes the place of the last one while neither shows.
+                        .id(word)
+                        .transition(.identity)
+                }
+                .opacity(flash == nil ? 1 : 0)
+                .accessibilityIdentifier("forehead.word")
+                .transition(.pop(calm: reduceMotion))
             }
             if let flash {
                 Label(flash == .correct ? "¡Sí!" : "Paso", systemImage: flash == .correct ? "checkmark.circle.fill" : "arrow.uturn.right.circle.fill")
