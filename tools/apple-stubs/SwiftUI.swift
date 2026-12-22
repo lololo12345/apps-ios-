@@ -399,7 +399,7 @@ public struct LocalCoordinateSpace: CoordinateSpaceProtocol { public var coordin
 extension CoordinateSpaceProtocol where Self == NamedCoordinateSpace { public static func named(_ name: some Hashable) -> NamedCoordinateSpace { fatalError() } }
 extension CoordinateSpaceProtocol where Self == GlobalCoordinateSpace { public static var global: GlobalCoordinateSpace { .init() } }
 extension CoordinateSpaceProtocol where Self == LocalCoordinateSpace { public static var local: LocalCoordinateSpace { .init() } }
-public struct GeometryProxy: Sendable { public var size: CGSize { .zero }; public var safeAreaInsets: EdgeInsets { .init() }; public func frame(in space: some CoordinateSpaceProtocol) -> CGRect { .zero } }
+public struct GeometryProxy: Sendable { public var size: CGSize { .zero }; public var safeAreaInsets: EdgeInsets { .init() }; public func frame(in space: some CoordinateSpaceProtocol) -> CGRect { .zero }; public func bounds(of space: NamedCoordinateSpace) -> CGRect? { nil } }
 public struct GeometryReader<Content: View>: _Primitive { public init(@ViewBuilder content: @escaping (GeometryProxy) -> Content) {} }
 extension View {
     public nonisolated func onGeometryChange<T: Equatable & Sendable>(for type: T.Type, of transform: @escaping @Sendable (GeometryProxy) -> T, action: @escaping (_ newValue: T) -> Void) -> some View { m }

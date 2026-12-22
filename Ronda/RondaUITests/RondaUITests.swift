@@ -69,6 +69,14 @@ final class RondaUITests: XCTestCase {
         XCTFail("Cannot reach \(tile.label): it stays at \(tile.frame)")
     }
 
+    /// However much there is in between, the title of the game stays under the clock and its last button within the screen.
+    @MainActor
+    private func checkFits(_ lastButton: String, _ app: XCUIApplication) {
+        let screen = app.windows.firstMatch.frame
+        XCTAssertGreaterThan(app.buttons["game.close"].frame.minY, screen.height < 700 ? 20 : 48, "The title is behind the clock")
+        XCTAssertLessThan(app.buttons[lastButton].frame.maxY, screen.maxY, "\(lastButton) is off the screen")
+    }
+
     /// Into Hot with the picker of the home, wherever the list is.
     @MainActor
     private func enterHot(_ app: XCUIApplication) {
@@ -136,9 +144,13 @@ final class RondaUITests: XCTestCase {
         snapshot("07-roulette", app)
         close(app)
 
-        // La Bomba: category screen.
+        // La Bomba: the category, and who was holding it as it went off.
         open("game.normal.bomb", in: app)
         snapshot("08-bomb", app)
+        app.buttons["bomb.start"].tap()
+        XCTAssertTrue(app.buttons["bomb.next"].waitForExistence(timeout: 10))
+        snapshot("08b-bomb-exploded", app, settled: true)
+        checkFits("bomb.next", app)
         close(app)
 
         // Duelos: choose two players and see the arena.
@@ -174,6 +186,7 @@ final class RondaUITests: XCTestCase {
         XCTAssertTrue(app.buttons["pick.Ana"].waitForExistence(timeout: 6))
         app.buttons["pick.Ana"].tap()
         snapshot("13-would-rather-vote", app)
+        checkFits("rather.next", app)
         app.buttons["rather.next"].tap()
         close(app)
 
@@ -908,12 +921,12 @@ final class RondaUITests: XCTestCase {
         snapshot("92-long-duels", app, settled: true)
         close(app)
 
-        // The two screens with the most on them: the names, a question and all that goes with it.
+        // The screens with the most on them: the names, a question and all that goes with it.
         open("game.normal.wouldRather", in: app)
         app.buttons["rather.vote"].tap()
         XCTAssertTrue(app.buttons["rather.next"].waitForExistence(timeout: 8))
         snapshot("92b-long-would-rather", app, settled: true)
-        XCTAssertTrue(app.buttons["game.close"].isHittable)
+        checkFits("rather.next", app)
         close(app)
 
         open("game.normal.jury", in: app)
@@ -922,7 +935,14 @@ final class RondaUITests: XCTestCase {
         app.buttons["jury.open"].tap()
         XCTAssertTrue(app.buttons["jury.cast"].waitForExistence(timeout: 5))
         snapshot("92c-long-jury", app, settled: true)
-        // In the middle of a round only ✕ closes the game.
+        checkFits("jury.cast", app)
+        close(app)
+
+        open("game.normal.bomb", in: app)
+        app.buttons["bomb.start"].tap()
+        XCTAssertTrue(app.buttons["bomb.next"].waitForExistence(timeout: 10))
+        snapshot("92d-long-bomb", app, settled: true)
+        checkFits("bomb.next", app)
         close(app)
 
         open("game.normal.roulette", in: app)

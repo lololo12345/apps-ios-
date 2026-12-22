@@ -14,6 +14,7 @@ struct GameScaffold<Content: View, Controls: View>: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.calmMotion) private var calmMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(PartySession.self) private var session
     @State private var showRules = false
 
@@ -76,7 +77,7 @@ struct GameScaffold<Content: View, Controls: View>: View {
                 .padding(.top, 8)
 
                 content
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .modifier(FitsBetween(tight: session.shortWindow || typeSize >= .xxLarge))
                     .padding(.horizontal, Metrics.gutter)
 
                 controls
@@ -103,6 +104,31 @@ struct GameScaffold<Content: View, Controls: View>: View {
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
     }
 }
+
+/// The space between the title and the buttons of a game. What goes in it never pushes them away: the title would end up behind the
+/// clock and the buttons off the screen. Where it could happen to need more than there is (`tight`: a small iPhone, or big text), it is
+/// drawn as much smaller as it takes.
+private struct FitsBetween: ViewModifier {
+    let tight: Bool
+
+    func body(content: Content) -> some View {
+        Group {
+            if tight {
+                content.visualEffect { content, proxy in
+                    // It lies in the middle: as much as it sticks out above, it does below.
+                    let place = proxy.frame(in: .named(playSpace))
+                    return content.scaleEffect(min(1, 1 + 2 * place.minY / max(1, place.height)))
+                }
+            } else {
+                content
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+        .coordinateSpace(.named(playSpace))
+    }
+}
+
+private let playSpace = "game.play"
 
 /// The game's icon in the bar, which follows the game: it makes its gesture when the game opens and when something
 /// happens (the turn passes, someone drinks or scores), and only if nothing has happened for a good while does it move
@@ -384,6 +410,7 @@ struct PlayerPicker: View {
 
     /// The width of a letter of the chips' font; grows with the iPhone's text size.
     @ScaledMetric(relativeTo: .subheadline) private var letter: CGFloat = 8.3
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// Chips as wide as the longest name needs (allowing it to shrink a little): three in a row for short names,
     /// fewer when a name is long or the text is big, so no name is ever cut.
@@ -393,8 +420,8 @@ struct PlayerPicker: View {
     }
 
     var body: some View {
-        // Big groups scroll inside a fixed area instead of pushing the card off screen.
-        if players.count > 8 {
+        // Big groups, or the biggest text sizes, scroll inside a fixed area instead of leaving no room for the card.
+        if players.count > (typeSize.isAccessibilitySize ? 3 : 8) {
             ScrollView {
                 grid.padding(.vertical, 2)
             }

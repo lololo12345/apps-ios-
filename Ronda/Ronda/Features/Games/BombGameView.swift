@@ -53,9 +53,12 @@ struct BombGameView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .neonCard(colors)
+                .layoutPriority(2)
 
+                // The air around it is the first to go where there is little height: on a small iPhone, with the names below.
                 BombDrawing(fuse: fuse, phase: phase.drawing, reduceMotion: reduceMotion)
-                    .frame(height: 230)
+                    .frame(minHeight: 150, maxHeight: 230)
+                    .layoutPriority(0.5)
 
                 RoomFor {
                     status(Self.howTo)
@@ -143,7 +146,8 @@ struct BombGameView: View {
 
     private func light() {
         var generator = SystemRandomNumberGenerator()
-        let timing = BombFuse(using: &generator, range: session.fuseLength.range)
+        // The tests with pictures know when it goes off.
+        let timing = LaunchOptions.holdsStill ? BombFuse(duration: 2) : BombFuse(using: &generator, range: session.fuseLength.range)
         withAnimation(.smooth(duration: 0.3)) { phase = .burning }
         fuse.ticks = 0
         Haptics.tap(.heavy)

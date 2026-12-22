@@ -74,6 +74,9 @@ final class PartySession {
         static let tutorial = "tutorialSeen"
     }
 
+    /// There is little height to play in (see `Metrics.shortWindow`): the games may have to draw themselves a little smaller.
+    var shortWindow = false
+
     @ObservationIgnored private let defaults: UserDefaults
     /// Players and the scoreboard are encoded and stored on a background queue, in order: giving sips never waits
     /// for the disk.

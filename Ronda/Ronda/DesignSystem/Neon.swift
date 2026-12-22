@@ -229,6 +229,8 @@ private struct MotionAnimation<Value: Equatable>: ViewModifier {
 enum Metrics {
     static let gutter: CGFloat = 16
     static let radius: CGFloat = 26
+    /// Below this, a window is short: the smallest iPhones, and those that an iPad makes small.
+    static let shortWindow: CGFloat = 820
 }
 
 /// A pane of Liquid Glass. With Efectos ligeros it is painted in the same colour instead: glass bends whatever lies behind

@@ -22,6 +22,12 @@ struct RootView: View {
             }
         }
         .environment(prepared)
+        .background {
+            // The whole window, whatever the clock and the keyboard take of it.
+            Color.clear
+                .onGeometryChange(for: Bool.self) { $0.size.height < Metrics.shortWindow } action: { session.shortWindow = $0 }
+                .ignoresSafeArea()
+        }
         // The pace of a page turned by hand: quick to start, settling softly, with no bounce.
         .motion(.spring(duration: 0.55, bounce: 0), value: current)
         .onChange(of: current) { prepared.page = nil }
