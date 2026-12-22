@@ -1,6 +1,6 @@
 import XCTest
 
-final class RondaUITests: XCTestCase {
+final class RondaUITests: WatchedTestCase {
     override func setUp() {
         continueAfterFailure = false
     }
@@ -559,8 +559,35 @@ final class RondaUITests: XCTestCase {
         }
     }
 
+    /// Held near the bottom of the screen, the list goes on under a tile until its end, and the first game becomes the last one; held near the
+    /// top, it goes all the way back.
+    @MainActor
+    func testReorderPastTheEdge() {
+        let app = launch()
+        let never = app.buttons["game.normal.neverHave"], truth = app.buttons["game.normal.truthOrDrink"], roulette = app.buttons["game.normal.roulette"]
+        XCTAssertTrue(never.waitForExistence(timeout: 8) && truth.waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1.2)
+        func carry(to height: CGFloat) {
+            never.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                .press(forDuration: 1.2, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: height)), withVelocity: .default,
+                       thenHoldForDuration: 4)
+            XCTAssertTrue(never.waitForExistence(timeout: 5), "The tile did not come back")
+            Thread.sleep(forTimeInterval: 1.2)
+        }
+        let first = never.frame
+        carry(to: 0.95)
+        XCTAssertTrue(roulette.exists)
+        snapshot("68c-home-carried-down", app)
+        XCTAssertGreaterThan(never.frame.minY, roulette.frame.minY - 4, "Yo nunca did not reach the last place")
+        XCTAssertLessThan(truth.frame.maxY, 0, "The list did not go down")
+        carry(to: 0.1)
+        snapshot("68d-home-carried-up", app)
+        XCTAssertLessThan(never.frame.minY, truth.frame.minY, "Yo nunca did not come back to the first place")
+        XCTAssertEqual(never.frame.minX, first.minX, accuracy: 4)
+    }
+
     /// A game held and dragged onto another one takes its place on the home screen, and stays there. Ajustes → Juegos visibles shows the same
-    /// order, its rows can be moved the same way and «Orden original» puts the app's own back. Held near the edge, the list goes on by itself.
+    /// order, its rows can be moved the same way and «Orden original» puts the app's own back.
     @MainActor
     func testReorderGames() {
         let app = launch()

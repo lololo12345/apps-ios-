@@ -48,6 +48,21 @@ final class ProfileTests: Walk {
         }
     }
 
+    /// A tile held at the bottom edge of the screen and then at the top, with the whole list going by under it.
+    @MainActor
+    func testMovingPastTheEdge() {
+        let app = open()
+        let tile = app.buttons["game.normal.neverHave"]
+        guard tile.waitForExistence(timeout: 6) else { return XCTFail("Falta la ficha") }
+        measure()
+        for height in [0.95, 0.1, 0.95, 0.1] {
+            tile.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                .press(forDuration: 0.7, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: height)), withVelocity: .default,
+                       thenHoldForDuration: 3)
+            rest(0.8)
+        }
+    }
+
     /// Into a game and back.
     @MainActor
     func testOpenAndClose() {

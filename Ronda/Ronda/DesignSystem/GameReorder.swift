@@ -70,10 +70,14 @@ final class TileDrag {
     /// The top left corner of its card, among the games, and its size. Apart from the rest, so that following a finger concerns only the card.
     private(set) var corner = CGPoint.zero
     private(set) var size = CGSize.zero
+    /// It is held near the top or the bottom of the screen, and there is more list that way: the list goes on by itself (`EdgeBeat`).
+    private(set) var isAtEdge = false
 
     /// A tile is a key (`GlassKeyStyle`), and by the time it comes off the finger has it sunk and lit up: its card takes off from there.
     @ObservationIgnored let key = GlassKeyPress()
     @ObservationIgnored let places = PlaceMap()
+    /// How far to one side the tile waits while its card is in the air: out of the screen, and no further.
+    @ObservationIgnored private(set) var away: CGFloat = 0
     @ObservationIgnored fileprivate var rules: Rules?
     /// Unseen, under the games and as big as all of them: the finger and the list are found through it.
     @ObservationIgnored fileprivate weak var ground: UIView?
@@ -118,6 +122,7 @@ final class TileDrag {
         withTransaction(still) {
             isUp = false
             key.isDown = !rules.onlyUpAndDown
+            away = ground.bounds.width + 80
             corner = place.origin
             size = place.size
             kind = order[index]
@@ -128,7 +133,7 @@ final class TileDrag {
         // The scroll was waiting for this same finger: it won't have it.
         list?.panGestureRecognizer.isEnabled = false
         list?.panGestureRecognizer.isEnabled = true
-        glide = EdgeGlide(list: list, ground: ground, finger: hold) { [weak self] in self?.follow() }
+        glide = EdgeGlide(list: list, ground: ground, finger: hold)
     }
 
     /// The card is there.
@@ -146,7 +151,8 @@ final class TileDrag {
         let finger = hold.location(in: ground)
         corner = CGPoint(x: rules.onlyUpAndDown ? corner.x : finger.x - grip.width, y: finger.y - grip.height)
         rules.conductor?.touched()
-        glide?.follow(hold)
+        let pulls = glide?.follow(hold) ?? false
+        if isAtEdge != pulls { isAtEdge = pulls }
         let order = rules.order()
         guard let index = places.index(for: CGPoint(x: corner.x + size.width / 2, y: corner.y + size.height / 2), of: order.count),
               index < order.count, order[index] != kind else { return }
@@ -154,10 +160,15 @@ final class TileDrag {
         Haptics.select()
     }
 
+    /// One frame more near the edge: what is under a finger that keeps still is another place by now.
+    fileprivate func goOn(for time: TimeInterval) {
+        if let glide, glide.go(for: time) { follow() } else if isAtEdge { isAtEdge = false }
+    }
+
     /// The finger lets go: the card goes to its place, and becomes the tile again.
     fileprivate func letGo() {
-        glide?.stop()
         glide = nil
+        if isAtEdge { isAtEdge = false }
         hold = nil
         guard let kind, let rules, let index = rules.order().firstIndex(of: kind), let place = places[index] else { return self.kind = nil }
         let flight = flights
@@ -342,65 +353,77 @@ enum EdgePull {
         let depth = min(1, max(above, below, 0))
         return depth * depth * fastest * (above > below ? -1 : 1)
     }
+
+    /// Where a list that is at `offset` gets to in `time`, between `first` and `end`. Never backwards: one that is already higher up than the
+    /// first games stays where it is.
+    static func next(after offset: CGFloat, pace: CGFloat, for time: TimeInterval, first: CGFloat, end: CGFloat) -> CGFloat {
+        // A hiccup doesn't make it leap.
+        let wanted = offset + pace * min(max(0, time), 1.0 / 30)
+        return pace < 0 ? max(wanted, min(first, offset)) : min(wanted, max(end, offset))
+    }
 }
 
+/// Takes the list further under a card that is held near the edge.
 @MainActor
 private final class EdgeGlide {
     private weak var list: UIScrollView?
     private weak var ground: UIView?
-    private let moved: () -> Void
     /// How high the finger was as it picked the card up, until it goes somewhere: a tile that was already near the edge must not set off the list.
     private var start: CGFloat?
-    private var link: UIUpdateLink?
-    private var last: TimeInterval?
     private var pace: CGFloat = 0
+    /// Where it has got to, to the last decimal: a list stops at whole pixels, and going slowly it would never reach the next one.
+    private var offset: CGFloat?
 
-    init(list: UIScrollView?, ground: UIView, finger hold: UIGestureRecognizer, moved: @escaping () -> Void) {
+    init(list: UIScrollView?, ground: UIView, finger hold: UIGestureRecognizer) {
         self.list = list
         self.ground = ground
-        self.moved = moved
         start = list.map { hold.location(in: $0).y - $0.contentOffset.y }
     }
 
-    func follow(_ hold: UIGestureRecognizer) {
-        guard let list else { return }
-        let y = hold.location(in: list).y - list.contentOffset.y
-        if let start, abs(y - start) < 24 { return }
+    /// - Returns: whether the finger is where the list goes on, and there is more of it that way.
+    func follow(_ hold: UIGestureRecognizer) -> Bool {
+        guard let list else { return false }
+        let now = list.contentOffset.y, y = hold.location(in: list).y - now
+        if let start, abs(y - start) < 24 { return false }
         start = nil
         pace = EdgePull.pace(at: y, from: list.adjustedContentInset.top, to: list.bounds.height - list.adjustedContentInset.bottom)
-        if pace != 0 { go(on: list) } else { stop() }
+        return pace != 0 && abs(next(after: now, for: 1) - now) > 0.5
     }
 
-    private func go(on list: UIScrollView) {
-        guard link == nil else { return }
-        last = nil
-        let link = UIUpdateLink(view: list)
-        link.requiresContinuousUpdates = true
-        link.preferredFrameRateRange = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
-        link.addAction { [weak self] _, info in self?.step(at: info.modelTime) }
-        link.isEnabled = true
-        self.link = link
+    /// - Returns: whether there was somewhere to go.
+    func go(for time: TimeInterval) -> Bool {
+        guard let list, pace != 0 else { return false }
+        let now = list.contentOffset
+        let from = offset.flatMap { abs($0 - now.y) < 1 ? $0 : nil } ?? now.y
+        let next = next(after: from, for: time)
+        offset = next
+        guard next != from || time <= 0 else { return false }
+        list.contentOffset = CGPoint(x: now.x, y: next)
+        return true
     }
 
-    func stop() {
-        link?.isEnabled = false
-        link = nil
-    }
-
-    private func step(at time: TimeInterval) {
-        defer { last = time }
-        guard let last, let list, let ground else { return }
-        // Up to where the first games show, and down to the end of the list.
+    /// Up to where the first games show, and down to the end of the list.
+    private func next(after offset: CGFloat, for time: TimeInterval) -> CGFloat {
+        guard let list, let ground else { return offset }
         let inset = list.adjustedContentInset
-        let first = max(-inset.top, ground.convert(CGPoint.zero, to: list).y - inset.top - EdgePull.reach)
-        let end = max(-inset.top, list.contentSize.height - list.bounds.height + inset.bottom)
-        let offset = list.contentOffset
-        let wanted = offset.y + pace * min(time - last, 1.0 / 30)
-        // Never backwards: a list that is already higher up than the first games stays where it is.
-        let next = pace < 0 ? max(wanted, min(first, offset.y)) : min(wanted, max(end, offset.y))
-        guard next != offset.y else { return }
-        list.contentOffset = CGPoint(x: offset.x, y: next)
-        moved()
+        return EdgePull.next(after: offset, pace: pace, for: time,
+                             first: max(-inset.top, ground.convert(CGPoint.zero, to: list).y - inset.top - EdgePull.reach),
+                             end: max(-inset.top, list.contentSize.height - list.bounds.height + inset.bottom))
+    }
+}
+
+/// The beat of a list that goes on by itself, once per frame: SwiftUI's own clock, there only while it is needed.
+private struct EdgeBeat: View {
+    let drag: TileDrag
+
+    var body: some View {
+        if drag.isAtEdge {
+            TimelineView(.animation) { beat in
+                Color.clear.onChange(of: beat.date) { last, now in drag.goOn(for: now.timeIntervalSince(last)) }
+            }
+            .frame(width: 1, height: 1)
+            .transition(.identity)
+        }
     }
 }
 
@@ -445,12 +468,18 @@ private struct AtItsCorner: ViewModifier {
     func body(content: Content) -> some View { content.posed(x: drag.corner.x, y: drag.corner.y) }
 }
 
-/// Its place stays empty while the game is in the air.
+/// Its place stays empty while the game is in the air: the tile waits off the screen, rather than unseen in there. In a group, glass that is hidden
+/// stays in sight for almost a second more, and is late again when it has to come back; what it does follow at once is where each one goes.
 private struct LeavesItsPlace: ViewModifier {
     let kind: GameKind
     let drag: TileDrag
 
-    func body(content: Content) -> some View { content.opacity(drag.kind == kind ? 0 : 1) }
+    func body(content: Content) -> some View {
+        let isInTheAir = drag.kind == kind
+        content
+            .offset(x: isInTheAir ? -drag.away : 0)
+            .accessibilityHidden(isInTheAir)
+    }
 }
 
 extension View {
@@ -497,6 +526,7 @@ private struct MovesGames<Card: View>: ViewModifier {
             .background {
                 DragGround(drag: drag, rules: TileDrag.Rules(isOpen: isOpen, order: order, move: { session.moveGame($0, to: $1) },
                                                              onlyUpAndDown: onlyUpAndDown, calm: calm, speed: speed, conductor: conductor))
+                EdgeBeat(drag: drag)
             }
             .overlay(alignment: .topLeading) { FlyingCard(drag: drag, calm: calm, card: card) }
             .coordinateSpace(.named(PlaceMap.space))

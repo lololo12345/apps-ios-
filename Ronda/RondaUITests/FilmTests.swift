@@ -107,7 +107,38 @@ final class FilmTests: Walk {
         rest(1)
     }
 
-    /// What the first walk leaves out: moving a tile, Mis cartas, and the rest of the games from start to end.
+    /// A tile carried to the place of another one, to the bottom edge of the screen, where the list goes on under it, and all the way back.
+    @MainActor
+    func testFilmTheTiles() {
+        Self.stopWaitingForStillness()
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-film"]
+        launch(app)
+        rest(3)
+        let never = app.buttons["game.normal.neverHave"], truth = app.buttons["game.normal.truthOrDrink"]
+        guard never.waitForExistence(timeout: 6), truth.exists else { return XCTFail("Faltan las fichas") }
+        truth.press(forDuration: 1, thenDragTo: never, withVelocity: .slow, thenHoldForDuration: 0.8)
+        rest(1.5)
+        truth.press(forDuration: 0.8, thenDragTo: never, withVelocity: .default, thenHoldForDuration: 0.4)
+        rest(1.5)
+        for height in [0.95, 0.1] {
+            truth.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                .press(forDuration: 0.8, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: height)), withVelocity: .default,
+                       thenHoldForDuration: 3)
+            rest(1.5)
+        }
+
+        // The rows of Ajustes → Juegos visibles.
+        tap("home.settings", app, then: 1.2)
+        reach("settings.visibleGames", app)
+        tap("settings.visibleGames", app)
+        let row = app.switches["visible.truthOrDrink"], other = app.switches["visible.dares"]
+        guard row.waitForExistence(timeout: 6), other.exists else { return XCTFail("Faltan las filas") }
+        row.press(forDuration: 1, thenDragTo: other, withVelocity: .slow, thenHoldForDuration: 0.8)
+        rest(1.5)
+    }
+
+    /// What the first walk leaves out: Mis cartas, and the rest of the games from start to end.
     @MainActor
     func testFilmTheRest() {
         Self.stopWaitingForStillness()
@@ -115,19 +146,6 @@ final class FilmTests: Walk {
         app.launchArguments = ["-uiTesting", "-film", "-revealAnswers"]
         launch(app)
         rest(3)
-
-        // A tile held and dragged onto another one, and back.
-        let never = app.buttons["game.normal.neverHave"]
-        let truth = app.buttons["game.normal.truthOrDrink"]
-        if never.waitForExistence(timeout: 6), truth.exists {
-            truth.press(forDuration: 1, thenDragTo: never, withVelocity: .slow, thenHoldForDuration: 0.8)
-            rest(1.5)
-            // And near the bottom edge, where the list goes on under it.
-            truth.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-                .press(forDuration: 0.8, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.95)), withVelocity: .default,
-                       thenHoldForDuration: 1.5)
-            rest(1.5)
-        }
 
         // Ajustes: the shortest rounds and fuse, and Mis cartas.
         tap("home.settings", app, then: 1.2)

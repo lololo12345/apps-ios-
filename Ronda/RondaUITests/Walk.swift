@@ -2,7 +2,7 @@ import XCTest
 
 /// Hands to walk through the app without ever waiting for it to stand still, as people do. `FilmTests` is recorded on video and
 /// `ProfileTests` is measured; neither checks anything, and both are skipped in every normal run.
-class Walk: XCTestCase {
+class Walk: WatchedTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = true
     }

@@ -9,11 +9,16 @@ open class XCTestCase: NSObject {
     open func setUpWithError() throws {}
     public var continueAfterFailure = true
     public func add(_ a: XCTAttachment) {}
+    open func record(_ issue: XCTIssue) {}
+    public var testRun: XCTestRun? { nil }
+    public var name: String { "" }
     public func expectation(description: String) -> XCTestExpectation { .init() }
     @discardableResult public func expectation(for p: NSPredicate, evaluatedWith o: Any?, handler: (() -> Bool)? = nil) -> XCTestExpectation { .init() }
     public func wait(for e: [XCTestExpectation], timeout: TimeInterval) {}
     public func fulfillment(of e: [XCTestExpectation], timeout: TimeInterval = 0) async {}
 }
+public struct XCTIssue { public var compactDescription = "" }
+open class XCTestRun: NSObject { public var startDate: Date? { nil } }
 open class XCTestExpectation: NSObject, @unchecked Sendable { public func fulfill() {} }
 public final class XCTNSPredicateExpectation: XCTestExpectation, @unchecked Sendable { public init(predicate: NSPredicate, object: Any?) {} }
 public final class XCTWaiter: NSObject { public enum Result: Sendable { case completed, timedOut }; public override init() {}; public static func wait(for e: [XCTestExpectation], timeout: TimeInterval) -> Result { .completed }; public func wait(for e: [XCTestExpectation], timeout: TimeInterval) -> Result { .completed } }

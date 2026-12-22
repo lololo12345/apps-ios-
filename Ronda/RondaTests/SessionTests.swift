@@ -508,6 +508,19 @@ struct ReorderTests {
         #expect(EdgePull.pace(at: 100, from: 62, to: 840) < 0)
         #expect(EdgePull.pace(at: 0, from: 62, to: 840) == -EdgePull.fastest)
     }
+
+    @Test func theListStopsAtItsEnds() {
+        func next(_ offset: CGFloat, _ pace: CGFloat, _ time: TimeInterval) -> CGFloat {
+            EdgePull.next(after: offset, pace: pace, for: time, first: 200, end: 700)
+        }
+        #expect(abs(next(300, 600, 0.01) - 306) < 0.001 && abs(next(300, -600, 0.01) - 294) < 0.001)
+        // Nobody has let the time go backwards, and a hiccup of a whole second counts as four frames of 120 a second.
+        #expect(next(300, 600, 0) == 300 && next(300, 600, -1) == 300)
+        #expect(abs(next(300, 600, 1) - 320) < 0.001)
+        // Down to the end of the list and up to where the first games show; from beyond either, it doesn't come back by itself.
+        #expect(next(699, 600, 0.02) == 700 && next(700, 600, 0.02) == 700 && next(720, 600, 0.02) == 720)
+        #expect(next(201, -600, 0.02) == 200 && next(200, -600, 0.02) == 200 && next(120, -600, 0.02) == 120)
+    }
 }
 
 @MainActor
