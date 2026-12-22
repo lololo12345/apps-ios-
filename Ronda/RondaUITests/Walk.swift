@@ -18,6 +18,17 @@ class Walk: XCTestCase {
         rest(seconds)
     }
 
+    /// Down a sheet until a button can be seen whole.
+    @MainActor
+    func reach(_ id: String, _ app: XCUIApplication) {
+        let button = app.buttons[id].firstMatch
+        let screen = app.windows.firstMatch.frame
+        for _ in 0..<8 where !(button.exists && button.frame.minY > 130 && button.frame.maxY < screen.maxY - 60) {
+            app.swipeUp(velocity: .slow)
+            rest(0.8)
+        }
+    }
+
     /// Opens a game from its tile, plays it and goes back home.
     @MainActor
     func play(_ id: String, in app: XCUIApplication, _ steps: () -> Void) {

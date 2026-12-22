@@ -50,14 +50,15 @@ struct ForeheadGameView: View {
                 case .ready:
                     readyCard
                         .transition(.deal(reduceMotion: reduceMotion))
-                case .countdown(let value):
-                    countdownCard(value)
-                        .transition(.pop(calm: reduceMotion))
-                case .playing:
-                    clock
-                        .transition(.pop(calm: reduceMotion))
-                    wordCard
-                        .transition(.pop(calm: reduceMotion))
+                case .countdown, .playing:
+                    // The same card all along: it counts 3, 2, 1 on its way to the forehead, the word takes the place of
+                    // the number, and the card moves down to make room for the clock.
+                    if phase == .playing {
+                        clock
+                            .transition(.pop(calm: reduceMotion))
+                    }
+                    playingCard
+                        .transition(.deal(reduceMotion: reduceMotion))
                 case .done:
                     summary
                         .transition(.deal(reduceMotion: reduceMotion))
@@ -125,38 +126,37 @@ struct ForeheadGameView: View {
         }
     }
 
-    private func countdownCard(_ value: Int) -> some View {
-        VStack(spacing: 10) {
-            Text("\(value)")
-                .font(.system(size: 120, weight: .black, design: .rounded))
-                .gradientText(colors)
-                .contentTransition(.numericText(countsDown: true))
-                .countdownBeat(value)
-            Text("¡A la frente!")
-                .font(.title2.weight(.bold))
-        }
-        .frame(maxWidth: .infinity, minHeight: 300)
-        .neonCard(colors, padding: 24)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("forehead.countdown")
-    }
-
-    /// The word, huge, for the table to read. The whole card lights up green or orange after each answer.
-    private var wordCard: some View {
+    /// 3, 2, 1 while the phone goes up; then the word, huge, for the table to read. The whole card lights up green or
+    /// orange after each answer.
+    private var playingCard: some View {
         let flashColor: Color? = switch flash {
         case .correct?: Neon.lime
         case .pass?: Neon.orange
         case nil: nil
         }
         return ZStack {
-            Text(word)
-                .font(.system(size: largeCards ? 64 : 54, weight: .black, design: .rounded))
-                .multilineTextAlignment(.center)
-                .minimumScaleFactor(0.4)
-                .lineLimit(3)
-                .opacity(flash == nil ? 1 : 0)
-                .contentTransition(.opacity)
-                .accessibilityIdentifier("forehead.word")
+            if case .countdown(let value) = phase {
+                VStack(spacing: 10) {
+                    Text("\(value)")
+                        .font(.system(size: 120, weight: .black, design: .rounded))
+                        .gradientText(colors)
+                        .contentTransition(.numericText(countsDown: true))
+                        .countdownBeat(value)
+                    Text("¡A la frente!")
+                        .font(.title2.weight(.bold))
+                }
+                .transition(.pop(calm: reduceMotion))
+            } else {
+                Text(word)
+                    .font(.system(size: largeCards ? 64 : 54, weight: .black, design: .rounded))
+                    .multilineTextAlignment(.center)
+                    .minimumScaleFactor(0.4)
+                    .lineLimit(3)
+                    .opacity(flash == nil ? 1 : 0)
+                    .contentTransition(.opacity)
+                    .accessibilityIdentifier("forehead.word")
+                    .transition(.pop(calm: reduceMotion))
+            }
             if let flash {
                 Label(flash == .correct ? "¡Sí!" : "Paso", systemImage: flash == .correct ? "checkmark.circle.fill" : "arrow.uturn.right.circle.fill")
                     .font(.system(size: 48, weight: .black, design: .rounded))
@@ -175,7 +175,6 @@ struct ForeheadGameView: View {
             }
         }
         .neonCard(colors, padding: 24)
-        .motion(.snappy(duration: 0.2), value: flash)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("forehead.card")
     }

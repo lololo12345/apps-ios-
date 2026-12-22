@@ -42,9 +42,9 @@
    Avisa solo de capturas casi vacías (a mitad de animación) o repetidas (un toque que no hizo nada); además, míralas:
    textos cortados, solapes, contraste, datos vacíos. Si algo se ve mal, se arregla antes de entregar.
    Las transiciones no se ven en una captura: cambia `.github/film-request` (primera línea, la app) y `film.yml` graba en vídeo
-   el recorrido de `<App>UITests/FilmTests.swift`. Descarga el artefacto `film` y saca los fotogramas con `ffmpeg`.
+   cada recorrido de `<App>UITests/FilmTests.swift`. Descarga el artefacto `film` y saca los fotogramas con `ffmpeg`.
    Para saber en qué gasta el tiempo cada cambio de pantalla: `.github/profile-request` y `profile.yml` (Instruments, en Release;
-   escenas en `<App>UITests/ProfileTests.swift`, artefacto `perfil`).
+   escenas en `<App>UITests/ProfileTests.swift`, artefacto `perfil`); `tools/profile_report.py <App> <carpeta>` lo resume.
 5. Entrega el `.ipa` solo de un commit con la CI en verde, y comprueba que el widget va dentro (`Payload/<App>.app/PlugIns`).
 6. Actualiza el README de la app con las mejores capturas (`<App>/docs/screenshots/`).
 

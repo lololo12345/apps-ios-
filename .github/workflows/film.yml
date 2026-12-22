@@ -2,7 +2,7 @@ name: Película
 
 # Graba en vídeo el simulador mientras un test recorre la app (`<App>UITests/FilmTests.swift`), para mirar las transiciones
 # fotograma a fotograma sin un iPhone a mano. No comprueba nada ni bloquea la CI: solo se lanza a mano, o al cambiar
-# `.github/film-request` (su primera línea es la app).
+# `.github/film-request`: su primera línea es la app, y una línea «solo: testA testB» graba solo esos recorridos.
 on:
   workflow_dispatch:
   push:
@@ -20,7 +20,7 @@ jobs:
   film:
     name: Grabar
     runs-on: macos-26
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -58,20 +58,25 @@ jobs:
           xcrun simctl launch "$SIM_ID" "$BUNDLE" -uiTesting || true
           sleep 8
           xcrun simctl terminate "$SIM_ID" "$BUNDLE" || true
-          xcrun simctl io "$SIM_ID" recordVideo --codec=h264 --force film.mp4 > record.log 2>&1 &
-          RECORDER=$!
-          sleep 2
-          TEST_RUNNER_FILM=1 xcodebuild test-without-building -project "$APP.xcodeproj" -scheme "$APP" \
-            -destination "id=$SIM_ID" -derivedDataPath DerivedData -only-testing:"${APP}UITests/FilmTests" \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "Test Case|error:|Tap|Swipe|Executed|skipped" | cut -c1-220 | tail -200 || true
-          kill -INT "$RECORDER"
-          wait "$RECORDER" || true
-          cat record.log
-          ls -lh film.mp4
+          # Each walk in a video of its own.
+          mkdir -p film
+          ONLY=$(sed -n 's/^solo: *//p' ../.github/film-request)
+          for SCENE in ${ONLY:-$(sed -n 's/^ *func \(test[A-Za-z]*\)().*/\1/p' "${APP}UITests/FilmTests.swift")}; do
+            xcrun simctl io "$SIM_ID" recordVideo --codec=h264 --force "film/$SCENE.mp4" > record.log 2>&1 &
+            RECORDER=$!
+            sleep 2
+            TEST_RUNNER_FILM=1 xcodebuild test-without-building -project "$APP.xcodeproj" -scheme "$APP" \
+              -destination "id=$SIM_ID" -derivedDataPath DerivedData -only-testing:"${APP}UITests/FilmTests/$SCENE" \
+              CODE_SIGNING_ALLOWED=NO 2>&1 | tee "film/$SCENE.log" | grep -E "Test Case|error:|Falta|Executed|skipped" | cut -c1-220 | tail -60 || true
+            kill -INT "$RECORDER"
+            wait "$RECORDER" || true
+            cat record.log
+          done
+          ls -lh film
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: film
-          path: ${{ env.APP }}/film.mp4
+          path: ${{ env.APP }}/film
           retention-days: 7

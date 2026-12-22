@@ -154,7 +154,9 @@ struct BombGameView: View {
             guard !Task.isCancelled else { return }
             UIApplication.shared.isIdleTimerDisabled = session.keepAwake
             Haptics.boom()
-            withAnimation(.spring(duration: 0.4, bounce: 0.5)) {
+            // The blast bounces and shakes by itself (`BombDrawing`, `ShakeEffect`); the texts and the names move as in the
+            // other games.
+            withAnimation(.dealing) {
                 phase = .exploded
                 fuse.heat = 1
             }

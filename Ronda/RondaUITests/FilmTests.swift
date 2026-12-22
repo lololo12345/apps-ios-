@@ -97,6 +97,125 @@ final class FilmTests: Walk {
         rest(1)
     }
 
+    /// What the first walk leaves out: moving a tile, Mis cartas, and the rest of the games from start to end.
+    @MainActor
+    func testFilmTheRest() {
+        Self.stopWaitingForStillness()
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-film", "-revealAnswers"]
+        app.launch()
+        rest(3)
+
+        // A tile held and dragged onto another one, and back.
+        let never = app.buttons["game.normal.neverHave"]
+        let truth = app.buttons["game.normal.truthOrDrink"]
+        if never.waitForExistence(timeout: 6), truth.exists {
+            truth.press(forDuration: 1, thenDragTo: never, withVelocity: .slow, thenHoldForDuration: 0.8)
+            rest(1.5)
+        }
+
+        // Ajustes: the shortest rounds and fuse, and Mis cartas.
+        tap("home.settings", app, then: 1.2)
+        for id in ["roundLength.30", "fuse.short"] {
+            reach(id, app)
+            tap(id, app, then: 0.7)
+        }
+        reach("settings.customCards", app)
+        tap("settings.customCards", app)
+        tap("custom.mode.hot", app, then: 0.9)
+        tap("custom.mode.normal", app, then: 0.9)
+        let card = app.textFields["custom.field"]
+        if card.waitForExistence(timeout: 4) {
+            card.tap()
+            rest(0.8)
+            // The second time it is already there: the field says so.
+            for _ in 0..<2 {
+                card.typeText("He bailado encima de una mesa\n")
+                rest(1.2)
+            }
+        }
+        tap("custom.paste", app, then: 1.6)
+        tap("paste.cancel", app)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        rest(1.2)
+        tap("Listo", app)
+
+        play("game.normal.mostLikely", in: app) {
+            tap("prompt.point", app, then: 3.4)
+            tap("pick.Leo", app, then: 0.5)
+            tap("prompt.next", app)
+        }
+        play("game.normal.truthOrDrink", in: app) {
+            tap("prompt.done", app)
+            tap("prompt.pass", app)
+        }
+        play("game.normal.jury", in: app) {
+            tap("jury.skip", app)
+            tap("jury.start", app)
+            for choice in ["Leo", "Ana", "Leo", "Leo"] {
+                tap("jury.open", app, then: 1)
+                tap("pick.\(choice)", app, then: 0.4)
+                tap("jury.cast", app, then: 1)
+            }
+            rest(1.5)
+            tap("jury.next", app)
+        }
+        play("game.normal.confessions", in: app) {
+            tap("confess.start", app)
+            for answer in ["En un ascensor", "", "Un karaoke", ""] {
+                tap("confess.open", app)
+                if answer.isEmpty {
+                    tap("confess.pass", app)
+                } else {
+                    app.textFields["confess.field"].typeText(answer)
+                    rest(0.4)
+                    tap("confess.send", app)
+                }
+            }
+            tap("pick.Ana", app, then: 0.5)
+            tap("confess.reveal", app, then: 2)
+            tap("confess.next", app)
+        }
+        play("game.normal.forehead", in: app) {
+            tap("forehead.start", app, then: 3.6)
+            tap("forehead.correct", app, then: 1.2)
+            tap("forehead.pass", app, then: 1.2)
+            tap("forehead.correct", app, then: 1.2)
+            // The end of a round of 30 seconds.
+            guard app.buttons["forehead.next"].waitForExistence(timeout: 35) else { return XCTFail("Falta forehead.next") }
+            rest(1.5)
+            tap("forehead.next", app)
+        }
+        play("game.normal.bomb", in: app) {
+            tap("bomb.skip", app)
+            tap("bomb.start", app)
+            // Anything between 8 and 20 seconds.
+            guard app.buttons["pick.Ana"].waitForExistence(timeout: 26) else { return XCTFail("La bomba no explota") }
+            rest(1.5)
+            tap("pick.Ana", app, then: 0.6)
+            tap("bomb.next", app)
+        }
+        play("game.normal.paranoia", in: app) {
+            tap("paranoia.read", app)
+            tap("paranoia.said", app)
+            tap("pick.Leo", app, then: 0.5)
+            tap("paranoia.reveal", app, then: 2)
+            tap("paranoia.next", app)
+        }
+        play("game.normal.duels", in: app) {
+            tap("pick.Ana", app, then: 0.4)
+            tap("pick.Leo", app, then: 0.4)
+            tap("duel.kind.taps", app, then: 0.8)
+            tap("duel.start", app, then: 3)
+            let bottom = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+            for _ in 0..<5 { bottom.tap() }
+            guard app.buttons["duel.back"].waitForExistence(timeout: 8) else { return XCTFail("Falta duel.back") }
+            rest(1.5)
+            tap("duel.back", app)
+        }
+        rest(1)
+    }
+
     /// The first time the app opens: the age question, the pages that explain it and the players' names.
     @MainActor
     private func firstRun(_ app: XCUIApplication) {

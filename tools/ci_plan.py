@@ -23,6 +23,8 @@ import sys
 TEMPLATE = "Plantilla"
 ANDROID_TEMPLATE = "PlantillaAndroid"
 ANDROID_TOOLS = ("tools/new_android_app.py", "tools/android/")
+# Tools that only read what a run left behind (screenshots, samples): nothing is built with them.
+READING_TOOLS = ("tools/contact_sheet.py", "tools/profile_report.py")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -69,7 +71,7 @@ def plan(event: str, files: list[str] | None) -> dict:
     if event == "workflow_dispatch" or files is None:
         return {"apps": ios + [TEMPLATE], "android": android + [ANDROID_TEMPLATE], "scaffold": True}
     workflow = ".github/workflows/ios.yml" in files
-    tooling = workflow or any(f.startswith("tools/") and not f.startswith(ANDROID_TOOLS) for f in files)
+    tooling = workflow or any(f.startswith("tools/") and not f.startswith(ANDROID_TOOLS + READING_TOOLS) for f in files)
     android_workflow = ".github/workflows/android.yml" in files
     android_tooling = android_workflow or any(f.startswith(ANDROID_TOOLS) or f in ("tools/make_icon.py", "tools/ci_plan.py")
                                               for f in files)

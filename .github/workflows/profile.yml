@@ -94,6 +94,7 @@ jobs:
             echo "::endgroup::"
           done
           ls -lh perfil
+          python3 -I ../tools/profile_report.py "$APP" perfil | tee perfil/resumen.txt
 
       - uses: actions/upload-artifact@v4
         if: always()

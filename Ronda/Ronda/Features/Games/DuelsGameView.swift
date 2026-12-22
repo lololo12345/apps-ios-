@@ -238,7 +238,8 @@ struct DuelArena: View {
             RadialGradient(colors: [own.opacity(0.42), own.opacity(0.12), .clear],
                            center: .top, startRadius: 0, endRadius: 420)
         }
-        .motion(.easeOut(duration: 0.12), value: phase)
+        // The signal to touch lights up in a single frame: the first to see it wins.
+        .motion(kind == .reflex && phase == .live ? nil : .easeOut(duration: 0.12), value: phase)
     }
 
     @ViewBuilder

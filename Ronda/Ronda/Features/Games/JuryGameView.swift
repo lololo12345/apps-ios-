@@ -152,10 +152,7 @@ struct JuryGameView: View {
         .overlay {
             if names.count == 1 { ConfettiBurst(colors: colors) }
         }
-        .onAppear {
-            barsShown = false
-            withAnimation(reduceMotion ? nil : .spring(duration: 0.7, bounce: 0.2).delay(0.15)) { barsShown = true }
-        }
+        .onAppear { barsShown = true }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("jury.results")
     }
@@ -184,7 +181,9 @@ struct JuryGameView: View {
                              : AnyShapeStyle(Neon.hairline))
                 .frame(height: 8)
                 .scaleEffect(x: barsShown ? max(0.04, fraction) : 0.04, anchor: .leading)
-                .motion(reduceMotion ? nil : .spring(duration: 0.6, bounce: 0.2).delay(Double(index) * 0.06), value: barsShown)
+                // One after another, once the card has landed.
+                .motion(reduceMotion ? nil : .spring(duration: 0.6, bounce: 0.2).delay((LaunchOptions.holdsStill ? 0 : 0.3) + Double(index) * 0.06),
+                        value: barsShown)
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(player.name), \(votes) \(votes == 1 ? "voto" : "votos")")

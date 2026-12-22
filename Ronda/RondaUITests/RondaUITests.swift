@@ -43,6 +43,14 @@ final class RondaUITests: XCTestCase {
             app.swipeUp(velocity: .slow)
             Thread.sleep(forTimeInterval: 0.8)
         }
+        // On a busy Mac the list may still be gliding: the tap waits until the tile has stopped.
+        var place = tile.frame
+        for _ in 0..<12 {
+            Thread.sleep(forTimeInterval: 0.3)
+            let now = tile.frame
+            if now == place { break }
+            place = now
+        }
         tile.tap()
         // On a cold simulator the first tap after launch is sometimes lost: one more try before failing.
         if !app.buttons["game.close"].waitForExistence(timeout: 5), tile.exists, tile.isHittable {
@@ -265,7 +273,7 @@ final class RondaUITests: XCTestCase {
         XCTAssertTrue(app.buttons["thermo.clue"].waitForExistence(timeout: 4))
         snapshot("50-thermometer-hot", app)
         close(app)
-        open("game.hot.forehead", in: app)
+        open("game.hot.forehead", in: app, expecting: "forehead.start")
         snapshot("51-forehead-hot", app)
         close(app)
     }
