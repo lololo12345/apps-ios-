@@ -753,4 +753,15 @@ extension AnyTransition {
         return .asymmetric(insertion: .scale(scale: 0.8).combined(with: .offset(y: 20)).combined(with: fade),
                            removal: .scale(scale: 0.9).combined(with: fade))
     }
+
+    /// The same, for something that takes the very place of another («3, 2, 1» over what is at stake, the verdict over the countdown).
+    /// The old one is gone first: melting into each other, the number would be read on top of the words.
+    static func swap(calm: Bool) -> AnyTransition {
+        let leaving = Animation.easeOut(duration: 0.1), arriving = Animation.easeOut(duration: 0.14).delay(0.07)
+        guard !calm else {
+            return .asymmetric(insertion: .opacity.animation(arriving), removal: .opacity.animation(leaving))
+        }
+        return .asymmetric(insertion: .scale(scale: 0.8).combined(with: .offset(y: 20)).combined(with: AnyTransition.opacity.animation(arriving)),
+                           removal: .scale(scale: 0.9).combined(with: AnyTransition.opacity.animation(leaving)))
+    }
 }

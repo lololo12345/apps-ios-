@@ -63,6 +63,16 @@ final class FilmTests: Walk {
             tap("thermo.skip", app)
             tap("thermo.peek", app, then: 2)
             tap("thermo.clue", app)
+            // The needle swings over to the finger, and from there it goes with it.
+            let dial = app.descendants(matching: .any)["thermo.dial"].firstMatch
+            if dial.exists {
+                dial.coordinate(withNormalizedOffset: CGVector(dx: 0.82, dy: 0.5)).tap()
+                rest(0.8)
+                dial.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
+                    .press(forDuration: 0.05, thenDragTo: dial.coordinate(withNormalizedOffset: CGVector(dx: 0.62, dy: 0.2)),
+                           withVelocity: .slow, thenHoldForDuration: 0)
+                rest(0.8)
+            }
             tap("thermo.lock", app, then: 2)
             tap("thermo.next", app, then: 1.5)
         }

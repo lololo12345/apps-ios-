@@ -57,11 +57,11 @@ struct PromptGameView: View {
                         .gradientText(colors)
                         .contentTransition(.numericText(countsDown: true))
                         .countdownBeat(value)
-                        .transition(.pop(calm: reduceMotion))
+                        .transition(.swap(calm: reduceMotion))
                         .accessibilityLabel("Cuenta atrás \(value)")
                 } else {
                     SipBadge(count: penalty, lexicon: lexicon, prefix: badgePrefix)
-                        .transition(.pop(calm: reduceMotion))
+                        .transition(.swap(calm: reduceMotion))
                 }
                 Spacer(minLength: 8)
             }

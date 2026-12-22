@@ -6,7 +6,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     /// Groups below the first screen that are already built (all of them: `Self.laterGroups`).
     @State private var built = 0
-    private static let laterGroups = 6
+    private static let laterGroups = 7
 
     var body: some View {
         NavigationStack {
@@ -20,15 +20,15 @@ struct SettingsView: View {
                     GameSettings()
                     PenaltySettings()
                     TimeSettings()
-                    ScreenSettings()
                     // The sheet comes up carrying only what can be seen; the rest is built once it has settled, one
                     // group at a time, so neither the way up nor a quick scroll waits for a whole page of glass.
-                    if built >= 1 { ContentSettings() }
-                    if built >= 2 { HotSettings() }
-                    if built >= 3 { HelpSettings() }
-                    if built >= 4 { ResetSettings() }
-                    if built >= 5 { TipJarSection() }
-                    if built >= 6 { ResponsibilitySettings() }
+                    if built >= 1 { ScreenSettings() }
+                    if built >= 2 { ContentSettings() }
+                    if built >= 3 { HotSettings() }
+                    if built >= 4 { HelpSettings() }
+                    if built >= 5 { ResetSettings() }
+                    if built >= 6 { TipJarSection() }
+                    if built >= 7 { ResponsibilitySettings() }
                 }
                 .padding(.horizontal, Metrics.gutter)
                 .padding(.top, 8)

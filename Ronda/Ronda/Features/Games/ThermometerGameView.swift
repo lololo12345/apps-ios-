@@ -216,7 +216,7 @@ struct ThermometerGameView: View {
         case .target:
             BigButton(title: "Ya he dado la pista", symbol: "eye.slash.fill", tint: tint, identifier: "thermo.clue") {
                 Haptics.tap(.medium)
-                needle.value = 50
+                needle.rest(at: 50)
                 withAnimation(.dealing) { phase = .guess }
             }
         case .guess:
@@ -271,9 +271,24 @@ struct ThermometerGameView: View {
 @MainActor
 @Observable
 final class ThermoNeedle {
-    var value = 50.0
+    /// Where the finger landed: the needle swings over to it.
+    private(set) var landing = 50.0
+    /// How far the finger has slid since: the needle goes along at once, glued to it, even while it is still on its way.
+    private(set) var slide = 0.0
     /// The last step of 5 that vibrated. Not observed: crossing a step ticks the phone without redrawing anything.
     @ObservationIgnored var lastTick = 10
+
+    var value: Double { landing + slide }
+
+    func rest(at place: Double) {
+        landing = place
+        slide = 0
+    }
+
+    func follow(_ place: Double, landed: Bool, calm: Bool) {
+        guard landed else { return slide = place - landing }
+        withAnimation(calm ? nil : .snappy(duration: 0.24)) { rest(at: place) }
+    }
 }
 
 /// Half dial from one end of the scale to the other. Shows the target bands, the needle, or both.
@@ -284,6 +299,7 @@ struct ThermoDial: View {
     let needle: ThermoNeedle
     var showsNeedle: Bool
     var interactive: Bool
+    @Environment(\.calmMotion) private var calmMotion
 
     private let track: CGFloat = 34
 
@@ -316,7 +332,8 @@ struct ThermoDial: View {
                 DragGesture(minimumDistance: 0)
                     .onChanged { value in
                         guard interactive else { return }
-                        needle.value = Thermometer.position(dx: value.location.x - radius, dy: value.location.y - radius)
+                        needle.follow(Thermometer.position(dx: value.location.x - radius, dy: value.location.y - radius),
+                                      landed: value.translation == .zero, calm: calmMotion)
                         let tick = Int(needle.value / 5)
                         if tick != needle.lastTick {
                             needle.lastTick = tick
@@ -333,8 +350,8 @@ struct ThermoDial: View {
         .accessibilityAdjustableAction { direction in
             guard interactive else { return }
             switch direction {
-            case .increment: needle.value = min(100, needle.value + 5)
-            case .decrement: needle.value = max(0, needle.value - 5)
+            case .increment: needle.follow(min(100, needle.value + 5), landed: true, calm: calmMotion)
+            case .decrement: needle.follow(max(0, needle.value - 5), landed: true, calm: calmMotion)
             @unknown default: break
             }
         }
@@ -391,7 +408,9 @@ private struct NeedleHand: View {
             .background { NeedleShape().stroke(Neon.canvas.opacity(0.45), lineWidth: 3) }
             .frame(width: 9, height: length)
             .offset(y: -length / 2)
-            .rotationEffect(.degrees(-90 + 1.8 * needle.value))
+            // One turn for each, or the finger would stop the swing halfway.
+            .rotationEffect(.degrees(-90 + 1.8 * needle.landing))
+            .rotationEffect(.degrees(1.8 * needle.slide))
     }
 }
 

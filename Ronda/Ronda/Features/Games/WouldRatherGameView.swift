@@ -54,16 +54,16 @@ struct WouldRatherGameView: View {
                             .gradientText(colors)
                             .contentTransition(.numericText(countsDown: true))
                             .countdownBeat(value)
-                            .transition(.pop(calm: reduceMotion))
+                            .transition(.swap(calm: reduceMotion))
                     } else if phase == .pick {
                         Label("¡Votad ya! Arriba A, abajo B", systemImage: "hand.raised.fill")
                             .font(.headline)
                             .padding(.horizontal, 14).padding(.vertical, 8)
                             .glassPane(colors[0].opacity(0.25), in: .capsule)
-                            .transition(.pop(calm: reduceMotion))
+                            .transition(.swap(calm: reduceMotion))
                     } else {
                         SipBadge(count: penalty, lexicon: lexicon, prefix: lexicon.soberMode ? "La minoría suma" : "La minoría bebe")
-                            .transition(.pop(calm: reduceMotion))
+                            .transition(.swap(calm: reduceMotion))
                     }
                 }
                 .frame(height: 90)

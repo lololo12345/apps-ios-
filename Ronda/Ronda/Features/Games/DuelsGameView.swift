@@ -286,11 +286,11 @@ struct DuelArena: View {
                 .monospacedDigit()
                 .contentTransition(.numericText(countsDown: true))
                 .countdownBeat(value)
-                .transition(.pop(calm: calmMotion))
+                .transition(.swap(calm: calmMotion))
         case .waiting:
             Text(kind == .reflex ? "Espera al verde…" : "¡Atento!")
                 .font(.title3.weight(.semibold))
-                .transition(.pop(calm: calmMotion))
+                .transition(.swap(calm: calmMotion))
         case .live:
             switch kind {
             case .reflex:
@@ -320,7 +320,7 @@ struct DuelArena: View {
             Text(resultText(result, side: side))
                 .font(.system(size: 34, weight: .black, design: .rounded))
                 .multilineTextAlignment(.center)
-                .transition(.pop(calm: calmMotion))
+                .transition(.swap(calm: calmMotion))
                 // Confetti on the winner's half.
                 .overlay {
                     if result == .winner(side) { ConfettiBurst(colors: [Neon.lime, Neon.amber, Neon.cyan]) }

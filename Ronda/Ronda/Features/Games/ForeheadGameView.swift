@@ -144,7 +144,7 @@ struct ForeheadGameView: View {
                     Text("¡A la frente!")
                         .font(.title2.weight(.bold))
                 }
-                .transition(.pop(calm: reduceMotion))
+                .transition(.swap(calm: reduceMotion))
             } else {
                 ZStack {
                     Text(word)
@@ -158,13 +158,14 @@ struct ForeheadGameView: View {
                 }
                 .opacity(flash == nil ? 1 : 0)
                 .accessibilityIdentifier("forehead.word")
-                .transition(.pop(calm: reduceMotion))
+                .transition(.swap(calm: reduceMotion))
             }
             if let flash {
                 Label(flash == .correct ? "¡Sí!" : "Paso", systemImage: flash == .correct ? "checkmark.circle.fill" : "arrow.uturn.right.circle.fill")
                     .font(.system(size: 48, weight: .black, design: .rounded))
                     .foregroundStyle(.black.opacity(0.85))
-                    .transition(.pop(calm: reduceMotion))
+                    // Once the word is gone.
+                    .transition(.swap(calm: reduceMotion))
             }
         }
         .frame(maxWidth: .infinity, minHeight: 300)

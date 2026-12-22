@@ -48,7 +48,7 @@ struct BombGameView: View {
                         .multilineTextAlignment(.center)
                         .minimumScaleFactor(0.6)
                         .id(category)
-                        .transition(.pop(calm: reduceMotion))
+                        .transition(.swap(calm: reduceMotion))
                         .accessibilityIdentifier("bomb.category")
                 }
                 .frame(maxWidth: .infinity)
