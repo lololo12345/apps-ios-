@@ -28,7 +28,7 @@ public func CATransform3DScale(_ t: CATransform3D, _ sx: CGFloat, _ sy: CGFloat,
 public enum CGLineCap: Sendable { case butt, round, square }
 public enum CGLineJoin: Sendable { case miter, round, bevel }
 public final class CGPath: @unchecked Sendable {}
-public final class CGColor: Hashable, @unchecked Sendable { public var alpha: CGFloat { 1 }; public func copy(alpha: CGFloat) -> CGColor? { self }; public static func == (a: CGColor, b: CGColor) -> Bool { a === b }; public func hash(into hasher: inout Hasher) {} }
+public final class CGColor: Hashable, @unchecked Sendable { init() {}; public init(srgbRed: CGFloat, green: CGFloat, blue: CGFloat, alpha: CGFloat) {}; public var alpha: CGFloat { 1 }; public func copy(alpha: CGFloat) -> CGColor? { self }; public static func == (a: CGColor, b: CGColor) -> Bool { a === b }; public func hash(into hasher: inout Hasher) {} }
 public final class CGImage: @unchecked Sendable { public var width: Int { 0 }; public var height: Int { 0 }; public var bitsPerComponent: Int { 8 } }
 public final class CGColorSpace: @unchecked Sendable {
     public static let sRGB = "sRGB", displayP3 = "displayP3", extendedSRGB = "extendedSRGB"
@@ -54,8 +54,38 @@ public final class CGContext {
     public func setStrokeColor(gray: CGFloat, alpha: CGFloat) {}
     public func setLineWidth(_ width: CGFloat) {}
     public func scaleBy(x: CGFloat, y: CGFloat) {}
+    public func translateBy(x: CGFloat, y: CGFloat) {}
     public func addPath(_ path: CGPath) {}
     public func strokePath() {}
+    public func saveGState() {}
+    public func restoreGState() {}
+    public func clip() {}
+    public func setStrokeColor(_ color: CGColor) {}
+    public func drawLinearGradient(_ gradient: CGGradient, start startPoint: CGPoint, end endPoint: CGPoint, options: CGGradientDrawingOptions) {}
+    public func drawRadialGradient(_ gradient: CGGradient, startCenter: CGPoint, startRadius: CGFloat, endCenter: CGPoint, endRadius: CGFloat,
+                                   options: CGGradientDrawingOptions) {}
+}
+public struct CFRunLoopActivity: OptionSet, Sendable {
+    public let rawValue: UInt
+    public init(rawValue: UInt) { self.rawValue = rawValue }
+    public static let beforeWaiting = CFRunLoopActivity(rawValue: 32), afterWaiting = CFRunLoopActivity(rawValue: 64)
+}
+public final class CFRunLoop {}
+public final class CFRunLoopObserver {}
+public final class CFAllocator {}
+nonisolated(unsafe) public let kCFAllocatorDefault: CFAllocator! = CFAllocator()
+public struct CFRunLoopMode: Sendable { public static let commonModes = CFRunLoopMode() }
+public func CFRunLoopGetMain() -> CFRunLoop! { CFRunLoop() }
+public func CFRunLoopObserverCreateWithHandler(_ allocator: CFAllocator!, _ activities: UInt, _ repeats: Bool, _ order: Int,
+                                               _ block: ((CFRunLoopObserver?, CFRunLoopActivity) -> Void)!) -> CFRunLoopObserver! { CFRunLoopObserver() }
+public func CFRunLoopAddObserver(_ loop: CFRunLoop!, _ observer: CFRunLoopObserver!, _ mode: CFRunLoopMode!) {}
+/// Aquí un `[CGColor] as CFArray` es la misma lista.
+public typealias CFArray = [Any]
+public final class CGGradient { public init?(colorsSpace space: CGColorSpace?, colors: CFArray, locations: UnsafePointer<CGFloat>?) {} }
+public struct CGGradientDrawingOptions: OptionSet, Sendable {
+    public let rawValue: UInt32
+    public init(rawValue: UInt32) { self.rawValue = rawValue }
+    public static let drawsBeforeStartLocation = CGGradientDrawingOptions(rawValue: 1), drawsAfterEndLocation = CGGradientDrawingOptions(rawValue: 2)
 }
 public func CGColorSpaceCreateDeviceGray() -> CGColorSpace { CGColorSpace(name: CGColorSpace.sRGB)! }
 

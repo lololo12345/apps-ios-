@@ -157,37 +157,78 @@ struct ScreenTests {
     /// The little picture of an edge, stretched, against the stroke that SwiftUI draws at full size.
     @Test(arguments: Edge.allCases) func aStretchedEdgeLooksLikeTheStrokeItReplaces(edge: Edge) throws {
         let colors = [Neon.lime.opacity(0.9), Color.white.opacity(0.22), Neon.violet.opacity(0.8)]
-        let width = Int(edge.size.width) * 3, height = Int(edge.size.height) * 3
-        func pixels(_ view: some View) throws -> [UInt8] {
-            let renderer = ImageRenderer(content: view.frame(width: edge.size.width, height: edge.size.height).environment(\.displayScale, 3))
-            renderer.scale = 3
-            let picture = try #require(renderer.cgImage)
-            let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
-            let context = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-                                                 space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
-            return try withExtendedLifetime(context) {
-                let memory = try #require(context.data)
-                context.draw(picture, in: CGRect(x: 0, y: 0, width: width, height: height))
-                return Array(UnsafeBufferPointer(start: memory.assumingMemoryBound(to: UInt8.self), count: width * height * 4))
-            }
-        }
+        func pixels(_ view: some View) throws -> [UInt8] { try self.pixels(view, size: edge.size) }
         let paint = LinearGradient(colors: colors, startPoint: edge.way.from, endPoint: edge.way.to)
         let stroke = try edge.radius.map { try pixels(RoundedRectangle(cornerRadius: $0, style: .continuous).strokeBorder(paint, lineWidth: 1.2)) }
             ?? pixels(Capsule().strokeBorder(paint, lineWidth: 1.2))
         let rim = try pixels(Rim(colors, in: edge.radius.map { .rounded($0) } ?? .capsule, lineWidth: 1.2, from: edge.way.from, to: edge.way.to))
+        let (covered, average, worst) = Self.difference(stroke, rim)
+        print("Borde \(edge.rawValue): \(covered) píxeles, diferencia media \(average), la mayor \(worst)")
+        #expect(covered > 6 * Int(edge.size.width + edge.size.height))
+        #expect(average < 8, "De media se aparta \(average) niveles de 255")
+    }
+
+    /// A view drawn on nothing, three pixels for each point.
+    private func pixels(_ view: some View, size: CGSize) throws -> [UInt8] {
+        let width = Int(size.width) * 3, height = Int(size.height) * 3
+        let renderer = ImageRenderer(content: view.frame(width: size.width, height: size.height).environment(\.displayScale, 3))
+        renderer.scale = 3
+        let picture = try #require(renderer.cgImage)
+        let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+        let context = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                             space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        return try withExtendedLifetime(context) {
+            let memory = try #require(context.data)
+            context.draw(picture, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return Array(UnsafeBufferPointer(start: memory.assumingMemoryBound(to: UInt8.self), count: width * height * 4))
+        }
+    }
+
+    /// How many pixels are painted in one picture or the other, and how far apart they are, from 0 to 255: on average and at worst.
+    private static func difference(_ one: [UInt8], _ other: [UInt8]) -> (covered: Int, average: Double, worst: Int) {
         var covered = 0, total = 0, worst = 0
-        for pixel in stride(from: 0, to: stroke.count, by: 4) where stroke[pixel + 3] > 0 || rim[pixel + 3] > 0 {
+        for pixel in stride(from: 0, to: one.count, by: 4) where one[pixel + 3] > 0 || other[pixel + 3] > 0 {
             covered += 1
             for channel in 0..<4 {
-                let difference = abs(Int(stroke[pixel + channel]) - Int(rim[pixel + channel]))
+                let difference = abs(Int(one[pixel + channel]) - Int(other[pixel + channel]))
                 total += difference
                 worst = max(worst, difference)
             }
         }
-        let average = Double(total) / Double(max(1, covered * 4))
-        print("Borde \(edge.rawValue): \(covered) píxeles, diferencia media \(average), la mayor \(worst)")
-        #expect(covered > 2 * (width + height))
-        #expect(average < 8, "De media se aparta \(average) niveles de 255")
+        return (covered, Double(total) / Double(max(1, covered * 4)), worst)
+    }
+
+    /// The plate under an icon, painted once, against the four gradients it is made of, one over another.
+    @Test(arguments: [false, true]) func aPlatePaintedOnceLooksLikeItsLightsOneOverAnother(dim: Bool) throws {
+        let colors = [Neon.lime, Neon.violet]
+        let size: CGFloat = 46
+        let paint = LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
+        func shine(_ strength: Double) -> LinearGradient {
+            LinearGradient(colors: [.white.opacity(strength), .clear], startPoint: .top, endPoint: .center)
+        }
+        let badge = ZStack {
+            Circle()
+                .fill(RadialGradient(colors: [colors[0].opacity(dim ? 0.18 : 0.5), .clear], center: .center, startRadius: size * 0.35, endRadius: size * 0.8))
+                .frame(width: size * 1.6, height: size * 1.6)
+                .offset(y: size * 0.08)
+            Circle().fill(paint).frame(width: size, height: size)
+            Circle().fill(shine(0.45)).padding(size * 0.06).frame(width: size, height: size)
+            Circle().strokeBorder(.white.opacity(0.35), lineWidth: 1).frame(width: size, height: size)
+        }
+        let canvas = CGSize(width: 90, height: 90)
+        let round = try Self.difference(pixels(badge, size: canvas), pixels(IconPlate(.badge, side: size, colors: colors).environment(\.dimLights, dim), size: canvas))
+        print("Insignia: \(round.covered) píxeles, diferencia media \(round.average), la mayor \(round.worst)")
+        #expect(round.covered > 138 * 138)
+        #expect(round.average < 3, "De media se aparta \(round.average) niveles de 255")
+
+        let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
+        let tile = shape.fill(paint).overlay { shape.fill(shine(0.35)) }.overlay { shape.strokeBorder(.white.opacity(0.3), lineWidth: 0.8) }
+            .frame(width: 30, height: 30)
+        let small = CGSize(width: 40, height: 40)
+        let square = try Self.difference(pixels(tile, size: small), pixels(IconPlate(.tile, side: 30, colors: colors).environment(\.dimLights, dim), size: small))
+        print("Ficha de Ajustes: \(square.covered) píxeles, diferencia media \(square.average), la mayor \(square.worst)")
+        #expect(square.covered > 80 * 90)
+        #expect(square.average < 3, "De media se aparta \(square.average) niveles de 255")
     }
 
     /// Turning a card over: while it faces away it is off the screen, and none of its turns is one that cannot be undone, which

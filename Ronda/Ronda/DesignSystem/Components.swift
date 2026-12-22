@@ -848,7 +848,6 @@ struct NeonBadge: View {
     var startDelay: Double = 0.6
     /// Plays `motion` each time the home screen's conductor says so, instead of on its own clock.
     var cue: IconConductor.Cue?
-    @Environment(\.dimLights) private var dimLights
     @Environment(\.glassKey) private var key
     @Environment(\.motionSpeed) private var speed
 
@@ -858,23 +857,7 @@ struct NeonBadge: View {
         let press = pressed ? Animation.snappy(duration: 0.12) : .spring(duration: 0.5, bounce: 0.55)
         BadgeIcon(symbol: symbol, size: size, motion: motion, idleRest: idleRest, startDelay: startDelay, cue: cue)
             .frame(width: size, height: size)
-            .background {
-                ZStack {
-                    Circle().fill(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing))
-                    Circle()
-                        .fill(LinearGradient(colors: [.white.opacity(0.45), .clear], startPoint: .top, endPoint: .center))
-                        .padding(size * 0.06)
-                }
-            }
-            .overlay(Circle().strokeBorder(.white.opacity(0.35), lineWidth: 1))
-            .background {
-                Circle()
-                    .fill(RadialGradient(colors: [(colors.first ?? .clear).opacity(dimLights ? 0.18 : 0.5), .clear], center: .center,
-                                         startRadius: size * 0.35, endRadius: size * 0.8))
-                    .frame(width: size * 1.6, height: size * 1.6)
-                    .offset(y: size * 0.08)
-                    .allowsHitTesting(false)
-            }
+            .background { IconPlate(.badge, side: size, colors: colors) }
             .animation(speed.adjust(press)) { $0.posed(scale: pressed ? 0.86 : 1) }
             .accessibilityHidden(true)
     }

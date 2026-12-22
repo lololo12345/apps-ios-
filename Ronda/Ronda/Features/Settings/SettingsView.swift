@@ -62,7 +62,7 @@ struct SettingsView: View {
     }
 }
 
-private struct AppearanceSettings: View {
+struct AppearanceSettings: View {
     @Environment(PartySession.self) private var session
 
     var body: some View {
@@ -74,7 +74,7 @@ private struct AppearanceSettings: View {
     }
 }
 
-private struct GameSettings: View {
+struct GameSettings: View {
     @Environment(PartySession.self) private var session
 
     var body: some View {
@@ -94,7 +94,7 @@ private struct GameSettings: View {
     }
 }
 
-private struct PenaltySettings: View {
+struct PenaltySettings: View {
     @Environment(PartySession.self) private var session
 
     var body: some View {
@@ -128,7 +128,7 @@ private struct PenaltySettings: View {
     }
 }
 
-private struct TimeSettings: View {
+struct TimeSettings: View {
     @Environment(PartySession.self) private var session
 
     var body: some View {
@@ -179,7 +179,7 @@ private struct ChoiceRow<Choices: View>: View {
     }
 }
 
-private struct ScreenSettings: View {
+struct ScreenSettings: View {
     @Environment(PartySession.self) private var session
 
     var body: some View {
@@ -240,7 +240,7 @@ private struct ScreenSettings: View {
     }
 }
 
-private struct ContentSettings: View {
+struct ContentSettings: View {
     @Environment(PartySession.self) private var session
     @AppStorage("haptics") private var haptics = true
     @State private var cardsReset = 0
@@ -292,7 +292,7 @@ private struct ContentSettings: View {
     }
 }
 
-private struct HotSettings: View {
+struct HotSettings: View {
     @Environment(PartySession.self) private var session
 
     var body: some View {
@@ -314,7 +314,7 @@ private struct HotSettings: View {
 }
 
 /// Ajustes → Ayuda: the welcome pages again, over everything.
-private struct HelpSettings: View {
+struct HelpSettings: View {
     @Environment(PartySession.self) private var session
     @State private var showing = false
 
@@ -336,7 +336,7 @@ private struct HelpSettings: View {
 }
 
 /// Ajustes → Restablecer ajustes: everything here back to how the app came, after a confirmation.
-private struct ResetSettings: View {
+struct ResetSettings: View {
     @Environment(PartySession.self) private var session
     @AppStorage("haptics") private var haptics = true
     @State private var confirm = false
@@ -374,7 +374,7 @@ private struct ResetSettings: View {
     }
 }
 
-private struct ResponsibilitySettings: View {
+struct ResponsibilitySettings: View {
     @Environment(PartySession.self) private var session
     @Environment(\.dismiss) private var dismiss
     @State private var confirmAgeReset = false

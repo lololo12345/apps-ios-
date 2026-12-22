@@ -214,29 +214,9 @@ private struct RimSketch: Hashable {
         return context.makeImage()
     }
 
-    // MARK: - The ones already painted
-
-    private struct Painted {
-        let picture: CGImage
-        var used: Int
-    }
-
     /// The tiles of the home, in Normal and in Hot, their cards, the pages of Ajustes: there is room for all of them.
-    @MainActor private static var painted: [RimSketch: Painted] = [:]
-    @MainActor private static var uses = 0
+    @MainActor private static let album = Album<RimSketch>(room: 96)
 
     /// The picture, painted the first time somebody asks for it.
-    @MainActor var picture: CGImage? {
-        Self.uses += 1
-        if let known = Self.painted[self]?.picture {
-            Self.painted[self]?.used = Self.uses
-            return known
-        }
-        guard let picture = paint() else { return nil }
-        if Self.painted.count >= 96, let oldest = Self.painted.min(by: { $0.value.used < $1.value.used })?.key {
-            Self.painted[oldest] = nil
-        }
-        Self.painted[self] = Painted(picture: picture, used: Self.uses)
-        return picture
-    }
+    @MainActor var picture: CGImage? { Self.album.picture(of: self, paint: paint) }
 }

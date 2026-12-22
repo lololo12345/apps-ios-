@@ -198,17 +198,7 @@ struct RowLabel: View {
                 .iconMotion(.fitting(symbol), trigger: trigger)
                 .flameFlicker(symbol, rest: 5)
                 .frame(width: 30, height: 30)
-                .background {
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
-                        .fill(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                .fill(LinearGradient(colors: [.white.opacity(0.35), .clear], startPoint: .top, endPoint: .center))
-                        }
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(.white.opacity(0.3), lineWidth: 0.8)
-                        }
-                }
+                .background { IconPlate(.tile, side: 30, colors: colors) }
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)

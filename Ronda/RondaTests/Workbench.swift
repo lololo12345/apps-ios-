@@ -268,6 +268,150 @@ struct Workbench {
         try await time("un selector de tres", GlassSegmented(options: PenaltyLevel.allCases, selection: .constant(.normal), compact: true, title: \.title,
                                                             colors: { _ in [Neon.violet, Neon.cyan] }, identifier: { "banco.\($0.rawValue)" }))
         try await time("un campo de texto", TextField("Nombre", text: .constant("")))
+        try await time("un título grande", ScreenTitle(title: "Ajustes", colors: [Neon.violet, Neon.magenta]))
+        try await time("tres pantallas en pequeño", HStack { ForEach(Appearance.allCases) { LittleScreen(option: $0).frame(height: 58) } })
+        try await time("un selector de dos con icono", GlassSegmented(options: PartyMode.allCases, selection: .constant(.normal), title: \.title,
+                                                                    symbol: { $0.symbol }, colors: { _ in [Neon.violet, Neon.cyan] },
+                                                                    identifier: { "banco.\($0.rawValue)" }))
+    }
+
+    /// Ajustes, one group at a time.
+    @Test func theGroupsOfAjustes() async throws {
+        try await time("grupo: Apariencia", AppearanceSettings())
+        try await time("grupo: Juego", GameSettings())
+        try await time("grupo: Castigos y turnos", PenaltySettings())
+        try await time("grupo: Tiempos", TimeSettings())
+        try await time("grupo: Pantalla", ScreenSettings())
+        try await time("grupo: Contenido", NavigationStack { ContentSettings() })
+        try await time("grupo: Hot", HotSettings())
+        try await time("grupo: Ayuda", HelpSettings())
+        try await time("grupo: Restablecer", ResetSettings())
+        try await time("grupo: Invítame a un café", TipJarSection())
+        try await time("grupo: Responsabilidad", ResponsibilitySettings())
+    }
+
+    /// The longest page of all, Juegos visibles: what each of its rows is made of, eighteen times.
+    @Test func theRowsOfAPage() async throws {
+        let conductor = IconConductor()
+        let drag = TileDrag()
+        let games = GameKind.allCases
+        func rows<Row: View>(@ViewBuilder _ row: @escaping (GameKind) -> Row) -> some View {
+            ScrollView { VStack(spacing: 22) { ForEach(games) { row($0) } } }
+        }
+        func label(_ kind: GameKind) -> RowLabel { RowLabel(title: kind.title, symbol: kind.symbol, colors: kind.gradient(for: .normal)) }
+        func grip(_ kind: GameKind) -> some View {
+            HStack(spacing: 10) {
+                label(kind)
+                Spacer(minLength: 0)
+                Image(systemName: "line.3.horizontal").font(.subheadline.weight(.semibold)).foregroundStyle(.tertiary)
+            }
+        }
+        try await time("18 textos", rows { Text($0.title) })
+        try await time("18 filas con su icono", rows { label($0) })
+        try await time("… y su asa", rows { grip($0) })
+        try await time("18 interruptores a secas", rows { _ in Toggle("Luz", isOn: .constant(true)).labelsHidden() })
+        try await time("18 interruptores con un texto", rows { kind in Toggle(kind.title, isOn: .constant(true)) })
+        try await time("18 interruptores con su fila", rows { kind in Toggle(isOn: .constant(true)) { grip(kind) } })
+        try await time("… que se arrastran", rows { kind in
+            Toggle(isOn: .constant(true)) { grip(kind) }
+                .reorderable(kind, among: games, drag: drag, session: session, calm: false, conductor: conductor) { Color.clear }
+        })
+        try await time("… en su apartado", ScrollView {
+            GlassSection(title: "Juegos") { ForEach(games) { kind in Toggle(isOn: .constant(true)) { grip(kind) } } }
+        })
+    }
+
+    /// Opening something over something else, and closing it: how much of it is what comes in, and how much whatever lies underneath.
+    @Test func whatOpeningCosts() async throws {
+        note("   abrir  la peor  cerrar  la peor   (ms de trabajo de este hilo; la peor pasada, entera)")
+        let nothing = Color.clear
+        let home = HomeView(arrivesWhole: true)
+        try await open("una hoja vacía sobre nada", .sheet, over: nothing, nothing)
+        try await open("una hoja vacía sobre la portada", .sheet, over: home, nothing)
+        try await open("Ajustes sobre nada", .sheet, over: nothing, SettingsView())
+        try await open("Ajustes sobre la portada", .sheet, over: home, SettingsView())
+        try await open("¿Quién juega? sobre nada", .sheet, over: nothing, NavigationStack { PlayersView() })
+        try await open("¿Quién juega? sobre la portada", .sheet, over: home, NavigationStack { PlayersView() })
+        try await open("Marcador sobre la portada", .sheet, over: home, ScoreboardView())
+        try await open("una pantalla vacía sobre nada", .cover, over: nothing, nothing)
+        try await open("una pantalla vacía sobre la portada", .cover, over: home, nothing)
+        try await open("Yo nunca sobre nada", .cover, over: nothing, GameRouter(game: ActiveGame(kind: .neverHave, mode: .normal)))
+        try await open("Yo nunca sobre la portada", .cover, over: home, GameRouter(game: ActiveGame(kind: .neverHave, mode: .normal)))
+    }
+
+    /// - Parameters:
+    ///   - room: what is there all the time.
+    ///   - beyond: what comes over it and goes away again, five times. The first one, when all of it is new, does not count.
+    private func open(_ name: String, _ kind: Doorway.Kind, over room: some View, _ beyond: some View) async throws {
+        Watchman.start()
+        let door = Door()
+        let window = try Self.stage()
+        show(room.modifier(Doorway(door: door, kind: kind, beyond: AnyView(beyond.displaySettings(session)))), in: window)
+        // Whatever is underneath has to be finished.
+        try await Task.sleep(for: .seconds(2.5))
+        // What it does by itself, with nobody opening anything.
+        let still = Self.worked()
+        try await Task.sleep(for: .milliseconds(500))
+        let rest = (Self.worked() - still) / 500
+        var openings: [Double] = [], closings: [Double] = [], opened: [Double] = [], closed: [Double] = []
+        for _ in 0..<5 {
+            for opens in [true, false] {
+                Watchman.longest = 0
+                let start = Self.worked()
+                door.isOpen = opens
+                try await Task.sleep(for: .milliseconds(1100))
+                let work = Self.worked() - start - rest * 1100
+                if opens { openings.append(work); opened.append(Watchman.longest) } else { closings.append(work); closed.append(Watchman.longest) }
+            }
+        }
+        func middle(_ times: [Double]) -> Double { times.dropFirst().sorted()[(times.count - 1) / 2] }
+        note(String(format: "%8.1f %8.1f %7.1f %8.1f  %@", middle(openings), middle(opened), middle(closings), middle(closed), name as NSString))
+        window.isHidden = true
+        window.rootViewController = nil
+    }
+}
+
+/// Times each turn of the main thread, from waking up to going back to sleep: the longest one is what a finger or an animation has to wait for.
+@MainActor
+private enum Watchman {
+    static var longest = 0.0
+    private static var woke: Double?
+    private static var isOnDuty = false
+
+    static func start() {
+        guard !isOnDuty else { return }
+        isOnDuty = true
+        let moments = CFRunLoopActivity.afterWaiting.rawValue | CFRunLoopActivity.beforeWaiting.rawValue
+        let observer = CFRunLoopObserverCreateWithHandler(kCFAllocatorDefault, moments, true, 0) { _, moment in
+            let now = ProcessInfo.processInfo.systemUptime * 1000
+            MainActor.assumeIsolated {
+                if moment == .afterWaiting { woke = now } else if let start = woke { longest = max(longest, now - start) }
+            }
+        }
+        CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
+    }
+}
+
+@MainActor
+@Observable
+private final class Door {
+    var isOpen = false
+}
+
+/// Something that opens over what is there.
+private struct Doorway: ViewModifier {
+    enum Kind { case sheet, cover }
+
+    let door: Door
+    let kind: Kind
+    let beyond: AnyView
+
+    func body(content: Content) -> some View {
+        @Bindable var door = door
+        switch kind {
+        case .sheet: content.sheet(isPresented: $door.isOpen) { beyond }
+        case .cover: content.fullScreenCover(isPresented: $door.isOpen) { beyond }
+        }
     }
 }
 

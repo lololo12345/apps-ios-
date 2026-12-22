@@ -11,7 +11,7 @@ name: Perfil
 #       la pantalla cada toque, qué capas se dibujan de nuevo y qué hacía en cada milisegundo de las pasadas largas
 #       (`tools/profile/pass_report.py`). Dice CUÁNDO, y con él dentro la app va a su paso. Si solo está esta línea, no se toman muestras.
 #   «banco»  el banco de pruebas (`<App>Tests/Workbench.swift`): cuánto cuesta poner en la pantalla cada pieza, una a una. Dice QUÉ
-#       aligerar. Sin una línea «solo:», tampoco se toman muestras.
+#       aligerar. Sin una línea «solo:», tampoco se toman muestras. «banco: theSheets whatOpeningCosts» mide solo eso, en diez minutos.
 #
 # Lanzado a mano, con `pide` se mide otra cosa sin tocar ese archivo: las mismas líneas, separadas con «|».
 on:
@@ -86,8 +86,15 @@ jobs:
           BENCH=$(sed -n '/^banco/p' ../.github/profile-request)
           if [ -n "$BENCH" ]; then
             echo "::group::banco de pruebas"
+            PIECES=()
+            for PIECE in $(sed 's/^banco:* *//' <<< "$BENCH"); do
+              case "$PIECE" in *\)) ;; *) PIECE="$PIECE()" ;; esac
+              PIECES+=("-only-testing:${APP}Tests/Workbench/$PIECE")
+            done
+            if [ ${#PIECES[@]} -eq 0 ]; then PIECES=("-only-testing:${APP}Tests/Workbench"); fi
+            # On the simulator itself, never on copies of it: they ran everything twice, and all at once.
             TEST_RUNNER_BENCH="$PWD/perfil/banco.txt" xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM_ID" \
-              -only-testing:"${APP}Tests/Workbench" > perfil/banco.log 2>&1 || true
+              -parallel-testing-enabled NO "${PIECES[@]}" > perfil/banco.log 2>&1 || true
             grep -E "error:|issue|Executed|Test run" perfil/banco.log | cut -c1-200 | sort -u | head -10 || true
             cat perfil/banco.txt || true
             echo "::endgroup::"
