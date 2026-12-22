@@ -9,6 +9,7 @@ struct ForeheadGameView: View {
     @Environment(PartySession.self) private var session
     @Environment(\.calmMotion) private var reduceMotion
     @Environment(\.largeCards) private var largeCards
+    @Environment(\.motionSpeed) private var motionSpeed
 
     private enum Phase: Equatable {
         case ready
@@ -155,7 +156,10 @@ struct ForeheadGameView: View {
                         .id(word)
                         .transition(.identity)
                 }
-                .opacity(flash == nil ? 1 : 0)
+                // Gone before the verdict can be read over it, and back once that has left.
+                .animation(motionSpeed.adjust(flash == nil ? .easeOut(duration: 0.14).delay(0.07) : .easeOut(duration: 0.1))) {
+                    $0.opacity(flash == nil ? 1 : 0)
+                }
                 .accessibilityIdentifier("forehead.word")
                 .transition(.swap(calm: reduceMotion))
             }

@@ -32,6 +32,9 @@ struct CustomCardsView: View {
                     CardGamePicker(game: $game, games: Self.games(for: mode), mode: mode, prefix: "custom")
                     NewCardField(game: game, mode: mode, notice: $notice)
                     ActionRow(title: "Pegar una lista entera", symbol: "list.bullet.clipboard.fill", colors: [Neon.cyan, Neon.violet]) {
+                        // The keyboard is put away for good. Left to come back for the field here as the other screen closes, it would
+                        // still count for that one, already on its way down: it was squeezed, with its night out of place.
+                        UIApplication.shared.frontWindow?.endEditing(true)
                         pasting = true
                     }
                     .accessibilityIdentifier("custom.paste")
@@ -59,6 +62,7 @@ struct CustomCardsView: View {
                 withAnimation(.snappy) { notice = CustomCardRules.summary(of: batch) }
             }
             .displaySettings(session)
+            .presentationBackground(Neon.canvas)
         }
     }
 

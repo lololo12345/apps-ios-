@@ -237,39 +237,11 @@ static void tell(UIView *view, NSString *what) {
     fprintf(out, "H %.4f %p %.1800s\n", wall(), view, line.UTF8String);
 }
 
-/// Lo que está en marcha, de dentro afuera: quién ha pedido el cambio.
-static NSString *callers(void) {
-    NSMutableArray *names = [NSMutableArray array];
-    for (NSString *frame in NSThread.callStackSymbols) {
-        // «4   UIKitCore   0x0000000185e0 -[UIView loQueSea] + 120»
-        NSRange start = [frame rangeOfString:@" 0x"], end = [frame rangeOfString:@" + " options:NSBackwardsSearch];
-        if (start.location == NSNotFound || end.location == NSNotFound || end.location < NSMaxRange(start)) continue;
-        NSString *rest = [frame substringWithRange:NSMakeRange(NSMaxRange(start), end.location - NSMaxRange(start))];
-        NSRange space = [rest rangeOfString:@" "];
-        if (space.location == NSNotFound) continue;
-        NSString *name = [rest substringFromIndex:NSMaxRange(space)];
-        // Lo de siempre al final de la pila, y lo del propio medidor, no dicen nada.
-        if ([name hasPrefix:@"__"] || [name containsString:@"block_invoke"] || [name isEqualToString:@"callers"]) continue;
-        [names addObject:name.length > 90 ? [name substringToIndex:90] : name];
-        if (names.count == 26) break;
-    }
-    return [names componentsJoinedByString:@"<"];
-}
-
-/// Los rasgos que no eran así antes. Los de dentro de iOS no salen en la descripción: esos, por su nombre.
+/// Los rasgos que no eran así antes, por su nombre: también salen los de dentro de iOS. Nada más: con sus valores y con quién ha pedido el
+/// cambio, solo apuntarlo tenía parada una hoja medio segundo, y la medida decía lo que tardaba el medidor.
 static NSString *difference(UITraitCollection *before, UITraitCollection *after) {
-    NSArray<NSString *> *(^list)(UITraitCollection *) = ^(UITraitCollection *traits) {
-        NSString *text = traits.description ?: @"";
-        NSRange head = [text rangeOfString:@"; "];
-        return [(head.location == NSNotFound ? text : [text substringFromIndex:NSMaxRange(head)]) componentsSeparatedByString:@", "];
-    };
-    NSSet *known = [NSSet setWithArray:list(before)];
     NSMutableArray *fresh = [NSMutableArray array];
-    for (NSString *trait in list(after)) if (![known containsObject:trait]) [fresh addObject:trait];
-    if (fresh.count == 0) {
-        for (Class trait in (id<NSFastEnumeration>)[after changedTraitsFromTraitCollection:before]) [fresh addObject:NSStringFromClass(trait)];
-        [fresh addObject:callers()];
-    }
+    for (Class trait in (id<NSFastEnumeration>)[after changedTraitsFromTraitCollection:before]) [fresh addObject:NSStringFromClass(trait)];
     return [fresh componentsJoinedByString:@","];
 }
 
@@ -284,7 +256,8 @@ static void watchScreens(void) {
         method_setImplementation(method, imp_implementationWithBlock(^(UIView *view, const void *change) {
             if (isScreen(view)) {
                 UITraitCollection *before = objc_getAssociatedObject(view, &last), *now = view.traitCollection;
-                tell(view, before ? [@"rasgos:" stringByAppendingString:difference(before, now)] : @"rasgos:los-primeros");
+                tell(view, before ? [@"rasgos:" stringByAppendingString:difference(before, now)]
+                                  : [@"rasgos:los-primeros," stringByAppendingString:@(class_getName(object_getClass(view)))]);
                 objc_setAssociatedObject(view, &last, now, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
             }
             original(view, traits, change);

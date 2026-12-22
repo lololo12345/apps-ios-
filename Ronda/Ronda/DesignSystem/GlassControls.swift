@@ -65,9 +65,9 @@ struct GlassSegmented<Value: Hashable & Identifiable>: View {
 }
 
 /// The colour of a label under a lens: faint at rest, dark or white over the tinted glass and, on the clear bubble, which has
-/// next to no colour, that of the page's own text. The label is there in each of them, one over another, and all that changes
-/// is which ones show: a colour that turns into another little by little draws the words again on every frame, right while the
-/// lens travels.
+/// next to no colour, that of the page's own text. For each of them the label is there again, over the last one, and one fades as the
+/// other shows: a colour that turns into another little by little draws the words again on every frame, right while the lens travels.
+/// Still, there is only one.
 struct LensTone: ViewModifier {
     let highlighted: Bool
     let magnified: Bool
@@ -75,14 +75,16 @@ struct LensTone: ViewModifier {
 
     func body(content: Content) -> some View {
         ZStack {
-            content.iconInk(Color.secondary)
-                .opacity(highlighted ? 0 : 1)
-            // It stays under the next one while the lens is in the air. When the bubble bursts, that one fades and this one is
-            // already there: coming in only then, the word would blink as the lens lands.
-            content.iconInk(onLens)
-                .opacity(highlighted ? 1 : 0)
-            content.iconInk(Color.primary)
-                .opacity(magnified ? 1 : 0)
+            if highlighted {
+                // It stays under the next one while the lens is in the air. When the bubble bursts, that one fades and this one is
+                // already there: coming in only then, the word would blink as the lens lands.
+                content.iconInk(onLens).transition(.opacity)
+            } else {
+                content.iconInk(Color.secondary).transition(.opacity)
+            }
+            if magnified {
+                content.iconInk(Color.primary).transition(.opacity)
+            }
         }
     }
 }
