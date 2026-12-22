@@ -72,7 +72,7 @@ jobs:
           METERED=$(sed -n 's/^medidor: *//p' ../.github/profile-request)
           if [ -n "$METERED" ]; then
             xcrun -sdk iphonesimulator clang -dynamiclib -fobjc-arc -O2 -arch arm64 -mios-simulator-version-min=26.0 \
-              -framework UIKit -framework QuartzCore -framework Foundation -o meter.dylib ../tools/profile/meter.m
+              -framework UIKit -framework QuartzCore -framework CoreGraphics -framework Foundation -o meter.dylib ../tools/profile/meter.m
           fi
           for SCENE in $METERED; do
             echo "::group::$SCENE (medidor)"

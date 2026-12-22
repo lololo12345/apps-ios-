@@ -383,14 +383,14 @@ extension View {
     }
 
     /// A countdown number (3, 2, 1…) that gives a little beat on every new value.
-    func countdownBeat<Value: Equatable>(_ value: Value) -> some View {
+    func countdownBeat<Value: Equatable & Sendable>(_ value: Value) -> some View {
         modifier(CountdownBeat(value: value))
     }
 }
 
 /// The beat of a countdown: the number swells and settles back, a transform only. Off with calm motion, and in
 /// UI tests so screenshots never catch it mid-beat.
-private struct CountdownBeat<Value: Equatable>: ViewModifier {
+private struct CountdownBeat<Value: Equatable & Sendable>: ViewModifier {
     let value: Value
     @Environment(\.calmMotion) private var calmMotion
 
