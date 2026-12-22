@@ -333,6 +333,16 @@ struct SessionTests {
         #expect(!session.effectiveLightEffects && session.saving == nil)
     }
 
+    @Test func theHomeShowsTheGamesTheGroupHasNotHidden() {
+        let session = PartySession(defaults: makeDefaults(), uiTesting: false)
+        #expect(session.shownGames(for: .normal) == GameKind.games(for: .normal))
+        session.hiddenGames = [.bomb]
+        #expect(session.shownGames(for: .normal) == GameKind.games(for: .normal).filter { $0 != .bomb })
+        // All of them hidden, there would be nothing to play.
+        session.hiddenGames = Set(GameKind.allCases)
+        #expect(session.shownGames(for: .hot) == GameKind.games(for: .hot))
+    }
+
     @Test func resetSettingsKeepsPlayersScoreAndAge() {
         let defaults = makeDefaults()
         let session = PartySession(defaults: defaults, uiTesting: false)

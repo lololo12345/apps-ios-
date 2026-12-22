@@ -24,7 +24,6 @@ final class HomeRoute {
 struct HomeView: View {
     @Environment(PartySession.self) private var session
     @Environment(\.calmMotion) private var reduceMotion
-    @Environment(\.motionSpeed) private var speed
     @Namespace private var zoom
     @State private var tilesVisible: Bool
     @State private var route = HomeRoute()
@@ -34,9 +33,9 @@ struct HomeView: View {
     @State private var drag = TileDrag()
     /// The group has just accepted the Hot section: its card leaves like a page turned, and the games come in.
     @State private var consentAccepted = false
-    /// The sections already made. The one showing comes first; the other, as soon as a finger lands on the picker: by the time
-    /// it lets go the page is ready, and all that is left is to slide it in.
-    @State private var made: Set<PartyMode> = []
+    /// What is already made. The section showing comes first; the other one little by little while nobody needs the phone or, at the
+    /// latest, as soon as a finger lands on the picker: by the time it lets go the page is ready, and all that is left is to slide it in.
+    @State private var supply = TileSupply()
     /// Where the list is. The header and the picker stay there when a much shorter section comes in.
     @State private var place = ListPlace()
 
@@ -54,19 +53,26 @@ struct HomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     header
-                    HomeStats(route: route, hotReady: made.contains(.hot)).appearAnimation(order: 1)
+                    HomeStats(route: route, hotReady: supply.sections.contains(.hot)).appearAnimation(order: 1)
                     modePicker.appearAnimation(order: 2)
                     // Each section is a page: what belongs to it (Suave/Fiesta, the Hot cards, the games) slides
                     // in and out with it, as one piece. Both are always there, side by side: changing section only moves
                     // them. Nothing is made at that moment, and no pane of glass is ever faded.
                     SectionPages {
-                        if mode == .normal || made.contains(.normal) {
+                        if mode == .normal || supply.sections.contains(.normal) {
                             page(.normal)
                                 .modifier(SectionPage(section: .normal, showing: mode == .normal))
                         }
-                        if mode == .hot || made.contains(.hot) {
-                            hotPage
-                                .modifier(SectionPage(section: .hot, showing: mode == .hot))
+                        if mode == .hot || supply.sections.contains(.hot) {
+                            if !session.canUseHot || !session.hotUnlocked {
+                                hotWarning
+                                    .modifier(SectionPage(section: .hot, showing: mode == .hot, leaving: consentAccepted ? .normal : nil))
+                            }
+                            // While the group reads the warning, the games get ready beside it: accepting only has to slide them in.
+                            if session.canUseHot {
+                                page(.hot)
+                                    .modifier(SectionPage(section: .hot, showing: mode == .hot && session.hotUnlocked))
+                            }
                         }
                     }
                 }
@@ -81,15 +87,20 @@ struct HomeView: View {
             // end: for an instant the content was too short, and the header came down some twenty points.
             .animation(nil, value: mode)
             // The icons keep still while the list moves.
-            .onScrollPhaseChange { _, phase in conductor.setScrolling(phase.isScrolling) }
+            .onScrollPhaseChange { _, phase in
+                conductor.setScrolling(phase.isScrolling)
+                if phase == .interacting, mode == .normal || session.hotUnlocked { supply.complete(mode) }
+            }
 
             HomeVeil(mode: mode)
         }
         .onChange(of: consentAccepted) { _, accepted in
             guard accepted else { return }
+            supply.need(.hot)
             withAnimation(.page) { session.hotUnlocked = true }
         }
-        .onChange(of: mode, initial: true) { made.insert(mode) }
+        .onChange(of: mode, initial: true) { prepare(mode) }
+        .modifier(HomeStock(route: route, supply: supply))
         .modifier(HomeIcons(route: route, conductor: conductor))
         .modifier(HomePresentations(route: route, zoom: zoom))
         .onAppear {
@@ -100,32 +111,30 @@ struct HomeView: View {
 
     // MARK: - Sections
 
-    private func page(_ section: PartyMode) -> some View {
-        GamesPage(mode: section, settled: tilesVisible, route: route, conductor: conductor, drag: drag, zoom: zoom)
+    /// `section` may be about to show. Hot starts with its warning, if nobody has accepted it yet: its games can wait until it has been read.
+    private func prepare(_ section: PartyMode) {
+        if section == .hot && !session.hotUnlocked { supply.start(section) } else { supply.need(section) }
     }
 
-    /// The Hot section: its warning the first time, then its games.
-    private var hotPage: some View {
-        ZStack(alignment: .top) {
-            if !session.canUseHot {
-                lockedHot
-            } else if !session.hotUnlocked {
-                HotConsentCard {
-                    // The card first learns how it will leave; the games come in on the next update.
-                    consentAccepted = true
-                }
-                // Accepted, it leaves by the left as the games come in after it, like a page turned.
-                .transition(.modePage(consentAccepted ? .normal : .hot, calm: reduceMotion, speed: speed))
-            } else {
-                page(.hot)
-                    .transition(.modePage(.hot, calm: reduceMotion, speed: speed))
+    private func page(_ section: PartyMode) -> some View {
+        GamesPage(mode: section, settled: tilesVisible, route: route, conductor: conductor, drag: drag, supply: supply, zoom: zoom)
+    }
+
+    /// What stands before the games of Hot until the group says yes.
+    @ViewBuilder private var hotWarning: some View {
+        if session.canUseHot {
+            HotConsentCard {
+                // The card first learns how it will leave, by the left, like a page turned; the games come in on the next update.
+                consentAccepted = true
             }
+        } else {
+            lockedHot
         }
     }
 
     private var header: some View {
         let hot = session.mode == .hot
-        let ready = made.contains(.hot)
+        let ready = supply.sections.contains(.hot)
         return HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 2) {
                 ModeFaces(hot: hot, hotReady: ready) { hot in
@@ -162,7 +171,7 @@ struct HomeView: View {
                               colors: { $0 == .hot ? [Neon.crimson, Neon.magenta] : [Neon.violet, Neon.cyan] },
                               identifier: { "mode.\($0.rawValue)" },
                               touched: {
-                                  made = Set(PartyMode.allCases)
+                                  PartyMode.allCases.forEach(prepare)
                                   place.hold()
                               })
             .background { ListAnchor(place: place).frame(width: 1, height: 1) }
@@ -225,15 +234,15 @@ private struct HeldInPlace: ViewModifier {
     }
 }
 
-/// The sections of the home, one over another: as tall as the one that shows, whatever the other one measures.
+/// The sections of the home, one over another: as tall as the one that shows, whatever the others measure.
 private struct SectionPages: Layout {
-    /// Marks the section that shows.
+    /// Marks the section that shows. While the warning of Hot leaves it still says so, and it is the last one that counts.
     struct Showing: LayoutValueKey {
         static let defaultValue = false
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        subviews.first { $0[Showing.self] }?.sizeThatFits(proposal) ?? .zero
+        subviews.last { $0[Showing.self] }?.sizeThatFits(proposal) ?? .zero
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
@@ -248,6 +257,8 @@ private struct SectionPages: Layout {
 private struct SectionPage: ViewModifier {
     let section: PartyMode
     let showing: Bool
+    /// Taken away for good (the warning of Hot, once accepted), it goes where this other section waits.
+    var leaving: PartyMode?
     /// It has finished leaving. Until then only its drawing had moved (see `PageShift`); now it really gets out of the way, once,
     /// or a tile dragged over the section that shows could be dropped on this one.
     @State private var parked = true
@@ -277,7 +288,7 @@ private struct SectionPage: ViewModifier {
 
     /// Made in the very change that shows it (VoiceOver chose it, with no finger on the picker), it comes in all the same.
     private var arrival: AnyTransition {
-        showing ? .modePage(section, calm: calmMotion, speed: speed) : .identity
+        showing ? .modePage(leaving ?? section, calm: calmMotion, speed: speed) : .identity
     }
 }
 
@@ -290,13 +301,14 @@ private struct GamesPage: View {
     let route: HomeRoute
     let conductor: IconConductor
     let drag: TileDrag
+    let supply: TileSupply
     let zoom: Namespace.ID
 
     @Environment(PartySession.self) private var session
     @Environment(\.calmMotion) private var reduceMotion
 
     var body: some View {
-        let games = visibleGames
+        let games = session.shownGames(for: mode)
         let movable = games.filter { session.players.count >= $0.minimumPlayers }
         VStack(alignment: .leading, spacing: 20) {
             if mode == .normal {
@@ -338,49 +350,92 @@ private struct GamesPage: View {
     /// The container draws the glass of every tile and follows where each one goes, but not its size nor its opacity: a
     /// tile here only ever moves. Scaled, it would leave the edge of its own glass sticking out behind it.
     private func tiles(_ games: [GameKind]) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
-        return EvenGrid(columns: .fixed(2), spacing: 12) {
+        EvenGrid(columns: .fixed(2), spacing: 12) {
             ForEach(Array(games.enumerated()), id: \.element) { index, kind in
-                let enabled = session.players.count >= kind.minimumPlayers
-                let game = ActiveGame(kind: kind, mode: mode)
-                Button {
-                    Haptics.tap(.medium)
-                    conductor.open(kind)
-                    route.game = game
-                } label: {
-                    GameTile(kind: kind, mode: mode, enabled: enabled, lexicon: session.lexicon, cue: conductor.cue(for: kind, in: mode))
-                        // What grows into the game carries the tile's own colour and corners (its glass stays in the
-                        // grid, with the container), so the whole tile seems to lift off and to land back.
-                        .matchedTransitionSource(id: game.id, in: zoom) { source in
-                            source
-                                .background((kind.gradient(for: mode).first ?? Neon.violet).mix(with: Neon.canvas, by: 0.7))
-                                .clipShape(shape)
-                        }
-                }
-                .buttonStyle(GlassKeyStyle())
-                // The whole tile and nothing else, for a finger and for VoiceOver alike.
-                .contentShape([.interaction, .accessibility], shape)
-                .disabled(!enabled)
-                // Hold and drag a tile onto another one: it takes that place and the rest make room, live.
-                .reorderable(kind, among: games, drag: drag, session: session, calm: reduceMotion, conductor: conductor) {
-                    TileDragPreview(kind: kind, mode: mode)
-                }
-                // Only a tile most of which can be seen ever moves its icon.
-                .onScrollVisibilityChange(threshold: 0.6) { conductor.setVisible(kind, in: mode, $0) }
-                .accessibilityIdentifier("game.\(mode.rawValue).\(kind.rawValue)")
-                // Staggered entrance the first time the home appears: each tile rises into place after the one before.
-                .offset(y: settled || reduceMotion ? 0 : 48 + CGFloat(index) * 10)
-                .motion(reduceMotion ? nil : .spring(duration: 0.55, bounce: 0.18).delay(Double(index) * 0.035), value: settled)
+                TilePlace(index: index, supply: supply, tile: HomeTile(kind: kind, mode: mode, index: index, among: games,
+                                                                       enabled: session.players.count >= kind.minimumPlayers,
+                                                                       lexicon: session.lexicon, settled: settled,
+                                                                       route: route, conductor: conductor, drag: drag, zoom: zoom))
             }
         }
     }
+}
 
-    /// Ajustes → Juegos visibles, in the group's order. If every game were hidden, the home would show them all
-    /// rather than nothing.
-    private var visibleGames: [GameKind] {
-        let all = session.games(for: mode)
-        let shown = all.filter { !session.hiddenGames.contains($0) }
-        return shown.isEmpty ? all : shown
+/// A cell of the grid: its tile, or the room for it for as long as it takes to be made (see `TileSupply`). A view of its own: one more tile
+/// changes nothing in the others.
+private struct TilePlace: View {
+    let index: Int
+    let supply: TileSupply
+    let tile: HomeTile
+
+    var body: some View {
+        // At once, whatever else is moving: for an instant there would be both, and the grid would have a cell too many.
+        if index < supply.count(in: tile.mode) {
+            tile.transition(.identity)
+        } else {
+            TileRoom().transition(.identity)
+        }
+    }
+}
+
+/// As tall as a tile.
+private struct TileRoom: View {
+    @ScaledMetric(relativeTo: .title3) private var height = GameTile.height
+
+    var body: some View {
+        Color.clear.frame(height: height + 2 * GameTile.padding)
+    }
+}
+
+/// A tile of the home and everything it does: it opens its game, it is dragged to another place, it tells whether it can be seen.
+private struct HomeTile: View {
+    let kind: GameKind
+    let mode: PartyMode
+    let index: Int
+    /// The games on the grid, in their order.
+    let among: [GameKind]
+    let enabled: Bool
+    let lexicon: Lexicon
+    let settled: Bool
+    let route: HomeRoute
+    let conductor: IconConductor
+    let drag: TileDrag
+    let zoom: Namespace.ID
+
+    @Environment(PartySession.self) private var session
+    @Environment(\.calmMotion) private var reduceMotion
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: GameTile.radius, style: .continuous)
+        let game = ActiveGame(kind: kind, mode: mode)
+        Button {
+            Haptics.tap(.medium)
+            conductor.open(kind)
+            route.game = game
+        } label: {
+            GameTile(kind: kind, mode: mode, enabled: enabled, lexicon: lexicon, cue: conductor.cue(for: kind, in: mode))
+                // What grows into the game carries the tile's own colour and corners (its glass stays in the
+                // grid, with the container), so the whole tile seems to lift off and to land back.
+                .matchedTransitionSource(id: game.id, in: zoom) { source in
+                    source
+                        .background((kind.gradient(for: mode).first ?? Neon.violet).mix(with: Neon.canvas, by: 0.7))
+                        .clipShape(shape)
+                }
+        }
+        .buttonStyle(GlassKeyStyle())
+        // The whole tile and nothing else, for a finger and for VoiceOver alike.
+        .contentShape([.interaction, .accessibility], shape)
+        .disabled(!enabled)
+        // Hold and drag a tile onto another one: it takes that place and the rest make room, live.
+        .reorderable(kind, among: among, drag: drag, session: session, calm: reduceMotion, conductor: conductor) {
+            TileDragPreview(kind: kind, mode: mode)
+        }
+        // Only a tile most of which can be seen ever moves its icon.
+        .onScrollVisibilityChange(threshold: 0.6) { conductor.setVisible(kind, in: mode, $0) }
+        .accessibilityIdentifier("game.\(mode.rawValue).\(kind.rawValue)")
+        // Staggered entrance the first time the home appears: each tile rises into place after the one before.
+        .offset(y: settled || reduceMotion ? 0 : 48 + CGFloat(index) * 10)
+        .motion(reduceMotion ? nil : .spring(duration: 0.55, bounce: 0.18).delay(Double(index) * 0.035), value: settled)
     }
 }
 
@@ -471,12 +526,43 @@ private struct HomeIcons: ViewModifier {
 
     func body(content: Content) -> some View {
         let playing = route.game == nil && route.sheet == nil && idleMotion && scenePhase == .active
-        // The section whose icons play; none while they must not.
-        let section = playing ? session.mode : nil
+        // The section whose icons play; none while they must not, nor while the warning of Hot stands before its games.
+        let section = playing && (session.mode == .normal || session.hotUnlocked) ? session.mode : nil
         content.task(id: section) {
             guard let section else { return }
             await conductor.run(in: section, speed: speed.symbolSpeed)
         }
+    }
+}
+
+/// Makes the tiles that are missing while the home is in front and has settled. Under a game or a sheet, and while it waits for its turn or
+/// for the app to come back, it lets the phone be.
+private struct HomeStock: ViewModifier {
+    let route: HomeRoute
+    let supply: TileSupply
+    @Environment(PartySession.self) private var session
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.pageTurn) private var turn
+
+    /// What there is to do; nothing while it has to wait.
+    private struct Order: Equatable {
+        let sections: [PartyMode]
+        let games: [PartyMode: Int]
+    }
+
+    func body(content: Content) -> some View {
+        content.task(id: order) {
+            guard let order, (try? await Task.sleep(for: .seconds(0.9))) != nil else { return }
+            await supply.fill(order.sections, games: order.games)
+        }
+    }
+
+    private var order: Order? {
+        guard route.game == nil, route.sheet == nil, scenePhase == .active, turn?.waiting != true else { return nil }
+        // The one that shows goes first. Whoever never looks into Hot has no use for its games: they are only made once somebody does.
+        let hot = session.canUseHot && (session.hotUnlocked || session.mode == .hot)
+        let sections: [PartyMode] = !hot ? [.normal] : session.mode == .hot ? [.hot, .normal] : [.normal, .hot]
+        return Order(sections: sections, games: Dictionary(uniqueKeysWithValues: sections.map { ($0, session.shownGames(for: $0).count) }))
     }
 }
 
@@ -632,8 +718,9 @@ struct GameTile: View {
     var lexicon = Lexicon(soberMode: false)
     /// The home screen's conductor tells the icon when to move.
     var cue: IconConductor.Cue?
+    static let height: CGFloat = 150, padding: CGFloat = 16, radius: CGFloat = 22
     /// Every tile is as tall as the rest, and all of them grow with the size of the text.
-    @ScaledMetric(relativeTo: .title3) private var height: CGFloat = 150
+    @ScaledMetric(relativeTo: .title3) private var height = GameTile.height
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -662,7 +749,7 @@ struct GameTile: View {
         // A game that needs more players fades its contents and its colours, never the glass itself: a faded pane of
         // glass is drawn off screen again on every frame of the scroll.
         .opacity(enabled ? 1 : 0.45)
-        .neonCard(enabled ? colors : colors.map { $0.opacity(0.35) }, radius: 22, padding: 16, glow: enabled ? 0.22 : 0)
+        .neonCard(enabled ? colors : colors.map { $0.opacity(0.35) }, radius: Self.radius, padding: Self.padding, glow: enabled ? 0.22 : 0)
         .accessibilityElement(children: .combine)
     }
 }

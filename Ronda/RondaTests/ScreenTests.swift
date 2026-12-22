@@ -348,6 +348,45 @@ struct ScreenTests {
         #expect(narrow.height < rolling.height)
     }
 
+    // MARK: - The home, a few tiles at a time
+
+    @Test func theHomeStartsWithAScreenfulOfTilesAndTheRestFollow() async {
+        let supply = TileSupply()
+        #expect(supply.count(in: .normal) == TileSupply.screenful, "Before anybody says anything: that is the first picture of the app")
+        supply.need(.normal)
+        #expect(supply.sections == [.normal])
+        let games = [PartyMode.normal: GameKind.games(for: .normal).count, .hot: GameKind.games(for: .hot).count]
+        // Somebody opens a game before it starts: nothing else is made meanwhile.
+        let task = Task { await supply.fill([.normal, .hot], games: games, pause: .seconds(60)) }
+        task.cancel()
+        await task.value
+        #expect(supply.count(in: .normal) == TileSupply.screenful)
+        #expect(supply.sections == [.normal])
+        await supply.fill([.normal, .hot], games: games, pause: .zero)
+        #expect(supply.sections == [.normal, .hot])
+        for mode in PartyMode.allCases { #expect(supply.count(in: mode) >= games[mode] ?? 0) }
+    }
+
+    @Test func aSectionHasAScreenfulOfTilesAsSoonAsItIsNeeded() {
+        let supply = TileSupply()
+        supply.start(.hot)
+        #expect(supply.count(in: .hot) == 0)
+        supply.need(.hot)
+        #expect(supply.count(in: .hot) == TileSupply.screenful)
+        // Asked for again, whatever is there stays there.
+        supply.start(.hot)
+        #expect(supply.count(in: .hot) == TileSupply.screenful)
+        supply.complete(.hot)
+        supply.need(.hot)
+        #expect(supply.count(in: .hot) >= GameKind.allCases.count)
+    }
+
+    /// The first tiles fill the tallest iPhone there is, and something more, from where the grid starts.
+    @Test func aScreenfulOfTilesIsMoreThanAScreen() {
+        let row = GameTile.height + 2 * GameTile.padding + 12
+        #expect(CGFloat(TileSupply.screenful / 2) * row > 956 - 230)
+    }
+
     /// The symbols read in the background as Ronda opens: a name with a typo would be looked up for nothing, and the real one would
     /// still have to be found when it is drawn.
     @Test func everySymbolOnTheShelfExists() {

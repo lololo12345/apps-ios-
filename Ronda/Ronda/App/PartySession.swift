@@ -284,6 +284,13 @@ final class PartySession {
         GameOrder.games(for: mode, order: gameOrder)
     }
 
+    /// Those that the home shows (Ajustes → Juegos visibles). If every game were hidden, it would show them all rather than nothing.
+    func shownGames(for mode: PartyMode) -> [GameKind] {
+        let all = games(for: mode)
+        let shown = all.filter { !hiddenGames.contains($0) }
+        return shown.isEmpty ? all : shown
+    }
+
     /// A game dragged onto another one's place.
     func moveGame(_ kind: GameKind, to target: GameKind) {
         let moved = GameOrder.moving(kind, to: target, in: gameOrder)
