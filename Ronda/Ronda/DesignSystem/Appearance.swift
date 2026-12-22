@@ -39,13 +39,12 @@ enum Appearance: String, CaseIterable, Identifiable, Sendable {
 struct AppearancePicker: View {
     @Binding var selection: Appearance
     @Environment(\.calmMotion) private var calmMotion
-    @Environment(\.motionSpeed) private var speed
 
     var body: some View {
         LensTrack(options: Appearance.allCases, selection: selection, spacing: 6,
                   bubble: AnyShape(TileLens.shape), liftScale: TileLens.liftScale,
                   select: { option in
-                      ScreenMelt.play(speed: speed.symbolSpeed)
+                      ScreenMelt.play()
                       withAnimation(calmMotion ? .smooth(duration: 0.2) : .bouncy(duration: 0.4, extraBounce: 0.08)) {
                           selection = option
                       }
@@ -70,9 +69,10 @@ struct AppearancePicker: View {
                 }
             Label(option.title, systemImage: option.symbol)
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(highlighted ? AnyShapeStyle(HierarchicalShapeStyle.primary) : AnyShapeStyle(HierarchicalShapeStyle.secondary))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
+                .modifier(LensTone(highlighted: highlighted, magnified: false, onLens: .primary))
+                .motion(.snappy(duration: 0.2), value: highlighted)
         }
         .padding(7)
         .contentShape(.rect)

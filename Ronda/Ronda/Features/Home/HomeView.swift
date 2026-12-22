@@ -26,7 +26,7 @@ struct HomeView: View {
     @Environment(\.calmMotion) private var reduceMotion
     @Environment(\.motionSpeed) private var speed
     @Namespace private var zoom
-    @State private var tilesVisible = false
+    @State private var tilesVisible: Bool
     @State private var route = HomeRoute()
     /// Decides which game icon moves, and when.
     @State private var conductor = IconConductor()
@@ -37,6 +37,12 @@ struct HomeView: View {
     /// The sections already made. The one showing comes first; the other, as soon as a finger lands on the picker: by the time
     /// it lets go the page is ready, and all that is left is to slide it in.
     @State private var made: Set<PartyMode> = []
+
+    /// - Parameter arrivesWhole: made beforehand to slide in as a page, with every tile already in its place. Opening the app,
+    ///   the tiles rise one after another instead.
+    init(arrivesWhole: Bool = false) {
+        _tilesVisible = State(initialValue: arrivesWhole)
+    }
 
     var body: some View {
         let mode = session.mode

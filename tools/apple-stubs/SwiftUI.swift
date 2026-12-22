@@ -95,7 +95,7 @@ extension Bindable where Value: AnyObject {
     public init(_ keyPath: KeyPath<EnvironmentValues, Value>) {}
     public var wrappedValue: Value { fatalError() }
 }
-extension Environment { public init(_ objectType: Value.Type) where Value: AnyObject & Observable {} }
+extension Environment { public init(_ objectType: Value.Type) where Value: AnyObject & Observable {}; public init<T: AnyObject & Observable>(_ objectType: T.Type) where Value == T? {} }
 @propertyWrapper public struct AppStorage<Value>: DynamicProperty {
     init(stub: Int) {}
     public var wrappedValue: Value { get { fatalError() } nonmutating set {} }
@@ -372,6 +372,7 @@ public struct Angle: Hashable, Comparable, Sendable { public var degrees: Double
     public static func < (a: Angle, b: Angle) -> Bool { a.degrees < b.degrees }
     public static func + (a: Angle, b: Angle) -> Angle { a } ; public static func - (a: Angle, b: Angle) -> Angle { a } ; public static prefix func - (a: Angle) -> Angle { a } }
 public struct ProjectionTransform: Equatable, Sendable { public init() {}; public init(_ m: CGAffineTransform) {} }
+public enum ContentMarginPlacement: Sendable { case automatic, scrollContent, scrollIndicators }
 @MainActor @preconcurrency public protocol GeometryEffect: Animatable, ViewModifier where Body == Never { nonisolated func effectValue(size: CGSize) -> ProjectionTransform }
 extension GeometryEffect { public func ignoredByLayout() -> _IgnoredByLayoutEffect<Self> { fatalError() } }
 public struct _IgnoredByLayoutEffect<Base: GeometryEffect>: ViewModifier { public typealias Body = Never }
@@ -434,6 +435,16 @@ public struct Color: ShapeStyle, Hashable, Sendable {
     public nonisolated func opacity(_ o: Double) -> Color { self }
     public nonisolated var gradient: AnyGradient { AnyGradient() }
     public nonisolated func mix(with rhs: Color, by fraction: Double, in space: Gradient.ColorSpace = .perceptual) -> Color { self }
+    public struct Resolved: Hashable, Sendable { public var red: Float, green: Float, blue: Float, opacity: Float }
+    public nonisolated func resolve(in environment: EnvironmentValues) -> Resolved { Resolved(red: 0, green: 0, blue: 0, opacity: 1) }
+}
+@MainActor public final class ImageRenderer<Content: View> {
+    public init(content: Content) {}
+    public var scale: CGFloat = 1
+    public var isOpaque = false
+    public var proposedSize = ProposedViewSize.unspecified
+    public var cgImage: CGImage? { nil }
+    public var uiImage: UIImage? { nil }
 }
 extension Color: View { public typealias Body = Never; public var body: Never { fatalError() } }
 extension UIColor { public convenience init(_ color: Color) { self.init(white: 0, alpha: 0) } }
@@ -611,6 +622,7 @@ extension View {
     public nonisolated func scrollTargetBehavior(_ b: some ScrollTargetBehavior) -> some View { m }
     public nonisolated func scrollPosition(id: Binding<(some Hashable)?>, anchor: UnitPoint? = nil) -> some View { m }
     public nonisolated func scrollPosition(_ p: Binding<ScrollPosition>, anchor: UnitPoint? = nil) -> some View { m }
+    public nonisolated func contentMargins(_ edges: Edge.Set = .all, _ length: CGFloat?, for placement: ContentMarginPlacement = .automatic) -> some View { m }
     public nonisolated func scrollEdgeEffectStyle(_ s: ScrollEdgeEffectStyle?, for edges: Edge.Set) -> some View { m }
     public nonisolated func scrollEdgeEffectHidden(_ h: Bool = true, for edges: Edge.Set = .all) -> some View { m }
     public nonisolated func defaultScrollAnchor(_ a: UnitPoint?) -> some View { m }
@@ -824,6 +836,7 @@ public struct Image: _Primitive, Equatable, Sendable {
     public nonisolated init(systemName: String, variableValue: Double?) {}
     public nonisolated init(_ name: String) {}
     public nonisolated init(uiImage: UIImage) {}
+    public nonisolated init(decorative cgImage: CGImage, scale: CGFloat) {}
     public nonisolated func resizable() -> Image { self }
     public nonisolated func renderingMode(_ m: TemplateRenderingMode?) -> Image { self }
     public nonisolated func interpolation(_ i: Interpolation) -> Image { self }

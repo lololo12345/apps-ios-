@@ -36,9 +36,12 @@ struct GlassSegmented<Value: Hashable & Identifiable>: View {
     private func segment(_ option: Value, highlighted: Bool, lifted: Bool) -> some View {
         let tint = colors(option).first ?? Neon.violet
         let magnified = highlighted && lifted
+        // Dark text on a light lens (cyan, lime, amber), white on the deep ones.
+        let tone = LensTone(highlighted: highlighted, magnified: magnified, onLens: tint.isBright ? Neon.ink : Color.white)
         return HStack(spacing: 6) {
             if let symbol = symbol(option) {
                 Image(systemName: symbol)
+                    .modifier(tone)
                     .iconMotion(.fitting(symbol), whenever: highlighted)
                     // The Hot flame of Normal ⇄ Hot is always alight.
                     .flameFlicker(symbol)
@@ -47,6 +50,7 @@ struct GlassSegmented<Value: Hashable & Identifiable>: View {
             Text(title(option))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
+                .modifier(tone)
         }
         .font(compact ? .subheadline.weight(.semibold) : .headline)
         // On the lifted bubble the label looks magnified, as through a lens.
@@ -54,12 +58,33 @@ struct GlassSegmented<Value: Hashable & Identifiable>: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, compact ? 7 : 12)
         .padding(.horizontal, compact ? 8 : 6)
-        // Dark text on a light lens (cyan, lime, amber), white on the deep ones. On the clear bubble the lens is
-        // nearly colourless: the label takes the page's own text colour.
-        .foregroundStyle(magnified ? Color.primary : highlighted ? (tint.isBright ? Neon.ink : Color.white) : Color.secondary)
         .motion(.snappy(duration: 0.2), value: highlighted)
         .motion(.snappy(duration: 0.24), value: magnified)
         .contentShape(.capsule)
+    }
+}
+
+/// The colour of a label under a lens: faint at rest, dark or white over the tinted glass and, on the clear bubble, which has
+/// next to no colour, that of the page's own text. The label is there in each of them, one over another, and all that changes
+/// is which one shows. A colour that turns into another little by little draws the words again on every frame, right while the
+/// lens travels.
+struct LensTone: ViewModifier {
+    let highlighted: Bool
+    let magnified: Bool
+    let onLens: Color
+
+    func body(content: Content) -> some View {
+        ZStack {
+            content.foregroundStyle(Color.secondary)
+                .opacity(highlighted ? 0 : 1)
+            content.foregroundStyle(onLens)
+                .opacity(highlighted && !magnified ? 1 : 0)
+            // Only while the lens is in the air.
+            if magnified {
+                content.foregroundStyle(Color.primary)
+                    .transition(.opacity)
+            }
+        }
     }
 }
 

@@ -209,27 +209,12 @@ struct ForeheadGameView: View {
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-            ScrollView {
-                // Every answer's glass in one pass (a round can bring twenty or more), never melting together.
-                GlassEffectContainer(spacing: 4) {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 8)], spacing: 8) {
-                        ForEach(answers) { answer in
-                            Label(answer.word, systemImage: answer.correct ? "checkmark" : "xmark")
-                                .font(.footnote.weight(.semibold))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
-                                .foregroundStyle(answer.correct ? Neon.lime.ink : Color.secondary)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 8)
-                                .padding(.horizontal, 6)
-                                .glassPane((answer.correct ? Neon.lime : Color.gray).opacity(0.14), in: .capsule)
-                        }
-                    }
-                }
-                .padding(2)
+            // As tall as the answers it brings; only a round with more of them than fit on the screen scrolls.
+            ViewThatFits(in: .vertical) {
+                answersGrid
+                ScrollView { answersGrid }
+                    .scrollIndicators(.hidden)
             }
-            .frame(maxHeight: 210)
-            .scrollIndicators(.hidden)
         }
         .frame(maxWidth: .infinity)
         .neonCard(colors, padding: 22)
@@ -238,6 +223,27 @@ struct ForeheadGameView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("forehead.summary")
+    }
+
+    /// Every answer of the round, right or wrong.
+    private var answersGrid: some View {
+        // Their glass in one pass (a round can bring twenty or more), never melting together.
+        GlassEffectContainer(spacing: 4) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 8)], spacing: 8) {
+                ForEach(answers) { answer in
+                    Label(answer.word, systemImage: answer.correct ? "checkmark" : "xmark")
+                        .font(.footnote.weight(.semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .foregroundStyle(answer.correct ? Neon.lime.ink : Color.secondary)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                        .padding(.horizontal, 6)
+                        .glassPane((answer.correct ? Neon.lime : Color.gray).opacity(0.14), in: .capsule)
+                }
+            }
+        }
+        .padding(2)
     }
 
     // MARK: - Controls

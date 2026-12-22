@@ -16,13 +16,13 @@ enum Neon {
 
     /// Always near-black: text and strokes on top of bright neon fills (roulette labels, «¡TOCA!»…).
     static let ink = Color(hex: 0x07060D)
-    /// The two canvases, for previews.
+    /// The two canvases, whatever the mode: for previews, and for painting the night behind the screens (`NightSky`).
     static let night = Color(hex: 0x07060D)
     static let dawn = Color(hex: 0xF3EEFF)
+    static let dawnDeep = Color(hex: 0xE6F6FF)
 
     /// Screen background: night in dark mode, a soft lilac dawn in light mode.
     static let canvas = adaptive(dark: 0x07060D, light: 0xF3EEFF)
-    static let canvasDeep = adaptive(dark: 0x07060D, light: 0xE6F6FF)
     static let surface = adaptive(dark: 0x15121F, light: 0xFFFFFF, lightOpacity: 0.78)
     static let surfaceRaised = adaptive(dark: 0x1E1A2C, light: 0xEFE9FF)
     static let hairline = Color(uiColor: UIColor { traits in
@@ -227,42 +227,6 @@ enum Metrics {
     static let radius: CGFloat = 26
 }
 
-/// Static glow backdrop. Radial gradients instead of large blurs: identical look, but no
-/// per-frame blur filter, so animations on top of it stay at the display's full refresh rate.
-struct NightBackground: View {
-    var colors: [Color]
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.dimLights) private var dimLights
-
-    var body: some View {
-        let dark = scheme == .dark
-        // Luz tenue: the lights keep their colours but glow at about a third.
-        let strength = dimLights ? 0.35 : 1
-        GeometryReader { proxy in
-            let size = proxy.size
-            let longest = max(size.width, size.height)
-            ZStack {
-                LinearGradient(colors: [Neon.canvas, Neon.canvasDeep], startPoint: .top, endPoint: .bottom)
-                glow(colors.first ?? Neon.violet, (dark ? 0.42 : 0.32) * strength, UnitPoint(x: 0.1, y: 0.05), longest * 0.62)
-                glow(colors.last ?? Neon.cyan, (dark ? 0.32 : 0.26) * strength, UnitPoint(x: 0.95, y: 0.95), longest * 0.58)
-                // Third, fainter light in between: more colour for the glass to refract.
-                glow(Neon.magenta, (dark ? 0.15 : 0.12) * strength, UnitPoint(x: 0.95, y: 0.35), longest * 0.45)
-            }
-            // The four full-screen layers are flattened into a single texture: the screen composites one layer
-            // under the glass instead of four translucent ones on every frame.
-            .drawingGroup()
-        }
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-
-    private func glow(_ color: Color, _ opacity: Double, _ center: UnitPoint, _ radius: CGFloat) -> some View {
-        RadialGradient(colors: [color.opacity(opacity), color.opacity(opacity * 0.35), .clear], center: center,
-                       startRadius: 0, endRadius: radius)
-    }
-}
-
 /// A pane of Liquid Glass. With Efectos ligeros it is painted in the same colour instead: glass bends whatever lies behind
 /// it, pane by pane and frame by frame, which is what an old iPhone struggles with when a screenful of them scrolls. The
 /// view stays the same one either way (`Glass.identity`), so switching in the middle of a game loses nothing.
@@ -414,19 +378,22 @@ private struct GradientText: ViewModifier {
 private struct AppearAnimation: ViewModifier {
     let delay: Double
     @Environment(\.calmMotion) private var reduceMotion
+    @Environment(\.pageWaiting) private var waiting
     @State private var shown = false
 
     func body(content: Content) -> some View {
-        let settled = shown || reduceMotion
+        // On a page made beforehand everything is in its place from the start: the page itself is what comes in.
+        let here = shown || waiting
+        let settled = here || reduceMotion
         content
-            .opacity(shown ? 1 : 0)
+            .opacity(here ? 1 : 0)
             // Rises a little and grows into place, like a pane of glass set down: transforms only.
             .scaleEffect(settled ? 1 : 0.96)
             .offset(y: settled ? 0 : 16)
             .onAppear {
                 guard !shown else { return }
                 // No cascade under UI tests: screenshots must never catch a card half-way in.
-                if LaunchOptions.holdsStill || reduceMotion {
+                if LaunchOptions.holdsStill || reduceMotion || waiting {
                     shown = true
                 } else {
                     withAnimation(.spring(duration: 0.55, bounce: 0.2).delay(delay)) { shown = true }

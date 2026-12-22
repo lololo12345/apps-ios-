@@ -55,6 +55,7 @@ struct AgeGateView: View {
                         session.ageStatus = .minor
                     }
                 }
+                .preparesNextPage()
                 .appearAnimation(order: 5)
                 Text("Bebe con responsabilidad. Si vas a conducir, no bebas.")
                     .font(.footnote)

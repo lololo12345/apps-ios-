@@ -767,9 +767,17 @@ final class RondaUITests: XCTestCase {
         let field = app.textFields["players.field"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
-        for name in ["Ana", "Leo", "Ana"] { field.typeText(name + "\n") }
+        for name in ["Ana", "Leo", "Sara", "Dani"] { field.typeText(name + "\n") }
+        XCTAssertTrue(app.staticTexts["4 jugadores · arrastra para ordenar"].waitForExistence(timeout: 4))
+        Thread.sleep(forTimeInterval: 0.6)
+        // The last one to sit down can be seen, whatever the keyboard takes up: under the field and above the button.
+        let last = app.staticTexts["Dani"]
+        XCTAssertTrue(last.exists)
+        XCTAssertGreaterThan(last.frame.minY, field.frame.maxY)
+        XCTAssertLessThan(last.frame.maxY, app.buttons["players.start"].frame.minY)
+        snapshot("85-players-keyboard", app)
+        field.typeText("Ana\n")
         XCTAssertTrue(app.staticTexts["Ese nombre ya está o no es válido."].waitForExistence(timeout: 4))
-        XCTAssertTrue(app.staticTexts["2 jugadores · arrastra para cambiar el orden"].exists)
         snapshot("85-players-return", app)
         XCTAssertTrue(app.buttons["players.start"].isEnabled)
         app.buttons["players.start"].tap()

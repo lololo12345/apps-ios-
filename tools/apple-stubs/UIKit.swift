@@ -22,8 +22,26 @@ public enum CGLineCap: Sendable { case butt, round, square }
 public enum CGLineJoin: Sendable { case miter, round, bevel }
 public final class CGPath: @unchecked Sendable {}
 public final class CGColor: @unchecked Sendable {}
-public final class CGImage: @unchecked Sendable {}
-public final class CGContext {}
+public final class CGImage: @unchecked Sendable { public var width: Int { 0 }; public var height: Int { 0 }; public var bitsPerComponent: Int { 8 } }
+public final class CGColorSpace: @unchecked Sendable {
+    public static let sRGB = "sRGB", displayP3 = "displayP3", extendedSRGB = "extendedSRGB"
+    public init?(name: String) {}
+}
+public enum CGImageAlphaInfo: UInt32, Sendable { case none, premultipliedLast, premultipliedFirst, last, first, noneSkipLast, noneSkipFirst, alphaOnly }
+public struct CGBitmapInfo: OptionSet, Sendable {
+    public let rawValue: UInt32
+    public init(rawValue: UInt32) { self.rawValue = rawValue }
+    public static let floatComponents = Self(rawValue: 256), byteOrder16Little = Self(rawValue: 4096), byteOrder32Little = Self(rawValue: 8192), byteOrder32Big = Self(rawValue: 16384)
+}
+public enum CGInterpolationQuality: Sendable { case `default`, none, low, medium, high }
+public final class CGContext {
+    public init?(data: UnsafeMutableRawPointer?, width: Int, height: Int, bitsPerComponent: Int, bytesPerRow: Int, space: CGColorSpace, bitmapInfo: UInt32) {}
+    public var data: UnsafeMutableRawPointer? { nil }
+    public var bytesPerRow: Int { 0 }
+    public var interpolationQuality: CGInterpolationQuality { get { .default } set {} }
+    public func makeImage() -> CGImage? { nil }
+    public func draw(_ image: CGImage, in rect: CGRect) {}
+}
 
 open class NSItemProvider: NSObject, @unchecked Sendable {
     public override init() {}
@@ -97,6 +115,11 @@ public final class UIImage: NSObject, @unchecked Sendable {
     public func addGestureRecognizer(_ recognizer: UIGestureRecognizer) {}
     open func layoutSubviews() {}
     public func setNeedsLayout() {}
+}
+@MainActor public final class UIViewPropertyAnimator: NSObject {
+    public init(duration: TimeInterval, controlPoint1: CGPoint, controlPoint2: CGPoint, animations: (() -> Void)? = nil) {}
+    public func addCompletion(_ completion: @escaping (Int) -> Void) {}
+    public func startAnimation(afterDelay delay: TimeInterval) {}
 }
 @MainActor open class UIScrollView: UIView { public var panGestureRecognizer: UIPanGestureRecognizer { fatalError() } }
 @MainActor public final class UIWindow: UIView { public var windowScene: UIWindowScene? { nil }; public var screen: UIScreen { UIScreen() } }

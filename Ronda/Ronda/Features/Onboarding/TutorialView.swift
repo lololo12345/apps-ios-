@@ -39,6 +39,7 @@ struct TutorialView: View {
                     Button(skipTitle, action: finish)
                         .font(.subheadline.weight(.semibold))
                         .buttonStyle(.glass)
+                        .preparesNextPage()
                         .opacity(last ? 0 : 1)
                         .disabled(last)
                         .motion(.smooth(duration: 0.3), value: last)
@@ -79,6 +80,7 @@ struct TutorialView: View {
                             go(to: current + 1)
                         }
                     }
+                    .preparesNextPage(when: last)
                     .motion(.smooth(duration: 0.35), value: current)
                 }
                 .padding(.horizontal, Metrics.gutter)

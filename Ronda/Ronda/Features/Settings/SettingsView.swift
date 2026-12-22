@@ -317,7 +317,6 @@ private struct HelpSettings: View {
 /// Ajustes → Restablecer ajustes: everything here back to how the app came, after a confirmation.
 private struct ResetSettings: View {
     @Environment(PartySession.self) private var session
-    @Environment(\.motionSpeed) private var speed
     @AppStorage("haptics") private var haptics = true
     @State private var confirm = false
     @State private var resets = 0
@@ -344,7 +343,7 @@ private struct ResetSettings: View {
     }
 
     private func reset() {
-        if session.appearance != .standard { ScreenMelt.play(speed: speed.symbolSpeed) }
+        if session.appearance != .standard { ScreenMelt.play() }
         withAnimation(.smooth) {
             session.resetSettings()
             haptics = true
