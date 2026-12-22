@@ -205,62 +205,6 @@ private struct SectionPage: ViewModifier {
     }
 }
 
-/// The games in two columns, the two tiles of a row as tall as the taller one. Not a lazy grid, on purpose: there are
-/// fifteen tiles at most, and making a row while the list flies by is just what makes a frame late.
-private struct TileColumns: Layout {
-    var spacing: CGFloat = 12
-
-    /// How tall each tile is by itself, measured once for each width.
-    struct Cache {
-        var width: CGFloat?
-        var heights: [CGFloat] = []
-    }
-
-    func makeCache(subviews: Subviews) -> Cache { Cache() }
-
-    /// The tiles have changed: they are measured again.
-    func updateCache(_ cache: inout Cache, subviews: Subviews) { cache = Cache() }
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGSize {
-        let width = proposal.replacingUnspecifiedDimensions().width
-        measure(subviews, width: width, cache: &cache)
-        let rows = rows(subviews)
-        let tiles = rows.reduce(CGFloat.zero) { $0 + tallest($1, cache) }
-        return CGSize(width: width, height: tiles + spacing * CGFloat(max(0, rows.count - 1)))
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) {
-        measure(subviews, width: bounds.width, cache: &cache)
-        let column = columnWidth(bounds.width)
-        var top = bounds.minY
-        for row in rows(subviews) {
-            let height = tallest(row, cache)
-            for index in row {
-                let left = index == row.lowerBound ? bounds.minX : bounds.maxX - column
-                // The taller one stays as it measured itself; the one beside it stretches to match.
-                let stretched = cache.heights[index] < height ? height : nil
-                subviews[index].place(at: CGPoint(x: left, y: top), anchor: .topLeading,
-                                      proposal: ProposedViewSize(width: column, height: stretched))
-            }
-            top += height + spacing
-        }
-    }
-
-    private func columnWidth(_ width: CGFloat) -> CGFloat { max(0, (width - spacing) / 2) }
-
-    private func rows(_ subviews: Subviews) -> [Range<Int>] {
-        stride(from: 0, to: subviews.count, by: 2).map { $0..<min($0 + 2, subviews.count) }
-    }
-
-    private func tallest(_ row: Range<Int>, _ cache: Cache) -> CGFloat { cache.heights[row].max() ?? 0 }
-
-    private func measure(_ subviews: Subviews, width: CGFloat, cache: inout Cache) {
-        guard cache.width != width || cache.heights.count != subviews.count else { return }
-        let tile = ProposedViewSize(width: columnWidth(width), height: nil)
-        cache = Cache(width: width, heights: subviews.map { $0.sizeThatFits(tile).height })
-    }
-}
-
 /// One section of the home: Suave/Fiesta (Normal only) and its games. A view of its own that only reads what its tiles
 /// show: whatever opens over the home screen, or happens in a game, leaves it as it is, and so does the change of section.
 private struct GamesPage: View {
@@ -320,7 +264,7 @@ private struct GamesPage: View {
     /// tile here only ever moves. Scaled, it would leave the edge of its own glass sticking out behind it.
     private func tiles(_ games: [GameKind]) -> some View {
         let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
-        return TileColumns {
+        return EvenGrid(columns: .fixed(2), spacing: 12) {
             ForEach(Array(games.enumerated()), id: \.element) { index, kind in
                 let enabled = session.players.count >= kind.minimumPlayers
                 let game = ActiveGame(kind: kind, mode: mode)

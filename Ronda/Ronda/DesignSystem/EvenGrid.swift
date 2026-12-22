@@ -1,0 +1,79 @@
+import SwiftUI
+
+/// Cells in columns of the same width, all the cells of a row as tall as the tallest one. Everything is made at once, on
+/// purpose: with a couple of dozen cells at most, a lazy grid only puts the work off until the worst moment, when the list
+/// flies by or the screen is coming in.
+struct EvenGrid: Layout {
+    enum Columns: Equatable {
+        case fixed(Int)
+        /// As many as fit, none narrower than this.
+        case atLeast(CGFloat)
+    }
+
+    var columns: Columns
+    var spacing: CGFloat
+
+    /// How tall each cell is by itself, measured once for each width.
+    struct Cache {
+        var width: CGFloat?
+        var heights: [CGFloat] = []
+    }
+
+    func makeCache(subviews: Subviews) -> Cache { Cache() }
+
+    /// The cells have changed: they are measured again.
+    func updateCache(_ cache: inout Cache, subviews: Subviews) { cache = Cache() }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGSize {
+        let width = proposal.replacingUnspecifiedDimensions().width
+        measure(subviews, width: width, cache: &cache)
+        let rows = rows(subviews.count, width: width)
+        let cells = rows.reduce(CGFloat.zero) { $0 + tallest($1, cache) }
+        return CGSize(width: width, height: cells + spacing * CGFloat(max(0, rows.count - 1)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) {
+        measure(subviews, width: bounds.width, cache: &cache)
+        let cell = cellWidth(bounds.width)
+        var top = bounds.minY
+        for row in rows(subviews.count, width: bounds.width) {
+            let height = tallest(row, cache)
+            for index in row {
+                let left = bounds.minX + CGFloat(index - row.lowerBound) * (cell + spacing)
+                // The tallest stays as it measured itself; those beside it stretch to match.
+                let stretched = cache.heights[index] < height ? height : nil
+                subviews[index].place(at: CGPoint(x: left, y: top), anchor: .topLeading,
+                                      proposal: ProposedViewSize(width: cell, height: stretched))
+            }
+            top += height + spacing
+        }
+    }
+
+    // MARK: - Measuring
+
+    /// How many columns there are in `width`.
+    func count(in width: CGFloat) -> Int {
+        switch columns {
+        case .fixed(let count): max(1, count)
+        case .atLeast(let minimum): max(1, Int((width + spacing) / (max(1, minimum) + spacing)))
+        }
+    }
+
+    func cellWidth(_ width: CGFloat) -> CGFloat {
+        let count = CGFloat(count(in: width))
+        return max(0, (width - spacing * (count - 1)) / count)
+    }
+
+    func rows(_ cells: Int, width: CGFloat) -> [Range<Int>] {
+        let count = count(in: width)
+        return stride(from: 0, to: cells, by: count).map { $0..<min($0 + count, cells) }
+    }
+
+    private func tallest(_ row: Range<Int>, _ cache: Cache) -> CGFloat { cache.heights[row].max() ?? 0 }
+
+    private func measure(_ subviews: Subviews, width: CGFloat, cache: inout Cache) {
+        guard cache.width != width || cache.heights.count != subviews.count else { return }
+        let cell = ProposedViewSize(width: cellWidth(width), height: nil)
+        cache = Cache(width: width, heights: subviews.map { $0.sizeThatFits(cell).height })
+    }
+}

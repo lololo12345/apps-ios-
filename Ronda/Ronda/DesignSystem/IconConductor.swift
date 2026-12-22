@@ -67,7 +67,7 @@ final class IconConductor {
         touched(quiet: 1.2)
     }
 
-    /// Someone is doing something (dragging a tile, switching section): the icons keep still for `quiet` seconds,
+    /// Someone is doing something (scrolling, dragging a tile): the icons keep still for `quiet` seconds,
     /// then come back lively.
     func touched(quiet: Double = 2.5) {
         lastTouch = .now

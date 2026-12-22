@@ -389,6 +389,29 @@ struct DisplaySettingTests {
 /// Finds the test bundle (Tips.storekit lives there, not in the app).
 private final class TipsBundleToken {}
 
+/// The grid of the game tiles and of the players' names.
+@Suite("Rejilla")
+struct EvenGridTests {
+    @Test func tilesAlwaysGoInPairs() {
+        let grid = EvenGrid(columns: .fixed(2), spacing: 12)
+        #expect(grid.count(in: 370) == 2)
+        #expect(grid.cellWidth(370) == 179)
+        #expect(grid.rows(5, width: 370) == [0..<2, 2..<4, 4..<5])
+        #expect(grid.rows(0, width: 370).isEmpty)
+    }
+
+    /// Three short names in a row; long ones or big text, fewer; never none, however little room there is.
+    @Test func namesTakeTheRoomTheyNeed() {
+        #expect(EvenGrid(columns: .atLeast(92), spacing: 8).count(in: 370) == 3)
+        #expect(EvenGrid(columns: .atLeast(92), spacing: 8).cellWidth(370) == 118)
+        #expect(EvenGrid(columns: .atLeast(170), spacing: 8).count(in: 370) == 2)
+        #expect(EvenGrid(columns: .atLeast(181), spacing: 8).count(in: 370) == 2)
+        #expect(EvenGrid(columns: .atLeast(182), spacing: 8).count(in: 370) == 1)
+        #expect(EvenGrid(columns: .atLeast(320), spacing: 8).count(in: 0) == 1)
+        #expect(EvenGrid(columns: .atLeast(320), spacing: 8).cellWidth(0) == 0)
+    }
+}
+
 @MainActor
 @Suite("TipJar", .serialized)
 struct TipJarTests {

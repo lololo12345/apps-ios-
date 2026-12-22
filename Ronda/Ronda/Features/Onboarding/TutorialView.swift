@@ -5,7 +5,8 @@ import SwiftUI
 ///
 /// Smooth by construction: the pages are a paging scroll view (the system moves them, at the display's full rate),
 /// their depth effect is a scroll transition (offset and scale only, nothing laid out again), the lights behind crossfade
-/// once per page, and the little scene on each page only plays while that page is on screen.
+/// once per page, the little scene on each page only plays while that page is on screen, and every page is ready before
+/// anybody gets to it.
 struct TutorialView: View {
     /// «Saltar» the first time; «Cerrar» from Ajustes.
     var skipTitle = "Saltar"
@@ -14,6 +15,8 @@ struct TutorialView: View {
 
     @Environment(PartySession.self) private var session
     @State private var page: Int? = 0
+    /// Pages already made: the first one comes in alone, and the rest follow as soon as it has settled, one at a time.
+    @State private var made = 1
 
     var body: some View {
         let current = page ?? 0
@@ -45,11 +48,16 @@ struct TutorialView: View {
                 .frame(height: 48)
 
                 ScrollView(.horizontal) {
-                    LazyHStack(spacing: 0) {
+                    HStack(spacing: 0) {
                         ForEach(TutorialStep.allCases) { item in
-                            TutorialPage(step: item, active: item.rawValue == current, lexicon: lexicon, canUseHot: canUseHot)
-                                .containerRelativeFrame(.horizontal)
-                                .id(item.rawValue)
+                            // A page still to be made keeps its place: the dots can go anywhere from the start.
+                            ZStack {
+                                if item.rawValue < made {
+                                    TutorialPage(step: item, active: item.rawValue == current, lexicon: lexicon, canUseHot: canUseHot)
+                                }
+                            }
+                            .containerRelativeFrame(.horizontal)
+                            .id(item.rawValue)
                         }
                     }
                     .scrollTargetLayout()
@@ -78,10 +86,20 @@ struct TutorialView: View {
             }
         }
         .onChange(of: page) { Haptics.select() }
+        .task {
+            let all = TutorialStep.allCases.count
+            guard made < all, (try? await Task.sleep(for: .milliseconds(600))) != nil else { return }
+            while made < all, !Task.isCancelled {
+                made += 1
+                try? await Task.sleep(for: .milliseconds(40))
+            }
+        }
     }
 
     private func go(to index: Int) {
         guard TutorialStep.allCases.indices.contains(index) else { return }
+        // Someone in a hurry: the page they are going to is made now.
+        made = max(made, index + 1)
         withAnimation(.smooth(duration: 0.45)) { page = index }
     }
 }
@@ -150,6 +168,7 @@ private struct TutorialPage: View {
     let canUseHot: Bool
 
     @Environment(\.calmMotion) private var calmMotion
+    @Environment(\.idleMotion) private var idleMotion
 
     /// The size every scene is drawn at; smaller screens shrink it as a whole.
     private static let stage = CGSize(width: 320, height: 300)
@@ -173,6 +192,8 @@ private struct TutorialPage: View {
                     .scaleEffect(1 - abs(phase.value) * 0.12)
             }
             .accessibilityHidden(true)
+            // The icons of a page nobody can see keep still.
+            .environment(\.idleMotion, idleMotion && active)
 
             VStack(spacing: 10) {
                 Text(step.title)

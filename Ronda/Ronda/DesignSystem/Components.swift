@@ -343,9 +343,9 @@ struct PlayerPicker: View {
 
     /// Chips as wide as the longest name needs (allowing it to shrink a little): three in a row for short names,
     /// fewer when a name is long or the text is big, so no name is ever cut.
-    private var columns: [GridItem] {
+    private var narrowest: CGFloat {
         let longest = CGFloat(players.map(\.name.count).max() ?? 0)
-        return [GridItem(.adaptive(minimum: min(320, max(92, longest * letter * 0.72 + 20))), spacing: 8)]
+        return min(320, max(92, longest * letter * 0.72 + 20))
     }
 
     var body: some View {
@@ -370,7 +370,7 @@ struct PlayerPicker: View {
     }
 
     private var chips: some View {
-        LazyVGrid(columns: columns, spacing: 8) {
+        EvenGrid(columns: .atLeast(narrowest), spacing: 8) {
             ForEach(players) { player in
                 let isOn = selection.contains(player.id)
                 Button {
