@@ -147,7 +147,7 @@ struct HomeView: View {
                 }
             }
             Spacer()
-            GlassEffectContainer(spacing: 8) {
+            GlassGroup(spacing: 8) {
                 HStack(spacing: 8) {
                     HeaderIconButton(symbol: "person.2.fill", label: "Jugadores", id: "home.players",
                                      hot: hot, hotReady: ready) { route.sheet = .players }
@@ -320,7 +320,7 @@ private struct GamesPage: View {
             }
             // One container for every tile, like the stats above: the glass of the whole grid is drawn in one pass
             // while it scrolls, instead of one pass per tile. Its spacing is well under the gap, so tiles never melt.
-            GlassEffectContainer(spacing: 4) {
+            GlassGroup(spacing: 4) {
                 tiles(games)
             }
             // Hold a tile and take it to the place of another: the rest make room, live.
@@ -647,7 +647,7 @@ private struct HomeStats: View {
         let hot = session.mode == .hot
         let ready = hot || hotReady
         let firstName = facts.turn.split(separator: " ").first.map(String.init)
-        GlassEffectContainer(spacing: 0) {
+        GlassGroup(spacing: 0) {
             HStack(spacing: 10) {
                 StatTile(value: "\(facts.players)", label: "Jugadores", symbol: "person.2.fill",
                          colors: [Neon.cyan, Neon.violet], hotColors: ready ? [Neon.rose, Neon.crimson] : nil, hot: hot)

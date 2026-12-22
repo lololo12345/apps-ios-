@@ -447,7 +447,7 @@ private struct TableScene: View {
             Circle()
                 .fill(RadialGradient(colors: [Neon.violet.opacity(0.3), Neon.cyan.opacity(0.06)], center: .center,
                                      startRadius: 8, endRadius: 76))
-                .glassEffect(.regular.tint(Neon.violet.opacity(0.12)), in: .circle)
+                .glassPane(Neon.violet.opacity(0.12), in: .circle)
                 .overlay {
                     Circle().strokeBorder(LinearGradient(colors: [Neon.cyan.opacity(0.7), .white.opacity(0.2), Neon.violet.opacity(0.6)],
                                                          startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
@@ -503,7 +503,7 @@ private struct TableScene: View {
                     Text("\(index + 1)")
                         .font(.caption2.weight(.heavy))
                         .frame(width: 18, height: 18)
-                        .glassEffect(.regular, in: .circle)
+                        .glassPane(in: .circle)
                         .offset(x: 6, y: -6)
                 }
             Text(Self.names[index])
@@ -553,7 +553,7 @@ private struct ModesScene: View {
                         .lineLimit(1)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
-                        .glassEffect(.regular.tint((colors.first ?? Neon.violet).opacity(0.4)), in: .capsule)
+                        .glassPane((colors.first ?? Neon.violet).opacity(0.4), in: .capsule)
                         .overlay { Capsule().strokeBorder(.white.opacity(0.22), lineWidth: 0.8) }
                 }
             }
@@ -616,7 +616,7 @@ private struct CardScene: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 9)
             .background(Capsule().fill(tint).opacity(on ? 1 : 0))
-            .glassEffect(.regular, in: .capsule)
+            .glassPane(in: .capsule)
             // «+1» pops out of the chip's corner, like a badge on an app icon.
             .overlay(alignment: .topTrailing) {
                 if on {
@@ -676,7 +676,7 @@ private struct RulesScene: View {
                         .offset(x: CGFloat(level) * Self.segment)
                 }
                 .padding(3)
-                .glassEffect(.regular, in: .capsule)
+                .glassPane(in: .capsule)
                 .frame(maxWidth: .infinity)
             }
             .padding(.vertical, 11)
@@ -693,7 +693,7 @@ private struct RulesScene: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 3)
         .frame(width: 300)
-        .glassEffect(.regular.tint(Neon.lime.opacity(0.08)), in: shape)
+        .glassPane(Neon.lime.opacity(0.08), in: shape)
         .overlay {
             Rim([Neon.lime.opacity(0.5), .white.opacity(0.15), Neon.violet.opacity(0.4)], in: .rounded(24))
         }
@@ -730,7 +730,7 @@ private struct PageDots: View {
         Dots(place: place)
             .padding(.horizontal, 12)
             .padding(.vertical, 9)
-            .glassEffect(.regular, in: .capsule)
+            .glassPane(in: .capsule)
             .accessibilityElement()
             .accessibilityLabel("Página")
             .accessibilityValue("\(place.page + 1) de \(TutorialStep.allCases.count)")

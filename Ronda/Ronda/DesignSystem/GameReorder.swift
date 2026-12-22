@@ -71,6 +71,8 @@ final class TileDrag {
     private(set) var corner = CGPoint.zero
     private(set) var size = CGSize.zero
 
+    /// A tile is a key (`GlassKeyStyle`), and by the time it comes off the finger has it sunk and lit up: its card takes off from there.
+    @ObservationIgnored let key = GlassKeyPress()
     @ObservationIgnored let places = PlaceMap()
     @ObservationIgnored fileprivate var rules: Rules?
     /// Unseen, under the games and as big as all of them: the finger and the list are found through it.
@@ -115,6 +117,7 @@ final class TileDrag {
         still.disablesAnimations = true
         withTransaction(still) {
             isUp = false
+            key.isDown = !rules.onlyUpAndDown
             corner = place.origin
             size = place.size
             kind = order[index]
@@ -131,7 +134,10 @@ final class TileDrag {
     /// The card is there.
     fileprivate func rise() {
         guard let rules, hold != nil else { return }
-        withAnimation(rules.calm ? nil : rules.speed.adjust(.spring(duration: 0.3, bounce: 0.35))) { isUp = true }
+        withAnimation(rules.calm ? nil : rules.speed.adjust(.spring(duration: 0.3, bounce: 0.35))) {
+            isUp = true
+            key.isDown = false
+        }
     }
 
     /// The finger has moved, or the list under it.
@@ -418,7 +424,8 @@ private struct FlyingCard<Card: View>: View {
                             .padding(EdgeInsets(top: -10, leading: -30, bottom: -46, trailing: -30))
                             .opacity(isUp ? 1 : 0)
                     }
-                    .posed(scale: isUp && !calm ? 1.05 : 1)
+                    .environment(\.glassKey, drag.key)
+                    .posed(y: drag.key.isDown ? GlassKeyStyle.depth : 0, scale: isUp && !calm ? 1.05 : 1)
                     .onAppear { drag.rise() }
                     .modifier(AtItsCorner(drag: drag))
                     .id(kind)

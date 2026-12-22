@@ -32,7 +32,7 @@ struct ScoreboardView: View {
                             .transition(.pop(calm: reduceMotion))
                         // One container for every row: their glass is drawn in a single pass. Its spacing is under
                         // the gap, so they only touch, like drops, while two of them swap places.
-                        GlassEffectContainer(spacing: 4) {
+                        GlassGroup(spacing: 4) {
                             VStack(spacing: 8) {
                                 ForEach(Array(standings.enumerated()), id: \.element.player.id) { index, standing in
                                     row(standing, max: standings.first?.sips ?? 1, index: index)
@@ -81,7 +81,7 @@ struct ScoreboardView: View {
     private func podium(_ top: [SipLedger.Standing]) -> some View {
         // Classic podium order: 2nd, 1st, 3rd. A step nobody has earned yet is only sketched, so the podium is whole and the
         // first one stays in the middle even when only one or two players have points.
-        GlassEffectContainer(spacing: 6) {
+        GlassGroup(spacing: 6) {
             HStack(alignment: .bottom, spacing: 10) {
                 ForEach([1, 0, 2], id: \.self) { index in
                     if top.indices.contains(index) {

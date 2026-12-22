@@ -251,6 +251,8 @@ public final class UIBezierPath: NSObject {
     public func addSubview(_ view: UIView) {}
     public func removeFromSuperview() {}
     public func snapshotView(afterScreenUpdates afterUpdates: Bool) -> UIView? { nil }
+    @discardableResult public func drawHierarchy(in rect: CGRect, afterScreenUpdates afterUpdates: Bool) -> Bool { true }
+    public var overrideUserInterfaceStyle: UIUserInterfaceStyle { get { .unspecified } set {} }
     open func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool { true }
     @discardableResult public func endEditing(_ force: Bool) -> Bool { true }
     public struct AnimationOptions: OptionSet, Sendable {

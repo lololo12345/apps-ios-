@@ -91,6 +91,12 @@ son los de un iPhone.
   `ScrollView`, no en lo que lleva dentro.
 
 ## Cristal
+- **El cristal, detrás de lo que lleva** (`.background { Color.clear.glassEffect(…) }`) **y nunca alrededor** (`contenido.glassEffect(…)`). Todo lo que
+  se mueve dentro de un cristal, por pequeño que sea (una llama, un icono que saluda), obliga al hilo principal a montar cada fotograma de la
+  pantalla entera: 37 ms de cada segundo en la CI, contra 1 si el cristal está detrás, al lado o encima. Da igual que sea `Glass.identity`, y ni
+  `compositingGroup` ni `geometryGroup` lo evitan. Lo que mueve Core Animation (`LivingRim`) no cuenta. En Ronda lo hace `glassPane`.
+- La excepción es un `GlassEffectContainer`, que pinta sus cristales por encima de lo demás que tenga dentro: ahí cada cristal rodea lo suyo
+  (`GlassGroup` lo avisa por el entorno). A cambio, abrir y cerrar una hoja encima cuesta la mitad que con los cristales sueltos.
 - Sobre cristal, una forma rellena de `.primary` o `Color.primary` sale como un velo casi invisible (un texto no): un color propio que cambie
   con el modo (`Neon.mark`). En el pie de una `List`, `Color.secondary`.
 - El cristal de lo que se marca lleva siempre el mismo tinte y el color se pinta encima: en un `GlassEffectContainer`, cambiar uno hace

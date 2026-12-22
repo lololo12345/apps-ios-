@@ -128,6 +128,8 @@ extension EnvironmentValues {
     /// Efectos ligeros chosen by hand, the lightest drawing there is for an old iPhone: panes are painted instead of made
     /// of Liquid Glass (`glassPane`), and there is no confetti.
     @Entry var paintedPanes = false
+    /// Several panes are drawn in a single pass here (`GlassGroup`).
+    @Entry var panesTogether = false
     /// Ajustes → Letra grande en las cartas.
     @Entry var largeCards = false
     /// Ajustes → Luz tenue: the coloured lights behind and under everything glow much less.
@@ -333,8 +335,11 @@ enum Metrics {
 }
 
 /// A pane of Liquid Glass. With Efectos ligeros it is painted in the same colour instead: glass bends whatever lies behind
-/// it, pane by pane and frame by frame, which is what an old iPhone struggles with when a screenful of them scrolls. The
-/// view stays the same one either way (`Glass.identity`), so switching in the middle of a game loses nothing.
+/// it, pane by pane and frame by frame, which is what an old iPhone struggles with when a screenful of them scrolls.
+///
+/// It lies behind what it carries, and never goes round it (`content.glassEffect`). Both look the same, but whatever is inside the glass
+/// belongs to it: iOS puts together in the main thread every frame of anything that moves there, however small it is, and draws all of its
+/// words again whenever a sheet comes up or goes down. Behind it, the glass is only one more thing on the screen.
 private struct GlassPane<S: Shape>: ViewModifier {
     let tint: Color?
     let shape: S
@@ -343,25 +348,51 @@ private struct GlassPane<S: Shape>: ViewModifier {
     /// Whatever lies on it brings its colour (see `TwoToneCard`): painted, it adds none, not even the grey of clear glass.
     var bare = false
     @Environment(\.paintedPanes) private var painted
+    @Environment(\.panesTogether) private var together
 
     func body(content: Content) -> some View {
-        content
-            .background {
-                if painted {
-                    ZStack {
-                        shape.fill(Neon.surface.opacity(solid ? 1 : 0.82))
-                        // Clear glass turns a shade lighter, to stand out from the pane it may lie on.
-                        shape.fill(tint ?? Color.primary.opacity(bare ? 0 : 0.08))
-                    }
+        if together && !painted {
+            // A group draws all of its glass over everything else it holds: what a pane carries has to be part of it.
+            content.glassEffect(glass, in: shape)
+        } else {
+            content
+                .background {
+                    // Switching from one to the other in the middle of a game loses nothing: what it carries stays the same.
+                    if painted { paint } else { Color.clear.glassEffect(glass, in: shape) }
                 }
-            }
-            .glassEffect(glass, in: shape)
+                // A finger finds the whole pane, not only what is written on it.
+                .contentShape(shape)
+        }
     }
 
     private var glass: Glass {
-        if painted { return .identity }
         guard let tint else { return .regular }
         return .regular.tint(tint)
+    }
+
+    private var paint: some View {
+        ZStack {
+            shape.fill(Neon.surface.opacity(solid ? 1 : 0.82))
+            // Clear glass turns a shade lighter, to stand out from the pane it may lie on.
+            shape.fill(tint ?? Color.primary.opacity(bare ? 0 : 0.08))
+        }
+    }
+}
+
+/// Several panes of glass drawn in a single pass instead of one each. Those that touch melt into one another, so its spacing stays under
+/// the gap between them. For the many that scroll together or lie side by side; what moves by itself is better off on a pane of its own
+/// (see `GlassPane`).
+struct GlassGroup<Content: View>: View {
+    let spacing: CGFloat
+    let content: Content
+
+    init(spacing: CGFloat, @ViewBuilder content: () -> Content) {
+        self.spacing = spacing
+        self.content = content()
+    }
+
+    var body: some View {
+        GlassEffectContainer(spacing: spacing) { content.environment(\.panesTogether, true) }
     }
 }
 
@@ -450,8 +481,7 @@ struct NeonCard: ViewModifier {
             .overlay { paint.shine }
             .glassKeyLight(in: paint.shape)
             // Real Liquid Glass, tinted with the card's colour: it refracts the night lights behind it. After the rim and the
-            // shine, so they are part of what it carries: in a `GlassEffectContainer`, whatever is laid over a pane later on is
-            // drawn under it.
+            // shine, so they are part of what it carries: in a `GlassGroup`, whatever is laid over a pane later on is drawn under it.
             .modifier(GlassPane(tint: first.opacity(paint.tint), shape: paint.shape, solid: solid))
             .background {
                 if glow > 0 && !lightEffects {
@@ -638,11 +668,14 @@ private struct PressScale<Label: View>: View {
     }
 }
 
-/// For buttons whose glass is drawn by a `GlassEffectContainer` (game tiles, name chips, the duels). The container moves
+/// For buttons whose glass is drawn by a `GlassGroup` (game tiles, name chips, the duels). The container moves
 /// each pane along with its button but never resizes it: shrunk like `PressableStyle`, the button would leave the edge of
 /// its own glass sticking out behind it. These sink a little and light up from inside instead (`glassKeyLight`), like a key
 /// of glass.
 struct GlassKeyStyle: ButtonStyle {
+    /// How far it sinks.
+    static let depth: CGFloat = 3
+
     func makeBody(configuration: Configuration) -> some View {
         GlassKey(label: configuration.label, isPressed: configuration.isPressed)
     }
@@ -660,7 +693,7 @@ private struct GlassKey<Label: View>: View {
         label
             .environment(\.glassKey, press)
             .onChange(of: isPressed) { press.isDown = isPressed }
-            .animation(speed.adjust(animation)) { $0.offset(y: isPressed ? 3 : 0) }
+            .animation(speed.adjust(animation)) { $0.offset(y: isPressed ? GlassKeyStyle.depth : 0) }
     }
 }
 

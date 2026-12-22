@@ -25,7 +25,7 @@ struct DuelsGameView: View {
                     Text("Elige el duelo")
                         .font(.headline)
                     // The three cards' glass in one pass; spacing below the gap, so they stay apart.
-                    GlassEffectContainer(spacing: 8) {
+                    GlassGroup(spacing: 8) {
                         VStack(alignment: .leading, spacing: 18) {
                             ForEach(Duel.Kind.allCases) { item in
                                 Button {

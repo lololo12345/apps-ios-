@@ -245,7 +245,7 @@ struct ForeheadGameView: View {
     /// Every answer of the round, right or wrong.
     private var answersGrid: some View {
         // Their glass in one pass (a round can bring twenty or more), never melting together.
-        GlassEffectContainer(spacing: 4) {
+        GlassGroup(spacing: 4) {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 8)], spacing: 8) {
                 ForEach(answers) { answer in
                     Label(answer.word, systemImage: answer.correct ? "checkmark" : "xmark")

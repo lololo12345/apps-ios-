@@ -27,7 +27,7 @@ struct GameScaffold<Content: View, Controls: View>: View {
             VStack(spacing: 0) {
                 // One container: the three pieces of glass are drawn in a single pass. Its spacing is smaller than
                 // the gap between them, so they never melt into each other.
-                GlassEffectContainer(spacing: 6) {
+                GlassGroup(spacing: 6) {
                     HStack(spacing: 12) {
                         Button {
                             dismiss()
@@ -399,7 +399,7 @@ struct PlayerPicker: View {
     private var grid: some View {
         // One container for every chip: their glass is drawn in a single pass instead of one per player. Its
         // spacing is smaller than the gap between chips, so they never melt into each other.
-        GlassEffectContainer(spacing: 4) {
+        GlassGroup(spacing: 4) {
             chips
         }
     }
@@ -667,7 +667,7 @@ struct ButtonRow<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        GlassEffectContainer(spacing: 4) {
+        GlassGroup(spacing: 4) {
             HStack(spacing: 10) { content }
         }
     }

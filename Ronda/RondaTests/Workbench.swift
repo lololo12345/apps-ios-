@@ -174,7 +174,7 @@ struct Workbench {
             shape.fill(LinearGradient(colors: kind.gradient(for: .normal), startPoint: .topLeading, endPoint: .bottomTrailing)).frame(height: 182)
         })
         try await time("16 cristales", grid { _ in Color.clear.frame(height: 182).glassPane(Neon.violet.opacity(0.16), in: shape) })
-        try await time("16 cristales en un contenedor", GlassEffectContainer(spacing: 4) {
+        try await time("16 cristales en un contenedor", GlassGroup(spacing: 4) {
             grid { _ in Color.clear.frame(height: 182).glassPane(Neon.violet.opacity(0.16), in: shape) }
         })
         try await time("16 tarjetas vacías", grid { kind in
@@ -211,7 +211,7 @@ struct Workbench {
             GameTile(kind: kind, mode: .normal, enabled: true, cue: conductor.cue(for: kind, in: .normal))
         }
         try await time("16 fichas", grid { kind in tile(kind) })
-        try await time("… en un contenedor", GlassEffectContainer(spacing: 4) { grid { kind in tile(kind) } })
+        try await time("… en un contenedor", GlassGroup(spacing: 4) { grid { kind in tile(kind) } })
         try await time("… que son botones", grid { kind in
             Button {} label: { tile(kind) }.buttonStyle(GlassKeyStyle())
         })
@@ -339,8 +339,8 @@ struct Workbench {
         try await open("Yo nunca sobre la portada", .cover, over: home, GameRouter(game: ActiveGame(kind: .neverHave, mode: .normal)))
     }
 
-    /// An empty sheet makes the home under it work for more than a tenth of a second, and nothing at all when there is nothing under it. Which
-    /// part of the home does it wake up?
+    /// iOS tells everything under a sheet, and all that is in it, that it has come up or gone down. Glass passes it on to whatever it carries,
+    /// and its words are drawn again: what each way of laying it costs.
     @Test func whatASheetWakesUp() async throws {
         note("   abrir  la peor  cerrar  la peor   (una hoja vacía, sobre…)")
         let nothing = Color.clear
@@ -353,17 +353,77 @@ struct Workbench {
         func under(_ name: String, _ room: some View) async throws { try await open(name, .sheet, over: room, nothing, times: 3) }
         try await under("la noche", NightBackground(colors: [Neon.violet, Neon.cyan]))
         try await under("48 textos", grid { words($0) })
-        try await under("16 cristales", grid { _ in Color.clear.frame(height: 150).glassPane(in: shape) })
-        try await under("16 cristales en un contenedor", GlassEffectContainer(spacing: 4) { grid { _ in Color.clear.frame(height: 150).glassPane(in: shape) } })
-        try await under("48 textos sobre 16 cristales", grid { words($0).glassPane(in: shape) })
-        try await under("… en un contenedor", GlassEffectContainer(spacing: 4) { grid { words($0).glassPane(in: shape) } })
-        try await under("48 textos con 16 cristales de fondo", grid { words($0).background { Color.clear.glassPane(in: shape) } })
-        try await under("16 tarjetas en un contenedor", GlassEffectContainer(spacing: 4) {
-            grid { kind in Color.clear.frame(height: 150).neonCard(kind.gradient(for: .normal), radius: 22, padding: 16, glow: 0.22) }
+        try await under("… dentro de 16 cristales", grid { words($0).glassPane(in: shape) }.environment(\.panesTogether, true))
+        try await under("… con 16 cristales detrás", grid { words($0).glassPane(in: shape) })
+        try await under("… dentro de 16 cristales en un grupo", GlassGroup(spacing: 4) { grid { words($0).glassPane(in: shape) } })
+        try await under("16 fichas en un grupo", GlassGroup(spacing: 4) { grid { tile($0) } })
+        try await under("16 fichas, cada una con su cristal detrás", grid { tile($0) })
+        try await under("16 fichas sobre un grupo de cristales", ZStack {
+            GlassGroup(spacing: 4) { grid { _ in Color.clear.frame(height: 182).glassPane(in: shape) } }
+            grid { tile($0) }.environment(\.paintedPanes, true)
         })
-        try await under("16 fichas en un contenedor", GlassEffectContainer(spacing: 4) { grid { tile($0) } })
-        try await under("… que son botones", GlassEffectContainer(spacing: 4) { grid { kind in Button {} label: { tile(kind) }.buttonStyle(GlassKeyStyle()) } })
         try await under("la portada", HomeView(arrivesWhole: true))
+        note("   abrir  la peor  cerrar  la peor   (sobre nada…)")
+        try await open("Ajustes, cada cosa dentro de su cristal", .sheet, over: nothing, SettingsView().environment(\.panesTogether, true), times: 4)
+        try await open("Ajustes, con los cristales detrás", .sheet, over: nothing, SettingsView(), times: 4)
+        try await open("Marcador", .sheet, over: nothing, ScoreboardView(), times: 4)
+        try await open("¿Quién juega?", .sheet, over: nothing, NavigationStack { PlayersView() }, times: 4)
+        try await open("una barra vacía", .sheet, over: nothing, NavigationStack { nothing }, times: 4)
+        try await open("… con su botón", .sheet, over: nothing, NavigationStack {
+            nothing.toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") {} } }
+        }, times: 4)
+    }
+
+    /// Not a measure either: the same things with each pane round what it carries, and with each pane behind it. Two pictures of each, in dark
+    /// and in light, next to the file of the bench: they must look the same.
+    @Test func bothWaysOfLayingGlass() async throws {
+        guard let path = ProcessInfo.processInfo.environment["BENCH"] else { return }
+        let folder = URL(fileURLWithPath: path).deletingLastPathComponent()
+        let colors = [Neon.violet, Neon.cyan], conductor = IconConductor()
+        func page(_ content: some View) -> some View {
+            ScrollView { VStack(spacing: 20) { content }.padding(.horizontal, Metrics.gutter).padding(.top, 60) }
+                .background { NightBackground(colors: colors) }
+        }
+        func pictures(_ name: String, _ view: some View) async throws {
+            for (style, shade) in [(UIUserInterfaceStyle.dark, "oscuro"), (.light, "claro")] {
+                for together in [true, false] {
+                    let window = try Self.stage()
+                    window.overrideUserInterfaceStyle = style
+                    show(view.environment(\.panesTogether, together).environment(\.idleMotion, false), in: window)
+                    try await Task.sleep(for: .milliseconds(900))
+                    let format = UIGraphicsImageRendererFormat()
+                    format.scale = 2
+                    let picture = UIGraphicsImageRenderer(size: window.bounds.size, format: format).image { _ in
+                        window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+                    }
+                    let file = folder.appending(path: "cristal-\(name)-\(shade)-\(together ? "alrededor" : "detras").png")
+                    try #require(picture.pngData()).write(to: file)
+                    window.isHidden = true
+                    window.rootViewController = nil
+                }
+            }
+        }
+        try await pictures("ajustes", page(Group { AppearanceSettings(); GameSettings(); PenaltySettings() }))
+        try await pictures("contenido", page(Group { ContentSettings(); HotSettings() }))
+        try await pictures("aviso", page(Group { HotConsentCard {}; ResponsibilitySettings() }))
+        try await pictures("carta", page(Group {
+            GlassSegmented(options: PartyMode.allCases, selection: .constant(.normal), title: \.title, symbol: { $0.symbol },
+                           colors: { _ in colors }, identifier: { "banco.\($0.rawValue)" })
+            PromptCardView(text: "Yo nunca he cantado en un karaoke", colors: colors, eyebrow: "Yo nunca", symbol: "wineglass.fill")
+                .frame(height: 300)
+            SipBadge(count: 2, lexicon: session.lexicon, prefix: "Quien sí, bebe")
+            PlayerPicker(players: session.players, selection: .constant(Set(session.players.prefix(1).map(\.id))))
+            BigButton(title: "Siguiente", symbol: "arrow.right") {}
+        }))
+        // The tiles of the home, the only thing here in a container: does what lies on its glass show?
+        try await pictures("fichas", page(GlassEffectContainer(spacing: 4) {
+            EvenGrid(columns: .fixed(2), spacing: 12) {
+                ForEach(GameKind.allCases.prefix(6)) { kind in GameTile(kind: kind, mode: .normal, enabled: true, cue: conductor.cue(for: kind, in: .normal)) }
+            }
+        }))
+        for kind in [GameKind.wouldRather, .thermometer, .impostor, .roulette] {
+            try await pictures(kind.rawValue, GameRouter(game: ActiveGame(kind: kind, mode: .normal)))
+        }
     }
 
     /// The price of each thing that screens are made of: sixty of each, on sixty little boxes. What to use less of.
@@ -647,7 +707,7 @@ extension Workbench {
         try await watch("… en una tecla de cristal", Button {} label: { turning.padding().glassKeyLight(in: shape).glassPane(in: shape) }.buttonStyle(GlassKeyStyle()))
         try await watch("… en un botón de cristal de iOS", Button {} label: { turning }.buttonStyle(.glassProminent))
         try await watch("… sobre cristal", turning.padding().glassPane(in: shape))
-        try await watch("… sobre cristal, en un contenedor", GlassEffectContainer(spacing: 4) { turning.padding().glassPane(in: shape) })
+        try await watch("… sobre cristal, en un contenedor", GlassGroup(spacing: 4) { turning.padding().glassPane(in: shape) })
         try await watch("… en una tarjeta", turning.neonCard([Neon.violet, Neon.cyan]))
         try await watch("… en algo que VoiceOver lee de una vez", VStack { turning; Text("Uno"); Text("Dos") }.accessibilityElement(children: .combine))
         try await watch("… en algo que se mide", turning.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { _ in })
@@ -695,7 +755,7 @@ extension Workbench {
         let pane = Color.clear.glassPane(in: shape)
         let square = pane.frame(width: 120, height: 120)
         note("    aquí   detrás  fotogramas aquí, con algo que se mueve solo y un cristal…")
-        try await watch("… que lo lleva dentro", turning.padding().glassPane(in: shape))
+        try await watch("… que lo lleva dentro", turning.padding().glassPane(in: shape).environment(\.panesTogether, true))
         try await watch("… de fondo", turning.padding().background { pane })
         try await watch("… debajo, en un ZStack", ZStack { square; turning })
         try await watch("… debajo, y él por encima", square.overlay { turning })
@@ -703,10 +763,11 @@ extension Workbench {
         try await watch("… al lado, los dos en un contenedor", GlassEffectContainer(spacing: 4) { VStack { turning; square } })
         try await watch("… de fondo, en un contenedor", GlassEffectContainer(spacing: 4) { turning.padding().background { pane } })
         try await watch("… en un contenedor que tiene debajo", GlassEffectContainer(spacing: 4) { square }.overlay { turning })
-        try await watch("… que lo lleva dentro, en un solo dibujo", turning.compositingGroup().padding().glassPane(in: shape))
-        try await watch("… que lo lleva dentro, con su sitio aparte", turning.geometryGroup().padding().glassPane(in: shape))
+        try await watch("… en un grupo", GlassGroup(spacing: 4) { turning.padding().glassPane(in: shape) })
         try await watch("… pintado", turning.padding().glassPane(in: shape).environment(\.paintedPanes, true))
-        try await watch("… que lo lleva dentro, y lo mueve el sistema", LivingRim(colors: [Neon.violet, Neon.cyan]).frame(width: 90, height: 90).glassPane(in: shape))
+        try await watch("… en un grupo, y lo mueve el sistema", GlassGroup(spacing: 4) {
+            LivingRim(colors: [Neon.violet, Neon.cyan]).frame(width: 90, height: 90).glassPane(in: shape)
+        })
         note("    aquí   detrás  fotogramas aquí, junto a…")
         let conductor = IconConductor()
         try await watch("una ficha quieta", GameTile(kind: .neverHave, mode: .normal, enabled: true, cue: conductor.cue(for: .neverHave, in: .normal)))
@@ -751,6 +812,32 @@ extension Workbench {
             GlassSegmented(options: PenaltyLevel.allCases, selection: .constant(PenaltyLevel.allCases[count % 3]), compact: true, title: \.title,
                            colors: { _ in [Neon.violet, Neon.cyan] }, identifier: { "banco.\($0.rawValue)" })
         }
+    }
+
+    /// Ajustes stands still and yet this thread goes on working: each of its groups by itself, and the whole page a good while later.
+    @Test func whatAjustesDoesAtRest() async throws {
+        note("    aquí   detrás  fotogramas aquí: cada apartado de Ajustes, ya quieto")
+        func page(_ group: some View) -> some View {
+            ScrollView { VStack(spacing: 24) { group }.padding(.horizontal, Metrics.gutter) }
+        }
+        try await watch("Ajustes, a los 2 s", after: 2, for: 1, SettingsView())
+        try await watch("Ajustes, a los 5 s", after: 5, for: 2, SettingsView())
+        try await watch("Apariencia", after: 1.5, for: 1.5, page(AppearanceSettings()))
+        try await watch("Juego", after: 1.5, for: 1.5, page(GameSettings()))
+        try await watch("Castigos y tiempos", after: 1.5, for: 1.5, page(Group { PenaltySettings(); TimeSettings() }))
+        try await watch("Pantalla", after: 1.5, for: 1.5, page(ScreenSettings()))
+        try await watch("Contenido y Hot", after: 1.5, for: 1.5, page(Group { ContentSettings(); HotSettings() }))
+        try await watch("Ayuda y restablecer", after: 1.5, for: 1.5, page(Group { HelpSettings(); ResetSettings() }))
+        try await watch("Invítame a un café", after: 1.5, for: 1.5, page(TipJarSection()))
+        try await watch("Bebe con cabeza", after: 1.5, for: 1.5, page(ResponsibilitySettings()))
+        try await watch("un interruptor de iOS", after: 1.5, for: 1.5, page(Toggle("Luz", isOn: .constant(true))))
+        try await watch("una barra de navegación vacía", after: 1.5, for: 1.5, NavigationStack { page(Text("Nada")) })
+        try await watch("… con su fondo", after: 1.5, for: 1.5, NavigationStack { page(Text("Nada")).nightPage([Neon.violet, Neon.cyan]) })
+        try await watch("… y su botón", after: 1.5, for: 1.5, NavigationStack {
+            page(Text("Nada")).nightPage([Neon.violet, Neon.cyan]).toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Listo") {} }
+            }
+        })
     }
 
     /// The screens of the app, standing there with nobody touching them.
