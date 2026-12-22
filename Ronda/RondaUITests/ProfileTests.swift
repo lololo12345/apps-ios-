@@ -125,11 +125,20 @@ final class ProfileTests: Walk {
         }
     }
 
+    /// The first evening, from the list of names to the home: it happens only once, and it is the first time the group sees Ronda.
     @MainActor
-    private func open() -> XCUIApplication {
+    func testFirstHome() {
+        let app = open("-freshInstall")
+        firstRun(app) { measure() }
+        // The samples have to be over before the scene is.
+        rest(45)
+    }
+
+    @MainActor
+    private func open(_ flag: String = "-revealAnswers") -> XCUIApplication {
         Self.stopWaitingForStillness()
         let app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-film", "-revealAnswers"]
+        app.launchArguments = ["-uiTesting", "-film", flag]
         app.launch()
         // The home comes to rest.
         rest(3)

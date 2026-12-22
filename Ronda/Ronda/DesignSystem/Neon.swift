@@ -233,6 +233,8 @@ enum Metrics {
 private struct GlassPane<S: Shape>: ViewModifier {
     let tint: Color?
     let shape: S
+    /// Painted, it lets nothing through (see `NeonCard.solid`).
+    var solid = false
     @Environment(\.paintedPanes) private var painted
 
     func body(content: Content) -> some View {
@@ -240,7 +242,7 @@ private struct GlassPane<S: Shape>: ViewModifier {
             .background {
                 if painted {
                     ZStack {
-                        shape.fill(Neon.surface.opacity(0.82))
+                        shape.fill(Neon.surface.opacity(solid ? 1 : 0.82))
                         // Clear glass turns a shade lighter, to stand out from the pane it may lie on.
                         shape.fill(tint ?? Color.primary.opacity(0.08))
                     }
@@ -287,6 +289,9 @@ struct NeonCard: ViewModifier {
     /// Strength of the coloured light under the card (0 = none). Small cards that sit side by side use little or
     /// none, so their glows never pile up into a muddy patch.
     var glow: Double = 0.26
+    /// It lies on other cards. Glass turns them into a soft light; painted (Efectos ligeros), it covers them up, or their
+    /// outlines would show through it like creases.
+    var solid = false
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.lightEffects) private var lightEffects
@@ -325,7 +330,7 @@ struct NeonCard: ViewModifier {
             // Real Liquid Glass, tinted with the card's colour: it refracts the night lights behind it. After the rim and the
             // shine, so they are part of what it carries: in a `GlassEffectContainer`, whatever is laid over a pane later on is
             // drawn under it.
-            .glassPane((shown.first ?? Neon.violet).opacity((dark ? 0.16 : 0.12) * wash), in: shape)
+            .glassPane((shown.first ?? Neon.violet).opacity((dark ? 0.16 : 0.12) * wash), in: shape, solid: solid)
             // Neon glow under the card: a radial gradient instead of a blurred shadow. Same look, but nothing is
             // blurred while cards deal, flip or scroll, so everything stays at the display's full refresh rate.
             // More of it comes out below than above, as if the card floated a little over its own light.
@@ -354,12 +359,13 @@ struct NeonCard: ViewModifier {
 
 extension View {
     /// Liquid Glass behind the view, tinted or clear; painted with Efectos ligeros.
-    func glassPane(_ tint: Color? = nil, in shape: some Shape) -> some View {
-        modifier(GlassPane(tint: tint, shape: shape))
+    func glassPane(_ tint: Color? = nil, in shape: some Shape, solid: Bool = false) -> some View {
+        modifier(GlassPane(tint: tint, shape: shape, solid: solid))
     }
 
-    func neonCard(_ colors: [Color], radius: CGFloat = Metrics.radius, padding: CGFloat = 20, glow: Double = 0.26) -> some View {
-        modifier(NeonCard(colors: colors, radius: radius, padding: padding, glow: glow))
+    func neonCard(_ colors: [Color], radius: CGFloat = Metrics.radius, padding: CGFloat = 20, glow: Double = 0.26,
+                  solid: Bool = false) -> some View {
+        modifier(NeonCard(colors: colors, radius: radius, padding: padding, glow: glow, solid: solid))
     }
 
     /// Neon gradient text. In light mode the colours are deepened so lime or cyan stay readable on a pale card.

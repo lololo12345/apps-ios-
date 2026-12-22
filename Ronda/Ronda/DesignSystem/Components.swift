@@ -220,7 +220,7 @@ struct PromptCardView: View {
                 CornerSymbol(symbol: symbol, colors: colors, size: 120, strength: 0.09, angle: -12, lean: CGSize(width: 14, height: 16))
             }
         }
-        .neonCard(colors, padding: 26)
+        .neonCard(colors, padding: 26, solid: true)
         .overlay { LivingRim(colors: colors, paused: !idleMotion) }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("prompt.card")

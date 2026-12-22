@@ -44,6 +44,9 @@ struct PromptGameView: View {
                                        eyebrow: card.map { eyebrow(for: $0) } ?? " ", symbol: kind.symbol)
                             .id(dealt)
                             .transition(.deal(reduceMotion: reduceMotion))
+                            // Always over the deck: whatever leaves goes to the back otherwise, and the card would slip under it
+                            // for an instant, its words going out, just as it starts to move.
+                            .zIndex(1)
                     }
                 }
                 if case .countdown(let value) = pointingPhase {

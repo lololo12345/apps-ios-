@@ -192,7 +192,10 @@ private final class ListPlace {
     @ObservationIgnored private var needed: CGFloat = 0
 
     func note(_ list: ScrollGeometry) {
-        needed = min(list.contentSize.height, list.contentOffset.y + list.containerSize.height - list.contentInsets.bottom)
+        // The list goes from one end of the window to the other, behind the clock and all. Its `containerSize` is not to be trusted
+        // for this: worked out with it, the content ended up too short, and the header jumped all the same.
+        let screen = UIApplication.shared.frontWindow?.bounds.height ?? list.containerSize.height
+        needed = min(list.contentSize.height, list.contentOffset.y + screen - list.contentInsets.bottom)
     }
 
     /// A finger is on the picker: another section may be about to come in.

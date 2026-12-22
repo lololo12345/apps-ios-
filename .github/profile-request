@@ -1,4 +1,4 @@
 Ronda
 
-4: las personas saltan sin el efecto del sistema, las páginas solo mueven su dibujo, los iconos se leen al arrancar, y se mide el arranque.
-solo: testRest testScroll testOpenAndClose testSections testSheets testEveryGame testFlips
+5: la portada se monta mientras nadie escribe (testFirstHome), y lo de la 4: páginas que solo mueven su dibujo, personas sin el efecto del sistema, iconos leídos al arrancar, y el arranque.
+solo: testRest testScroll testOpenAndClose testSections testSheets testEveryGame testFlips testFirstHome

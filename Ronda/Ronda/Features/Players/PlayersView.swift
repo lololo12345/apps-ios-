@@ -140,6 +140,8 @@ private struct PlayerEntry: View {
     @Environment(\.calmMotion) private var calmMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.pageWaiting) private var waiting
+    /// The page that comes after this one, the first evening.
+    @Environment(PreparedPage.self) private var prepared: PreparedPage?
     @State private var draft = ""
     /// The last name that could not go in. The warning stays while the field still says the same.
     @State private var rejected: String?
@@ -170,7 +172,16 @@ private struct PlayerEntry: View {
             guard !Task.isCancelled else { return }
             fieldFocused = true
         }
+        // The names are in and nobody is typing: the home is made now, while they look at the list. It has so much glass in it
+        // that a quick tap on the button would catch it half-made, and the page would start to turn late.
+        .task(id: enoughNames) {
+            guard enoughNames, let prepared, prepared.page == nil,
+                  (try? await Task.sleep(for: .milliseconds(700))) != nil else { return }
+            prepared.page = session.pagesAhead.dropFirst().first
+        }
     }
+
+    private var enoughNames: Bool { draft.isEmpty && session.players.count >= 2 }
 
     private var field: some View {
         HStack(spacing: 10) {
