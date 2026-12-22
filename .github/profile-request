@@ -1,4 +1,4 @@
 Ronda
 
-8: el medidor, por primera vez: cuánto tiene parada a la pantalla cada toque de los dos recorridos de la película, y qué capas se dibujan de nuevo al cambiar de apartado, con las hojas y en el tutorial.
-medidor: testFilm testFilmTheRest testSections testSheets testTutorial
+9: por dentro, lo que más tarda según el medidor: abrir Ajustes, ¿Quién juega?, el Marcador y Mis cartas, y pasar de claro a oscuro.
+solo: testFirstSettings testFirstPlayers testFirstCustomCards testSettingsAgain testPlayersAgain testScoreAgain testLightAndDark testOpenAndClose testSections

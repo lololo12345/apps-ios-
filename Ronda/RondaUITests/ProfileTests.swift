@@ -149,6 +149,72 @@ final class ProfileTests: Walk {
         }
     }
 
+    // MARK: - One screen at a time
+
+    /// Ajustes, over and over: with the other sheets in between (`testSheets`) nobody can tell whose the work is.
+    @MainActor
+    func testSettingsAgain() { openAgain("home.settings", close: "Listo") }
+
+    @MainActor
+    func testPlayersAgain() { openAgain("home.players", close: "Listo") }
+
+    @MainActor
+    func testScoreAgain() { openAgain("home.scoreboard", close: "Cerrar") }
+
+    /// Ajustes → Apariencia: Claro ⇄ Oscuro.
+    @MainActor
+    func testLightAndDark() {
+        let app = open()
+        tap("home.settings", app, then: 2)
+        measure()
+        for _ in 0..<12 {
+            tap("appearance.light", app, then: 1.6)
+            tap("appearance.dark", app, then: 1.6)
+        }
+    }
+
+    /// The first time a screen opens it has things to find and to make that never have to be made again: each one on its own.
+    @MainActor
+    func testFirstSettings() { openOnce("home.settings") }
+
+    @MainActor
+    func testFirstPlayers() { openOnce("home.players") }
+
+    @MainActor
+    func testFirstCustomCards() {
+        let app = open()
+        tap("home.settings", app, then: 2)
+        reach("settings.customCards", app)
+        openOnce("settings.customCards", in: app)
+    }
+
+    @MainActor
+    private func openAgain(_ id: String, close: String) {
+        let app = open()
+        // The first time is another story.
+        tap(id, app, then: 1.5)
+        tap(close, app, then: 1)
+        measure()
+        for _ in 0..<14 {
+            tap(id, app, then: 1.2)
+            tap(close, app, then: 1)
+        }
+    }
+
+    @MainActor
+    private func openOnce(_ id: String, in running: XCUIApplication? = nil) {
+        let app = running ?? open()
+        let button = app.buttons[id].firstMatch
+        guard button.waitForExistence(timeout: 6) else { return XCTFail("Falta \(id)") }
+        // Looked up beforehand: a tap on the button itself would look for it again with the samples already running.
+        let place = button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        measure(for: 9)
+        rest(2)
+        place.tap()
+        // The samples have to be over before the scene is.
+        rest(45)
+    }
+
     @MainActor
     private func open(_ flag: String = "-revealAnswers") -> XCUIApplication {
         Self.stopWaitingForStillness()
@@ -161,10 +227,10 @@ final class ProfileTests: Walk {
     }
 
     /// What has to be measured starts now: `profile.yml` waits for this file (the simulator shares the disk of the Mac), so the
-    /// time it took to open the app is left out.
+    /// time it took to open the app is left out. In it, for how many seconds, if it is something that happens only once.
     @MainActor
-    private func measure() {
-        FileManager.default.createFile(atPath: "/tmp/perfil-listo", contents: nil)
+    private func measure(for seconds: Int? = nil) {
+        FileManager.default.createFile(atPath: "/tmp/perfil-listo", contents: seconds.map { Data("\($0)".utf8) })
         rest(1.5)
     }
 }

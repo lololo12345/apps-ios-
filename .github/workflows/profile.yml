@@ -114,8 +114,10 @@ jobs:
             PID=$(pgrep -x "$APP" | head -1 || true)
             # One every 8 ms: more often, the app is stopped so much that it no longer moves like the real one. Each one takes the
             # Mac a while, so these 16 seconds last up to a minute: any longer, and the scene is over before they are (then
-            # nothing at all is written down).
-            [ -n "$PID" ] && sudo sample "$PID" 16 8 -mayDie -file "perfil/$SCENE.sample.txt" || true
+            # nothing at all is written down). What happens only once is over sooner, and is looked at more closely.
+            SECONDS_ASKED=$(tr -cd '0-9' < "$READY" 2>/dev/null || true)
+            [ -n "$PID" ] && sudo sample "$PID" "${SECONDS_ASKED:-16}" "$([ -n "$SECONDS_ASKED" ] && echo 3 || echo 8)" -mayDie \
+              -file "perfil/$SCENE.sample.txt" || true
             wait "$TEST" || true
             grep -E "error:|Falta|Executed" "perfil/$SCENE.log" | cut -c1-200 | sort -u | head -10 || true
             echo "::endgroup::"
