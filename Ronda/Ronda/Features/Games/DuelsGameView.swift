@@ -286,15 +286,18 @@ struct DuelArena: View {
                 .monospacedDigit()
                 .contentTransition(.numericText(countsDown: true))
                 .countdownBeat(value)
-                .transition(.swap(calm: calmMotion))
+                // The first of the colours lands in its place right away: nothing may be left there.
+                .transition(.asymmetric(insertion: .swap(calm: calmMotion), removal: kind == .colors ? .identity : .swap(calm: calmMotion)))
         case .waiting:
-            Text(kind == .reflex ? "Espera al verde…" : "¡Atento!")
+            Text("Espera al verde…")
                 .font(.title3.weight(.semibold))
-                .transition(.swap(calm: calmMotion))
+                // Gone in the very frame in which «¡TOCA!» lights up, or they would be read one over the other.
+                .transition(.asymmetric(insertion: .swap(calm: calmMotion), removal: .identity))
         case .live:
             switch kind {
             case .reflex:
                 Text("¡TOCA!").font(.system(size: 56, weight: .black, design: .rounded)).foregroundStyle(Neon.ink)
+                    .transition(.asymmetric(insertion: .identity, removal: .swap(calm: calmMotion)))
             case .taps:
                 VStack(spacing: 4) {
                     TapCountText(taps: taps, side: side)
@@ -305,6 +308,7 @@ struct DuelArena: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+                .transition(.swap(calm: calmMotion))
             case .colors:
                 if rounds.indices.contains(roundIndex) {
                     let round = rounds[roundIndex]
@@ -375,7 +379,8 @@ struct DuelArena: View {
                 if Task.isCancelled { return }
                 finish(Duel.resolveTaps(top: taps.top, bottom: taps.bottom))
             case .colors:
-                phase = .live
+                // The first one lands with the same little spring as the rest.
+                withAnimation(.spring(duration: 0.24, bounce: 0.4)) { phase = .live }
                 for index in rounds.indices {
                     withAnimation(.spring(duration: 0.24, bounce: 0.4)) { roundIndex = index }
                     try? await Task.sleep(for: .milliseconds(1100))
