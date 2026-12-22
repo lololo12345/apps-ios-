@@ -43,13 +43,14 @@ struct DuelsGameView: View {
                                             Text(item.instructions).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.leading)
                                         }
                                         Spacer()
-                                        Image(systemName: kind == item ? "checkmark.circle.fill" : "circle")
-                                            .contentTransition(.symbolEffect(.replace))
-                                            .foregroundStyle(kind == item ? (colors.first ?? .white).ink : .secondary)
+                                        PickMark(isOn: kind == item, tint: (colors.first ?? .white).ink)
                                     }
-                                    .neonCard(kind == item ? colors : [Neon.hairline, Neon.hairline], radius: 18, padding: 14)
+                                    // Grey until it is chosen; both looks are painted, and choosing one only fades them.
+                                    .modifier(NeonCard(colors: [Neon.hairline, Neon.hairline], otherColors: colors, showsOther: kind == item,
+                                                       radius: 18, padding: 14))
                                 }
                                 .buttonStyle(GlassKeyStyle())
+                                .accessibilityAddTraits(kind == item ? .isSelected : [])
                                 .accessibilityIdentifier("duel.kind.\(item.rawValue)")
                             }
                         }
@@ -120,6 +121,26 @@ struct DuelsGameView: View {
             while ids.count > 2 { ids.removeFirst() }
             self.ids = ids
         }
+    }
+}
+
+/// The round mark at the end of an option: an empty circle, or a tick in the colour of the game. Two layers that fade and
+/// grow: one symbol replaced by another is drawn again on every frame, and takes longer than the choice itself.
+private struct PickMark: View {
+    let isOn: Bool
+    let tint: Color
+
+    var body: some View {
+        ZStack {
+            Image(systemName: "circle")
+                .foregroundStyle(.secondary)
+                .opacity(isOn ? 0 : 1)
+            Image(systemName: "checkmark.circle.fill")
+                .foregroundStyle(tint)
+                .scaleEffect(isOn ? 1 : 0.5)
+                .opacity(isOn ? 1 : 0)
+        }
+        .accessibilityHidden(true)
     }
 }
 

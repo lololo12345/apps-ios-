@@ -84,11 +84,7 @@ struct ThermometerGameView: View {
 
     private var dialCard: some View {
         VStack(spacing: 14) {
-            Text(eyebrow.uppercased())
-                .contentTransition(.opacity)
-                .font(.footnote.weight(.heavy))
-                .tracking(1.2)
-                .gradientText(colors)
+            Eyebrow(eyebrow, colors: colors)
             ThermoDial(colors: dialColors, target: showsTarget ? target : nil, needle: needle,
                        showsNeedle: phase != .target, interactive: phase == .guess)
                 .frame(maxWidth: 340)

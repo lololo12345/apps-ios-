@@ -88,11 +88,7 @@ struct CharadesGameView: View {
     private func wordCardFace(eyebrow: String, hint: String, peeking: Bool) -> some View {
         VStack(spacing: 14) {
             // The same card before and during the round: its lines melt into the new ones.
-            Text(eyebrow.uppercased())
-                .contentTransition(.opacity)
-                .font(.footnote.weight(.heavy))
-                .tracking(1.2)
-                .gradientText(colors)
+            Eyebrow(eyebrow, colors: colors)
             ZStack {
                 Text(word)
                     .font(.system(size: largeCards ? 50 : 40, weight: .black, design: .rounded))

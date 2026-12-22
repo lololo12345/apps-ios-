@@ -87,10 +87,7 @@ struct ConfessionsGameView: View {
 
     private func handoverCard(step: Int) -> some View {
         VStack(spacing: 16) {
-            Text("Confesión \(step + 1) de \(players.count)".uppercased())
-                .font(.footnote.weight(.heavy))
-                .tracking(1.2)
-                .gradientText(colors)
+            Eyebrow("Confesión \(step + 1) de \(players.count)", colors: colors)
             Image(systemName: "envelope.fill")
                 .font(.system(size: 50, weight: .bold))
                 .gradientText(colors)
@@ -111,10 +108,7 @@ struct ConfessionsGameView: View {
 
     private func writingCard(step: Int) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Escribe \(writer(step)?.name ?? "")".uppercased())
-                .font(.footnote.weight(.heavy))
-                .tracking(1.2)
-                .gradientText(colors)
+            Eyebrow("Escribe \(writer(step)?.name ?? "")", colors: colors, alignment: .leading)
             Text(lexicon.adapt(prompt))
                 .font(.system(.title3, design: .rounded, weight: .bold))
                 .fixedSize(horizontal: false, vertical: true)
@@ -136,10 +130,7 @@ struct ConfessionsGameView: View {
         let confession = shuffled.indices.contains(index) ? shuffled[index] : nil
         let author = players.first { $0.id == confession?.author }?.name ?? "alguien"
         return VStack(spacing: 14) {
-            Text("Confesión \(index + 1) de \(shuffled.count)".uppercased())
-                .font(.footnote.weight(.heavy))
-                .tracking(1.2)
-                .gradientText(colors)
+            Eyebrow("Confesión \(index + 1) de \(shuffled.count)", colors: colors)
             Text(lexicon.adapt(prompt))
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.secondary)

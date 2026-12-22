@@ -115,10 +115,7 @@ struct ImpostorGameView: View {
         let seat = seat(for: step)
         let isImpostor = round?.isImpostor(seat) ?? false
         return VStack(spacing: 14) {
-            Text("Jugador \(step + 1) de \(players.count)".uppercased())
-                .font(.footnote.weight(.heavy))
-                .tracking(1.2)
-                .gradientText(colors)
+            Eyebrow("Jugador \(step + 1) de \(players.count)", colors: colors)
             Text("Pasa el móvil a \(name(seat))")
                 .font(.system(.title2, design: .rounded, weight: .bold))
                 .multilineTextAlignment(.center)
@@ -178,10 +175,7 @@ struct ImpostorGameView: View {
 
     private func infoCard(eyebrow: String, title: String, detail: String, symbol: String) -> some View {
         VStack(spacing: 14) {
-            Text(eyebrow.uppercased())
-                .font(.footnote.weight(.heavy))
-                .tracking(1.2)
-                .gradientText(colors)
+            Eyebrow(eyebrow, colors: colors)
             Image(systemName: symbol)
                 .font(.system(size: 50, weight: .bold))
                 .gradientText(colors)

@@ -83,10 +83,7 @@ struct ForeheadGameView: View {
 
     private var readyCard: some View {
         VStack(spacing: 16) {
-            Text("Le toca a \(player)".uppercased())
-                .font(.footnote.weight(.heavy))
-                .tracking(1.2)
-                .gradientText(colors)
+            Eyebrow("Le toca a \(player)", colors: colors)
             Image(systemName: "brain.head.profile.fill")
                 .font(.system(size: 54, weight: .bold))
                 .gradientText(colors)

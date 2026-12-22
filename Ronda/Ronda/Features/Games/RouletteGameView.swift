@@ -65,10 +65,7 @@ struct RouletteGameView: View {
                 if let result, !spinning {
                     VStack(spacing: 6) {
                         if let player = result.player {
-                            Text("Le ha salido a \(player.name)".uppercased())
-                                .font(.footnote.weight(.heavy))
-                                .tracking(1.2)
-                                .foregroundStyle(.secondary)
+                            Eyebrow("Le ha salido a \(player.name)")
                         }
                         Text(session.lexicon.adapt(result.segment.title))
                             .font(.title2.weight(.black))

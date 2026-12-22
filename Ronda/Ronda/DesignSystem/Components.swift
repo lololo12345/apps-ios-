@@ -203,10 +203,7 @@ struct PromptCardView: View {
     var body: some View {
         VStack(spacing: 16) {
             if let eyebrow {
-                Text(eyebrow.uppercased())
-                    .font(.footnote.weight(.heavy))
-                    .tracking(1.2)
-                    .gradientText(colors)
+                Eyebrow(eyebrow, colors: colors)
             }
             Text(text)
                 .font(.system(largeCards ? .largeTitle : .title, design: .rounded, weight: .bold))
@@ -219,19 +216,63 @@ struct PromptCardView: View {
         .frame(maxWidth: .infinity, minHeight: 220, maxHeight: 340)
         .background(alignment: .bottomTrailing) {
             if let symbol {
-                Image(systemName: symbol)
-                    .font(.system(size: 120, weight: .black))
-                    .gradientText(colors)
-                    .opacity(0.09)
-                    .rotationEffect(.degrees(-12))
-                    .offset(x: 14, y: 16)
-                    .accessibilityHidden(true)
+                CornerSymbol(symbol: symbol, colors: colors, size: 120, strength: 0.09, angle: -12, lean: CGSize(width: 14, height: 16))
             }
         }
         .neonCard(colors, padding: 26)
         .overlay { LivingRim(colors: colors, paused: !idleMotion) }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("prompt.card")
+    }
+}
+
+/// The small heading over a card («LE TOCA A ANA»), in the colours of the game or in grey. With a long name it takes two lines.
+struct Eyebrow: View {
+    let text: String
+    var colors: [Color]?
+    var alignment: TextAlignment = .center
+
+    init(_ text: String, colors: [Color]? = nil, alignment: TextAlignment = .center) {
+        self.text = text
+        self.colors = colors
+        self.alignment = alignment
+    }
+
+    var body: some View {
+        let line = Text(text.uppercased())
+            // Where the card stays and only its words change, the old ones melt into the new.
+            .contentTransition(.opacity)
+            .font(.footnote.weight(.heavy))
+            .tracking(1.2)
+            .multilineTextAlignment(alignment)
+        if let colors {
+            line.gradientText(colors)
+        } else {
+            line.foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// The symbol of the game, big and faint, leaning out of the bottom corner of a card or a tile.
+struct CornerSymbol: View {
+    let symbol: String
+    let colors: [Color]
+    let size: CGFloat
+    let strength: Double
+    let angle: Double
+    let lean: CGSize
+
+    var body: some View {
+        // A badge (the warning sign of the eye of Paranoia) is drawn outside the symbol's own frame: that one stays further
+        // in, or it would cross the rim of the card.
+        let across = symbol.contains("badge") ? -size * 0.08 : lean.width
+        Image(systemName: symbol)
+            .font(.system(size: size, weight: .black))
+            .gradientText(colors)
+            .opacity(strength)
+            .rotationEffect(.degrees(angle))
+            .offset(x: across, y: lean.height)
+            .accessibilityHidden(true)
     }
 }
 
@@ -487,14 +528,22 @@ struct BigButton: View {
             .font(.headline)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
-            // Dark text on light neon (lime, cyan, amber): white on them is tiring to read.
-            .foregroundStyle(prominent ? (tint.isBright ? Neon.ink : Color.white) : tint.ink)
+            .foregroundStyle(textColor)
         }
         .modifier(BigButtonStyle(prominent: prominent))
         .tint(tint)
         // Dim while it waits for a pick; it lights up the moment it can be used.
         .motion(.smooth(duration: 0.22), value: isEnabled)
         .accessibilityIdentifier(identifier ?? title)
+    }
+
+    private var textColor: Color {
+        // Dim, the glass loses its colour: the dark text of the light neons would be lost on the night, and the white of the
+        // others on the light page.
+        guard isEnabled else { return .primary }
+        guard prominent else { return tint.ink }
+        // Dark text on light neon (lime, cyan, amber): white on them is tiring to read.
+        return tint.isBright ? Neon.ink : .white
     }
 }
 

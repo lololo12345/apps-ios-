@@ -72,10 +72,7 @@ struct JuryGameView: View {
 
     private func handoverCard(step: Int) -> some View {
         VStack(spacing: 16) {
-            Text("Voto \(step + 1) de \(players.count)".uppercased())
-                .font(.footnote.weight(.heavy))
-                .tracking(1.2)
-                .gradientText(colors)
+            Eyebrow("Voto \(step + 1) de \(players.count)", colors: colors)
             Image(systemName: "lock.fill")
                 .font(.system(size: 50, weight: .bold))
                 .gradientText(colors)
@@ -97,10 +94,7 @@ struct JuryGameView: View {
 
     private func votingCard(step: Int) -> some View {
         VStack(spacing: 14) {
-            Text("Vota \(voter(step)?.name ?? "")".uppercased())
-                .font(.footnote.weight(.heavy))
-                .tracking(1.2)
-                .gradientText(colors)
+            Eyebrow("Vota \(voter(step)?.name ?? "")", colors: colors)
             Text(lexicon.adapt(question))
                 .font(.system(.title2, design: .rounded, weight: .bold))
                 .multilineTextAlignment(.center)

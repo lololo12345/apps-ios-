@@ -575,13 +575,7 @@ struct GameTile: View {
         }
         .frame(maxWidth: .infinity, minHeight: height, alignment: .topLeading)
         .background(alignment: .bottomTrailing) {
-            Image(systemName: kind.symbol)
-                .font(.system(size: 76, weight: .black))
-                .gradientText(colors)
-                .opacity(0.10)
-                .rotationEffect(.degrees(-14))
-                .offset(x: 8, y: 8)
-                .accessibilityHidden(true)
+            CornerSymbol(symbol: kind.symbol, colors: colors, size: 76, strength: 0.10, angle: -14, lean: CGSize(width: 8, height: 8))
         }
         // A game that needs more players fades its contents and its colours, never the glass itself: a faded pane of
         // glass is drawn off screen again on every frame of the scroll.

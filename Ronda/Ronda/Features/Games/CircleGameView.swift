@@ -62,10 +62,7 @@ struct CircleGameView: View {
                 VStack(spacing: 8) {
                     if let drawn {
                         if let drawer = drawn.drawer {
-                            Text("Carta de \(drawer.name)".uppercased())
-                                .font(.footnote.weight(.heavy))
-                                .tracking(1.2)
-                                .foregroundStyle(.secondary)
+                            Eyebrow("Carta de \(drawer.name)")
                         }
                     }
                     Text(drawn?.rule.title ?? "Las cartas, en círculo")

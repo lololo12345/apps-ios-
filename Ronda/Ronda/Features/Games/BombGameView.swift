@@ -40,10 +40,7 @@ struct BombGameView: View {
             VStack(spacing: 22) {
                 Spacer(minLength: 0)
                 VStack(spacing: 8) {
-                    Text("CATEGORÍA")
-                        .font(.footnote.weight(.heavy))
-                        .tracking(1.2)
-                        .gradientText(colors)
+                    Eyebrow("Categoría", colors: colors)
                     Text(category)
                         .font(.system(size: 30, weight: .bold, design: .rounded))
                         .multilineTextAlignment(.center)
