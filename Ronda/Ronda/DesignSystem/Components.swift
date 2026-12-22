@@ -43,9 +43,10 @@ struct GameScaffold<Content: View, Controls: View>: View {
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.7)
                             if mode == .hot {
+                                // It burns when the game opens and rests longer than elsewhere: it's there all night.
                                 Image(systemName: "flame.fill")
                                     .foregroundStyle(Neon.crimson)
-                                    .flameFlicker("flame.fill")
+                                    .flameFlicker("flame.fill", rest: 8)
                             }
                         }
                         .font(.headline)
@@ -57,6 +58,7 @@ struct GameScaffold<Content: View, Controls: View>: View {
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(mode == .hot ? "\(game.title), modo Hot" : game.title)
                         .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("game.title")
                         Spacer()
 
                         Button {
@@ -105,7 +107,6 @@ struct GameScaffold<Content: View, Controls: View>: View {
 /// The game's icon in the bar, which follows the game: it makes its gesture when the game opens and when something
 /// happens (the turn passes, someone drinks or scores), and only if nothing has happened for a good while does it move
 /// by itself, now and then, as a reminder. A view of its own: the turn and the tally redraw this icon, not the game.
-/// The bomb's flame always flickers.
 private struct GameBarIcon: View {
     let game: GameKind
     @Environment(PartySession.self) private var session
@@ -123,7 +124,6 @@ private struct GameBarIcon: View {
             // Says hello once the tile has finished growing into the game.
             .iconArrival(game.iconMotion, delay: 0.75)
             .idleIconMotion(game.iconMotion, rest: 9, active: dozing)
-            .flameFlicker(game.symbol)
             // Every beat wakes it up; after 20 quiet seconds it starts dozing off.
             .task(id: beat) {
                 dozing = false
@@ -577,6 +577,7 @@ struct SpanishCardView: View {
                 .padding(-size * 0.25)
                 .offset(y: 8)
                 .allowsHitTesting(false)
+                .accessibilityHidden(true)
         }
         .accessibilityElement()
         .accessibilityLabel(card.fullName)
@@ -734,7 +735,6 @@ struct StatTile: View {
                 .gradientText(colors)
                 // Plays when its number changes: someone joins, drinks, or it's someone else's turn.
                 .iconMotion(.fitting(symbol), trigger: value)
-                .flameFlicker(symbol)
             ViewThatFits(in: .horizontal) {
                 valueText(value)
                 if let compactValue { valueText(compactValue) }

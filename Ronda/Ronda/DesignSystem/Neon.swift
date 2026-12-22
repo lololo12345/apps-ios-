@@ -345,6 +345,8 @@ struct NeonCard: ViewModifier {
                         .padding(-22)
                         .offset(y: 8)
                         .allowsHitTesting(false)
+                        // VoiceOver's frame hugs the card, not the light around it.
+                        .accessibilityHidden(true)
                 }
             }
     }

@@ -152,9 +152,10 @@ final class FilmTests: Walk {
         play("game.normal.jury", in: app) {
             tap("jury.skip", app)
             tap("jury.start", app)
-            for choice in ["Leo", "Ana", "Leo", "Leo"] {
+            for _ in 0..<4 {
                 tap("jury.open", app, then: 1)
-                tap("pick.\(choice)", app, then: 0.4)
+                // Everybody votes for Leo, but Leo.
+                tap(app.buttons["pick.Leo"].exists ? "pick.Leo" : "pick.Ana", app, then: 0.4)
                 tap("jury.cast", app, then: 1)
             }
             rest(1.5)
@@ -249,6 +250,35 @@ final class FilmTests: Walk {
         app.pinch(withScale: 0.4, velocity: -1.5)
         tell("pellizcar", "El Impostor a medias")
         if app.buttons["game.close"].exists { tap("game.close", app, then: 1.6) }
+    }
+
+    /// A hand in a hurry: another tile, or the same one, tapped while the last game is still shrinking into its own. The log says
+    /// what opened, if anything.
+    @MainActor
+    func testFilmTaps() {
+        Self.stopWaitingForStillness()
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-film", "-revealAnswers"]
+        app.launch()
+        rest(3)
+        let title = app.descendants(matching: .any)["game.title"].firstMatch
+        let screen = app.windows.firstMatch
+        func middle(_ id: String) -> XCUICoordinate {
+            let frame = app.buttons[id].frame
+            return screen.coordinate(withNormalizedOffset: CGVector(dx: frame.midX / screen.frame.width, dy: frame.midY / screen.frame.height))
+        }
+        for id in ["game.normal.mostLikely", "game.normal.neverHave"] {
+            let place = middle(id)
+            for wait in [0.0, 0.12, 0.25, 0.4, 0.6, 0.9] {
+                tap("game.normal.neverHave", app, then: 1.5)
+                app.buttons["game.close"].firstMatch.tap()
+                rest(wait)
+                place.tap()
+                rest(1.8)
+                print("TOQUE en \(id) a los \(wait) s de cerrar Yo nunca: \(title.exists ? title.label : "nada abierto")")
+                if title.exists { tap("game.close", app, then: 1.8) }
+            }
+        }
     }
 
     /// The first time the app opens: the age question, the pages that explain it and the players' names.

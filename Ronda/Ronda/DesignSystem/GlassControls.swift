@@ -159,7 +159,7 @@ struct RowLabel: View {
                 .font(.system(size: 14, weight: .bold))
                 .foregroundStyle((colors.first ?? Neon.violet).isBright ? Neon.ink : Color.white)
                 .iconMotion(.fitting(symbol), trigger: trigger)
-                .flameFlicker(symbol)
+                .flameFlicker(symbol, rest: 5)
                 .frame(width: 30, height: 30)
                 .background {
                     RoundedRectangle(cornerRadius: 9, style: .continuous)

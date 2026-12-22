@@ -283,6 +283,8 @@ private struct GamesPage: View {
                         }
                 }
                 .buttonStyle(GlassKeyStyle(shape: shape))
+                // The whole tile and nothing else, for a finger and for VoiceOver alike.
+                .contentShape([.interaction, .accessibility], shape)
                 .disabled(!enabled)
                 // Hold and drag a tile onto another one: it takes that place and the rest make room, live.
                 .reorderable(kind, among: games, drag: drag, session: session, calm: reduceMotion, conductor: conductor) {

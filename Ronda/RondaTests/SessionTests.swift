@@ -47,21 +47,23 @@ struct SessionTests {
         #expect(!TutorialStep.rules.message(sober: true, canUseHot: false).contains("sin alcohol"))
     }
 
-    @Test func gameIconsMoveInTurnsAndOnlyFlamesFlicker() {
+    @Test func gameIconsMoveInTurnsAndNoneIsAlwaysMoving() {
         let rests = GameKind.allCases.map(\.idleRest)
         #expect(rests.allSatisfy { (5...11).contains($0) })
         // Neighbouring tiles never rest the same time, so they don't move together.
         for (one, next) in zip(rests, rests.dropFirst()) { #expect(one != next) }
-        #expect(IconGesture.isFlame(GameKind.bomb.symbol))
+        // The Hot flame burns; the bomb, whose flame is shut in a circle, ticks when its turn comes.
         #expect(IconGesture.isFlame(PartyMode.hot.symbol))
-        #expect(!GameKind.allCases.filter { $0 != .bomb }.contains { IconGesture.isFlame($0.symbol) })
+        #expect(!GameKind.allCases.contains { IconGesture.isFlame($0.symbol) })
+        #expect(GameKind.bomb.iconMotion == .fuse)
         #expect(MotionSpeed.fast.symbolSpeed > MotionSpeed.normal.symbolSpeed)
     }
 
     @Test func everyIconGestureStartsAndEndsAtRest() {
         for gesture in IconGesture.allCases {
             #expect(gesture.pose(at: 0) == .rest && gesture.pose(at: 1) == .rest)
-            #expect((0.4...1.6).contains(gesture.duration))
+            // Short, all of them but the flame, which burns for a while.
+            #expect((0.4...1.6).contains(gesture.duration) || gesture == .flicker)
             // Frame by frame at 120 Hz: no jumps, nothing out of its place, and it settles where it started.
             let frames = Int(gesture.duration * 120)
             var last = IconPose.rest

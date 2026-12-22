@@ -1,8 +1,9 @@
 name: Perfil
 
 # Mide en qué gasta el tiempo la app: cada test de `<App>UITests/ProfileTests.swift` repite una cosa (abrir y cerrar un juego, pasar
-# cartas, cambiar de apartado…) con la app compilada como la de verdad (Release) mientras Instruments toma una muestra por
-# milisegundo. No comprueba nada ni bloquea la CI: se lanza a mano, o al cambiar `.github/profile-request` (su primera línea es la app).
+# cartas, cambiar de apartado…) con la app compilada como la de verdad (Release) mientras se toman muestras de sus hilos, con
+# Instruments si consigue engancharse a ella y si no con `sample`. No comprueba nada ni bloquea la CI: se lanza a mano, o al cambiar
+# `.github/profile-request` (su primera línea es la app).
 on:
   workflow_dispatch:
   push:
@@ -55,12 +56,24 @@ jobs:
           XCTESTRUN=$(ls DerivedData/Build/Products/*.xctestrun | head -1)
           APP_PATH="DerivedData/Build/Products/Release-iphonesimulator/$APP.app"
           BUNDLE=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP_PATH/Info.plist")
-          # The first launch on a cold simulator is slow, and nobody's fault.
+          # The first launch on a cold simulator is slow, and nobody's fault. Meanwhile, which way can Instruments get hold of the app?
+          # Finding out that it can't takes it up to a minute: better now than in the middle of every scene.
           xcrun simctl install "$SIM_ID" "$APP_PATH"
-          xcrun simctl launch "$SIM_ID" "$BUNDLE" -uiTesting || true
+          PID=$(xcrun simctl launch "$SIM_ID" "$BUNDLE" -uiTesting | sed 's/.*: //')
           sleep 8
+          mkdir -p perfil prueba
+          HOW=""
+          for WAY in "--device $SIM_ID --attach $PID" "--device $SIM_ID --attach $APP" "--attach $APP"; do
+            echo "Instruments con $WAY"
+            if perl -e 'alarm shift; exec @ARGV' 75 xcrun xctrace record --template 'Time Profiler' $WAY --time-limit 3s --no-prompt \
+                 --output prueba/$RANDOM.trace; then
+              HOW="$WAY"
+              break
+            fi
+          done
+          HOW=${HOW//$PID/PID}
+          echo "Se medirá con: ${HOW:-sample}"
           xcrun simctl terminate "$SIM_ID" "$BUNDLE" || true
-          mkdir -p perfil
           for SCENE in $(sed -n 's/^ *func \(test[A-Za-z]*\)().*/\1/p' "${APP}UITests/ProfileTests.swift"); do
             echo "::group::$SCENE"
             xcrun simctl terminate "$SIM_ID" "$BUNDLE" 2>/dev/null || true
@@ -74,16 +87,14 @@ jobs:
               sleep 0.25
             done
             echo "pid $PID"
-            sleep 1
-            if ! sudo xcrun xctrace record --template 'Time Profiler' --attach "$PID" --time-limit 34s --no-prompt \
+            if [ -z "$HOW" ] || ! xcrun xctrace record --template 'Time Profiler' ${HOW//PID/$PID} --time-limit 34s --no-prompt \
                  --output "perfil/$SCENE.trace"; then
-              echo "Instruments no ha podido: muestras con sample"
-              sudo sample "$PID" 20 1 -mayDie -file "perfil/$SCENE.sample.txt" || true
+              # One every 4 ms: more often, the app is stopped so much that it no longer moves like the real one.
+              sudo sample "$PID" 30 4 -mayDie -file "perfil/$SCENE.sample.txt" || true
             fi
             wait "$TEST" || true
             grep -E "error:|Falta|Executed" "perfil/$SCENE.log" | cut -c1-200 | sort -u | head -10 || true
             if [ -d "perfil/$SCENE.trace" ]; then
-              sudo chown -R "$USER" "perfil/$SCENE.trace"
               xcrun xctrace export --input "perfil/$SCENE.trace" --toc > "perfil/$SCENE.toc.xml" || true
               xcrun xctrace export --input "perfil/$SCENE.trace" \
                 --xpath '/trace-toc/run[@number="1"]/data/table[@schema="time-profile"]' > "perfil/$SCENE.xml" || true

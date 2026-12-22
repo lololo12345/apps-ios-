@@ -19,8 +19,8 @@ extension GameKind {
 }
 
 extension IconGesture {
-    /// Flames also flicker for as long as they are on screen (`flameFlicker`).
-    static func isFlame(_ symbol: String) -> Bool { symbol.hasPrefix("flame") }
+    /// Flames burn for as long as they are on screen (`flameFlicker`). The bomb's is shut in a circle: that one ticks instead.
+    static func isFlame(_ symbol: String) -> Bool { symbol.hasPrefix("flame") && !symbol.hasPrefix("flame.circle") }
 }
 
 extension MotionSpeed {
@@ -51,12 +51,15 @@ extension View {
         modifier(IdleIconMotion(gesture: gesture, rest: rest, delay: delay, active: active))
     }
 
-    /// A flame flickers for as long as it's on screen, and now and then a breath of air sways it. Any other symbol is
-    /// left as it is, with nothing attached.
+    /// A flame burns while it's on screen: it sways and licks upwards for a few seconds, calms down for about `rest` more, and
+    /// so on. Any other symbol is left as it is, with nothing attached.
+    ///
+    /// A gesture like the rest, never one of the system's symbol effects: repeated, they draw the symbol again on every frame, on
+    /// the main thread (in the simulator, two thirds of all it did on the home screen).
     @ViewBuilder
-    func flameFlicker(_ symbol: String?) -> some View {
+    func flameFlicker(_ symbol: String?, rest: Double = 0.4) -> some View {
         if let symbol, IconGesture.isFlame(symbol) {
-            modifier(FlameFlicker())
+            idleIconMotion(.flicker, rest: rest, delay: 0.3)
         } else {
             self
         }
@@ -167,19 +170,5 @@ private struct IdleIconMotion: ViewModifier {
                     pause = gesture.duration + rest * .random(in: 0.8...1.2)
                 }
             }
-    }
-}
-
-/// The flame breathes layer by layer, the inner tongue out of step with the outer one, drawn by the system's symbol
-/// renderer; every few seconds it also licks upwards and sways.
-private struct FlameFlicker: ViewModifier {
-    @Environment(\.idleMotion) private var idleMotion
-    @Environment(\.motionSpeed) private var speed
-
-    func body(content: Content) -> some View {
-        content
-            .symbolEffect(.breathe.pulse.byLayer, options: .repeat(.continuous).speed(1.3 * speed.symbolSpeed),
-                          isActive: idleMotion)
-            .idleIconMotion(.flare, rest: 3.4, delay: 1.2)
     }
 }

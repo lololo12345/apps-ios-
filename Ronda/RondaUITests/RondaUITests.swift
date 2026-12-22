@@ -21,55 +21,52 @@ final class RondaUITests: XCTestCase {
         add(attachment)
     }
 
-    /// Opens a game from its tile. With `expecting`, also checks that it is the right game (a tap on a tile that is
-    /// still gliding can land on its neighbour): if that button is not there, the game is closed and opened again.
+    /// Opens a game from its tile and makes sure that it is that one.
     @MainActor
-    private func open(_ id: String, in app: XCUIApplication, expecting expected: String? = nil) {
+    private func open(_ id: String, in app: XCUIApplication) {
         let tile = app.buttons[id]
-        // Let the previous game finish zooming back into its tile before scrolling.
-        Thread.sleep(forTimeInterval: 0.6)
-        var swipes = 0
-        while !(tile.waitForExistence(timeout: 2) && tile.isHittable) && swipes < 4 {
-            app.swipeUp(velocity: .slow)
-            // Wait for the scroll to come to rest: a tap while it glides lands on the neighbour tile.
-            Thread.sleep(forTimeInterval: 0.8)
-            swipes += 1
-        }
-        XCTAssertTrue(tile.waitForExistence(timeout: 5), "Missing \(id)")
-        // A tile only half out of the bottom edge is «hittable», but a tap there can land on the edge of the screen
-        // or on its neighbour: the whole tile comes up first.
-        let bottom = app.windows.firstMatch.frame.maxY - 90
-        if tile.frame.maxY > bottom {
-            app.swipeUp(velocity: .slow)
-            Thread.sleep(forTimeInterval: 0.8)
-        }
-        // On a busy Mac the list may still be gliding: the tap waits until the tile has stopped.
-        var place = tile.frame
-        for _ in 0..<12 {
-            Thread.sleep(forTimeInterval: 0.3)
-            let now = tile.frame
-            if now == place { break }
-            place = now
-        }
+        XCTAssertTrue(tile.waitForExistence(timeout: 8), "Missing \(id)")
+        bringIntoView(tile, in: app)
+        let name = tile.label
         tile.tap()
         // On a cold simulator the first tap after launch is sometimes lost: one more try before failing.
         if !app.buttons["game.close"].waitForExistence(timeout: 5), tile.exists, tile.isHittable {
             tile.tap()
         }
         XCTAssertTrue(app.buttons["game.close"].waitForExistence(timeout: 5), "\(id) did not open")
-        if let expected, !app.buttons[expected].waitForExistence(timeout: 5), app.buttons["game.close"].exists {
-            // Which game opened instead, for the record.
-            snapshot("zz-wrong-game-\(id)", app)
-            close(app)
-            open(id, in: app)
-            XCTAssertTrue(app.buttons[expected].waitForExistence(timeout: 5), "\(id) opened without \(expected)")
+        let title = app.descendants(matching: .any)["game.title"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "\(id) has no title")
+        let opened = title.label.replacingOccurrences(of: ", modo Hot", with: "")
+        if !name.hasPrefix(opened) { snapshot("zz-wrong-game-\(id)", app) }
+        XCTAssertTrue(name.hasPrefix(opened), "A tap on «\(name)» opened \(opened)")
+    }
+
+    /// The whole tile on screen and the list at rest: at an edge, or while it glides, a tap can land on its neighbour.
+    @MainActor
+    private func bringIntoView(_ tile: XCUIElement, in app: XCUIApplication) {
+        let screen = app.windows.firstMatch.frame
+        // The previous game finishes shrinking back into its tile.
+        Thread.sleep(forTimeInterval: 0.5)
+        for _ in 0..<10 {
+            var place = tile.frame
+            for _ in 0..<12 {
+                Thread.sleep(forTimeInterval: 0.3)
+                let now = tile.frame
+                if now == place { break }
+                place = now
+            }
+            if place.minY > 110 && place.maxY < screen.maxY - 40 { return }
+            if place.minY <= 110 { app.swipeDown(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
         }
+        XCTFail("Cannot reach \(tile.label): it stays at \(tile.frame)")
     }
 
     @MainActor
     private func close(_ app: XCUIApplication) {
-        app.buttons["game.close"].tap()
-        XCTAssertTrue(app.buttons["home.settings"].waitForExistence(timeout: 5))
+        let button = app.buttons["game.close"]
+        button.tap()
+        // The home screen is always there, underneath: what says that a game has closed is its own button going away.
+        XCTAssertTrue(button.waitForNonExistence(timeout: 8), "The game did not close")
     }
 
     @MainActor
@@ -115,7 +112,7 @@ final class RondaUITests: XCTestCase {
         close(app)
 
         // La Ruleta: spin and wait for the result.
-        open("game.normal.roulette", in: app, expecting: "roulette.spin")
+        open("game.normal.roulette", in: app)
         app.buttons["roulette.spin"].tap()
         sleep(4)
         snapshot("07-roulette", app)
@@ -273,7 +270,7 @@ final class RondaUITests: XCTestCase {
         XCTAssertTrue(app.buttons["thermo.clue"].waitForExistence(timeout: 4))
         snapshot("50-thermometer-hot", app)
         close(app)
-        open("game.hot.forehead", in: app, expecting: "forehead.start")
+        open("game.hot.forehead", in: app)
         snapshot("51-forehead-hot", app)
         close(app)
     }
@@ -284,7 +281,7 @@ final class RondaUITests: XCTestCase {
     func testABrushNeverEndsARound() {
         let app = launch(["-revealAnswers"])
         XCTAssertTrue(app.buttons["game.normal.impostor"].waitForExistence(timeout: 8))
-        open("game.normal.impostor", in: app, expecting: "impostor.seen")
+        open("game.normal.impostor", in: app)
         app.buttons["impostor.seen"].tap()
         XCTAssertTrue(app.buttons["impostor.seen"].waitForExistence(timeout: 4))
         app.swipeDown(velocity: .fast)
@@ -843,29 +840,29 @@ final class RondaUITests: XCTestCase {
         snapshot("88-long-home", app)
 
         // Big text makes the tiles taller: each game is checked to be the one asked for.
-        open("game.normal.neverHave", in: app, expecting: "prompt.next")
+        open("game.normal.neverHave", in: app)
         app.buttons["pick.Maximiliano José"].tap()
         app.buttons["pick.Guadalupe Sofía"].tap()
         snapshot("89-long-never", app)
         app.buttons["prompt.next"].tap()
         close(app)
 
-        open("game.normal.truthOrDrink", in: app, expecting: "prompt.pass")
+        open("game.normal.truthOrDrink", in: app)
         snapshot("90-long-truth", app)
         app.buttons["prompt.pass"].tap()
         close(app)
 
-        open("game.normal.paranoia", in: app, expecting: "paranoia.read")
+        open("game.normal.paranoia", in: app)
         snapshot("91-long-paranoia", app)
         close(app)
 
-        open("game.normal.duels", in: app, expecting: "duel.start")
+        open("game.normal.duels", in: app)
         app.buttons["pick.Maximiliano José"].tap()
         app.buttons["pick.Guadalupe Sofía"].tap()
         snapshot("92-long-duels", app)
         close(app)
 
-        open("game.normal.roulette", in: app, expecting: "roulette.spin")
+        open("game.normal.roulette", in: app)
         app.buttons["roulette.spin"].tap()
         sleep(4)
         snapshot("93-long-roulette", app)

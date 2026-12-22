@@ -4,7 +4,6 @@ struct ScoreboardView: View {
     @Environment(PartySession.self) private var session
     @Environment(\.dismiss) private var dismiss
     @Environment(\.calmMotion) private var reduceMotion
-    @Environment(\.idleMotion) private var idleMotion
     @State private var confirmReset = false
     @State private var grown = false
 
@@ -16,13 +15,17 @@ struct ScoreboardView: View {
                 ScrollView {
                     VStack(spacing: 22) {
                         if session.ledger.total(for: session.players) == 0 {
-                            ContentUnavailableView(
-                                "Aún no hay marcador",
-                                systemImage: "trophy",
-                                description: Text("Jugad un poco: cada vez que alguien \(session.lexicon.soberMode ? "sume puntos" : "beba"), aparecerá aquí.")
-                            )
-                            // The empty trophy waits, looking around now and then.
-                            .symbolEffect(.wiggle.byLayer, options: .repeat(.periodic(delay: 4)), isActive: idleMotion)
+                            ContentUnavailableView {
+                                Label {
+                                    Text("Aún no hay marcador")
+                                } icon: {
+                                    // The empty trophy waits for a winner, held up now and then.
+                                    Image(systemName: "trophy")
+                                        .idleIconMotion(.lift, rest: 3.5, delay: 0.9)
+                                }
+                            } description: {
+                                Text("Jugad un poco: cada vez que alguien \(session.lexicon.soberMode ? "sume puntos" : "beba"), aparecerá aquí.")
+                            }
                             .padding(.top, 40)
                             .transition(.pop(calm: reduceMotion))
                         } else {

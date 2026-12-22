@@ -78,6 +78,10 @@ enum IconGesture: String, CaseIterable, Sendable {
     case tip
     /// Licks upwards and sways, like a flame with a breath of air.
     case flare
+    /// Burns for a good while: it sways and stretches, never twice the same way.
+    case flicker
+    /// A lit bomb: it ticks faster and faster, trembles… and holds.
+    case fuse
     /// Shrinks, turns and shines.
     case twinkle
     /// The symbol's own layers hop one after another (the people of a group). Played by the system, not from a pose.
@@ -114,6 +118,7 @@ enum IconGesture: String, CaseIterable, Sendable {
 
     /// In order: the first name the symbol starts with wins, so the most precise ones go first.
     private static let rules: [(names: [String], gesture: IconGesture)] = [
+        (["flame.circle"], .fuse),
         (["flame"], .flare),
         (["person.3", "person.2"], .crowd),
         (["person.fill.questionmark"], .peek),
@@ -267,6 +272,23 @@ enum IconGesture: String, CaseIterable, Sendable {
                   scaleX: [.to(0.95, at: 0.20), .to(1.05, at: 0.40), .to(0.96, at: 0.58), .to(1.02, at: 0.78)],
                   scaleY: [.to(1.14, at: 0.20), .to(0.95, at: 0.40), .to(1.10, at: 0.58), .to(0.98, at: 0.78)],
                   lean: [.to(-0.13, at: 0.18), .to(0.15, at: 0.38), .to(-0.10, at: 0.58), .to(0.05, at: 0.78)])
+        case .flicker:
+            // Taller when it's thinner, as if it always had the same fire in it, and one big lick half-way.
+            Score(duration: 6, anchor: (0.5, 1),
+                  scaleX: [.to(0.98, at: 0.05), .to(1.02, at: 0.12), .to(0.97, at: 0.18), .to(1.02, at: 0.25), .to(0.97, at: 0.32),
+                           .to(1.02, at: 0.39), .to(0.99, at: 0.46), .to(0.95, at: 0.53), .to(1.05, at: 0.59), .to(0.97, at: 0.65),
+                           .to(1.01, at: 0.72), .to(0.98, at: 0.79), .to(1.01, at: 0.86), .to(0.99, at: 0.93)],
+                  scaleY: [.to(1.06, at: 0.05), .to(0.97, at: 0.12), .to(1.07, at: 0.18), .to(0.98, at: 0.25), .to(1.08, at: 0.32),
+                           .to(0.97, at: 0.39), .to(1.04, at: 0.46), .to(1.16, at: 0.53), .to(0.94, at: 0.59), .to(1.09, at: 0.65),
+                           .to(0.98, at: 0.72), .to(1.06, at: 0.79), .to(0.98, at: 0.86), .to(1.04, at: 0.93)],
+                  lean: [.to(-0.05, at: 0.06), .to(0.06, at: 0.14), .to(-0.03, at: 0.20), .to(0.05, at: 0.27), .to(-0.07, at: 0.35),
+                         .to(0.02, at: 0.42), .to(-0.12, at: 0.52), .to(0.13, at: 0.59), .to(-0.07, at: 0.66), .to(0.05, at: 0.73),
+                         .to(-0.03, at: 0.80), .to(0.04, at: 0.87), .to(-0.02, at: 0.94)])
+        case .fuse:
+            Score(duration: 1.6,
+                  angle: [.to(0, at: 0.59), .to(-6, at: 0.63), .to(6, at: 0.68), .to(-6, at: 0.73), .to(5, at: 0.78), .to(-4, at: 0.83), .to(0, at: 0.88)],
+                  scale: [.up(1.07, at: 0.08), .to(1, at: 0.17), .up(1.09, at: 0.25), .to(1, at: 0.33), .up(1.11, at: 0.40), .to(1.01, at: 0.47),
+                          .up(1.13, at: 0.53), .to(1.04, at: 0.59), .to(1.17, at: 0.72), .to(1.15, at: 0.84), .to(0.97, at: 0.93)])
         case .twinkle:
             Score(duration: 0.95,
                   angle: [.to(-22, at: 0.20), .to(16, at: 0.50), .to(-4, at: 0.76)],
