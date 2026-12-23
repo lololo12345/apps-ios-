@@ -65,11 +65,10 @@ struct HomeView: View {
             }
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(taps.grouped)
+                    RollingText(taps.grouped)
                         .font(.system(size: 52, weight: .heavy, design: .rounded))
                         .foregroundStyle(Palette.accent.ink)
                         .monospacedDigit()
-                        .contentTransition(.numericText())
                         .accessibilityIdentifier("tapCount")
                     Text("pulsaciones")
                         .font(.subheadline.weight(.semibold))

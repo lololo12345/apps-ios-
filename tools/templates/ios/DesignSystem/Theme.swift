@@ -268,16 +268,38 @@ struct ProgressRing: View {
                     .foregroundStyle(tint.ink)
                     .transition(.scale.combined(with: .opacity))
             } else {
-                Text("\(Int((value * 100).rounded()))%")
+                RollingText("\(Int((value * 100).rounded()))%")
                     .font(.system(size: size * 0.24, weight: .bold, design: .rounded))
                     .monospacedDigit()
-                    .contentTransition(.numericText())
             }
         }
         .frame(width: size, height: size)
         .animation(.smooth(duration: 0.45), value: value)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(Int((value * 100).rounded())) por ciento")
+    }
+}
+
+/// A value that changes where it stands (a score, a percentage): the old one rolls out as the new one rolls in behind it. Each is
+/// drawn once and then only moves and fades. iOS has its own (`contentTransition(.numericText())`), but it draws the text again on
+/// every frame, on the main thread.
+struct RollingText: View {
+    let text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        ZStack(alignment: .leading) {
+            Text(text)
+                .id(text)
+                .transition(.asymmetric(insertion: .offset(y: 12).combined(with: .opacity),
+                                        removal: .offset(y: -12).combined(with: .opacity)))
+        }
+        .animation(.snappy(duration: 0.3), value: text)
+        // While one takes the place of the other there is only one value to read.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(text)
+        .accessibilityAddTraits(.isStaticText)
     }
 }
 
@@ -295,10 +317,9 @@ struct StatTile: View {
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(tint)
             }
-            Text(value)
+            RollingText(value)
                 .font(.system(.title2, design: .rounded, weight: .heavy))
                 .monospacedDigit()
-                .contentTransition(.numericText())
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             Text(label)
@@ -368,7 +389,9 @@ struct EmptyState: View {
                     .foregroundStyle(LinearGradient(colors: Palette.brand, startPoint: .top, endPoint: .bottom))
                     .frame(width: 112, height: 112)
                     .modifier(Breathing())
-                    .glassEffect(.regular.tint(Palette.accent.opacity(0.2)), in: .circle)
+                    // Behind the symbol, not around it: whatever moves inside a pane of glass has the main thread put the whole
+                    // screen together on every frame.
+                    .background { Color.clear.glassEffect(.regular.tint(Palette.accent.opacity(0.2)), in: .circle) }
             }
             Text(title)
                 .font(.system(.title2, design: .rounded, weight: .heavy))

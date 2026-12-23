@@ -31,7 +31,7 @@ private struct ConfettiPieces: View {
 
     init(colors: [Color], count: Int) {
         var generator = SystemRandomNumberGenerator()
-        let palette = colors.isEmpty ? [Neon.magenta, Neon.cyan] : colors + [.white]
+        let palette = colors.isEmpty ? [Neon.magenta, Neon.cyan] : colors + [Neon.glint]
         _pieces = State(initialValue: (0..<count).map { ConfettiPiece(id: $0, palette: palette, using: &generator) })
     }
 

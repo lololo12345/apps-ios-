@@ -32,6 +32,8 @@ enum Neon {
     /// What is painted on glass and has to stand out, like the needle of a gauge. The colour of the texts won't do: on glass, iOS turns
     /// a shape filled with `Color.primary` (or `.primary`) into a veil that can hardly be seen.
     static let mark = adaptive(dark: 0xFFFFFF, light: 0x07060D)
+    /// The glint among the colours of a burst of confetti: white at night, and gold on a light screen, where white would not be seen.
+    static let glint = adaptive(dark: 0xFFFFFF, light: 0xFFC234)
 
     /// What matters less, over a pane of glass: the ink iOS gives to `.secondary` inside the glass (see `QuietInk`).
     static let quiet = Color(uiColor: UIColor { traits in

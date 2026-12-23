@@ -20,6 +20,8 @@ son los de un iPhone.
   pase por el hilo principal (`PassageTests.Beat`).
 - **Manos al azar** (`MonkeyTests`, a mano con `pruebas.yml`): diez dedos cada tres segundos en cada juego, con todo a medio moverse. Lo que pueda
   cerrar la app la cierra ahí, y dice con qué toques.
+- El **primer** paso de oscuro a claro, en el simulador, espera más de un segundo a que Metal compile lo que un iPhone ya trae compilado, y el vistazo que
+  XCTest echa a una página larga deja parado lo que se movía otros tres y medio. No es la app: se mira en el segundo cambio.
 
 ## Lo que se repinta sin que nadie lo pida
 - **Números**: `contentTransition(.numericText())` dibuja el texto en cada fotograma (era el 92 % de lo que se dibujaba jugando) → `Rolling`.
@@ -149,6 +151,14 @@ son los de un iPhone.
   costando, y el grupo entero se compone aparte.
 - `foregroundStyle` con dos o tres niveles en un contenedor pone los símbolos de dentro en modo paleta (cada capa, de un color): un nivel, y el
   tono apagado con un estilo propio.
+
+## De día
+- Las capturas de la CI son casi todas de noche, y lo blanco que ahí luce se pierde sobre un fondo claro (la flecha de la ruleta, el aro de un dedo).
+  `pruebas.yml` con «claro» pasa las mismas pruebas de día: `gh api -X POST …/pruebas.yml/dispatches -f ref=main -f 'inputs[claro]=true'
+  -f 'inputs[cuales]=RondaUITests/RondaUITests'`. Lo que tiene que destacar sin ir sobre un color, en `Neon.mark`.
+- **No todos los colores pesan lo mismo**: con la misma rebaja, el violeta y el rojo se leen de sobra (7 a 1) y el lima se queda en 2,9 a 1. `Color.ink` y
+  `gradientText` quitan a cada uno la luz que le sobra, y los rótulos pequeños llegan todos a 4,5 a 1.
+- Lo que va sobre algo que siempre es oscuro (el dorso de una carta, la arena de un duelo) lleva los colores de la noche también de día.
 
 ## Toques
 - `onTapGesture` se rinde si el iPhone está ocupado entre que el dedo baja y sube: un selector perdía toques. Un reconocedor propio (`SteadyTap`)
