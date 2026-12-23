@@ -73,6 +73,9 @@ def make(app_dir: str, name: str, bundle_id: str, display: str, info: dict, info
     prelease = dict(common, **{
         "DEBUG_INFORMATION_FORMAT": '"dwarf-with-dsym"', "ENABLE_NS_ASSERTIONS": "NO",
         "SWIFT_COMPILATION_MODE": "wholemodule", "VALIDATE_PRODUCT": "YES",
+        # SwiftUI makes the cells of a lazy list (and what is in a ViewThatFits) in a thread of its own while something moves, and with this check
+        # Swift 6 closes the app on the spot. In Debug it stays on: a test has to find out; whoever has the app in their hands, never.
+        "OTHER_SWIFT_FLAGS": '"$(inherited) -disable-dynamic-actor-isolation"',
     })
     app = {
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",

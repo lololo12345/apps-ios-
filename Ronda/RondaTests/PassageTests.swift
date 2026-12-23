@@ -267,7 +267,8 @@ struct PassageTests {
     /// alternatives of a `ViewThatFits`; Swift closed the app at the end of a round. Whoever lays others out, stretched and squeezed with nobody
     /// else moving, and then whole screens. If one of them can't, there is no failure to read: the tests end here.
     @Test func whatMovesIsLaidOutAwayFromTheMainThread() async throws {
-        let session = PartySession(defaults: .standard, uiTesting: true), tips = TipJar(defaults: .standard, uiTesting: true, testStore: nil)
+        let defaults = try #require(UserDefaults(suiteName: "ronda.estirar.\(UUID().uuidString)"))
+        let session = PartySession(defaults: defaults, uiTesting: true), tips = TipJar(defaults: defaults, uiTesting: true, testStore: nil)
         session.hotUnlocked = true
         for name in ["Guadalupe Sofía", "Maximiliano José"] { session.addPlayer(named: name) }
         for (index, player) in session.players.reversed().enumerated() { session.give(9 - index, to: player) }
@@ -283,9 +284,11 @@ struct PassageTests {
             let window = try onScreen(Elastic(sizes: sizes) { view }.displaySettings(session).environment(session).environment(tips)
                 .modelContainer(CardStore.container))
             defer { window.isHidden = true }
-            try await Task.sleep(for: .milliseconds(whole ? 700 : 900))
+            // As long as it takes to go there and most of the way back, however slow the Mac is.
+            let start = ContinuousClock.now
+            while Surveyed.here + Surveyed.elsewhere < 28, start.duration(to: .now) < .seconds(6) { try await Task.sleep(for: .milliseconds(40)) }
             print("✔ … \(name): colocado \(Surveyed.here) veces en el hilo principal y \(Surveyed.elsewhere) en el suyo")
-            #expect(Surveyed.here + Surveyed.elsewhere > 3, "\(name) no se ha movido")
+            #expect(Surveyed.here + Surveyed.elsewhere > 5, "\(name) no se ha movido")
         }
         func result(_ count: Int) -> some View {
             ForeheadSummary(player: "Ana", answers: (0..<count).map { ForeheadAnswer(word: "Palabra \($0)", correct: $0.isMultiple(of: 3)) }, seconds: 60,
