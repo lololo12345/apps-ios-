@@ -104,7 +104,7 @@ struct PromptGameView: View {
             VStack(spacing: 12) {
                 Text(lexicon.soberMode ? "¿Quién suma punto?" : "¿Quién ha bebido?")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                 PickAndContinue(players: session.players, accent: colors.first ?? Neon.violet, identifier: "prompt.next") { picked in
                     session.give(penalty, to: picked)
                     next(advanceTurn: false)
@@ -115,7 +115,7 @@ struct PromptGameView: View {
                 VStack(spacing: 12) {
                     Text("¿A quién habéis señalado más? (si hay empate, marca a todos)")
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                         .multilineTextAlignment(.center)
                     PickAndContinue(players: session.players, accent: colors.first ?? Neon.violet, requiresPick: true,
                                     identifier: "prompt.next") { picked in

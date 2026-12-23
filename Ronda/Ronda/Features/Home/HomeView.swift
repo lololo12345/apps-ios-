@@ -207,7 +207,7 @@ struct HomeView: View {
                 ModeFaces(hot: hot, hotReady: ready) { hot in
                     Text(hot ? "Modo Hot · solo adultos" : "La fiesta empieza aquí")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                 }
             }
             Spacer()
@@ -404,7 +404,7 @@ private struct GamesPage: View {
             .motion(reduceMotion ? nil : .easeOut(duration: 0.3), value: settled)
             Label("Mantén pulsado un juego y arrástralo para cambiarlo de sitio.", systemImage: "hand.draw.fill")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .frame(maxWidth: .infinity)
                 .accessibilityIdentifier("home.reorderHint")
         }

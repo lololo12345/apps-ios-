@@ -42,7 +42,7 @@ struct ScoreboardView: View {
                         .transition(.pop(calm: reduceMotion))
                         Text(summary(standings))
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.quiet)
                             .multilineTextAlignment(.center)
                             .phrase(summary(standings))
                     }

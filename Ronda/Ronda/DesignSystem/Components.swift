@@ -186,7 +186,7 @@ struct RulesSheet: View {
                 .gradientText(colors)
             Text(rules)
                 .font(.body)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .fixedSize(horizontal: false, vertical: true)
             if lexicon.soberMode {
                 note("star.fill", "Modo sin alcohol: cada sorbo es un punto en el marcador.")
@@ -214,7 +214,7 @@ struct RulesSheet: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .font(.footnote.weight(.semibold))
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.quiet)
     }
 }
 

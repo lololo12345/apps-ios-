@@ -93,7 +93,7 @@ struct ParanoiaGameView: View {
             VStack(spacing: 10) {
                 Text("Di en voz alta un nombre de la mesa. Solo el nombre.")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .multilineTextAlignment(.center)
                 BigButton(title: "Ya he dicho un nombre", symbol: "megaphone.fill", tint: colors[0], identifier: "paranoia.said") {
                     Haptics.tap(.medium)
@@ -104,7 +104,7 @@ struct ParanoiaGameView: View {
             VStack(spacing: 12) {
                 Text("¿A quién ha nombrado?")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                 PlayerPick(players: session.players, single: true, accent: colors[0]) { named in
                     ButtonRow {
                         BigButton(title: "Que siga en secreto", tint: colors[0], prominent: false, identifier: "paranoia.keep") {

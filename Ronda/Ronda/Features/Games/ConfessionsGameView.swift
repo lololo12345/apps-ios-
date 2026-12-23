@@ -214,7 +214,7 @@ struct ConfessionsGameView: View {
             VStack(spacing: 12) {
                 Text("¿De quién es?")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                 PlayerPick(players: players, single: true, accent: tint) { guess in
                     BigButton(title: "Revelar", symbol: "eye.fill", tint: tint, waits: true, identifier: "confess.reveal") {
                         reveal(index, guess: guess.wrappedValue.first)

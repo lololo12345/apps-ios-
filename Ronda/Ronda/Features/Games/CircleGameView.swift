@@ -41,10 +41,10 @@ struct CircleGameView: View {
                             Image(systemName: "crown.fill")
                                 .iconMotion(.lift, trigger: game.kingsDrawn)
                         }
-                        .foregroundStyle(game.kingsDrawn >= 3 ? Neon.crimson.ink : .secondary)
+                        .foregroundStyle(game.kingsDrawn >= 3 ? Neon.crimson.ink : Neon.quiet)
                     }
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .accessibilityIdentifier("circle.status")
                 }
 

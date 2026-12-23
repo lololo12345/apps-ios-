@@ -146,7 +146,9 @@ public final class UITraitCollection: NSObject, @unchecked Sendable {
     public init(userInterfaceStyle: UIUserInterfaceStyle) {}
     public var displayScale: CGFloat { 3 }
     public var preferredContentSizeCategory: UIContentSizeCategory { .large }
+    public var accessibilityContrast: UIAccessibilityContrast { .normal }
 }
+public enum UIAccessibilityContrast: Int, Sendable { case unspecified = -1, normal, high }
 public struct UIContentSizeCategory: Hashable, Sendable { public static let large = Self() }
 @MainActor public struct UITraitOverrides {
     public var displayScale: CGFloat { get { 3 } set {} }

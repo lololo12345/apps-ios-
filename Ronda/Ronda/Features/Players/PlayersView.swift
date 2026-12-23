@@ -44,8 +44,8 @@ struct PlayersView: View {
                 // Right under the field while there is nobody; then the names push it down.
                 Text("Escribid los nombres en el orden en el que estáis sentados: así la app sabe quién está a la izquierda y a la derecha de cada uno.")
                     .font(.subheadline)
-                    // The colour itself: `.secondary` would dim the footer's own grey once more, and it could hardly be read.
-                    .foregroundStyle(Color.secondary)
+                    // A colour of its own: `.secondary` would dim the footer's grey once more, and it could hardly be read.
+                    .foregroundStyle(.quiet)
                     .padding(.top, session.players.isEmpty ? 0 : 6)
             }
         }

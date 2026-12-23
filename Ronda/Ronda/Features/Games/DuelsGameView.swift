@@ -310,7 +310,7 @@ struct DuelArena: View {
                         // «3,3 s»: a decimal comma, as in Spanish.
                         Text("\(max(0, tapsEnd.timeIntervalSince(context.date)).formatted(Self.tenths)) s")
                             .font(.headline.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.quiet)
                     }
                 }
                 .transition(.swap(calm: calmMotion))

@@ -133,7 +133,7 @@ struct WouldRatherGameView: View {
                 // «Empate: siguiente», says the button while nobody is picked.
                 Text("¿Quién ha quedado en minoría?")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .multilineTextAlignment(.center)
                 PickAndContinue(players: session.players, accent: colors[0], title: { $0.isEmpty ? "Empate: siguiente" : "Siguiente" },
                                 identifier: "rather.next") { losers in

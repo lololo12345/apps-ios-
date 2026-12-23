@@ -26,7 +26,7 @@ struct AgeGateView: View {
                         .appearAnimation(order: 0)
                     Text("Juegos para la previa")
                         .font(.title3.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                         .appearAnimation(order: 1)
                 }
 
@@ -56,7 +56,7 @@ struct AgeGateView: View {
                 .appearAnimation(order: 5)
                 Text("Bebe con responsabilidad. Si vas a conducir, no bebas.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
             }
             .padding(.horizontal, 24)
             .padding(.bottom, 12)

@@ -78,7 +78,7 @@ struct HigherLowerGameView: View {
                 }
                 Text("Orden: As · 2–7 · Sota · Caballo · Rey. Si sale igual, cuenta como fallo.")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
             }

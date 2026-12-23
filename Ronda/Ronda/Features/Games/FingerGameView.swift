@@ -217,7 +217,7 @@ struct FingerGameView: View {
             let ready = fingerIDs.count >= FingerPick.minimumFingers
             Text(ready ? "Quietos…" : "Hacen falta al menos 2 dedos.")
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .phrase(ready)
                 .frame(height: 52)
         }

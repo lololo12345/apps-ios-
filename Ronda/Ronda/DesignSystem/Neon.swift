@@ -35,9 +35,14 @@ enum Neon {
     /// The glint among the colours of a burst of confetti: white at night, and gold on a light screen, where white would not be seen.
     static let glint = adaptive(dark: 0xFFFFFF, light: 0xFFC234)
 
-    /// What matters less, over a pane of glass: the ink iOS gives to `.secondary` inside the glass (see `QuietInk`).
+    /// What matters less: a hint, an option nobody has chosen. iOS's own `.secondary` is as strong as this only inside its glass; anywhere else
+    /// it is too pale to be read at a glance by day (3.4 to 1 on the dawn of the screens: this, 5.4). Stronger still for whoever has asked iOS
+    /// for more contrast.
     static let quiet = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark ? UIColor.white.withAlphaComponent(0.64) : UIColor.black.withAlphaComponent(0.6)
+        let more = traits.accessibilityContrast == .high
+        return traits.userInterfaceStyle == .dark
+            ? UIColor.white.withAlphaComponent(more ? 0.85 : 0.64)
+            : UIColor.black.withAlphaComponent(more ? 0.8 : 0.6)
     })
     /// A pane that lies on another is a groove in its glass: a shade darker, with the light on its edge (see `GlassPane`).
     static let groove = Color(uiColor: UIColor { traits in
@@ -433,17 +438,9 @@ private struct GlassPane<S: Shape>: ViewModifier {
     }
 }
 
-/// The ink of what matters less: a hint, an option nobody has chosen. It is iOS's own `.secondary`, but over a pane as strong as iOS makes it
-/// inside the glass. The panes lie behind what they carry here (see `GlassPane`), so iOS can't tell that those words are on one, and in
-/// light mode they were too pale to be read at a glance.
-struct QuietInk: ShapeStyle {
-    func resolve(in environment: EnvironmentValues) -> Color {
-        environment.onPane ? Neon.quiet : .secondary
-    }
-}
-
-extension ShapeStyle where Self == QuietInk {
-    static var quiet: QuietInk { QuietInk() }
+extension ShapeStyle where Self == Color {
+    /// The ink of what matters less, on a pane or off it (see `Neon.quiet`).
+    static var quiet: Color { Neon.quiet }
 }
 
 /// Several panes of glass drawn in a single pass instead of one each. Those that touch melt into one another, so its spacing stays under

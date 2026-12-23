@@ -346,7 +346,7 @@ private struct TutorialPage: View {
                     .accessibilityAddTraits(.isHeader)
                 Text(step.message(sober: lexicon.soberMode, canUseHot: canUseHot))
                     .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
             }
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
@@ -454,7 +454,7 @@ private struct TableScene: View {
             VStack(spacing: 0) {
                 Text("Le toca a")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                 Text(Self.names[turn])
                     .font(.system(.title2, design: .rounded, weight: .heavy))
                     .gradientText(Self.colors[turn])

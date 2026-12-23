@@ -163,7 +163,7 @@ struct GlassSection<Content: View>: View {
             }
             .font(.footnote.weight(.heavy))
             .tracking(0.8)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.quiet)
             .padding(.horizontal, 8)
             .accessibilityAddTraits(.isHeader)
             Group {
@@ -199,7 +199,7 @@ struct GlassSection<Content: View>: View {
                 // The note of the option chosen now.
                 Text(footer)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .fixedSize(horizontal: false, vertical: true)
                     .phrase(footer)
                     .padding(.horizontal, 8)

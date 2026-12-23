@@ -220,7 +220,7 @@ struct ForeheadGameView: View {
                 if !hasSensor {
                     Text("Este móvil no tiene sensor de movimiento: usad los botones.")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                         .transition(.opacity)
                 }
             }

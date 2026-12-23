@@ -91,7 +91,7 @@ struct BombGameView: View {
     private func status(_ text: String) -> some View {
         Text(text)
             .font(.headline)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.quiet)
             .multilineTextAlignment(.center)
     }
 
@@ -121,14 +121,14 @@ struct BombGameView: View {
         case .burning:
             Text("No toques nada: solo pásala 🔥")
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 // As tall as the two buttons it takes the place of: the bomb must not move as its fuse is lit.
                 .frame(maxWidth: .infinity, minHeight: buttonsHeight)
         case .exploded:
             VStack(spacing: 12) {
                 Text("¿Quién la tenía?")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                 PlayerPick(players: session.players, single: true, accent: Neon.orange) { holder in
                     BigButton(title: holder.wrappedValue.isEmpty ? "Elige a quien perdió" : session.lexicon.drink(penalty).capitalizedFirst, symbol: "arrow.right", tint: Neon.orange, waits: true, identifier: "bomb.next") {
                         session.give(penalty, to: holder.wrappedValue)
