@@ -937,31 +937,66 @@ extension Workbench {
         note("   veces  de   a mitad  que alguien se queda con lo de antes, si algo cambia mientras…")
         try await countLeftBehind("… nada se mueve", .nothing) { usleep(4000); $0.second = $1 }
         try await countLeftBehind("… algo se mueve solo", .loose) { usleep(4000); $0.second = $1 }
-        // Inside a pane of glass: SwiftUI has to ask this thread on every frame.
+        // With the glass round it, SwiftUI has to ask this thread on every frame.
         try await countLeftBehind("… algo se mueve dentro de un cristal", .panes(1)) { usleep(4000); $0.second = $1 }
         try await countLeftBehind("… algo se mueve dentro de seis", .panes(6)) { usleep(4000); $0.second = $1 }
         try await countLeftBehind("… lo mismo, y se lee en el ForEach", .panes(6), by: .cells) { usleep(4000); $0.second = $1 }
-        try await countLeftBehind("… lo mismo, y antes cambia otra cosa", .panes(6), by: .cells) { $0.first = $1; usleep(4000); $0.second = $1 }
-        try await countLeftBehind("… lo mismo, con una animación", .panes(6), by: .cells) { shared, value in
-            withAnimation(.snappy) { shared.first = value; usleep(4000); shared.second = value }
-        }
-        // The tips as they were, when one of the four tiles stayed faded.
-        try await countLeftBehind("… echa humo la taza de Ajustes", .cup, by: .cells, readers: 4) { shared, value in
-            withAnimation(.snappy) { shared.first = value }
-            usleep(4000)
-            shared.second = value
-        }
-        try await countLeftBehind("… lo mismo, y lo miran doce", .cup, by: .cells) { usleep(4000); $0.second = $1 }
-        try await countLeftBehind("… lo mismo, y lo mira uno solo", .cup, by: .cells, readers: 1) { usleep(4000); $0.second = $1 }
-        try await countLeftBehind("… lo mismo, y se avisa también después", .cup, by: .cells, read: { $0.saidTwice }) { usleep(4000); $0.saidTwice = $1 }
+        try await countLeftBehind("… lo mismo, y se avisa también después", .panes(6), by: .cells, read: { $0.saidTwice }) { usleep(4000); $0.saidTwice = $1 }
+        try await countLeftBehind("… lo mismo, y lo mira uno solo", .panes(6), by: .cells, readers: 1) { usleep(4000); $0.second = $1 }
         // As in a button: SwiftUI itself calls whoever does it.
-        try await countLeftBehind("… lo mismo, y lo cambia SwiftUI", .cup, by: .cells) { $0.asked = $1 }
-        try await countLeftBehind("… lo mismo, con un @State", .cup, by: .state) { usleep(4000); $0.tell($1) }
+        try await countLeftBehind("… lo mismo, y lo cambia SwiftUI", .panes(6), by: .cells) { $0.asked = $1 }
+        try await countLeftBehind("… lo mismo, con un @State", .panes(6), by: .state) { usleep(4000); $0.tell($1) }
+    }
+
+    /// The same with the screen where it was seen, as it was then: one of the four tips stayed faded, as if somebody were still paying.
+    @Test func whichTipStaysFaded() async throws {
+        note("   veces  de   a mitad  que una ficha se queda apagada, si cada una mira por su cuenta…")
+        try await countFaded("… lo que se comparte", TipsAsTheyWere.init)
+        try await countFaded("… en una hoja", asSheet: true, TipsAsTheyWere.init)
+        try await countFaded("… sin confeti", confetti: false, TipsAsTheyWere.init)
+        try await countFaded("… y todo cambia de una vez", atOnce: true, TipsAsTheyWere.init)
+        try await countFaded("… y se avisa también después", twice: true, TipsAsTheyWere.init)
+    }
+
+    /// One invitation after another: the tapped tile waits, the rest fade, and all of them have to come back.
+    private func countFaded(_ name: String, asSheet: Bool = false, confetti: Bool = true, atOnce: Bool = false, twice: Bool = false,
+                            _ screen: @escaping (Till, Said, Bool) -> TipsAsTheyWere) async throws {
+        let till = Till(twice: twice), said = Said(), window = try Self.stage(), invitations = 120
+        if asSheet {
+            show(Color.black.sheet(isPresented: .constant(true)) { screen(till, said, confetti).displaySettings(self.session) }, in: window)
+        } else {
+            show(screen(till, said, confetti), in: window)
+        }
+        try await Task.sleep(for: .milliseconds(1200))
+        var behind = 0
+        for number in 1...invitations {
+            till.pay(for: Tip.allCases[number % 4])
+            try await Task.sleep(for: .milliseconds(60) + .microseconds(Int.random(in: 0...16_000)))
+            said.isChanging = true
+            if atOnce {
+                withAnimation(.snappy) { till.given += 1; till.paid() }
+            } else {
+                withAnimation(.snappy) { till.given += 1 }
+                usleep(2000)
+                till.paid()
+            }
+            said.isChanging = false
+            try await Task.sleep(for: .milliseconds(60))
+            if !said.all(0) {
+                try await Task.sleep(for: .milliseconds(400))
+                if !said.all(0) { behind += 1 }
+            }
+        }
+        note(String(format: "%8d %4d %8d   %@", behind, invitations, said.between, name as NSString))
+        window.rootViewController?.dismiss(animated: false)
+        try await Task.sleep(for: .milliseconds(100))
+        window.isHidden = true
+        window.rootViewController = nil
     }
 
     /// What moves while something changes.
     private enum Moving {
-        case nothing, loose, panes(Int), cup
+        case nothing, loose, panes(Int)
     }
 
     /// Who reads what changes: twelve views, the cells of a list themselves, or the readers of something that a view keeps.
@@ -973,36 +1008,18 @@ extension Workbench {
     private func countLeftBehind(_ name: String, _ moving: Moving, by readership: Readership = .views, readers: Int = 12,
                                  read: @escaping (Shared) -> Int = { $0.second }, _ change: (Shared, Int) -> Void) async throws {
         let shared = Shared(), said = Said(), window = try Self.stage(), changes = 250
-        let audience = Group {
+        show(VStack {
+            switch moving {
+            case .nothing: Self.gear
+            case .loose: Self.turning
+            case .panes(let count):
+                HStack { ForEach(0..<count, id: \.self) { _ in Self.turning.padding(4).glassPane(in: Self.corners) } }
+                    .environment(\.panesTogether, true)
+            }
             switch readership {
             case .views: ForEach(0..<readers, id: \.self) { Reader(index: $0, shared: shared, said: said, read: read) }
             case .cells: ForEach(0..<readers, id: \.self) { said.words($0, read(shared)) }
             case .state: Teller(readers: readers, shared: shared, said: said)
-            }
-        }
-        show(VStack {
-            switch moving {
-            case .nothing:
-                Self.gear
-                audience
-            case .loose:
-                Self.turning
-                audience
-            case .panes(let count):
-                HStack { ForEach(0..<count, id: \.self) { _ in Self.turning.padding(4).glassPane(in: Self.corners) } }
-                audience
-            case .cup:
-                ScrollView {
-                    GlassSection(title: "Invítame a un café", footer: "Lo cobra Apple como cualquier compra.") {
-                        HStack {
-                            NeonBadge(symbol: "cup.and.saucer.fill", colors: [Neon.amber, Neon.orange], size: 50, motion: .tip, idleRest: 0.5, startDelay: 0)
-                            ForEach(0..<3, id: \.self) { _ in
-                                Restless { Capsule().frame(width: 3, height: 11).offset(y: $0 ? -14 : 0).opacity($0 ? 0 : 0.8) }
-                            }
-                        }
-                        VStack { audience }
-                    }
-                }
             }
             Errand(shared: shared)
         }, in: window)
@@ -1526,9 +1543,13 @@ private final class Said {
     func all(_ value: Int) -> Bool { !last.isEmpty && last.values.allSatisfy { $0 == value } }
 
     func words(_ index: Int, _ value: Int) -> Text {
+        read(index, value)
+        return Text(verbatim: "\(value)")
+    }
+
+    func read(_ index: Int, _ value: Int) {
         last[index] = value
         if isChanging { between += 1 }
-        return Text(verbatim: "\(value)")
     }
 }
 
@@ -1560,4 +1581,68 @@ private struct Listener: View {
     let said: Said
 
     var body: some View { said.words(index, value) }
+}
+
+/// What the tips shared then: who is paying, and how many have paid.
+@MainActor @Observable
+private final class Till: SaidTwice {
+    var given = 0
+    private(set) var paying: Tip? { didSet { if twice { said(\.paying) } } }
+    /// The tile of the confetti.
+    private(set) var last: Tip?
+    @ObservationIgnored private let twice: Bool
+
+    init(twice: Bool) {
+        self.twice = twice
+    }
+
+    func pay(for tip: Tip) {
+        last = tip
+        paying = tip
+    }
+
+    func paid() { paying = nil }
+}
+
+/// The tips as they were when one of the tiles could stay faded: each of them asks by itself who is paying.
+private struct TipsAsTheyWere: View {
+    let till: Till
+    let said: Said
+    let confetti: Bool
+
+    var body: some View {
+        let celebrating = confetti && till.given > 0
+        ScrollView {
+            GlassSection(title: "Invítame a un café", footer: "Lo cobra Apple como cualquier compra.", tint: Neon.amber) {
+                TipHero()
+                VStack(spacing: 10) {
+                    ForEach([[Tip.coffee, .churros], [.round, .legend]], id: \.first) { row in
+                        HStack(spacing: 10) {
+                            ForEach(row) { tip in
+                                tile(tip)
+                                    .overlay {
+                                        if celebrating && till.last == tip {
+                                            ConfettiBurst(colors: tip.colors + [Neon.rose], count: 30).id(till.given)
+                                        }
+                                    }
+                            }
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                if till.given > 0 {
+                    Text("Ya me has invitado \(till.given) veces.")
+                        .phrase(till.given)
+                        .transition(.pop(calm: false))
+                }
+            }
+        }
+    }
+
+    private func tile(_ tip: Tip) -> some View {
+        let paying = till.paying
+        // Nobody paying is what all of them have to have read last.
+        said.read(Tip.allCases.firstIndex(of: tip) ?? 0, paying == nil ? 0 : 1)
+        return TipTile(tip: tip, price: tip.referencePrice, open: true, enabled: paying == nil, buying: paying == tip) {}
+    }
 }

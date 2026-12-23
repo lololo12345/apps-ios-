@@ -169,7 +169,7 @@ private struct TipGrid<Cell: View>: View {
 }
 
 /// The top of the section: a cup that steams and why an invitation helps.
-private struct TipHero: View {
+struct TipHero: View {
     var body: some View {
         HStack(spacing: 14) {
             SteamingCup()
@@ -226,7 +226,7 @@ private struct SteamingCup: View {
 /// One invitation on the menu: icon, name, a line about it and its price. The whole tile is the button. While the
 /// store is not open (loading, outside the App Store, no connection, purchases off) the price sits on a clear tag
 /// instead of the coloured one.
-private struct TipTile: View {
+struct TipTile: View {
     let tip: Tip
     let price: String
     let open: Bool
