@@ -5,7 +5,8 @@ name: Pruebas
 # «RondaTests/PassageTests», «RondaTests/ScreenTests/unaPrueba()», «RondaUITests/RondaUITests/testUnaCosa». La app es la del principio del nombre.
 # Con «claro», las capturas salen de día: las de la CI son casi todas de noche. Con «letra», con el tamaño de texto que se diga
 # («AccessibilityL», «XXXL», «XS»…), para ver qué se corta. Con «sin», la app se compila sin lo que cambió en ella ese commit (con su número
-# entero): una prueba que no falla sin el arreglo no prueba nada.
+# entero): una prueba que no falla sin el arreglo no prueba nada. Con «semillas», las manos al azar vuelven a poner los mismos dedos que cerraron
+# la app: su mensaje de error dice el sitio y la semilla («portada:152024 mostLikely:154482»).
 on:
   workflow_dispatch:
     inputs:
@@ -21,6 +22,9 @@ on:
         default: ""
       sin:
         description: "La app, sin lo que cambió este commit (el número entero); vacío, como está"
+        default: ""
+      semillas:
+        description: "Las manos al azar, con los dedos de otra vez («portada:152024»); vacío, nuevos"
         default: ""
 
 permissions:
@@ -79,6 +83,7 @@ jobs:
           TEST_RUNNER_ASKED: "1"
           TEST_RUNNER_LOOK: ${{ inputs.claro && 'light' || '' }}
           TEST_RUNNER_LETTERS: ${{ inputs.letra }}
+          TEST_RUNNER_SEEDS: ${{ inputs.semillas }}
         run: |
           cd "$APP"
           set -o pipefail

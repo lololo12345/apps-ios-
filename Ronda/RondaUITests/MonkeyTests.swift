@@ -12,6 +12,19 @@ final class MonkeyTests: Walk {
         try super.setUpWithError()
     }
 
+    /// To bring back the fingers that closed the app («semillas»): «portada:152024 mostLikely:154482». The other places are left alone.
+    private static let seeds: [String: UInt64] = {
+        let asked = ProcessInfo.processInfo.environment["SEEDS"] ?? ""
+        let pairs = asked.split(separator: " ").compactMap { pair -> (String, UInt64)? in
+            let parts = pair.split(separator: ":")
+            guard parts.count == 2, let seed = UInt64(parts[1]) else { return nil }
+            return (String(parts[0]), seed)
+        }
+        return Dictionary(pairs) { $1 }
+    }()
+
+    private static func isLeftAlone(_ place: String) -> Bool { !seeds.isEmpty && seeds[place] == nil }
+
     @MainActor
     func testHandsInHalfOfTheGames() {
         play(["neverHave", "mostLikely", "truthOrDrink", "bomb", "higherLower", "circle", "duels", "roulette", "wouldRather"])
@@ -27,7 +40,7 @@ final class MonkeyTests: Walk {
     func testHandsEverywhere() {
         Self.stopWaitingForStillness()
         let app = XCUIApplication()
-        for (name, flags) in [("portada", []), ("otra-vez", []), ("primera-noche", ["-freshInstall"])] {
+        for (name, flags) in [("portada", []), ("otra-vez", []), ("primera-noche", ["-freshInstall"])] where !Self.isLeftAlone(name) {
             app.launchArguments = ["-uiTesting", "-film", "-round", "30"] + flags
             launch(app)
             rest(4)
@@ -42,7 +55,7 @@ final class MonkeyTests: Walk {
         Self.stopWaitingForStillness()
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-film", "-round", "30"]
-        for game in games {
+        for game in games where !Self.isLeftAlone(game) {
             launch(app)
             _ = app.buttons["home.settings"].waitForExistence(timeout: 30)
             rest(1)
@@ -62,7 +75,7 @@ final class MonkeyTests: Walk {
     ///   - often: what to look at every few seconds.
     @MainActor
     private func hands(on app: XCUIApplication, for seconds: Double, in place: String, above: Double = 0.07, often: () -> Void = {}) {
-        let seed = UInt64.random(in: 1...999_999)
+        let seed = Self.seeds[place] ?? .random(in: 1...999_999)
         var luck = Luck(state: seed)
         let screen = app.windows.firstMatch.frame.size
         guard screen.height > 0 else { return XCTFail("\(place): no hay pantalla") }
@@ -71,7 +84,8 @@ final class MonkeyTests: Walk {
         while Date.now < end {
             let touches = Touch.burst(on: screen, above: above, luck: &luck), story = touches.map(\.story).joined(separator: ", ")
             defer { before = story }
-            if atOnce(touches) { quick += 1 } else { oneByOne(touches, on: app) }
+            // The next burst comes while this one still has fingers on the screen: a whole table of hands.
+            if atOnce(touches, untilTheyLeave: false) { quick += 1 } else { oneByOne(touches, on: app) }
             bursts += 1
             switch app.state {
             case .runningForeground: break
@@ -115,6 +129,13 @@ final class QuickHandsTests: Walk {
         case sheetAndTile = "Ajustes y una ficha"
         case tileAndSheet = "una ficha y Ajustes"
         case tileAfterSheet = "cerrar Ajustes y una ficha"
+        case tilesAtOnce = "dos fichas a la vez"
+        case fourAtOnce = "cuatro fichas a la vez"
+        case pairAfterPair = "dos fichas a la vez, y otras dos"
+        case sameTwice = "la misma ficha dos veces"
+
+        /// Several hands, with their fingers on the screen at the same time.
+        static let atOnce: [Rush] = [.tilesAtOnce, .fourAtOnce, .pairAfterPair, .sameTwice]
 
         /// What has to be open before.
         var startsInGame: Bool {
@@ -132,7 +153,14 @@ final class QuickHandsTests: Walk {
     @MainActor
     func testEveryRush() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["ASKED"] == "1", "Solo cuando se pide")
-        rush(Rush.allCases, after: [0.02, 0.08, 0.16, 0.24, 0.32, 0.4, 0.5])
+        rush(Rush.allCases.filter { !Rush.atOnce.contains($0) }, after: [0.02, 0.08, 0.16, 0.24, 0.32, 0.4, 0.5])
+    }
+
+    /// Two people who touch the screen at the same time, each with their game.
+    @MainActor
+    func testHandsAtOnce() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["ASKED"] == "1", "Solo cuando se pide")
+        rush(Rush.atOnce, after: [0, 0.01, 0.02, 0.03, 0.045, 0.06, 0.1])
     }
 
     /// - Parameter delays: how long after each finger the next one lands.
@@ -209,6 +237,10 @@ final class QuickHandsTests: Walk {
                 case .sheetAndTile: [tap(gear, 0.02), tap(tiles[0], next)]
                 case .tileAndSheet: [tap(tiles[0], 0.02), tap(gear, next)]
                 case .tileAfterSheet: [tap(gear, 0.02), swipe(1.4), tap(tiles[0], 1.58 + delay)]
+                case .tilesAtOnce: [tap(tiles[0], 0.02), tap(tiles[1], 0.02 + delay)]
+                case .fourAtOnce: tiles.enumerated().map { tap($1, 0.02 + Double($0) * delay) }
+                case .pairAfterPair: tiles.enumerated().map { tap($1, 0.02 + Double($0 % 2) * delay + ($0 < 2 ? 0 : 0.4)) }
+                case .sameTwice: [tap(tiles[0], 0.02), tap(tiles[0], next)]
                 }
                 touch(fingers, on: app)
                 rest(1.6)
@@ -265,8 +297,9 @@ fileprivate extension Walk {
 
     /// All of them in one go, as they come, some before the others have lifted: what the taps of XCTest end up in, which it does not offer to
     /// anybody. Should it change, they would go one by one.
+    /// - Parameter untilTheyLeave: XCTest says that it is over long before the last finger has lifted.
     @MainActor
-    func atOnce(_ touches: [Touch]) -> Bool {
+    func atOnce(_ touches: [Touch], untilTheyLeave: Bool = true) -> Bool {
         #if canImport(ObjectiveC)
         let device: NSObject = XCUIDevice.shared
         guard device.responds(to: NSSelectorFromString("eventSynthesizer")),
@@ -283,9 +316,10 @@ fileprivate extension Walk {
             guard let path = touch.path else { return false }
             unsafeBitCast(add.code, to: Add.self)(record, add.selector, path)
         }
-        let done = expectation(description: "Los dedos se han ido")
+        let done = expectation(description: "Los dedos se han ido"), start = Date.now
         unsafeBitCast(send.code, to: Send.self)(synthesizer, send.selector, record, Runtime.whenOver(done))
         wait(for: [done], timeout: 30)
+        if untilTheyLeave { rest(max(0, start.addingTimeInterval(touches.map(\.lifts).max() ?? 0).timeIntervalSinceNow)) }
         return true
         #else
         return false
