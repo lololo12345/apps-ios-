@@ -611,6 +611,10 @@ struct TipJarTests {
         #expect(jar.given == 1)
         // UI tests never write to the real defaults.
         #expect(defaults.integer(forKey: "tips.given") == 0)
+        // Each invitation is known by its number and by what was tapped, and nobody has to wait any more.
+        await jar.buy(.round) { _ in throw CancellationError() }
+        #expect(jar.arrivals == [.init(id: 1, tip: .coffee), .init(id: 2, tip: .round)])
+        #expect(jar.purchasing == nil)
     }
 
     @Test func aTapOutsideTheAppStoreExplainsWhy() async {
@@ -624,6 +628,7 @@ struct TipJarTests {
         }
         #expect(jar.explanation == .notInStore)
         #expect(jar.given == 0)
+        #expect(jar.arrivals.isEmpty)
         #expect(jar.purchasing == nil)
     }
 
@@ -685,6 +690,8 @@ struct TipJarTests {
         try store.approveAskToBuyTransaction(identifier: pending.identifier)
         try await waitUntil { jar.given == 1 }
         #expect(jar.given == 1)
+        // Nobody tapped anything this time.
+        #expect(jar.arrivals == [.init(id: 1, tip: nil)])
         #expect(jar.notice == nil)
         try await Task.sleep(for: .milliseconds(500))
         #expect(await unfinishedCount() == 0)

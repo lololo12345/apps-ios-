@@ -7,19 +7,17 @@ import SwiftUI
 struct TipJarSection: View {
     @Environment(TipJar.self) private var jar
     @Environment(\.purchase) private var purchase
-    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.calmMotion) private var calmMotion
-    /// Tips already given when Ajustes opened: only a new one gets confetti.
+    /// Tips already given when Ajustes opened: only the ones that come in after that get confetti.
     @State private var givenBefore: Int?
-    /// The tip tapped last: the confetti of its thanks bursts out of that tile.
-    @State private var tapped: Tip?
 
     var body: some View {
-        // Confetti for a tip given while Ajustes is open, not for the ones from before.
-        let celebrating = givenBefore.map { jar.given > $0 } ?? false
+        let news = jar.arrivals.filter { $0.id > givenBefore ?? .max }
         GlassSection(title: "Invítame a un café", footer: footer, tint: Neon.amber) {
             TipHero()
-            menu(celebrating: celebrating)
+            // Asked here once, and the same answer for the four of them.
+            menu(buying: jar.purchasing, open: jar.isOpen)
+                .overlay { confetti(for: news) }
             if jar.status == .offline {
                 retry
             }
@@ -27,11 +25,8 @@ struct TipJarSection: View {
                 thanks
                     // A tip that arrives without a tap (an Ask to Buy approved later) celebrates from the heart.
                     .overlay(alignment: .leading) {
-                        if celebrating && tapped == nil {
-                            ConfettiBurst(colors: [Neon.rose, Neon.magenta, Neon.amber], count: 30)
-                                .frame(width: 30)
-                                .id(jar.given)
-                        }
+                        bursts(of: news.filter { $0.tip == nil }, [Neon.rose, Neon.magenta, Neon.amber])
+                            .frame(width: 30)
                     }
                     .transition(.pop(calm: calmMotion))
             }
@@ -58,33 +53,32 @@ struct TipJarSection: View {
         }
     }
 
-    /// The four invitations as a little bar menu, two by two; one per line with the largest text sizes.
-    private func menu(celebrating: Bool) -> some View {
-        let perRow = typeSize.isAccessibilitySize ? 1 : 2
-        let rows = stride(from: 0, to: Tip.allCases.count, by: perRow).map { Array(Tip.allCases[$0..<min($0 + perRow, Tip.allCases.count)]) }
-        return VStack(spacing: 10) {
-            ForEach(rows, id: \.first) { row in
-                // Both tiles of a line as tall as the taller one.
-                HStack(spacing: 10) {
-                    ForEach(row) { tip in
-                        // Always tappable: it buys, asks the App Store again, or explains why it can't.
-                        TipTile(tip: tip, price: jar.price(for: tip), open: jar.isOpen,
-                                enabled: jar.purchasing == nil, buying: jar.purchasing == tip) {
-                            tapped = tip
-                            Task { await jar.buy(tip) { try await purchase($0) } }
-                        }
-                        .overlay {
-                            if celebrating && tapped == tip {
-                                ConfettiBurst(colors: tip.colors + [Neon.rose], count: 30)
-                                    .id(jar.given)
-                            }
-                        }
-                    }
-                }
-                .fixedSize(horizontal: false, vertical: true)
+    /// The four invitations as a little bar menu.
+    private func menu(buying: Tip?, open: Bool) -> some View {
+        TipGrid(hugs: true) { tip in
+            // Always tappable: it buys, asks the App Store again, or explains why it can't.
+            TipTile(tip: tip, price: jar.price(for: tip), open: open, enabled: buying == nil, buying: buying == tip) {
+                Task { await jar.buy(tip) { try await purchase($0) } }
             }
         }
         .padding(.vertical, 2)
+    }
+
+    /// The confetti of each invitation bursts out of its tile. In a layer of its own over the whole menu: hung from the tile, it flew behind the
+    /// next ones. Once it has landed it stays there, where nobody sees it, for as long as the menu does.
+    private func confetti(for news: [TipJar.Arrival]) -> some View {
+        TipGrid(hugs: false) { tip in
+            Color.clear
+                .overlay { bursts(of: news.filter { $0.tip == tip }, tip.colors + [Neon.rose]) }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func bursts(of news: [TipJar.Arrival], _ colors: [Color]) -> some View {
+        ZStack {
+            ForEach(news) { _ in ConfettiBurst(colors: colors, count: 30) }
+        }
     }
 
     private var explaining: Binding<Bool> {
@@ -149,6 +143,28 @@ struct TipJarSection: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("tips.thanks")
+    }
+}
+
+/// The places of the four invitations, two by two; one per line with the largest text sizes.
+private struct TipGrid<Cell: View>: View {
+    /// Each line as tall as its taller tile. Otherwise they share the height there is.
+    let hugs: Bool
+    @ViewBuilder let cell: (Tip) -> Cell
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let perRow = typeSize.isAccessibilitySize ? 1 : 2
+        let rows = stride(from: 0, to: Tip.allCases.count, by: perRow).map { Array(Tip.allCases[$0..<min($0 + perRow, Tip.allCases.count)]) }
+        VStack(spacing: 10) {
+            ForEach(rows, id: \.first) { row in
+                HStack(spacing: 10) {
+                    ForEach(row) { tip in cell(tip) }
+                }
+                .fixedSize(horizontal: false, vertical: hugs)
+            }
+        }
     }
 }
 
@@ -255,7 +271,8 @@ private struct TipTile: View {
             }
             .contentShape(shape)
             // While another invitation is on its way, the rest wait, a little faded. Plain shapes, no glass: cheap.
-            .opacity(enabled || buying ? 1 : 0.55)
+            .opacity(waits ? 0.55 : 1)
+            .motion(.smooth(duration: 0.25), value: waits)
         }
         .buttonStyle(PressableStyle())
         .disabled(!enabled)
@@ -265,6 +282,7 @@ private struct TipTile: View {
     }
 
     private var tint: Color { tip.colors.first ?? Neon.amber }
+    private var waits: Bool { !enabled && !buying }
 
     private var priceTag: some View {
         ZStack {
@@ -278,6 +296,7 @@ private struct TipTile: View {
                     .tint(open && !tint.isBright ? Color.white : Neon.ink)
             }
         }
+        .motion(.smooth(duration: 0.25), value: buying)
         .font(.subheadline.weight(.bold))
         .monospacedDigit()
         .lineLimit(1)

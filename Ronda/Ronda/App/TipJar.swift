@@ -114,6 +114,14 @@ final class TipJar {
         }
     }
 
+    /// An invitation that has come in since the app opened.
+    struct Arrival: Identifiable, Equatable, Sendable {
+        /// Which one it is, counting all of them from the first.
+        let id: Int
+        /// The tile that was tapped for it. One that comes by itself (an Ask to Buy approved later) has none.
+        let tip: Tip?
+    }
+
     /// Buys a product. Ajustes passes SwiftUI's purchase action (Apple's sheet on the right window); tests, `purchase()`.
     typealias Purchaser = @MainActor (Product) async throws -> Product.PurchaseResult
 
@@ -125,6 +133,8 @@ final class TipJar {
     private(set) var purchasing: Tip?
     /// Tips given from this iPhone, for the thank-you row.
     private(set) var given: Int
+    /// Those of them that have come in since the app opened, one after another: each has its confetti.
+    private(set) var arrivals: [Arrival] = []
     /// A pending purchase (Ask to Buy) or an error, shown under the tips.
     private(set) var notice: String?
     /// A tip was tapped and can't be bought here: the alert that says why.
@@ -226,7 +236,8 @@ final class TipJar {
         guard purchasing == nil else { return }
         say(nil)
         purchasing = tip
-        defer { purchasing = nil }
+        // Unless it ended with an invitation, which has already seen to it (`thank`).
+        defer { if purchasing != nil { purchasing = nil } }
         if status != .ready { await load() }
         guard status == .ready, uiTesting || products[tip] != nil else {
             explain(status == .offline ? .offline : .notInStore)
@@ -238,14 +249,14 @@ final class TipJar {
         }
         if uiTesting {
             if testStore == "slow" { try? await Task.sleep(for: .seconds(6)) }
-            thank(haptic: true)
+            thank(for: tip)
             return
         }
         guard let product = products[tip] else { return }
         do {
             switch try await purchase(product) {
             case .success(let result):
-                await settle(result, tapped: true)
+                await settle(result, for: tip)
             case .pending:
                 say("La invitación está pendiente de aprobación. Cuando se apruebe, llegará sola.")
             case .userCancelled:
@@ -260,17 +271,18 @@ final class TipJar {
 
     /// Finishes every tip transaction and thanks each one once. Refunds and unverified ones are finished too (a tip
     /// unlocks nothing), so StoreKit never replays them, but they are never counted.
-    func settle(_ result: VerificationResult<StoreKit.Transaction>, tapped: Bool) async {
+    /// - Parameter tapped: the tile somebody has just tapped for it, if this is the answer to a tap.
+    func settle(_ result: VerificationResult<StoreKit.Transaction>, for tapped: Tip?) async {
         switch result {
         case .verified(let transaction):
             await transaction.finish()
             guard Tip(productID: transaction.productID) != nil, transaction.revocationDate == nil,
                   thanked.insert(transaction.id).inserted else { return }
             say(nil)
-            thank(haptic: tapped)
+            thank(for: tapped)
         case .unverified(let transaction, _):
             await transaction.finish()
-            if tapped { say("Apple no ha podido confirmar la invitación. Si se ha cobrado, te llegará el recibo.") }
+            if tapped != nil { say("Apple no ha podido confirmar la invitación. Si se ha cobrado, te llegará el recibo.") }
         }
     }
 
@@ -281,7 +293,7 @@ final class TipJar {
         // Off the main thread: it waits for the whole life of the app, and only hops over to settle a transaction.
         updates = Task.detached(priority: .utility) { [weak self] in
             for await result in StoreKit.Transaction.updates {
-                await self?.settle(result, tapped: false)
+                await self?.settle(result, for: nil)
             }
         }
     }
@@ -297,12 +309,17 @@ final class TipJar {
         withAnimation(.smooth) { notice = note }
     }
 
-    private func thank(haptic: Bool) {
-        withAnimation(.snappy) { given += 1 }
-        // No buzz in the middle of a game for an Ask to Buy approved later.
-        if haptic { Haptics.success() }
+    /// Everything that an invitation changes, at once: the thanks, the confetti and the end of the wait of the other tiles.
+    private func thank(for tapped: Tip?) {
+        withAnimation(.snappy) {
+            given += 1
+            arrivals.append(Arrival(id: given, tip: tapped))
+            if tapped != nil { purchasing = nil }
+        }
         // One small number after a purchase, never on a game tap: fine on the main thread.
         if !uiTesting { defaults.set(given, forKey: Self.givenKey) }
+        // No buzz in the middle of a game for an Ask to Buy approved later.
+        if tapped != nil { Haptics.success() }
     }
 
     func retry() async {
