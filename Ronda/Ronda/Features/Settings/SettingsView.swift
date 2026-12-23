@@ -441,9 +441,13 @@ struct GameVisibilityView: View {
     @Environment(\.calmMotion) private var calmMotion
     /// The row on its way to another place.
     @State private var drag = TileDrag()
+    /// How many of its games there are. All of them, but in a rehearsal: iOS learns the same from a couple, in a fraction of the time.
+    private let rows: Int
+
+    init(rows: Int = .max) { self.rows = rows }
 
     var body: some View {
-        let order = GameOrder.complete(session.gameOrder)
+        let order = GameOrder.complete(session.gameOrder).prefix(rows)
         ScrollView {
             VStack(spacing: 16) {
                 ScreenTitle(title: "Juegos visibles", colors: [Neon.cyan, Neon.violet])

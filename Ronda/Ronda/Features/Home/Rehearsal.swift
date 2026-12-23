@@ -71,7 +71,7 @@ enum Rehearsal {
             Piece("ajustes") { HomeSheet(sheet: .settings) {} },
         ]
         let score = [Piece("marcador") { HomeSheet(sheet: .scoreboard) {} }]
-        let beyondSettings = [Piece("juegos visibles") { GameVisibilityView() }] + CustomCardsView.pieces
+        let beyondSettings = [Piece("juegos visibles") { GameVisibilityView(rows: 2) }] + CustomCardsView.pieces
         return [basics, Array(plays.prefix(1)), hot, players, rules, Array(plays.dropFirst().prefix(5)), settings, score, Array(plays.dropFirst(6)),
                 beyondSettings].flatMap { $0 }
     }
