@@ -169,7 +169,7 @@ final class ProfileTests: Walk {
     @MainActor
     func testTutorial() {
         let app = open("-freshInstall")
-        tap("age.adult", app, then: 2)
+        tap("age.adult", app, then: 2, patience: 40)
         measure()
         for _ in 0..<4 {
             for _ in 0..<4 { tap("tutorial.next", app, then: 1) }

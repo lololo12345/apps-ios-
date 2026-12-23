@@ -92,6 +92,7 @@ struct HomeView: View {
 
             HomeVeil(mode: mode)
         }
+        .background { FingerWatch(fingers: conductor.fingers).frame(width: 1, height: 1) }
         .onChange(of: consentAccepted) { _, accepted in
             guard accepted else { return }
             supply.need(.hot)
@@ -572,7 +573,7 @@ private struct HomeStock: ViewModifier {
     func body(content: Content) -> some View {
         content.task(id: order) {
             guard let order, (try? await Task.sleep(for: .seconds(0.9))) != nil else { return }
-            await supply.fill(order.sections, games: order.games)
+            await supply.fill(order.sections, games: order.games) { conductor.fingers.down == 0 }
             // The bench measures what things take the first time, and the UI tests go straight to what they open.
             guard !Task.isCancelled, !LaunchOptions.isUnitTesting, !LaunchOptions.holdsStill else { return }
             // Of the games of both sections, once: they are the same screens.

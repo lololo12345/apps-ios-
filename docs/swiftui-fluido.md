@@ -49,6 +49,8 @@ son los de un iPhone.
   arrancar y le pone el «+» verde de copiar. `GameReorder`: un reconocedor propio en la lista (0,4 s quieto), una copia pintada que sigue al dedo
   solo con su dibujo, y los demás cambian de sitio con su `Layout`, que apunta dónde queda cada hueco (`PlaceMap`). Medir las fichas con
   `onGeometryChange` no vale: mientras se mueven da sitios intermedios, y dos vecinas se cambian una y otra vez.
+- La lista que sigue sola cuando se lleva algo al borde: el latido lo da SwiftUI (`EdgeBeat`, un `TimelineView`). Con un `UIUpdateLink` puesto a
+  mitad de un toque, iOS cerraba la app.
 - Los colores que cambian de una página a otra siguen al dedo (`onScrollGeometryChange` en un objeto que solo leen ellos).
 - Al cambiar de claro a oscuro, sin `withAnimation`: todos los textos se funden debajo de la foto que se desvanece.
 
@@ -65,14 +67,21 @@ son los de un iPhone.
 ## Abrir y cerrar
 - El trabajo de abrir se reparte por todo el árbol: lo que ayuda es que haya menos vistas y menos modificadores, o hacerlo antes o a trozos. Una
   pantalla larga: primero lo que se ve, y el resto cuando ya está quieta (`TileSupply`, `SettingsView`).
-- Montar una pantalla de antemano en un `UIHostingController` que no está en ninguna ventana no hace nada: SwiftUI no la construye hasta que
-  se va a ver, y luego tarda lo mismo.
+- **La primera vez que se abre algo cuesta el doble o más** (Swift busca los tipos, iOS lee símbolos y letras). Se ensaya mientras nadie toca la
+  portada (`Rehearsal`): cada pantalla se mide en un `UIHostingController` que no está en ninguna ventana, y luego se abre como si fuera la
+  segunda vez (Ajustes, de 1,8 a 0,7 s de procesador en la CI). Hay que pedirle el tamaño (`sizeThatFits`): solo con crearlo, SwiftUI no hace nada. En
+  trozos pequeños, y lo que usan todas va primero, solo.
+- Lo que se prepara de antemano se para **en cuanto un dedo toca la pantalla**, no cuando la lista se mueve (`Fingers`): entre una cosa y la otra
+  caben cuatro ensayos, y la ficha que se quería levantar llega tarde.
 - Lo que despierta a otro servicio del iPhone, fuera del hilo principal: solo preguntar a `CMMotionManager` si hay sensor paraba la pantalla entre
   0,3 y 4 s al abrir un juego (`TiltSensor`, con su `actor`).
 - Dos fases que enseñan la misma tarjeta (antes y después de revelar) van en el mismo `case`: en dos, SwiftUI la quita y pone otra igual, aunque el
   `.id` no cambie.
-- Al abrir y al cerrar una hoja, iOS cambia un rasgo interno del cristal en la pantalla de debajo y vuelve a dibujar todos sus textos. Es cosa
-  suya. El tinte sí se puede sujetar (`KeepsItsTint`), pero solo en la pantalla de debajo de todas.
+- Al abrir y al cerrar una hoja, iOS cambia un rasgo interno del cristal en la pantalla de debajo: cada cristal se rehace, y los textos que rodea se
+  vuelven a dibujar. Es cosa suya: 9 ms si debajo no hay cristal, 90 con 16 fichas en un `GlassEffectContainer` y 180 con 16 cristales sueltos.
+  El tinte sí se puede sujetar (`KeepsItsTint`), pero solo en la pantalla de debajo de todas.
+- Al terminar de cerrarse una hoja, iOS la desmonta entera de una vez y no se entera del siguiente toque hasta que acaba: cuanto más larga es la
+  página, más tarda.
 - Antes de abrir una hoja con un campo enfocado debajo, `endEditing(true)`: al cerrarla, el teclado vuelve y descoloca el fondo.
 - La neblina que iOS pone bajo la barra de una hoja se calcula en cada fotograma y, al pasar de oscuro a claro, se queda oscura:
   `scrollEdgeEffectHidden` y un velo propio (`nightPage`).
@@ -104,6 +113,10 @@ son los de un iPhone.
 - Un botón `.glassProminent` que pasa de apagado a encendido toma su color al instante, pero el texto sigue blanco un tercio de segundo: el que
   espera a que se elija algo va pintado (`BigButton(waits: true)`).
 - El cristal pequeño cambia de claro a oscuro él solo, y tarde. Es cosa del sistema.
+- Un cristal que no toca ver, dentro de un `GlassEffectContainer`, se saca de la pantalla con un `.offset` de verdad. Con `.opacity(0)` sigue
+  costando, y el grupo entero se compone aparte.
+- `foregroundStyle` con dos o tres niveles en un contenedor pone los símbolos de dentro en modo paleta (cada capa, de un color): un nivel, y el
+  tono apagado con un estilo propio.
 
 ## Toques
 - `onTapGesture` se rinde si el iPhone está ocupado entre que el dedo baja y sube: un selector perdía toques. Un reconocedor propio (`SteadyTap`)

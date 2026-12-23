@@ -26,8 +26,19 @@ enum Rehearsal {
     /// Everything that opens from the home, what is most likely to be needed soon first.
     /// - Parameter games: those of the home, in the order of its tiles.
     static func pieces(games: [ActiveGame]) -> [Piece] {
+        // The very first thing takes the longest, whatever it is: what nearly every game has goes ahead of them all, in small pieces.
+        let basics = [
+            Piece("botón") { BigButton(title: "Siguiente", symbol: "arrow.right", tint: Neon.violet) {} },
+            Piece("carta") { PromptCardView(text: "Carta", colors: [Neon.violet, Neon.cyan], eyebrow: "Carta", symbol: "sparkles") },
+            Piece("barra") { GameScaffold(game: .neverHave, mode: .normal) { Color.clear } controls: { EmptyView() } },
+        ]
         let plays = games.map { game in Piece("juego \(game.kind.rawValue)") { GameRouter(game: game) } }
-        let players = [Piece("jugadores: lista") { PlayersView() }, Piece("jugadores") { HomeSheet(sheet: .players) {} }]
+        let players = [
+            Piece("lista") { List { Text("Lista") } },
+            Piece("jugadores: nombre") { PlayerEntry() },
+            Piece("jugadores: lista") { PlayersView() },
+            Piece("jugadores") { HomeSheet(sheet: .players) {} },
+        ]
         // The whole sheet comes last: by then most of it is known.
         let settings = [
             Piece("ajustes: aspecto") { AppearanceSettings() },
@@ -44,7 +55,8 @@ enum Rehearsal {
             Piece("ajustes") { HomeSheet(sheet: .settings) {} },
         ]
         let score = [Piece("marcador") { HomeSheet(sheet: .scoreboard) {} }]
-        return [Array(plays.prefix(1)), players, Array(plays.dropFirst().prefix(5)), settings, score, Array(plays.dropFirst(6))].flatMap { $0 }
+        return [basics, Array(plays.prefix(1)), players, Array(plays.dropFirst().prefix(5)), settings, score, Array(plays.dropFirst(6))]
+            .flatMap { $0 }
     }
 
     /// One after another, whenever `isGoodMoment` says so, until the task is cancelled: something opens, and the rest will have to wait.

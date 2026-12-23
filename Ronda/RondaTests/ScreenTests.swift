@@ -533,6 +533,54 @@ struct ScreenTests {
         for mode in PartyMode.allCases { #expect(supply.count(in: mode) >= games[mode] ?? 0) }
     }
 
+    /// With a finger on the screen the next tile waits for it to go; not for ever, though: it may be holding another one near the edge.
+    @Test func theRestOfTheTilesMakeWayForAFinger() async {
+        let games = [PartyMode.normal: TileSupply.screenful + 2]
+        var looks = 0
+        let patient = TileSupply()
+        await patient.fill([.normal], games: games, pause: .zero) {
+            looks += 1
+            return looks > 5
+        }
+        #expect(looks == 7, "Six for the first tile and one for the second")
+        #expect(patient.count(in: .normal) >= TileSupply.screenful + 2)
+        looks = 0
+        let tired = TileSupply()
+        await tired.fill([.normal], games: games, pause: .zero) {
+            looks += 1
+            return false
+        }
+        #expect(looks < 100 && tired.count(in: .normal) >= TileSupply.screenful + 2)
+    }
+
+    /// Whatever can wait does, from the moment a finger lands until a while after the last one has gone.
+    @Test func whatCanWaitKnowsAboutEveryFinger() async throws {
+        let fingers = Fingers()
+        fingers.changed(to: 1)
+        #expect(!fingers.areAway(for: .zero))
+        fingers.changed(to: 2)
+        fingers.changed(to: 1)
+        #expect(!fingers.areAway(for: .zero), "One of them is still there")
+        fingers.changed(to: 0)
+        #expect(!fingers.areAway(for: .seconds(30)))
+        try await Task.sleep(for: .milliseconds(30))
+        #expect(fingers.areAway(for: .milliseconds(20)))
+    }
+
+    /// The post hears of the fingers from the window it is in, without taking them from anybody.
+    @Test func thePostListensToItsWindow() throws {
+        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        let before = window.gestureRecognizers?.count ?? 0
+        let post = FingerWatch.Post(frame: .zero)
+        window.addSubview(post)
+        let listeners = window.gestureRecognizers ?? []
+        #expect(listeners.count == before + 1)
+        #expect(listeners.last.map { !$0.cancelsTouchesInView && !$0.delaysTouchesBegan && !$0.delaysTouchesEnded } == true)
+        post.removeFromSuperview()
+        #expect((window.gestureRecognizers?.count ?? 0) == before)
+    }
+
     @Test func aSectionHasAScreenfulOfTilesAsSoonAsItIsNeeded() {
         let supply = TileSupply()
         supply.start(.hot)
@@ -584,9 +632,9 @@ struct RehearsalTests {
 
         let games = GameKind.allCases.map { ActiveGame(kind: $0, mode: $0.belongs(to: .normal) ? .normal : .hot) }
         let pieces = Rehearsal.pieces(games: games)
-        // Every game and every sheet, each one once, and the first game before anything else.
+        // Every game and every sheet, each one once. What they all share goes ahead, and then the first game before anything else.
         #expect(Set(pieces.map(\.name)).count == pieces.count)
-        #expect(pieces.first?.name == "juego \(games[0].kind.rawValue)")
+        #expect(pieces.map(\.name).prefix(4) == ["botón", "carta", "barra", "juego \(games[0].kind.rawValue)"])
         #expect(games.allSatisfy { game in pieces.contains { $0.name == "juego \(game.kind.rawValue)" } })
         for piece in pieces { Rehearsal.rehearse(piece, session: session, tips: tips) }
 

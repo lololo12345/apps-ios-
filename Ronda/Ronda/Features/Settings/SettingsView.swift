@@ -7,6 +7,16 @@ struct SettingsView: View {
     /// How much of what comes after the first two groups is already built (everything: `Self.laterSteps`).
     @State private var built = 0
     private static let laterSteps = 8
+    /// What fits on the tallest screen while the page is at the top, and one group more.
+    private static let screenful = 2
+    /// The sheet is going away for good.
+    @State private var leaving = false
+    @State private var place = PagePlace()
+
+    /// Nobody draws anything because of it.
+    private final class PagePlace {
+        var isAtTop = true
+    }
 
     var body: some View {
         NavigationStack {
@@ -38,13 +48,9 @@ struct SettingsView: View {
                 .padding(.bottom, 32)
             }
             .scrollIndicators(.hidden)
-            .task {
-                // The first pause lets the sheet set off, and the second, arrive.
-                while built < Self.laterSteps {
-                    let pause = built == 0 ? 20 : built == 1 ? 380 : 30
-                    guard (try? await Task.sleep(for: .milliseconds(pause))) != nil else { return }
-                    built += 1
-                }
+            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top < 8 } action: { place.isAtTop = $1 }
+            .task(id: leaving) {
+                if leaving { await clearAway() } else { await build() }
             }
             .nightPage([Neon.violet, Neon.cyan])
             // The title lives in the content (ScreenTitle): the bar only holds «Listo».
@@ -55,10 +61,30 @@ struct SettingsView: View {
                 }
             }
         }
+        .background { FarewellWatch { leaving = $0 } }
         .presentationBackground(Neon.canvas)
         // A sheet already on screen does not pick up the app's new colour scheme by itself: switching
         // Apariencia here must repaint the sheet too, not only the screen behind it.
         .preferredColorScheme(session.appearance.colorScheme)
+    }
+
+    private func build() async {
+        // The first pause lets the sheet set off, and the second, arrive.
+        while built < Self.laterSteps {
+            let pause = built == 0 ? 20 : built == 1 ? 380 : 30
+            guard (try? await Task.sleep(for: .milliseconds(pause))) != nil else { return }
+            built += 1
+        }
+    }
+
+    /// The groups that nobody can see go first, one by one, while the phone takes the sheet down by itself. Left for when it is gone, iOS clears
+    /// the whole page away at once, and the home does not feel the next finger until it has finished.
+    private func clearAway() async {
+        guard place.isAtTop, (try? await Task.sleep(for: .milliseconds(60))) != nil else { return }
+        while built > Self.screenful {
+            built -= 1
+            guard (try? await Task.sleep(for: .milliseconds(16))) != nil else { return }
+        }
     }
 }
 

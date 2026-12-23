@@ -443,6 +443,11 @@ final class RondaUITests: WatchedTestCase {
         // Liquid Glass takes a moment to adapt to the new appearance.
         Thread.sleep(forTimeInterval: 1.5)
         snapshot("33-settings-light", app)
+        // Pulled down a little and let go, the sheet comes back up, whole: everything after this still finds what lies further down.
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
+        edge.press(forDuration: 0.05, thenDragTo: edge.withOffset(CGVector(dx: 0, dy: 70)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        Thread.sleep(forTimeInterval: 0.8)
+        XCTAssertTrue(app.switches["settings.sober"].isHittable, "The sheet has not come back")
         // The new options further down: penalties, turns, times, screen.
         app.swipeUp()
         Thread.sleep(forTimeInterval: 0.5)

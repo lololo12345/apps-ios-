@@ -1134,6 +1134,14 @@ extension View {
 }
 extension UIViewRepresentable { public var body: Never { fatalError() }; public static func dismantleUIView(_ uiView: UIViewType, coordinator: Coordinator) {} }
 extension UIViewRepresentable where Coordinator == Void { public func makeCoordinator() {} }
+@MainActor @preconcurrency public protocol UIViewControllerRepresentable: View where Body == Never {
+    associatedtype UIViewControllerType: UIViewController
+    func makeUIViewController(context: Context) -> UIViewControllerType
+    func updateUIViewController(_ uiViewController: UIViewControllerType, context: Context)
+    typealias Context = UIViewControllerRepresentableContext<Self>
+}
+extension UIViewControllerRepresentable { public var body: Never { fatalError() } }
+@MainActor @preconcurrency public struct UIViewControllerRepresentableContext<R: UIViewControllerRepresentable> {}
 @MainActor @preconcurrency public struct UIViewRepresentableContext<R: UIViewRepresentable> { public var coordinator: R.Coordinator { fatalError() }; public var environment: EnvironmentValues { fatalError() }; public var transaction: Transaction { fatalError() } }
 @MainActor @preconcurrency public protocol UIGestureRecognizerRepresentable {
     associatedtype UIGestureRecognizerType: UIGestureRecognizer

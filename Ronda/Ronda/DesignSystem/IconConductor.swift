@@ -38,6 +38,8 @@ final class IconConductor {
     @ObservationIgnored private var lastTouch = Date.now
     @ObservationIgnored private var lastGesture = Date.distantPast
     @ObservationIgnored private var last: GameKind?
+    /// Those on the screen, wherever they are.
+    @ObservationIgnored let fingers = Fingers()
     /// Games opened since the app started.
     @ObservationIgnored private var opened: Set<GameKind> = []
     /// The game just opened: the next wave starts from its tile.
@@ -115,7 +117,9 @@ final class IconConductor {
 
     /// Nobody is touching anything and no wave is going round: a good moment for whatever keeps the phone busy for an instant. The gestures
     /// themselves don't mind, since the system plays them (see `LivingSymbol`), but the next one of a wave would come late.
-    var isResting: Bool { !isQuiet && Date.now.timeIntervalSince(lastTouch) > 1 && Date.now.timeIntervalSince(lastGesture) > 0.3 }
+    var isResting: Bool {
+        !isQuiet && fingers.areAway(for: .seconds(1)) && Date.now.timeIntervalSince(lastTouch) > 1 && Date.now.timeIntervalSince(lastGesture) > 0.3
+    }
 
     // MARK: - Choosing
 

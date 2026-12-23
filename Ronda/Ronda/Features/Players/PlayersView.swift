@@ -145,7 +145,7 @@ private struct PlayerSeat: View {
 }
 
 /// The name field and its warning: the draft lives here, so each letter typed redraws only this.
-private struct PlayerEntry: View {
+struct PlayerEntry: View {
     @Environment(PartySession.self) private var session
     @Environment(\.calmMotion) private var calmMotion
     @Environment(\.dynamicTypeSize) private var typeSize

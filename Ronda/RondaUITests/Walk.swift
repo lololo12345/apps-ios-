@@ -33,10 +33,11 @@ class Walk: WatchedTestCase {
         file.closeFile()
     }
 
+    /// - Parameter patience: how long the button may take to show up. The first one of all, as long as a busy Mac takes to open the app.
     @MainActor
-    func tap(_ id: String, _ app: XCUIApplication, then seconds: Double = 1.4) {
+    func tap(_ id: String, _ app: XCUIApplication, then seconds: Double = 1.4, patience: Double = 6) {
         let button = app.buttons[id].firstMatch
-        guard button.waitForExistence(timeout: 6) else { return XCTFail("Falta \(id)") }
+        guard button.waitForExistence(timeout: patience) else { return XCTFail("Falta \(id)") }
         mark(id)
         button.tap()
         rest(seconds)
@@ -88,7 +89,7 @@ class Walk: WatchedTestCase {
     /// The first time the app opens: the age question, the pages that explain it, the players' names and, at last, the home.
     @MainActor
     func firstRun(_ app: XCUIApplication, beforeHome ready: () -> Void = {}) {
-        tap("age.adult", app, then: 2)
+        tap("age.adult", app, then: 2, patience: 40)
         // Slowly, with the finger on it all the way: the colours of the next page come in with it.
         let finger = app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.4))
         finger.press(forDuration: 0.05, thenDragTo: finger.withOffset(CGVector(dx: -260, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0)

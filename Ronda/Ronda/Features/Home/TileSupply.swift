@@ -41,13 +41,19 @@ final class TileSupply {
     }
 
     /// Makes whatever these sections lack, the first one first, until the task is cancelled: somebody needs the phone for something else.
-    /// - Parameter games: how many each of them has.
-    func fill(_ sections: [PartyMode], games: [PartyMode: Int], pause: Duration = .milliseconds(30)) async {
+    /// - Parameters:
+    ///   - games: how many each of them has.
+    ///   - isGoodMoment: with a finger on the screen, the next one waits; not for long, since it may be carrying a tile to where they are missing.
+    func fill(_ sections: [PartyMode], games: [PartyMode: Int], pause: Duration = .milliseconds(30), isGoodMoment: () -> Bool = { true }) async {
         for section in sections {
             start(section)
             while counts[section] ?? Self.screenful < games[section] ?? 0 {
                 // Between one and the next, whatever is moving moves on.
-                guard (try? await Task.sleep(for: pause)) != nil else { return }
+                var patience = 25
+                repeat {
+                    guard (try? await Task.sleep(for: pause)) != nil else { return }
+                    patience -= 1
+                } while !isGoodMoment() && patience > 0
                 counts[section] = (counts[section] ?? Self.screenful) + 1
             }
             complete(section)

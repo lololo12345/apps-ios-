@@ -116,8 +116,12 @@ open class NSItemProvider: NSObject, @unchecked Sendable {
     public func location(in view: UIView?) -> CGPoint { .zero }
     public var timestamp: TimeInterval { 0 }
     public var view: UIView? { nil }
+    public enum Phase: Int, Sendable { case began, moved, stationary, ended, cancelled }
+    public var phase: Phase { .began }
 }
-@MainActor public final class UIEvent: NSObject {}
+@MainActor public final class UIEvent: NSObject {
+    public var allTouches: Set<UITouch>? { nil }
+}
 
 public final class UIColor: NSObject, @unchecked Sendable {
     public static var systemPink: UIColor { UIColor(white: 0, alpha: 1) }
@@ -302,6 +306,7 @@ public final class UIBezierPath: NSObject {
     }
     public class func animate(withDuration duration: TimeInterval, delay: TimeInterval, options: AnimationOptions = [],
                               animations: @escaping () -> Void, completion: ((Bool) -> Void)? = nil) {}
+    public var gestureRecognizers: [UIGestureRecognizer]? { nil }
     public func addGestureRecognizer(_ recognizer: UIGestureRecognizer) {}
     public func removeGestureRecognizer(_ recognizer: UIGestureRecognizer) {}
     open func layoutSubviews() {}
@@ -317,6 +322,18 @@ public final class UIBezierPath: NSObject {
     public var view: UIView! { get { nil } set {} }
     public var traitCollection: UITraitCollection { UITraitCollection(userInterfaceStyle: .dark) }
     public var overrideUserInterfaceStyle: UIUserInterfaceStyle { get { .unspecified } set {} }
+    public var parent: UIViewController? { nil }
+    public var isBeingDismissed: Bool { false }
+    public var transitionCoordinator: (any UIViewControllerTransitionCoordinator)? { nil }
+    open func viewWillAppear(_ animated: Bool) {}
+    open func viewWillDisappear(_ animated: Bool) {}
+}
+@MainActor public protocol UIViewControllerTransitionCoordinatorContext: NSObjectProtocol {
+    var isCancelled: Bool { get }
+    var isInteractive: Bool { get }
+}
+@MainActor public protocol UIViewControllerTransitionCoordinator: UIViewControllerTransitionCoordinatorContext {
+    func notifyWhenInteractionChanges(_ handler: @escaping (any UIViewControllerTransitionCoordinatorContext) -> Void)
 }
 @MainActor public final class UIViewPropertyAnimator: NSObject {
     public init(duration: TimeInterval, controlPoint1: CGPoint, controlPoint2: CGPoint, animations: (() -> Void)? = nil) {}
@@ -368,6 +385,7 @@ extension UIGestureRecognizerDelegate {
     public var state: State = .possible
     public var view: UIView? { nil }
     public var cancelsTouchesInView = true
+    public var delaysTouchesBegan = false
     public var delaysTouchesEnded = true
     open func location(in view: UIView?) -> CGPoint { .zero }
     open func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {}
