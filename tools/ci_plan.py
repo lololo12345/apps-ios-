@@ -26,7 +26,7 @@ ANDROID_TOOLS = ("tools/new_android_app.py", "tools/android/")
 # Tools that no app is built with: they read what a run left behind (screenshots, samples), check the code before a push,
 # or are this very plan, which every run tries.
 READING_TOOLS = ("tools/contact_sheet.py", "tools/profile_report.py", "tools/meter_report.py", "tools/profile/", "tools/apple-stubs/",
-                 "tools/check_swift.sh", "tools/check_types.sh", "tools/ci_plan.py")
+                 "tools/check_swift.sh", "tools/check_types.sh", "tools/run_logic_tests.sh", "tools/ci_plan.py")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 

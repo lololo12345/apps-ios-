@@ -457,5 +457,13 @@ public enum UIKeyboardType: Int, Sendable { case `default`, asciiCapable, number
 // Foundation on Darwin has these; swift-corelibs-foundation does not.
 extension ProcessInfo { public var isLowPowerModeEnabled: Bool { false }; public enum ThermalState: Int, Sendable { case nominal, fair, serious, critical }; public var thermalState: ThermalState { .nominal }; public static let thermalStateDidChangeNotification = NSNotification.Name("") }
 extension NSNotification.Name { public static let NSProcessInfoPowerStateDidChange = NSNotification.Name("") }
-extension Array { public mutating func move(fromOffsets source: IndexSet, toOffset destination: Int) {}; public mutating func remove(atOffsets offsets: IndexSet) {} }
+// These do what they say: the logic counts on them (`tools/run_logic_tests.sh`).
+extension Array {
+    public mutating func move(fromOffsets source: IndexSet, toOffset destination: Int) {
+        let moved = source.map { self[$0] }, before = source.filter { $0 < destination }.count
+        remove(atOffsets: source)
+        insert(contentsOf: moved, at: destination - before)
+    }
+    public mutating func remove(atOffsets offsets: IndexSet) { for index in offsets.reversed() { remove(at: index) } }
+}
 extension NSString { public func size(withAttributes a: [NSAttributedString.Key: Any]? = nil) -> CGSize { .zero } }

@@ -319,7 +319,7 @@ struct DisplaySettings: ViewModifier {
             // draws it again on every frame until it ends, though nothing in it may change but its place. Whatever has to change softly says
             // how, and only moves and fades (`phrase`, `Rolling`).
             .contentTransition(.identity)
-            .transaction { speed.adjust(&$0) }
+            .transaction { @Sendable in speed.adjust(&$0) }
     }
 }
 

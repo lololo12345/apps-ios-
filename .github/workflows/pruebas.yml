@@ -125,6 +125,15 @@ jobs:
                       subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "72", "-Z", "1100", source, "--out",
                                       os.path.join("pruebas", "capturas", name + ".jpg")], capture_output=True)
           PY
+          # Si se ha cerrado en una prueba de lógica, el informe lo guarda Xcode con lo suyo, y el del Mac puede tardar.
+          mkdir -p diagnostico
+          if [ -d Pruebas.xcresult ]; then xcrun xcresulttool export diagnostics --path Pruebas.xcresult --output-path diagnostico || true; fi
+          if grep -q "Restarting after unexpected exit" pruebas/registro.log 2>/dev/null; then
+            for _ in $(seq 1 8); do ls ~/Library/Logs/DiagnosticReports/"$APP"-*.ips >/dev/null 2>&1 && break; sleep 5; done
+            ls -la ~/Library/Logs/DiagnosticReports || true
+            find diagnostico -type f | head -40
+          fi
+          find diagnostico -type f \( -name '*.ips' -o -name '*.crash' \) -exec cp {} pruebas/ \; || true
           cp ~/Library/Logs/DiagnosticReports/"$APP"-*.ips pruebas/ 2>/dev/null || true
           # Lo que iOS dijo al cerrarla, con sus palabras: el informe solo trae la lista de llamadas.
           xcrun simctl spawn "$SIM_ID" log show --last 45m --style compact --predicate "process == \"$APP\" AND (eventMessage CONTAINS \"Terminating app\" \

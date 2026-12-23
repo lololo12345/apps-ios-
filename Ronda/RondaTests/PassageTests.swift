@@ -8,6 +8,8 @@ import UIKit
 @MainActor
 @Suite("Entradas y salidas", .serialized)
 struct PassageTests {
+    init() { LastWords.listen() }
+
     /// One way of coming in and going away, and how far from its place it starts and ends.
     private struct Way {
         let name: String

@@ -51,7 +51,8 @@ struct AsMeasured: Layout {
 extension View {
     /// An effect with a pace of its own, for something that was going to move anyway. What it is put on keeps the one it had. With none, all alike.
     func paced<V: View>(_ pace: Animation?, @ViewBuilder _ effect: (PlaceholderContentView<Self>) -> V) -> some View {
-        transaction({ transaction in
+        // `@Sendable`: SwiftUI asks for the pace again as things move, from a thread of its own.
+        transaction({ @Sendable transaction in
             if let pace, !transaction.disablesAnimations { transaction.animation = pace }
         }, body: effect)
     }

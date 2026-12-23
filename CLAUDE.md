@@ -36,6 +36,9 @@
    `tools/check_types.sh <App>` comprueba además los TIPOS de las pantallas y los tests, y los errores de concurrencia de Swift 6, en unos
    25 segundos (con copias de las firmas de Apple en `tools/apple-stubs/`): pásalo también antes de cada push. Si dice «cannot find X» de algo que existe en iOS,
    añade su firma ahí.
+   `tools/run_logic_tests.sh <App>` pasa aquí, en menos de un minuto, las pruebas que no necesitan un iPhone (reglas, mazos, contenido, lo que se guarda),
+   cada suite por su lado: no esperes un cuarto de hora a que la CI diga que una carta está repetida. Como el anterior, solo con las apps cuyas librerías
+   de Apple estén en `tools/apple-stubs/` (Ronda y las recién creadas).
 3. Push a `main`: la CI solo compila y prueba las apps que han cambiado (`tools/ci_plan.py`). Si cambian `tools/`
    (generador, plantillas), genera y prueba solo «Plantilla»; si cambia `ios.yml`, prueba todas las apps.
 4. Revisa SIEMPRE las capturas antes de entregar: `python3 -I tools/contact_sheet.py <carpeta> hoja.jpg`.
@@ -178,6 +181,8 @@
   la de al lado. Y comprueba que se ha abierto esa.
 - Cierra las hojas con su botón (con identificador), no con gestos.
 - `snapshot` espera medio segundo para no capturar transiciones a medias.
+- En la CI las capturas se sacan con la app quieta, y lo que solo pasa con las animaciones en marcha no sale en ellas (la frase cortada de La Bomba).
+  Antes de entregar, `pruebas.yml` con `vivo` las saca con todo en movimiento (Ronda), y con `repaso` iOS dice en cada una lo que ve mal él mismo.
 - La CI repite una vez un test de interfaz que falla (`-retry-tests-on-failure`): un fallo que se repite es un error real.
 - Si un trabajo de la CI sale «cancelled» sin pasos, GitHub no encontró un Mac: relánzalo, no es un fallo del código. Cada trabajo tiene tres
   turnos: al pedirlo, a los 5 minutos justos y a los 10; a los 15 se da por perdido. Lo que antes lo consigue es esperar al segundo turno y, si

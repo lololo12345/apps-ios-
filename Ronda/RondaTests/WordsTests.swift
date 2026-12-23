@@ -8,13 +8,18 @@ import UIKit
 @MainActor
 @Suite("Textos enteros", .serialized)
 struct WordsTests {
-    private enum Way: String, CaseIterable {
+    private enum Way: String {
         case still = "quietas"
         case bare = "con un efecto a secas"
         case column = "en una columna, con un efecto a secas"
+        case measured = "con un efecto a secas y su tamaño guardado"
+        case paced = "con un efecto a secas, a su paso"
+        case tied = "con un efecto a secas, con el paso atado al hilo principal"
         case phrase = "frases de la app"
         case swap = "relevos de la app"
     }
+
+    init() { LastWords.listen() }
 
     @MainActor @Observable
     fileprivate final class Stage {
@@ -27,6 +32,32 @@ struct WordsTests {
             content
                 .opacity(phase.isIdentity ? 1 : 0)
                 .modifier(PoseEffect(y: phase.isIdentity ? 0 : 9).ignoredByLayout())
+        }
+    }
+
+    /// The two things that `Passage` puts on it, one by one.
+    private struct Measured: Transition {
+        func body(content: Content, phase: TransitionPhase) -> some View {
+            AsMeasured { content }
+                .opacity(phase.isIdentity ? 1 : 0)
+                .modifier(PoseEffect(y: phase.isIdentity ? 0 : 9).ignoredByLayout())
+        }
+    }
+
+    /// As `paced` was before: a pace that only the main thread may give.
+    private struct Tied: Transition {
+        func body(content: Content, phase: TransitionPhase) -> some View {
+            content
+                .transaction({ $0.animation = .smooth(duration: 0.28) }, body: { $0.opacity(phase.isIdentity ? 1 : 0) })
+                .transaction({ $0.animation = .smooth(duration: 0.28) }, body: { $0.modifier(PoseEffect(y: phase.isIdentity ? 0 : 9).ignoredByLayout()) })
+        }
+    }
+
+    private struct Paced: Transition {
+        func body(content: Content, phase: TransitionPhase) -> some View {
+            content
+                .paced(.smooth(duration: 0.28)) { $0.opacity(phase.isIdentity ? 1 : 0) }
+                .paced(.smooth(duration: 0.28)) { $0.modifier(PoseEffect(y: phase.isIdentity ? 0 : 9).ignoredByLayout()) }
         }
     }
 
@@ -57,6 +88,9 @@ struct WordsTests {
                         }
                         .id(text)
                         .transition(AnyTransition(Bare()))
+                    case .measured: Text(text).id(text).transition(AnyTransition(Measured()))
+                    case .paced: Text(text).id(text).transition(AnyTransition(Paced()))
+                    case .tied: Text(text).id(text).transition(AnyTransition(Tied()))
                     case .phrase: Text(text).phrase(text)
                     case .swap: Text(text).id(text).transition(.swap(calm: false))
                     }
@@ -136,28 +170,39 @@ struct WordsTests {
         }
     }
 
-    @Test func noTextLosesItsLastLineWhereverItStands() async throws {
+    /// How many have lost their last line, or their last letters, in a good many places.
+    private func cut(_ way: Way) async throws -> [Int] {
         let windows = try Self.scene().windows.filter { !$0.isHidden }
         windows.forEach { $0.isHidden = true }
         defer { windows.forEach { $0.isHidden = false } }
-        for way in Way.allCases {
-            var cut = [0, 0], all = 0
-            for top in [0.0, 1.0 / 3, 8 + 2.0 / 3] {
-                let ink = try await ink(way, top: top)
-                all += Self.rows
-                for column in 0..<2 {
-                    let written = stride(from: column, to: ink.count, by: 2).map { ink[$0] }
-                    let whole = try #require(written.max())
-                    #expect(whole > 100, "No hay nada escrito")
-                    cut[column] += written.count { $0 < whole * 0.93 }
-                }
-                print("✔ Palabras \(way.rawValue), a \(top): \(ink.map { Int($0) })")
+        var cut = [0, 0], all = 0
+        for top in [0.0, 1.0 / 3, 8 + 2.0 / 3] {
+            let ink = try await ink(way, top: top)
+            all += Self.rows
+            for column in 0..<2 {
+                let written = stride(from: column, to: ink.count, by: 2).map { ink[$0] }
+                let whole = try #require(written.max())
+                #expect(whole > 100, "No hay nada escrito")
+                cut[column] += written.count { $0 < whole * 0.93 }
             }
-            print("✔ Palabras \(way.rawValue): cortadas \(cut[0]) de dos líneas y \(cut[1]) de una, de \(all)")
-            // What a bare effect does is iOS's own business: only to know whether it still does it.
-            if ![.bare, .column].contains(way) { #expect(cut == [0, 0], "Palabras \(way.rawValue): \(cut) cortadas") }
+            print("✔ Palabras \(way.rawValue), a \(top): \(ink.map { Int($0) })")
         }
+        print("✔ Palabras \(way.rawValue): cortadas \(cut[0]) de dos líneas y \(cut[1]) de una, de \(all)")
+        return cut
     }
+
+    @Test func noWordIsLostStandingStill() async throws { #expect(try await cut(.still) == [0, 0]) }
+    @Test func noWordIsLostInAPhrase() async throws { #expect(try await cut(.phrase) == [0, 0]) }
+    @Test func noWordIsLostTakingThePlaceOfAnother() async throws { #expect(try await cut(.swap) == [0, 0]) }
+
+    /// What a bare effect does is iOS's own business, and here it is only written down: to know whether it still does it, and why.
+    @Test func whatABareEffectDoes() async throws { _ = try await cut(.bare) }
+    @Test func whatABareEffectDoesToAColumn() async throws { _ = try await cut(.column) }
+    @Test func whatABareEffectDoesAtAPaceOfItsOwn() async throws { _ = try await cut(.paced) }
+    @Test func whatABareEffectDoesToASizeThatIsKept() async throws { #expect(try await cut(.measured) == [0, 0]) }
+
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["ASKED"] != nil))
+    func whatAPaceTiedToTheMainThreadDoes() async throws { _ = try await cut(.tied) }
 
     /// What an effect gives to what is inside, measured: written down to know why, checked only in what the app counts on.
     @Test func whatAnEffectGivesToTheWordsInside() throws {

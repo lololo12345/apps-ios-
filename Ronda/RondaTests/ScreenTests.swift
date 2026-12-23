@@ -7,6 +7,8 @@ import UIKit
 @MainActor
 @Suite("Pantallas")
 struct ScreenTests {
+    init() { LastWords.listen() }
+
     private static let screen = CGSize(width: 402, height: 874)
 
     /// The same night drawn by SwiftUI at full size: what the little picture has to look like once it is stretched.
