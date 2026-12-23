@@ -60,6 +60,14 @@ class Walk: WatchedTestCase {
     /// Opens a game from its tile, plays it and goes back home.
     @MainActor
     func play(_ id: String, in app: XCUIApplication, _ steps: () -> Void) {
+        guard enter(id, in: app) else { return }
+        steps()
+        tap("game.close", app, then: 1.6)
+    }
+
+    /// Opens a game from its tile, wherever it is in the list.
+    @MainActor @discardableResult
+    func enter(_ id: String, in app: XCUIApplication) -> Bool {
         let tile = app.buttons[id]
         let screen = app.windows.firstMatch.frame
         var swipes = 0
@@ -69,7 +77,10 @@ class Walk: WatchedTestCase {
             rest(0.8)
             swipes += 1
         }
-        guard tile.exists else { return XCTFail("Falta \(id)") }
+        guard tile.exists else {
+            XCTFail("Falta \(id)")
+            return false
+        }
         // A tap on a list that is still gliding only stops it, as in any app: first it comes to rest.
         var place = tile.frame
         for _ in 0..<10 {
@@ -82,8 +93,7 @@ class Walk: WatchedTestCase {
         tile.tap()
         rest(1.6)
         mark(".")
-        steps()
-        tap("game.close", app, then: 1.6)
+        return true
     }
 
     /// The first time the app opens: the age question, the pages that explain it, the players' names and, at last, the home.

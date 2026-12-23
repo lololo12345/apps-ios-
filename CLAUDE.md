@@ -176,8 +176,9 @@
 - Cierra las hojas con su botón (con identificador), no con gestos.
 - `snapshot` espera medio segundo para no capturar transiciones a medias.
 - La CI repite una vez un test de interfaz que falla (`-retry-tests-on-failure`): un fallo que se repite es un error real.
-- Si un trabajo de la CI sale «cancelled» sin pasos, GitHub no encontró un Mac en unos 15 minutos: relánzalo, no es un fallo del
-  código. No hace falta esperar tanto: si otro pedido después ya tiene Mac, está atascado, y vuelto a pedir suele entrar enseguida.
+- Si un trabajo de la CI sale «cancelled» sin pasos, GitHub no encontró un Mac: relánzalo, no es un fallo del código. Cada trabajo tiene tres
+  turnos: al pedirlo, a los 5 minutos justos y a los 10; a los 15 se da por perdido. Lo que antes lo consigue es esperar al segundo turno y, si
+  tampoco, cortarlo y volver a pedirlo (otro primer turno). A la vez, nunca más de tres.
 - Para pasar solo unas pruebas y leer todo lo que dicen sin esperar a la CI entera: `pruebas.yml`, a mano (`cuales`: «RondaTests/PassageTests»).
   No cortes una prueba de la CI para leer su registro: sus pasos siguen a pesar del corte, y a los cinco minutos GitHub la cierra sin guardarlo.
 - Si la app se cierra sola en una prueba, el registro dice en qué línea («Por qué se ha cerrado», `WhyItClosed` en Ronda), y los artefactos de

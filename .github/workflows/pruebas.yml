@@ -53,6 +53,9 @@ jobs:
             -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -40; exit 1; }
 
       - name: Test
+        # Las que se saltan en la CI porque tardan (`MonkeyTests`) saben así que alguien las ha pedido.
+        env:
+          TEST_RUNNER_ASKED: "1"
         run: |
           cd "$APP"
           set -o pipefail
