@@ -72,6 +72,17 @@ public struct XCUIGestureVelocity: Sendable { public static let slow = Self(), f
     public func screenshot() -> XCUIScreenshot { .init() }
 }
 public struct CGVector: Equatable, Sendable { public var dx: CGFloat, dy: CGFloat; public init(dx: CGFloat, dy: CGFloat) { self.dx = dx; self.dy = dy } }
+public struct XCUIAccessibilityAuditType: OptionSet, Sendable {
+    public let rawValue: UInt64
+    public init(rawValue: UInt64) { self.rawValue = rawValue }
+    public static let all = Self([]), action = Self([]), contrast = Self([]), dynamicType = Self([]), elementDetection = Self([]), hitRegion = Self([])
+    public static let parentChild = Self([]), sufficientElementDescription = Self([]), textClipped = Self([]), trait = Self([])
+}
+@MainActor public class XCUIAccessibilityAuditIssue: NSObject {
+    public nonisolated override init() {}
+    public var element: XCUIElement? { nil }; public var auditType: XCUIAccessibilityAuditType { .all }
+    public var compactDescription: String { "" }; public var detailedDescription: String { "" }
+}
 @MainActor public final class XCUICoordinate: NSObject {
     public nonisolated override init() {}
     public func tap() {}; public func press(forDuration: TimeInterval) {}
@@ -93,6 +104,7 @@ public struct CGVector: Equatable, Sendable { public var dx: CGFloat, dy: CGFloa
     public nonisolated override init() {}
     public nonisolated init(bundleIdentifier: String) {}
     public var launchArguments: [String] { get { [] } set {} }
+    public func performAccessibilityAudit(for types: XCUIAccessibilityAuditType = .all, _ handler: ((XCUIAccessibilityAuditIssue) throws -> Bool)? = nil) throws {}
     public var launchEnvironment: [String: String] { get { [:] } set {} }
     public func launch() {}; public func activate() {}; public func terminate() {}
     public enum State: UInt, Sendable { case unknown, notRunning, runningBackground, runningForeground }

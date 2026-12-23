@@ -38,6 +38,26 @@ final class RondaUITests: WatchedTestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+        if ProcessInfo.processInfo.environment["AUDIT"] == "1" { audit(name, app) }
+    }
+
+    /// `AUDIT=1` (`pruebas.yml`, «repaso»): what iOS itself finds wrong in each of these screens (words that are cut or do not grow, things too
+    /// small for a finger, hard to read or without a name). It is written down and nothing else: some of it is on purpose.
+    @MainActor
+    private func audit(_ name: String, _ app: XCUIApplication) {
+        do {
+            try app.performAccessibilityAudit { issue in
+                var who = ""
+                if let element = issue.element, element.exists {
+                    let place = element.frame
+                    who = "\(element.identifier) «\(element.label)» en \(Int(place.minX)),\(Int(place.minY)) de \(Int(place.width))×\(Int(place.height))"
+                }
+                print("✎ \(name) | \(issue.auditType.rawValue) | \(issue.compactDescription) | \(who)")
+                return true
+            }
+        } catch {
+            print("✎ \(name) | sin repasar: \(error)")
+        }
     }
 
     /// Opens a game from its tile and makes sure that it is that one.

@@ -8,6 +8,8 @@ name: Pruebas
 # entero): una prueba que no falla sin el arreglo no prueba nada. Con «semillas», las manos al azar vuelven a poner los mismos dedos que cerraron
 # la app: su mensaje de error dice el sitio y la semilla («portada:152024 mostLikely:154482»). Con «vivo», las capturas se sacan con todo en
 # movimiento, como en un iPhone (en la CI la app se queda quieta para ellas), cuando cada cosa ya ha llegado a su sitio: tienen que salir iguales.
+# Con «repaso», en cada captura iOS dice además lo que ve mal él mismo (textos cortados o que no crecen, cosas pequeñas para un dedo, que se leen
+# mal o sin nombre): en el registro, las líneas que empiezan por «✎».
 on:
   workflow_dispatch:
     inputs:
@@ -23,6 +25,10 @@ on:
         default: ""
       vivo:
         description: "Las capturas, con todas las animaciones en marcha, como en un iPhone (Ronda)"
+        type: boolean
+        default: false
+      repaso:
+        description: "En cada captura, lo que iOS ve mal (textos cortados, contraste, cosas sin nombre…) (Ronda)"
         type: boolean
         default: false
       sin:
@@ -89,6 +95,7 @@ jobs:
           TEST_RUNNER_LOOK: ${{ inputs.claro && 'light' || '' }}
           TEST_RUNNER_LETTERS: ${{ inputs.letra }}
           TEST_RUNNER_LIVE: ${{ inputs.vivo && '1' || '' }}
+          TEST_RUNNER_AUDIT: ${{ inputs.repaso && '1' || '' }}
           TEST_RUNNER_SEEDS: ${{ inputs.semillas }}
         run: |
           cd "$APP"
