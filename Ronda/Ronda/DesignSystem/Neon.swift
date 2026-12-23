@@ -68,10 +68,17 @@ private extension UIColor {
 private final class ColorCache: @unchecked Sendable {
     static let shared = ColorCache()
     private let lock = NSLock()
-    private var inks: [Color: (either: Color, byDay: Color)] = [:]
+    private var inks: [Color: Inks] = [:]
     private var brightness: [Color: Bool] = [:]
 
-    func inks(of color: Color, make: () -> (either: Color, byDay: Color)) -> (either: Color, byDay: Color) {
+    /// The colour as text: as it is at night and darker by day, only for the day, and only for small letters at night.
+    struct Inks {
+        let either: Color
+        let byDay: Color
+        let byNight: Color
+    }
+
+    func inks(of color: Color, make: () -> Inks) -> Inks {
         lock.lock(); defer { lock.unlock() }
         if let cached = inks[color] { return cached }
         let made = make()
@@ -104,16 +111,27 @@ extension Color {
     /// The tint as text on a light surface, whatever the mode.
     var byDay: Color { ColorCache.shared.inks(of: self, make: makeInks).byDay }
 
+    /// The tint for small letters on a card at night.
+    var byNight: Color { ColorCache.shared.inks(of: self, make: makeInks).byNight }
+
     /// By day the same colour, as vivid as it can be and still be read: with a third of its light, or less in lime, cyan and amber, which
     /// the eye takes for white. That gives the small titles of the cards a contrast of 4.5 to 1.
-    private func makeInks() -> (either: Color, byDay: Color) {
+    ///
+    /// At night it is the other way round: violet, crimson and magenta are almost as dark as the card of their own colour, and in letters this
+    /// small they need some white in them. From 2.5 to 1, they go up to more than 4.
+    private func makeInks() -> ColorCache.Inks {
         let own = resolve(in: EnvironmentValues())
         let light = 0.2126 * own.linearRed + 0.7152 * own.linearGreen + 0.0722 * own.linearBlue
+        func with(_ change: (Float) -> Float) -> Color {
+            Color(.sRGBLinear, red: Double(change(own.linearRed)), green: Double(change(own.linearGreen)), blue: Double(change(own.linearBlue)),
+                  opacity: Double(own.opacity))
+        }
         let left = min(0.314, 0.145 / max(light, 0.001))
-        let day = Color(.sRGBLinear, red: Double(own.linearRed * left), green: Double(own.linearGreen * left),
-                        blue: Double(own.linearBlue * left), opacity: Double(own.opacity))
+        let day = with { $0 * left }
+        let white = max(0, (0.42 - light) / (1 - light))
         let atNight = UIColor(self), byDay = UIColor(day)
-        return (Color(UIColor { $0.userInterfaceStyle == .light ? byDay : atNight }), day)
+        return ColorCache.Inks(either: Color(UIColor { $0.userInterfaceStyle == .light ? byDay : atNight }), byDay: day,
+                               byNight: white > 0 ? with { $0 + (1 - $0) * white } : self)
     }
 
     init(hex: UInt32, opacity: Double = 1) {
@@ -609,9 +627,10 @@ extension View {
         modifier(NeonCard(colors: colors, radius: radius, padding: padding, glow: glow, solid: solid))
     }
 
-    /// Neon gradient text. In light mode the colours are deepened so lime or cyan stay readable on a pale card.
-    func gradientText(_ colors: [Color]) -> some View {
-        modifier(GradientText(colors: colors))
+    /// Neon gradient text. In light mode the colours are deepened so lime or cyan stay readable on a pale card. The small letters on a card
+    /// have some more light at night, or violet and crimson could hardly be read.
+    func gradientText(_ colors: [Color], small: Bool = false) -> some View {
+        modifier(GradientText(colors: colors, small: small))
     }
 
     /// Fades and lifts the view in when it first appears; pass increasing `order`s for a cascade.
@@ -671,10 +690,11 @@ struct BeatEffect: GeometryEffect {
 
 private struct GradientText: ViewModifier {
     let colors: [Color]
+    let small: Bool
     @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
-        let shown = scheme == .dark ? colors : colors.map(\.byDay)
+        let shown = scheme == .light ? colors.map(\.byDay) : small ? colors.map(\.byNight) : colors
         content.iconInk(LinearGradient(colors: shown, startPoint: .leading, endPoint: .trailing))
     }
 }

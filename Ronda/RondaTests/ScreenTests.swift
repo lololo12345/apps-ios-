@@ -697,12 +697,18 @@ struct ScreenTests {
         #expect(CGFloat(TileSupply.screenful / 2) * row > 956 - 230)
     }
 
-    /// The small titles of the cards are written in the colours of their game: by day, on a card that is not quite white, they have to be read.
-    @Test func theColoursOfEveryGameAreReadByDay() {
+    /// The small titles of the cards are written in the colours of their game, and they have to be read: by day on a card that is not quite
+    /// white, and at night on one of the same colour, only darker.
+    @Test func theColoursOfEveryGameCanBeRead() {
+        func light(_ color: Color) -> Float {
+            let ink = color.resolve(in: EnvironmentValues())
+            return 0.2126 * ink.linearRed + 0.7152 * ink.linearGreen + 0.0722 * ink.linearBlue
+        }
         for color in Set(GameKind.allCases.flatMap { $0.gradient(for: .normal) + $0.gradient(for: .hot) }) {
-            let ink = color.byDay.resolve(in: EnvironmentValues())
-            let light = 0.2126 * ink.linearRed + 0.7152 * ink.linearGreen + 0.0722 * ink.linearBlue
-            #expect(0.89 / (light + 0.05) > 4.4, "\(color)")
+            #expect(0.89 / (light(color.byDay) + 0.05) > 4.4, "\(color)")
+            // The lightest of the dark ones, the crimson card, has 0.06 of light.
+            #expect((light(color.byNight) + 0.05) / 0.11 > 4.2, "\(color)")
+            #expect(light(color.byNight) >= light(color) - 0.001, "\(color)")
         }
     }
 

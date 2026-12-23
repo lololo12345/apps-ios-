@@ -577,7 +577,7 @@ private struct CardScene: View {
                 Text("YO NUNCA")
                     .font(.caption2.weight(.heavy))
                     .tracking(1.4)
-                    .gradientText([Neon.cyan, Neon.violet])
+                    .gradientText([Neon.cyan, Neon.violet], small: true)
                 Text("Yo nunca he cantado en la ducha.")
                     .font(.system(.title3, design: .rounded, weight: .bold))
                     .multilineTextAlignment(.center)

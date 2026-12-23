@@ -273,7 +273,7 @@ struct Eyebrow: View {
             .multilineTextAlignment(alignment)
         Group {
             if let colors {
-                line.gradientText(colors)
+                line.gradientText(colors, small: true)
             } else {
                 line.foregroundStyle(.quiet)
             }

@@ -327,7 +327,6 @@ struct Workbench {
 
     /// The longest page of all, Juegos visibles: what each of its rows is made of, eighteen times.
     @Test func theRowsOfAPage() async throws {
-        let conductor = IconConductor()
         let drag = TileDrag()
         let games = GameKind.allCases
         func rows<Row: View>(@ViewBuilder _ row: @escaping (GameKind) -> Row) -> some View {
