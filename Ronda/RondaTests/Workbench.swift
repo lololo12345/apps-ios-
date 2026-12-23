@@ -1026,6 +1026,68 @@ extension Workbench {
         try await watch("una carta Hot", PromptCardView(text: "Yo nunca he cantado en un karaoke", colors: [Neon.crimson, Neon.rose], eyebrow: "Yo nunca", symbol: "flame.fill"))
     }
 
+    /// A card is what is dealt most often, a tap after another all night long. What it takes from this thread by itself and next to other things, and
+    /// the longest it goes without looking up: from the tap to the first frame of the card.
+    @Test func whatDealingACardCosts() async throws {
+        Watchman.start()
+        let colors = [Neon.violet, Neon.cyan], pane = Color.clear.frame(height: 50)
+        let card = PromptCardView(text: "Yo nunca he cantado en un karaoke", colors: colors, eyebrow: "Yo nunca", symbol: "wineglass.fill")
+        func dealt(_ count: Int) -> some View { ZStack { card.id(count).transition(.deal(reduceMotion: false)) } }
+        func button(_ plays: Int) -> some View {
+            Button {} label: {
+                Label { Text("Siguiente") } icon: { LivingIcon(symbol: "arrow.right", ink: .white, gesture: .fitting("arrow.right"), plays: plays) }
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+            }
+        }
+        func measure(_ name: String, @ViewBuilder _ changing: @escaping (Int) -> some View) async throws {
+            let window = try Self.stage()
+            show(Ticking(changing: changing), in: window)
+            var works: [Double] = [], longest: [Double] = [], others: [Double] = []
+            try await Task.sleep(for: .milliseconds(1100))
+            for _ in 0..<4 {
+                // From the middle of the rest between two cards to the middle of the next one.
+                Watchman.longest = 0
+                let start = Self.worked(), behind = Self.workedBehind()
+                try await Task.sleep(for: .milliseconds(800))
+                works.append(Self.worked() - start)
+                others.append(Self.workedBehind() - behind)
+                longest.append(Watchman.longest)
+            }
+            note(String(format: "%8.1f %8.1f %8.1f  %@", works.sorted()[1], longest.sorted()[1], others.sorted()[1], name as NSString))
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        note("    aquí  la peor   detrás   (por cada carta que se reparte…)")
+        try await measure("nada") { _ in pane }
+        try await measure("una carta sola") { dealt($0) }
+        try await measure("… lisa") { count in ZStack { Self.corners.fill(.red).id(count).transition(.deal(reduceMotion: false)) } }
+        try await measure("… con el mazo detrás") { count in dealt(count).background { DeckStack(colors: colors) } }
+        try await measure("… y un hueco debajo") { count in VStack { dealt(count); pane } }
+        try await measure("… y un cristal debajo") { count in VStack { dealt(count); pane.glassPane(in: .capsule) } }
+        try await measure("… y un botón de iOS debajo") { count in VStack { dealt(count); button(0).buttonStyle(.glassProminent) } }
+        try await measure("… que hace su gesto") { count in VStack { dealt(count); button(count).buttonStyle(.glassProminent) } }
+        try await measure("… que es de cristal claro") { count in VStack { dealt(count); button(0).buttonStyle(.glass) } }
+        try await measure("… que no es de cristal") { count in VStack { dealt(count); button(0).buttonStyle(.borderedProminent) } }
+        try await measure("… que va aparte, encima de todo") { count in dealt(count).overlay(alignment: .bottom) { button(0).buttonStyle(.glassProminent) } }
+        try await measure("… y los nombres debajo") { count in VStack { dealt(count); PlayerPicker(players: session.players, selection: .constant([])) } }
+        try await measure("en una partida, sin botones") { count in
+            GameScaffold(game: .neverHave, mode: .normal) { dealt(count) } controls: { Color.clear.frame(height: 1) }
+        }
+        try await measure("en una partida entera") { count in
+            GameScaffold(game: .neverHave, mode: .normal) { dealt(count) } controls: {
+                PickAndContinue(players: session.players, accent: Neon.violet, identifier: "banco.siguiente") { _ in }
+            }
+        }
+        try await measure("… con efectos ligeros") { count in
+            GameScaffold(game: .neverHave, mode: .normal) { dealt(count) } controls: {
+                PickAndContinue(players: session.players, accent: Neon.violet, identifier: "banco.siguiente") { _ in }
+            }
+            .environment(\.paintedPanes, true)
+        }
+    }
+
     /// Each icon's gesture, and each way of changing one thing for another, again and again.
     @Test func whoMovesEachChange() async throws {
         let gear = Self.gear
