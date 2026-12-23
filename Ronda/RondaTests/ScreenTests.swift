@@ -622,6 +622,7 @@ struct ScreenTests {
         let games = [PartyMode.normal: TileSupply.screenful + 2 * TileSupply.batch]
         var looks = 0
         let patient = TileSupply()
+        patient.need(.normal)
         await patient.fill([.normal], games: games, pause: .zero) {
             looks += 1
             return looks > 5
@@ -630,6 +631,7 @@ struct ScreenTests {
         #expect(patient.count(in: .normal) >= TileSupply.screenful + 2 * TileSupply.batch)
         looks = 0
         let tired = TileSupply()
+        tired.need(.normal)
         await tired.fill([.normal], games: games, pause: .zero) {
             looks += 1
             return false
@@ -718,7 +720,7 @@ struct RehearsalTests {
         let pieces = Rehearsal.pieces(games: games)
         // Every game and every sheet, each one once. What they all share goes ahead, and then the first game before anything else.
         #expect(Set(pieces.map(\.name)).count == pieces.count)
-        #expect(pieces.map(\.name).prefix(4) == ["botón", "carta", "barra", "juego \(games[0].kind.rawValue)"])
+        #expect(pieces.map(\.name).prefix(5) == ["botón", "carta", "barra", "cartas propias", "juego \(games[0].kind.rawValue)"])
         #expect(games.allSatisfy { game in pieces.contains { $0.name == "juego \(game.kind.rawValue)" } })
         for piece in pieces { Rehearsal.rehearse(piece, session: session, tips: tips) }
 

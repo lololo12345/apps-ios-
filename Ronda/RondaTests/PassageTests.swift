@@ -67,6 +67,22 @@ struct PassageTests {
         func updateUIView(_ view: UIView, context: Context) {}
     }
 
+    /// SwiftUI moves things from a thread of its own, straight on the screen, and their views don't hear of it until they stop: asked from here, a
+    /// card that was leaving seemed to stay a third of the way. With something turning inside a pane of glass every frame goes through the main
+    /// thread, as the workbench found out (`whatLetsGlassGo`), and each view is where it is drawn.
+    private struct Beat: View {
+        @State private var turns = false
+
+        var body: some View {
+            Image(systemName: "gearshape.fill")
+                .rotationEffect(.degrees(turns ? 360 : 0))
+                .padding(6)
+                .glassEffect(.regular, in: .circle)
+                .animation(.linear(duration: 2).repeatForever(autoreverses: false), value: turns)
+                .onAppear { turns = true }
+        }
+    }
+
     private struct Boxes: View {
         let stage: Stage
         let probes: [Probe]
@@ -84,6 +100,7 @@ struct PassageTests {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .overlay(alignment: .bottom) { Beat() }
         }
     }
 
@@ -97,6 +114,8 @@ struct PassageTests {
                 page(probes[0], .modePage(stage.leaves, calm: false, speed: .normal))
                 page(probes[1], stage.leaves.map { .modePage($0, calm: false, speed: .normal) } ?? .identity)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .overlay(alignment: .bottom) { Beat() }
         }
 
         private func page(_ probe: Probe, _ transition: AnyTransition) -> some View {
@@ -190,8 +209,10 @@ struct PassageTests {
         return length == 0 ? 1 : (away.x * way.x + away.y * way.y) / length
     }
 
-    /// How many times it was seen out of its place, or half gone.
-    private func onTheWay(_ path: [Moment]) -> Int { path.filter { !$0.isAtHome }.count }
+    /// In how many different places it was seen out of its own, or how many times fainter or clearer.
+    private func onTheWay(_ path: [Moment]) -> Int {
+        Set(path.filter { !$0.isAtHome }.map { "\($0.away.x) \($0.away.y) \($0.opacity)" }).count
+    }
 
     @Test func everythingComesInLittleByLittleAndEndsInItsPlace() async throws {
         let films = try await take("Todas") {

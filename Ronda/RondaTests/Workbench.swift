@@ -433,6 +433,19 @@ struct Workbench {
         try await open("… con sus cristales en otra capa", .sleep, over: apart, nothing)
     }
 
+    /// Loose panes, like those of a game, against the same ones with a container for each: what a sheet that opens over them pays.
+    @Test func whatAContainerForEachPaneCosts() async throws {
+        let nothing = Color.clear, pane = Color.clear.frame(height: 182)
+        let boxed = pane.background { GlassEffectContainer(spacing: 0) { Color.clear.glassEffect(.regular, in: Self.corners) } }
+        let loose = pane.glassPane(in: Self.corners)
+        note("   abrir  la peor  cerrar  la peor   (una hoja vacía, sobre…)")
+        try await open("16 cristales sueltos", .sheet, over: grid { _ in loose }, nothing)
+        try await open("… cada uno en su contenedor", .sheet, over: grid { _ in boxed }, nothing)
+        try await open("… todos en el mismo", .sheet, over: GlassGroup(spacing: 4) { grid { _ in loose } }, nothing)
+        try await open("3 cristales sueltos", .sheet, over: VStack { loose; loose; loose }, nothing)
+        try await open("… cada uno en su contenedor", .sheet, over: VStack { boxed; boxed; boxed }, nothing)
+    }
+
     /// Not a measure either: the same things with each pane round what it carries, and with each pane behind it. Two pictures of each, in dark
     /// and in light, next to the file of the bench: they must look the same.
     @Test func bothWaysOfLayingGlass() async throws {
@@ -1072,8 +1085,26 @@ extension Workbench {
         try await measure("… que no es de cristal") { count in VStack { dealt(count); button(0).buttonStyle(.borderedProminent) } }
         try await measure("… que va aparte, encima de todo") { count in dealt(count).overlay(alignment: .bottom) { button(0).buttonStyle(.glassProminent) } }
         try await measure("… y los nombres debajo") { count in VStack { dealt(count); PlayerPicker(players: session.players, selection: .constant([])) } }
+        // A pane by itself, against the same one in a container of its own.
+        let sips = SipBadge(count: 2, lexicon: session.lexicon, prefix: "Quien sí, bebe")
+        try await measure("… y un cristal debajo, en su contenedor") { count in
+            VStack { dealt(count); pane.background { GlassEffectContainer(spacing: 0) { Color.clear.glassEffect(.regular, in: .capsule) } } }
+        }
+        try await measure("… y los sorbos debajo") { count in VStack { dealt(count); sips } }
+        try await measure("… y los sorbos pintados") { count in VStack { dealt(count); sips.environment(\.paintedPanes, true) } }
+        try await measure("… y el botón de iOS en un contenedor") { count in
+            VStack { dealt(count); GlassEffectContainer(spacing: 0) { button(0).buttonStyle(.glassProminent) } }
+        }
+        try await measure("… y dos botones debajo") { count in
+            VStack { dealt(count); ButtonRow { BigButton(title: "Pasa", prominent: false) {}; BigButton(title: "Ha contestado") {} } }
+        }
         try await measure("en una partida, sin botones") { count in
             GameScaffold(game: .neverHave, mode: .normal) { dealt(count) } controls: { Color.clear.frame(height: 1) }
+        }
+        try await measure("… con los sorbos y los botones") { count in
+            GameScaffold(game: .neverHave, mode: .normal) { VStack(spacing: 18) { dealt(count); sips } } controls: {
+                PickAndContinue(players: session.players, accent: Neon.violet, identifier: "banco.siguiente") { _ in }
+            }
         }
         try await measure("en una partida entera") { count in
             GameScaffold(game: .neverHave, mode: .normal) { dealt(count) } controls: {
