@@ -214,7 +214,8 @@ struct DuelArena: View {
 
             if case .finished = phase {
                 ButtonRow {
-                    BigButton(title: "Volver", symbol: "arrow.uturn.left", tint: Neon.magenta, prominent: false, identifier: "duel.back") {
+                    // In white: under it there may be any of the colours of the result.
+                    BigButton(title: "Volver", symbol: "arrow.uturn.left", tint: .white, prominent: false, identifier: "duel.back") {
                         dismiss()
                     }
                     BigButton(title: "Revancha", symbol: "arrow.counterclockwise", tint: Neon.magenta, identifier: "duel.rematch") {
@@ -222,6 +223,9 @@ struct DuelArena: View {
                     }
                 }
                 .padding(.horizontal, 32)
+                // On the very line between the two players: the middle of the screen, not that of what the clock and the home bar leave.
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .ignoresSafeArea()
                 .transition(.pop(calm: calmMotion))
             }
         }

@@ -15,6 +15,11 @@ son los de un iPhone.
 - **Otro iPhone** (`device.yml`, el SE): los tests de interfaz en la pantalla más pequeña.
 - Una prueba cancelada sigue ocupando su Mac (sus pasos llevan `if: always()`): `gh api -X POST repos/<repo>/actions/runs/<id>/force-cancel`.
 - Los tests de lógica, sin copias del simulador (`parallelizable = "NO"` en el scheme): con ellas tardan más y pueden pasarse dos veces.
+- **Preguntarle a una vista dónde está puede mentir**: lo que SwiftUI mueve desde su hilo lo pone directamente en la pantalla, y la vista no se entera
+  hasta que se para (una carta que se iba parecía quedarse a un tercio del camino). En un test, algo que gire dentro de un cristal obliga a que todo
+  pase por el hilo principal (`PassageTests.Beat`).
+- **Manos al azar** (`MonkeyTests`, a mano con `pruebas.yml`): diez dedos cada tres segundos en cada juego, con todo a medio moverse. Lo que pueda
+  cerrar la app la cierra ahí, y dice con qué toques.
 
 ## Lo que se repinta sin que nadie lo pida
 - **Números**: `contentTransition(.numericText())` dibuja el texto en cada fotograma (era el 92 % de lo que se dibujaba jugando) → `Rolling`.
@@ -67,6 +72,8 @@ son los de un iPhone.
   recorrido que se cerraba, no antes.
 - La lista que sigue sola cuando se lleva algo al borde: el latido lo da SwiftUI (`EdgeBeat`, un `TimelineView`). Con un `UIUpdateLink` puesto a
   mitad de un toque, iOS cerraba la app.
+- Un `frame` que crece se coloca una sola vez: a partir de ahí, SwiftUI solo mueve lo dibujado. Para que lo de dentro se recoloque en cada fotograma, el
+  tamaño tiene que salir de un `Layout` animable.
 - Los colores que cambian de una página a otra siguen al dedo (`onScrollGeometryChange` en un objeto que solo leen ellos).
 - Al cambiar de claro a oscuro, sin `withAnimation`: todos los textos se funden debajo de la foto que se desvanece.
 
@@ -90,7 +97,7 @@ son los de un iPhone.
 - **La primera vez que se abre algo cuesta el doble o más** (Swift busca los tipos, iOS lee símbolos y letras). Se ensaya mientras nadie toca la
   portada (`Rehearsal`): cada pantalla se mide en un `UIHostingController` que no está en ninguna ventana, y luego se abre como si fuera la
   segunda vez (Ajustes, de 1,8 a 0,7 s de procesador en la CI). Hay que pedirle el tamaño (`sizeThatFits`): solo con crearlo, SwiftUI no hace nada. En
-  trozos pequeños, y lo que usan todas va primero, solo.
+  trozos pequeños, y lo que usan todas va primero, solo. De una lista larga bastan dos filas: con las 18 de «Juegos visibles», 300 ms seguidos.
 - Lo que se prepara de antemano se para **en cuanto un dedo toca la pantalla**, no cuando la lista se mueve (`Fingers`): entre una cosa y la otra
   caben cuatro ensayos, y la ficha que se quería levantar llega tarde.
 - Lo que despierta a otro servicio del iPhone, fuera del hilo principal: solo preguntar a `CMMotionManager` si hay sensor paraba la pantalla entre
