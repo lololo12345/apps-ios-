@@ -29,9 +29,22 @@ struct Passage: Transition {
 
     func body(content: Content, phase: TransitionPhase) -> some View {
         let way = phase == .didDisappear ? departure : arrival
-        content
+        AsMeasured { content }
             .paced(way.fade ?? way.pace) { $0.opacity(phase.isIdentity || !way.fades ? 1 : 0) }
             .paced(way.pace) { $0.modifier((phase.isIdentity ? PoseEffect() : way.pose).ignoredByLayout()) }
+    }
+}
+
+/// The size that something asked for, whatever the effect around it makes of it. An effect gives what it moves a size in whole pixels: iOS rounds where
+/// it starts and where it ends, and in between there may be one less than it needs. A text in two lines has then room for only one, and stays like
+/// that: «¡BOOM! Quien tenga el móvil en…».
+struct AsMeasured: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        subviews.first?.sizeThatFits(proposal) ?? .zero
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, anchor: .topLeading, proposal: proposal)
     }
 }
 
