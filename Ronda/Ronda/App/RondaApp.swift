@@ -39,7 +39,7 @@ struct RondaApp: App {
                 }
                 // Ajustes → Apariencia: dark by default, light, or follow the iPhone (nil).
                 .preferredColorScheme(session.appearance.colorScheme)
-                .tint(Neon.violet)
+                .tint(Neon.action)
         }
     }
 }

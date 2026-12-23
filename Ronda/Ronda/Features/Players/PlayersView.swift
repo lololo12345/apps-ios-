@@ -39,7 +39,8 @@ struct PlayersView: View {
                     session.movePlayers(from: source, to: destination)
                 }
             } header: {
-                if !session.players.isEmpty { SeatCount(count: session.players.count) }
+                // iOS's grey for a heading can hardly be read out of a pane by day.
+                if !session.players.isEmpty { SeatCount(count: session.players.count).foregroundStyle(.quiet) }
             } footer: {
                 // Right under the field while there is nobody; then the names push it down.
                 Text("Escribid los nombres en el orden en el que estáis sentados: así la app sabe quién está a la izquierda y a la derecha de cada uno.")

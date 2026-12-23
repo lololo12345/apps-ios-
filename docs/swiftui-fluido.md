@@ -182,5 +182,8 @@ son los de un iPhone.
 ## Toques
 - `onTapGesture` se rinde si el iPhone está ocupado entre que el dedo baja y sube: un selector perdía toques. Un reconocedor propio (`SteadyTap`)
   no.
+- Un iPhone ocupado oye tarde, y varias cosas a la vez: el final del recorrido puede llegar junto con el dedo que se levanta. Lo que sigue a un dedo
+  acaba **donde se ha soltado** (`touchesEnded`, `onEnded`), no donde se le vio por última vez, y un reconocedor de toques mira si se ha
+  levantado lejos de donde cayó. Se prueba con un dedo de mentira (`FingerTests`), sin preguntarle al reconocedor por su `state`.
 - En los tests de interfaz, el dedo que trae una ficha a la pantalla va con `withVelocity: .slow` y se queda quieto 0,3 s antes de soltar. No te
   fíes del desplazamiento automático de `tap()`: en una pantalla pequeña mueve la lista y falla el toque.

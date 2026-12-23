@@ -213,8 +213,12 @@ final class QuickHandsTests: Walk {
         rest(2)
         let tiles = ["neverHave", "mostLikely", "truthOrDrink", "impostor"].compactMap { middle("game.normal.\($0)") }
         guard tiles.count == 4, let gear = middle("home.settings") else { return }
-        touch([Touch(from: tiles[0], lands: 0.02, waits: 0.05)], on: app)
-        rest(1.5)
+        // A simulator that has just been switched on can take ten seconds over the first picture of the app, and it never hears of a finger that has
+        // come and gone meanwhile.
+        for _ in 0..<3 where !app.buttons["game.close"].exists {
+            touch([Touch(from: tiles[0], lands: 0.02, waits: 0.05)], on: app)
+            rest(1.5)
+        }
         guard let cross = middle("game.close") else { return }
         let screen = app.windows.firstMatch.frame.size
         let rules = CGPoint(x: screen.width - cross.x, y: cross.y)

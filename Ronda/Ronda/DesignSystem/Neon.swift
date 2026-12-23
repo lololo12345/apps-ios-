@@ -54,6 +54,13 @@ enum Neon {
 
     static func accent(for mode: PartyMode) -> Color { mode == .hot ? crimson : violet }
 
+    /// The violet of the app as the words of a button: «Listo», «Saltar», the «Vale» of a notice. As it is, it falls short on iOS's glass (3 to 1 in
+    /// a notice): darker by day and with some white at night, more than 5. The switches keep the neon itself (see `GlassSection`).
+    static let action: Color = {
+        let byDay = UIColor(violet.byDay), byNight = UIColor(violet.byNight)
+        return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? byNight : byDay })
+    }()
+
     private static func adaptive(dark: UInt32, light: UInt32, lightOpacity: CGFloat = 1) -> Color {
         Color(uiColor: UIColor { traits in
             traits.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light).withAlphaComponent(lightOpacity)

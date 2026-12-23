@@ -527,6 +527,7 @@ private struct FlyingRow: View {
         let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
         let hidden = session.hiddenGames.contains(kind)
         Toggle(isOn: .constant(!hidden)) { VisibleGameLabel(kind: kind, hidden: hidden) }
+            .tint(Neon.violet)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             // From one side of the pane to the other: the row itself stops short of its edges.
             .background { shape.fill(Neon.surfaceRaised).padding(.horizontal, -14) }

@@ -193,6 +193,8 @@ struct GlassSection<Content: View>: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 3)
+            // The switches, in the neon itself: the colour of the app is the one its words can be read in.
+            .tint(Neon.violet)
             .glassPane(tint.opacity(scheme == .dark ? 0.10 : 0.06), in: .rect(cornerRadius: radius, style: .continuous))
             .overlay {
                 Rim([tint.opacity(0.45), .white.opacity(scheme == .dark ? 0.12 : 0.45), tint.opacity(0.2)], in: .rounded(radius))
