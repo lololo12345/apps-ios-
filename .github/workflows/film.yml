@@ -14,8 +14,9 @@ on:
     branches: [ "main" ]
     paths: [ ".github/film-request" ]
 
+# Otra igual ya no hace falta; una de otros recorridos no corta la que está grabando.
 concurrency:
-  group: film-${{ github.ref }}
+  group: film-${{ github.ref }}-${{ inputs.solo }}
   cancel-in-progress: true
 
 permissions:

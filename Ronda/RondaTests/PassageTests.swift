@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 import Testing
 import UIKit
@@ -262,41 +263,54 @@ struct PassageTests {
     }
 
     /// While something moves, SwiftUI lays the screen out over and over in a thread of its own, and asks from there for whatever it needs. Nothing
-    /// may need the main one to answer: a lazy grid does, and Swift closed the app a second after the end of a round. Whoever lays others out in
-    /// the games, stretched and squeezed with nobody else moving. If one of them can't, there is no failure to read: the tests end here.
+    /// may need the main one to answer. What SwiftUI makes at the last moment does, if there is a `ForEach` in it: the cells of a lazy grid, or the
+    /// alternatives of a `ViewThatFits`; Swift closed the app at the end of a round. Whoever lays others out, stretched and squeezed with nobody
+    /// else moving, and then whole screens. If one of them can't, there is no failure to read: the tests end here.
     @Test func whatMovesIsLaidOutAwayFromTheMainThread() async throws {
-        let players = ["Ana", "Leo", "Sara", "Hugo"].map { Player(name: $0) }
-        let answers = (0..<14).map { ForeheadAnswer(word: "Palabra \($0)", correct: $0.isMultiple(of: 3)) }
-        func check(_ name: String, _ view: some View) async throws {
-            print("✔ Estirando \(name)…")
-            Surveyed.here = 0
-            Surveyed.elsewhere = 0
-            let window = try onScreen(Elastic { view })
-            defer { window.isHidden = true }
-            try await Task.sleep(for: .milliseconds(900))
-            print("✔ … \(name): colocado \(Surveyed.here) veces en el hilo principal y \(Surveyed.elsewhere) en el suyo")
-            #expect(Surveyed.here + Surveyed.elsewhere > 5, "\(name) no se ha movido")
-        }
+        let session = PartySession(defaults: .standard, uiTesting: true), tips = TipJar(defaults: .standard, uiTesting: true, testStore: nil)
+        session.hotUnlocked = true
+        for name in ["Guadalupe Sofía", "Maximiliano José"] { session.addPlayer(named: name) }
+        for (index, player) in session.players.reversed().enumerated() { session.give(9 - index, to: player) }
         let windows = try Self.scene().windows.filter { !$0.isHidden }
         windows.forEach { $0.isHidden = true }
         defer { windows.forEach { $0.isHidden = false } }
+
+        func check(_ name: String, whole: Bool = false, _ view: some View) async throws {
+            print("✔ Estirando \(name)…")
+            Surveyed.here = 0
+            Surveyed.elsewhere = 0
+            let sizes = whole ? [CGSize(width: 402, height: 780), CGSize(width: 330, height: 540)] : [CGSize(width: 380, height: 420), CGSize(width: 260, height: 300)]
+            let window = try onScreen(Elastic(sizes: sizes) { view }.displaySettings(session).environment(session).environment(tips)
+                .modelContainer(CardStore.container))
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .milliseconds(whole ? 700 : 900))
+            print("✔ … \(name): colocado \(Surveyed.here) veces en el hilo principal y \(Surveyed.elsewhere) en el suyo")
+            #expect(Surveyed.here + Surveyed.elsewhere > 3, "\(name) no se ha movido")
+        }
+        func result(_ count: Int) -> some View {
+            ForeheadSummary(player: "Ana", answers: (0..<count).map { ForeheadAnswer(word: "Palabra \($0)", correct: $0.isMultiple(of: 3)) }, seconds: 60,
+                            lexicon: Lexicon(soberMode: false), colors: [Neon.violet, Neon.cyan])
+        }
+
         try await check("un color", Color.red)
         #expect(Surveyed.elsewhere > Surveyed.here, "SwiftUI no usa su hilo: esta prueba no prueba nada")
-        try await check("las respuestas de una ronda", ForeheadAnswers(answers: answers))
-        try await check("… en una carta", ViewThatFits(in: .vertical) {
-            ForeheadAnswers(answers: answers)
-            ScrollView { ForeheadAnswers(answers: answers) }
-        }.neonCard([Neon.violet, Neon.cyan], padding: 22))
-        try await check("los nombres", PlayerPicker(players: players, selection: .constant([players[1].id])))
+        try await check("el resultado de una ronda corta", VStack { Spacer(); result(3); Spacer() })
+        try await check("el de una larga", VStack { Spacer(); result(24); Spacer() })
+        try await check("los nombres", PlayerPicker(players: session.players, selection: .constant([session.players[1].id])))
         try await check("un selector", GlassSegmented(options: PenaltyLevel.allCases, selection: .constant(.normal), compact: true, title: \.title,
                                                       colors: { _ in [Neon.violet, Neon.cyan] }, identifier: { "prueba.\($0.rawValue)" }))
         try await check("una carta", PromptCardView(text: "Yo nunca he cantado en un karaoke", colors: [Neon.violet, Neon.cyan], eyebrow: "Yo nunca",
                                                     symbol: "wineglass.fill"))
+        try await check("los datos de la portada", HStack {
+            StatTile(value: "4", label: "Jugadores", symbol: "person.2.fill", colors: [Neon.cyan, Neon.violet])
+            StatTile(value: "Maximiliano José", label: "Más bebe", symbol: "drop.fill", colors: [Neon.cyan, Neon.violet], compactValue: "Maximiliano")
+        })
         try await check("la noche", NightBackground(colors: [Neon.violet, Neon.cyan]))
         try await check("un botón con su icono", BigButton(title: "Siguiente", symbol: "arrow.right", tint: Neon.violet) {})
-        try await check("un juego vacío, con su barra", GameScaffold(game: .mostLikely, mode: .normal) { Text("Carta") } controls: {
-            BigButton(title: "Siguiente", symbol: "arrow.right", tint: Neon.violet) {}
-        })
+        try await check("el marcador", whole: true, ScoreboardView())
+        for kind in GameKind.allCases {
+            try await check("«\(kind.title)»", whole: true, GameRouter(game: ActiveGame(kind: kind, mode: kind == .dares ? .hot : .normal)))
+        }
     }
 
     /// The finger that changes its mind: whatever was still on its way in goes back from where it is, without a jump.
@@ -325,21 +339,23 @@ struct PassageTests {
     }
 }
 
-/// Something that never stops getting wider and narrower.
-private struct Elastic<Content: View>: View {
+/// Something that never stops getting bigger and smaller.
+struct Elastic<Content: View>: View {
+    let sizes: [CGSize]
     @ViewBuilder let content: Content
-    @State private var wide = false
+    @State private var small = false
 
     var body: some View {
+        let size = sizes[small ? 1 : 0]
         Surveyed { content }
-            .frame(width: wide ? 380 : 260, height: wide ? 420 : 300)
-            .animation(.linear(duration: 0.3).repeatForever(autoreverses: true), value: wide)
-            .onAppear { wide = true }
+            .frame(width: size.width, height: size.height)
+            .animation(.linear(duration: 0.3).repeatForever(autoreverses: true), value: small)
+            .onAppear { small = true }
     }
 }
 
 /// Leaves what it carries as it was, and counts how many times it is laid out in the main thread and how many somewhere else.
-private struct Surveyed: Layout {
+struct Surveyed: Layout {
     nonisolated(unsafe) static var here = 0
     nonisolated(unsafe) static var elsewhere = 0
 

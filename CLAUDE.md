@@ -153,8 +153,8 @@
 - En un `ForEach`, los ids no pueden repetirse dentro del mismo contenedor (p. ej. huecos de calendario
   `0..<lead` y días `0..<30`): usa ids negativos o distintos, o faltarán celdas.
 - No cierres un `fullScreenCover` para abrir otro enseguida: cambia el contenido dentro del mismo (`.id(...)`).
-- Nada de `LazyVGrid` ni `LazyVStack` en una pantalla que se anima: SwiftUI les pide las celdas desde otro hilo y Swift 6 cierra la app. Un `Layout`
-  propio (`EvenGrid` en Ronda).
+- Nada de `LazyVGrid` ni `LazyVStack` en una pantalla que se anima, ni un `ForEach` dentro de un `ViewThatFits`: SwiftUI les pide las celdas desde otro
+  hilo y Swift 6 cierra la app. Un `Layout` propio (`EvenGrid`, `ScrollsIfNeeded` en Ronda).
 - Un `accessibilityIdentifier` en un contenedor tapa los de sus hijos: añade antes `.accessibilityElement(children: .contain)`.
 - `Activity` (ActivityKit) no es `Sendable`: búscala por id dentro de `Task.detached`.
 - Swift 6 estricto: estado de la app en clases `@Observable @MainActor`; nada mutable global sin aislar.

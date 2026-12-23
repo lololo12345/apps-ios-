@@ -696,6 +696,34 @@ struct Workbench {
         window.rootViewController = nil
     }
 
+    /// What closes the app, to be sure that `whatMovesIsLaidOutAwayFromTheMainThread` would see it: a list that SwiftUI makes at the last moment. Each says
+    /// what it is about to try; with nothing after that, it was the end of it.
+    @Test func aLazyListMadeLate() async throws {
+        try await stretch("una rejilla perezosa", LazyVGrid(columns: [GridItem(.adaptive(minimum: 90))]) { Self.numbers })
+    }
+
+    @Test func aListThatMayNotFit() async throws {
+        try await stretch("una lista en un ViewThatFits", VStack {
+            Text(verbatim: "Título")
+            ViewThatFits(in: .vertical) {
+                VStack { Self.numbers }
+                ScrollView { VStack { Self.numbers } }
+            }
+        })
+    }
+
+    private static var numbers: some View { ForEach(0..<16, id: \.self) { Text(verbatim: "\($0)").padding(4) } }
+
+    private func stretch(_ name: String, _ view: some View) async throws {
+        note("\(name): a ver si aguanta…")
+        let window = try Self.stage()
+        window.rootViewController = UIHostingController(rootView: Elastic(sizes: [CGSize(width: 380, height: 620), CGSize(width: 260, height: 300)]) { view })
+        window.isHidden = false
+        try await Task.sleep(for: .seconds(1.5))
+        note("… aguanta (colocada \(Surveyed.here) veces aquí y \(Surveyed.elsewhere) en el otro hilo)")
+        window.isHidden = true
+    }
+
     /// A night is long: every screen opened and closed again and again. What each time leaves in memory for good, and how many of those screens
     /// are still there long after they were closed.
     @Test func whatStaysBehind() async throws {

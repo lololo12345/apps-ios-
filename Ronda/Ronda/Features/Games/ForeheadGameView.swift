@@ -57,7 +57,7 @@ struct ForeheadGameView: View {
                     playingCard
                         .transition(.deal(reduceMotion: reduceMotion))
                 case .done:
-                    summary
+                    ForeheadSummary(player: player, answers: answers, seconds: session.roundLength.rawValue, lexicon: lexicon, colors: colors)
                         .transition(.deal(reduceMotion: reduceMotion))
                 }
                 Spacer(minLength: 4)
@@ -206,36 +206,6 @@ struct ForeheadGameView: View {
         .accessibilityIdentifier("forehead.clock")
     }
 
-    private var summary: some View {
-        let verdict = Forehead.verdict(correct: correctCount, seconds: session.roundLength.rawValue)
-        let detail: String = switch verdict {
-        case .star(let give): "¡Máquina! \(player) reparte \(lexicon.sips(give))."
-        case .fine: lexicon.soberMode ? "Ni bien ni mal: nadie suma." : "Ni bien ni mal: nadie bebe."
-        case .flop(let drink): "\(player) \(lexicon.drink(drink))."
-        }
-        return VStack(spacing: 14) {
-            Text("\(correctCount) \(correctCount == 1 ? "acierto" : "aciertos")")
-                .font(.system(.largeTitle, design: .rounded, weight: .black))
-            Text(detail)
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(.quiet)
-                .multilineTextAlignment(.center)
-            // As tall as the answers it brings; only a round with more of them than fit on the screen scrolls.
-            ViewThatFits(in: .vertical) {
-                ForeheadAnswers(answers: answers)
-                ScrollView { ForeheadAnswers(answers: answers) }
-                    .scrollIndicators(.hidden)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .neonCard(colors, padding: 22)
-        .overlay {
-            if case .star = verdict { ConfettiBurst(colors: colors) }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("forehead.summary")
-    }
-
     // MARK: - Controls
 
     @ViewBuilder
@@ -356,6 +326,42 @@ struct ForeheadAnswer: Identifiable, Equatable, Sendable {
     let correct: Bool
 }
 
+/// How the round went: the hits, what they are worth and every answer.
+struct ForeheadSummary: View {
+    let player: String
+    let answers: [ForeheadAnswer]
+    let seconds: Int
+    let lexicon: Lexicon
+    let colors: [Color]
+
+    var body: some View {
+        let hits = answers.filter(\.correct).count
+        let verdict = Forehead.verdict(correct: hits, seconds: seconds)
+        let detail: String = switch verdict {
+        case .star(let give): "¡Máquina! \(player) reparte \(lexicon.sips(give))."
+        case .fine: lexicon.soberMode ? "Ni bien ni mal: nadie suma." : "Ni bien ni mal: nadie bebe."
+        case .flop(let drink): "\(player) \(lexicon.drink(drink))."
+        }
+        VStack(spacing: 14) {
+            Text("\(hits) \(hits == 1 ? "acierto" : "aciertos")")
+                .font(.system(.largeTitle, design: .rounded, weight: .black))
+            Text(detail)
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(.quiet)
+                .multilineTextAlignment(.center)
+            // Only a round with more of them than fit on the screen scrolls.
+            ScrollsIfNeeded { ForeheadAnswers(answers: answers) }
+        }
+        .frame(maxWidth: .infinity)
+        .neonCard(colors, padding: 22)
+        .overlay {
+            if case .star = verdict { ConfettiBurst(colors: colors) }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("forehead.summary")
+    }
+}
+
 /// Every answer of the round, right or wrong.
 struct ForeheadAnswers: View {
     let answers: [ForeheadAnswer]
@@ -363,8 +369,7 @@ struct ForeheadAnswers: View {
     var body: some View {
         // Their glass in one pass (a round can bring twenty or more), never melting together.
         GlassGroup(spacing: 4) {
-            // Not a lazy grid. While something moves, SwiftUI lays the screen out in a thread of its own, and a lazy one is asked for its cells
-            // from there: only the main thread may answer, and Swift closes the app on the spot.
+            // Not a lazy grid: like `ViewThatFits`, it makes its cells while the screen is being laid out (see `ScrollsIfNeeded`).
             EvenGrid(columns: .atLeast(130), spacing: 8) {
                 ForEach(answers) { answer in
                     Label(answer.word, systemImage: answer.correct ? "checkmark" : "xmark")

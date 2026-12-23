@@ -54,10 +54,14 @@ son los de un iPhone.
   arrancar y le pone el «+» verde de copiar. `GameReorder`: un reconocedor propio en la lista (0,4 s quieto), una copia pintada que sigue al dedo
   solo con su dibujo, y los demás cambian de sitio con su `Layout`, que apunta dónde queda cada hueco (`PlaceMap`). Medir las fichas con
   `onGeometryChange` no vale: mientras se mueven da sitios intermedios, y dos vecinas se cambian una y otra vez.
-- **Nada perezoso (`LazyVGrid`, `LazyVStack`) en una pantalla que se anima.** Mientras algo se mueve, SwiftUI coloca la pantalla entera desde un hilo
-  suyo, y a una rejilla perezosa le pide las celdas desde ahí: Swift 6 ve que no es el hilo principal y cierra la app. Pasó un segundo después de
-  acabar una ronda, y solo desde que ya nada ataba esa pantalla al hilo principal: cuanto más fluida va una app, más fácil es que ocurra. Un `Layout`
-  propio (`EvenGrid`). Lo vigila `whatMovesIsLaidOutAwayFromTheMainThread`, que estira y encoge cada cosa que coloca a otras.
+- **Nada que SwiftUI fabrique a última hora con un `ForEach` dentro, en una pantalla que se anima**: ni `LazyVGrid` ni `LazyVStack`, ni las alternativas
+  de un `ViewThatFits`. Mientras algo se mueve, SwiftUI coloca la pantalla desde un hilo suyo y pide las celdas desde ahí: Swift 6 ve que no es el
+  hilo principal y cierra la app. Pasó un segundo después de acabar una ronda (dos veces: primero la rejilla, luego el `ViewThatFits`), y solo desde
+  que ya nada ataba esa pantalla al hilo principal: cuanto más fluida va una app, más fácil es. Un `Layout` propio (`EvenGrid`), `ScrollsIfNeeded` para
+  lo que puede no caber, y en un `ViewThatFits`, solo textos e imágenes (tampoco una vista nuestra que lleve un `ForEach`, como `Rolling`).
+  Lo vigila `whatMovesIsLaidOutAwayFromTheMainThread`, que estira y encoge cada juego. De red de seguridad, la versión que se entrega se compila con
+  `-disable-dynamic-actor-isolation` (solo en Release: en las pruebas tiene que saltar). Un arreglo así se da por bueno cuando la película termina el
+  recorrido que se cerraba, no antes.
 - La lista que sigue sola cuando se lleva algo al borde: el latido lo da SwiftUI (`EdgeBeat`, un `TimelineView`). Con un `UIUpdateLink` puesto a
   mitad de un toque, iOS cerraba la app.
 - Los colores que cambian de una página a otra siguen al dedo (`onScrollGeometryChange` en un objeto que solo leen ellos).

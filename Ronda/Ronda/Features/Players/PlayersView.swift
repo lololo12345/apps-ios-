@@ -92,11 +92,15 @@ struct PlayersView: View {
 /// How many they are and what to do next: on one line or, with big letters, on two.
 private struct SeatCount: View {
     let count: Int
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let people = count == 1 ? "1 jugador" : "\(count) jugadores"
-        ViewThatFits(in: .horizontal) {
+        // The size of the letters says which one. `ViewThatFits` can't have a number that rolls inside (see `ScrollsIfNeeded`).
+        if typeSize < .xxxLarge {
             Rolling("\(people) · \(count == 1 ? "añade al menos otro" : "arrastra para ordenar")", value: Double(count))
+                .minimumScaleFactor(0.8)
+        } else {
             // One piece of text can't go on under the number that rolls in front of it.
             VStack(alignment: .leading, spacing: 2) {
                 Rolling(people, value: Double(count))

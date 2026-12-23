@@ -83,3 +83,34 @@ struct EvenGrid: Layout {
         cache = Cache(width: width, heights: subviews.map { $0.sizeThatFits(cell).height })
     }
 }
+
+/// As tall as what it holds while there is room for it; from there on, it scrolls.
+///
+/// Not a `ViewThatFits` with a `ScrollView` for when the rest is too tall. It makes each of its alternatives the moment it needs it, in the middle
+/// of laying the screen out, and while something moves that happens in a thread of SwiftUI's own. A `ForEach` in there is asked for its cells from
+/// that thread, which only the main one may give, and Swift closes the app on the spot (it did, at the end of every round of «En la frente»).
+/// So in a `ViewThatFits` there is nothing but words and images: not a list, and not a view of ours that may have one inside (`Rolling`).
+struct ScrollsIfNeeded<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        NoTallerThanItsContent {
+            ScrollView { content }
+                .scrollIndicators(.hidden)
+                .scrollBounceBehavior(.basedOnSize)
+        }
+    }
+}
+
+private struct NoTallerThanItsContent: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let list = subviews.first else { return .zero }
+        // Asked with no height in mind, a scroll view says how tall all that it holds is.
+        let whole = list.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+        return CGSize(width: whole.width, height: min(whole.height, proposal.height ?? whole.height))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+    }
+}

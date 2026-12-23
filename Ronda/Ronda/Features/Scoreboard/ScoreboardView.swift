@@ -165,15 +165,14 @@ struct ScoreboardView: View {
     /// a word («Maximil-iano»). A line that is still too wide shrinks a little instead of being cut.
     private func podiumName(_ name: String) -> some View {
         let lines = name.split(separator: " ", maxSplits: 1).map(String.init)
+        func line(_ text: String) -> some View { Text(text).lineLimit(1).minimumScaleFactor(0.6) }
+        // Words and nothing else: never a `ForEach` in here (see `ScrollsIfNeeded`).
         return ViewThatFits(in: .horizontal) {
             Text(name)
                 .lineLimit(1)
             VStack(spacing: 0) {
-                ForEach(lines.indices, id: \.self) { index in
-                    Text(lines[index])
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                }
+                line(lines.first ?? name)
+                if lines.count > 1 { line(lines[1]) }
             }
         }
         .font(.headline)
