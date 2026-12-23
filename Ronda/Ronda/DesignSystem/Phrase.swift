@@ -47,6 +47,7 @@ private struct Alongside: Transition {
 
     func body(content: Content, phase: TransitionPhase) -> some View {
         content
+            .asMeasured()
             .paced(.easeOut(duration: 0.16)) { $0.opacity(phase.isIdentity ? 1 : 0) }
             .modifier(AlongsideShift(away: phase.isIdentity ? 0 : 1, spacing: spacing).ignoredByLayout())
     }

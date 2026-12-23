@@ -127,8 +127,8 @@ son los de un iPhone.
   `.layoutPriority` en lo que cede con `Spacer`. `minimumScaleFactor` encoge también por falta de ALTURA.
 - **Un texto de dos líneas con un efecto encima (`offset`, `scaleEffect`, una transición) puede quedarse en una para siempre**: iOS redondea a píxeles
   enteros dónde empieza y dónde acaba lo que el efecto mueve, y en dos de cada cien sitios le da un píxel menos del que pide. `asMeasured()`, un
-  `frame` que no dice nada, le vuelve a ofrecer el sitio del principio. Un `Layout` propio también vale, pero se queda con la prioridad y la alineación
-  de lo que lleva dentro. Lo vigila `WordsTests`. En las capturas de la CI, con la app quieta, no se ve.
+  `frame` que no dice nada, le vuelve a ofrecer el sitio del principio (`posed()` y `Passage` ya lo llevan). Un `Layout` propio también vale, pero se
+  queda con la prioridad y la alineación de lo que lleva dentro. Lo vigila `WordsTests`. En las capturas de la CI, con la app quieta, no se ve.
 - Una frase suelta ocupa dos líneas con letra grande y entonces se va a la izquierda: `.multilineTextAlignment(.center)` en el armazón.
 - Un resultado que sale encima de la zona de juego no puede tapar lo elegido, ni encoger esa zona: se busca el hueco (`FingerPick.clearSpot`).
 - Los símbolos más altos que su línea estiran el botón: `.padding(.vertical, -6)`.

@@ -626,6 +626,7 @@ private struct CardScene: View {
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
                         .background(Capsule().fill(Neon.amber))
+                        .asMeasured()
                         .offset(x: 10, y: -10)
                         .transition(.pose(scale: 0.3, fades: true))
                 }

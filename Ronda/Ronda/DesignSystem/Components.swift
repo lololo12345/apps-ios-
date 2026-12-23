@@ -115,7 +115,7 @@ private struct FitsBetween: ViewModifier {
     func body(content: Content) -> some View {
         Group {
             if tight {
-                content.visualEffect { content, proxy in
+                content.asMeasured().visualEffect { content, proxy in
                     // It lies in the middle: as much as it sticks out above, it does below.
                     let place = proxy.frame(in: .named(playSpace))
                     return content.scaleEffect(min(1, 1 + 2 * place.minY / max(1, place.height)))

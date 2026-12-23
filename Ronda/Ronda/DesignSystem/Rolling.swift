@@ -193,6 +193,7 @@ private struct Roll: Transition {
         let moving = leaves ? Animation.easeOut(duration: (isDigit ? 0.2 : 0.1) / pace)
             : isDigit ? .spring(duration: 0.38 / pace, bounce: 0.24) : .smooth(duration: 0.28 / pace).delay(0.07 / pace)
         content
+            .asMeasured()
             .paced(speed.adjust(fading)) { $0.opacity(phase.isIdentity ? 1 : 0) }
             .paced(speed.adjust(moving)) { $0.modifier(RollPose(way: calm ? 0 : phase.value, isDigit: isDigit)) }
     }

@@ -134,6 +134,7 @@ struct ScoreboardView: View {
                 podiumName(standing.player.name)
             }
             // Whoever is on the step rides up with it.
+            .asMeasured()
             .offset(y: grown ? 0 : full - low)
             shape
                 .fill(LinearGradient(colors: [.white.opacity(0.28), .clear, Neon.magenta.opacity(0.45)], startPoint: .top, endPoint: .bottom))

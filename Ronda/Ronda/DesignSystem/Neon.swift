@@ -708,7 +708,6 @@ private struct AppearAnimation: ViewModifier {
         let here = shown || waiting
         let settled = here || reduceMotion
         content
-            .asMeasured()
             .opacity(here ? 1 : 0)
             // Rises a little and grows into place, like a pane of glass set down: a transform only.
             .posed(y: settled ? 0 : 16, scale: settled ? 1 : 0.96)
@@ -740,7 +739,7 @@ private struct PressScale<Label: View>: View {
 
     var body: some View {
         let animation = isPressed ? Animation.snappy(duration: 0.14) : .spring(duration: 0.4, bounce: 0.45)
-        label.asMeasured().animation(speed.adjust(animation)) { $0.posed(scale: isPressed ? 0.95 : 1) }
+        label.animation(speed.adjust(animation)) { $0.posed(scale: isPressed ? 0.95 : 1) }
     }
 }
 
@@ -930,9 +929,10 @@ struct PoseEffect: GeometryEffect {
 }
 
 extension View {
-    /// Somewhere else and bigger or smaller, only in its drawing. For what moves: whatever is on it does not have to be told on every frame.
+    /// Somewhere else and bigger or smaller, only in its drawing. For what moves: whatever is on it does not have to be told on every frame, and
+    /// its words keep the room they asked for (`asMeasured`).
     func posed(x: CGFloat = 0, y: CGFloat = 0, scale: CGFloat = 1) -> some View {
-        modifier(PoseEffect(x: x, y: y, scale: scale).ignoredByLayout())
+        asMeasured().modifier(PoseEffect(x: x, y: y, scale: scale).ignoredByLayout())
     }
 
     func posed(stretch: CGSize) -> some View {
