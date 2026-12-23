@@ -396,67 +396,78 @@ struct PlayerPicker: View {
     }
 
     private var grid: some View {
-        // One container for every chip: their glass is drawn in a single pass instead of one per player. Its
-        // spacing is smaller than the gap between chips, so they never melt into each other.
-        GlassGroup(spacing: 4) {
-            chips
+        EvenGrid(columns: .atLeast(narrowest), spacing: 8) {
+            ForEach(players) { player in chip(player) }
         }
+        // Their glass lies under all of them, in a layer of its own that never changes. With each name inside its pane, marking one kept the main
+        // thread busy on every frame, and with it the card that is dealt just as the names are unmarked (see `GlassPane`).
+        .background { panes }
     }
 
-    private var chips: some View {
-        EvenGrid(columns: .atLeast(narrowest), spacing: 8) {
-            ForEach(players) { player in
-                let isOn = selection.contains(player.id)
-                // Like the big buttons: dark text on a light neon (cyan, lime, amber), white on the deep ones.
-                let ink = accent.isBright ? Neon.ink : Color.white
-                Button {
-                    if single {
-                        selection = isOn ? [] : [player.id]
-                    } else if isOn {
-                        selection.remove(player.id)
-                    } else {
-                        selection.insert(player.id)
-                    }
-                    Haptics.select()
-                } label: {
-                    // Picked, the game's colour fills the chip and the name turns to its own ink, both painted over the glass and
-                    // both at once. Glass that changes its tint does it in a flash, and it is not only its own: the others in the
-                    // container could flash with it.
-                    ZStack {
-                        name(of: player)
-                            .foregroundStyle(Color.primary)
-                            .opacity(isOn ? 0 : 1)
-                        if isOn {
-                            name(of: player)
-                                .foregroundStyle(ink)
-                                .transition(.opacity)
-                        }
-                    }
-                    .background {
-                        if isOn {
-                            Capsule()
-                                .fill(accent)
-                                .overlay { Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 1) }
-                                .transition(.opacity)
-                        }
-                    }
-                    .overlay {
-                        Capsule()
-                            .strokeBorder(Neon.hairline, lineWidth: 0.8)
-                            .opacity(isOn ? 0 : 1)
-                    }
-                    .glassKeyLight(in: Capsule())
-                    .glassPane(accent.opacity(0.08), in: .capsule)
-                    .motion(.snappy(duration: 0.22), value: isOn)
-                    // The whole chip, not only the letters.
-                    .contentShape(.capsule)
+    /// One container for all of them: their glass is drawn in a single pass instead of one per player. Its spacing is smaller than the gap
+    /// between chips, so they never melt into each other.
+    private var panes: some View {
+        GlassGroup(spacing: 4) {
+            EvenGrid(columns: .atLeast(narrowest), spacing: 8) {
+                ForEach(players) { player in
+                    name(of: player).hidden().glassPane(accent.opacity(0.08), in: .capsule)
                 }
-                .buttonStyle(GlassKeyStyle())
-                .accessibilityLabel(player.name)
-                .accessibilityAddTraits(isOn ? .isSelected : [])
-                .accessibilityIdentifier("pick.\(player.name)")
             }
         }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func chip(_ player: Player) -> some View {
+        let isOn = selection.contains(player.id)
+        // Like the big buttons: dark text on a light neon (cyan, lime, amber), white on the deep ones.
+        let ink = accent.isBright ? Neon.ink : Color.white
+        return Button {
+            if single {
+                selection = isOn ? [] : [player.id]
+            } else if isOn {
+                selection.remove(player.id)
+            } else {
+                selection.insert(player.id)
+            }
+            Haptics.select()
+        } label: {
+            // Picked, the game's colour fills the chip and the name turns to its own ink, both painted over the glass and
+            // both at once. Glass that changes its tint does it in a flash, and it is not only its own: the others in the
+            // container could flash with it.
+            ZStack {
+                name(of: player)
+                    .foregroundStyle(Color.primary)
+                    .opacity(isOn ? 0 : 1)
+                if isOn {
+                    name(of: player)
+                        .foregroundStyle(ink)
+                        .transition(.opacity)
+                }
+            }
+            .givesWayToTheFinger()
+            .background {
+                if isOn {
+                    Capsule()
+                        .fill(accent)
+                        .overlay { Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 1) }
+                        .transition(.opacity)
+                }
+            }
+            .overlay {
+                Capsule()
+                    .strokeBorder(Neon.hairline, lineWidth: 0.8)
+                    .opacity(isOn ? 0 : 1)
+            }
+            .glassKeyLight(in: Capsule())
+            .motion(.snappy(duration: 0.22), value: isOn)
+            // The whole chip, not only the letters.
+            .contentShape(.capsule)
+        }
+        .buttonStyle(GlassKeyStyle(sinks: false))
+        .accessibilityLabel(player.name)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+        .accessibilityIdentifier("pick.\(player.name)")
     }
 
     private func name(of player: Player) -> some View {

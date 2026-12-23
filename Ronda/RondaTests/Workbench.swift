@@ -1054,8 +1054,22 @@ extension Workbench {
             PromptCardView(text: "Yo nunca he cantado en un karaoke", colors: [Neon.violet, Neon.cyan], eyebrow: "Yo nunca", symbol: "wineglass.fill")
                 .id(count).transition(.deal(reduceMotion: false))
         }
+        try await turn("se reparte el resultado de una ronda") { count in
+            ForeheadSummary(player: "Ana", answers: (0..<7).map { ForeheadAnswer(word: "Palabra \($0)", correct: $0 < 3) }, seconds: 60,
+                            lexicon: Lexicon(soberMode: false), colors: [Neon.violet, Neon.cyan])
+                .id(count).transition(.deal(reduceMotion: false))
+        }
         try await turn("un nombre que se marca") { count in
             PlayerPicker(players: session.players, selection: .constant(count.isMultiple(of: 2) ? [] : Set(session.players.prefix(1).map(\.id))))
+        }
+        try await turn("… mientras se reparte una carta") { count in
+            VStack {
+                ZStack {
+                    PromptCardView(text: "Yo nunca he cantado en un karaoke", colors: [Neon.violet, Neon.cyan], eyebrow: "Yo nunca", symbol: "wineglass.fill")
+                        .id(count).transition(.deal(reduceMotion: false))
+                }
+                PlayerPicker(players: session.players, selection: .constant(count.isMultiple(of: 2) ? [] : Set(session.players.prefix(1).map(\.id))))
+            }
         }
         try await turn("… con el cristal pintado") { count in
             PlayerPicker(players: session.players, selection: .constant(count.isMultiple(of: 2) ? [] : Set(session.players.prefix(1).map(\.id))))

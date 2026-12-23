@@ -537,6 +537,21 @@ struct ScreenTests {
         #expect(height("¡Acierto! Caballo de Bastos. El bote sube a 1 sorbo.", leaving: 10) == empty)
     }
 
+    /// The result of a round is as tall as its answers; when there are too many for the screen, it takes what there is and they scroll.
+    @Test func theResultOfARoundNeverOutgrowsTheScreen() {
+        func height(_ count: Int, leaving free: CGFloat) -> CGFloat {
+            let answers = (0..<count).map { ForeheadAnswer(word: "Palabra \($0)", correct: true) }
+            let result = ForeheadSummary(player: "Ana", answers: answers, seconds: 60, lexicon: Lexicon(soberMode: false), colors: [Neon.violet, Neon.cyan])
+            return UIHostingController(rootView: result).sizeThatFits(in: CGSize(width: 370, height: free)).height
+        }
+        let few = height(4, leaving: 2000)
+        #expect(few > 180 && few < 400)
+        #expect(abs(height(4, leaving: 560) - few) < 1)
+        #expect(height(6, leaving: 2000) > few + 20, "One more row")
+        let whole = height(40, leaving: 2000), squeezed = height(40, leaving: 560)
+        #expect(whole > 800 && squeezed <= 560.5 && squeezed > 480)
+    }
+
     // MARK: - Numbers that roll
 
     @Test func aNumberIsCutIntoDigitsThatKeepTheirPlace() {

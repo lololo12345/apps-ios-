@@ -33,8 +33,8 @@
 2. La lógica va en `<App>Kit/` (solo Foundation). `tools/check_swift.sh <App>` comprueba en segundos la sintaxis de
    TODOS los archivos Swift de la app (pantallas, tests, widget) y compila el Kit: úsalo antes de cada push.
    Para probar contenido y generadores a fondo: `tools/check_swift.sh --run <App> script.swift`.
-   `tools/check_types.sh <App>` comprueba además los TIPOS de las pantallas y los tests en unos 10 segundos (con copias de las firmas
-   de Apple en `tools/apple-stubs/`): pásalo también antes de cada push. Si dice «cannot find X» de algo que existe en iOS,
+   `tools/check_types.sh <App>` comprueba además los TIPOS de las pantallas y los tests, y los errores de concurrencia de Swift 6, en unos
+   25 segundos (con copias de las firmas de Apple en `tools/apple-stubs/`): pásalo también antes de cada push. Si dice «cannot find X» de algo que existe en iOS,
    añade su firma ahí.
 3. Push a `main`: la CI solo compila y prueba las apps que han cambiado (`tools/ci_plan.py`). Si cambian `tools/`
    (generador, plantillas), genera y prueba solo «Plantilla»; si cambia `ios.yml`, prueba todas las apps.

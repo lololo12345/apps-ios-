@@ -729,14 +729,18 @@ struct GlassKeyStyle: ButtonStyle {
     /// How far it sinks.
     static let depth: CGFloat = 3
 
+    /// A key whose glass lies under it, in a layer of its own, stays where it is: what gives way is what it says (`givesWayToTheFinger`).
+    var sinks = true
+
     func makeBody(configuration: Configuration) -> some View {
-        GlassKey(label: configuration.label, isPressed: configuration.isPressed)
+        GlassKey(label: configuration.label, isPressed: configuration.isPressed, sinks: sinks)
     }
 }
 
 private struct GlassKey<Label: View>: View {
     let label: Label
     let isPressed: Bool
+    let sinks: Bool
     @State private var press = GlassKeyPress()
     @Environment(\.motionSpeed) private var speed
 
@@ -746,7 +750,7 @@ private struct GlassKey<Label: View>: View {
         label
             .environment(\.glassKey, press)
             .onChange(of: isPressed) { press.isDown = isPressed }
-            .animation(speed.adjust(animation)) { $0.offset(y: isPressed ? GlassKeyStyle.depth : 0) }
+            .animation(speed.adjust(animation)) { $0.offset(y: isPressed && sinks ? GlassKeyStyle.depth : 0) }
     }
 }
 
@@ -755,6 +759,21 @@ extension View {
     /// over the glass by the button, the container would draw it under the pane. Anywhere else than on a key it does nothing.
     func glassKeyLight(in shape: some Shape) -> some View {
         overlay { KeyLight(shape: shape) }
+    }
+
+    /// What is written on a key whose glass can't sink (`GlassKeyStyle.sinks`): it goes in a little under the finger, and comes back out with a bounce.
+    func givesWayToTheFinger() -> some View { modifier(KeyFace()) }
+}
+
+private struct KeyFace: ViewModifier {
+    @Environment(\.glassKey) private var key
+    @Environment(\.motionSpeed) private var speed
+
+    func body(content: Content) -> some View {
+        let pressed = key?.isDown == true
+        content.animation(speed.adjust(pressed ? .snappy(duration: 0.12) : .spring(duration: 0.42, bounce: 0.45))) {
+            $0.posed(scale: pressed ? 0.92 : 1)
+        }
     }
 }
 
