@@ -945,6 +945,8 @@ extension Workbench {
         try await countLeftBehind("la que se mira, la primera") { $0.second = $1; usleep(4000); $0.first = $1 }
         try await countLeftBehind("solo una, 4 ms después de otra cosa") { usleep(4000); $0.second = $1 }
         try await countLeftBehind("4 ms entre las dos, y se avisa también después") { $0.first = $1; usleep(4000); $0.second = $1; $0.sayAgain() }
+        // As in a button: SwiftUI itself calls whoever does it.
+        try await countLeftBehind("4 ms entre las dos, y lo hace SwiftUI") { $0.asked = $1 }
     }
 
     private func countLeftBehind(_ name: String, still: Bool = false, inEachCell: Bool = false, _ change: (Shared, Int) -> Void) async throws {
@@ -954,6 +956,7 @@ extension Workbench {
             ForEach(0..<12) { index in
                 if inEachCell { said.words(index, shared) } else { Reader(index: index, shared: shared, said: said) }
             }
+            Errand(shared: shared)
         }, in: window)
         try await Task.sleep(for: .milliseconds(500))
         var behind = 0
@@ -1440,8 +1443,25 @@ private final class Shared {
     var first = 0
     var second = 0
 
+    /// For whoever has to change the other two.
+    var asked = 0
+
     /// The same again, now that it is so.
     func sayAgain() { withMutation(keyPath: \.second) {} }
+}
+
+/// Whoever changes them when asked, called by SwiftUI like the action of a button.
+private struct Errand: View {
+    let shared: Shared
+
+    var body: some View {
+        Color.clear.frame(width: 1, height: 1)
+            .onChange(of: shared.asked) { _, value in
+                shared.first = value
+                usleep(4000)
+                shared.second = value
+            }
+    }
 }
 
 /// What each reader has read last. Nobody is told when it changes.
