@@ -35,6 +35,8 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
     @State private var glideTask: Task<Void, Never>?
     @Environment(\.calmMotion) private var calmMotion
     @Environment(\.paintedPanes) private var painted
+    /// iOS → Accesibilidad → Reducir transparencia: clear glass comes out dull and grey there.
+    @Environment(\.accessibilityReduceTransparency) private var opaque
     @Environment(\.isEnabled) private var isEnabled
 
     /// - Parameters:
@@ -70,8 +72,8 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
     var body: some View {
         let chosen = options.firstIndex(of: selection) ?? 0
         let current = min(drag.index ?? chosen, options.count - 1)
-        // With calm motion or painted panes the lens only slides, tinted: no bubble.
-        let lifted = (drag.index != nil || drag.gliding) && !calmMotion && !painted || LaunchOptions.liftsLenses
+        // With calm motion, or without see-through glass, the lens only slides, tinted: no bubble.
+        let lifted = (drag.index != nil || drag.gliding || LaunchOptions.liftsLenses) && !calmMotion && !painted && !opaque
         // All as tall as the tallest one (some icons are taller than others): the lens travels, but it never changes its height, so
         // its glass is only moved and not made again on every frame.
         EvenGrid(columns: .fixed(options.count), spacing: spacing) {

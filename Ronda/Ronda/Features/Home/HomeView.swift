@@ -24,8 +24,8 @@ final class HomeRoute: SaidTwice {
     private(set) var sheet: Sheet? { didSet { said(\.sheet) } }
     /// What has been closed can still be seen, on its way out.
     @ObservationIgnored private var leaving = false
-    /// What somebody has touched in the meantime, and until when it still matters.
-    @ObservationIgnored private var next: (open: @MainActor () -> Void, until: Date)?
+    /// What somebody has touched in the meantime, and until when it still matters; always, without an hour.
+    @ObservationIgnored private var next: (open: @MainActor () -> Void, until: ContinuousClock.Instant?)?
     /// Goes up with everything that opens: whoever has been waiting knows whether it still matters.
     @ObservationIgnored private var turn = 0
 
@@ -64,7 +64,7 @@ final class HomeRoute: SaidTwice {
         guard game == nil, sheet == nil, !leaving else {
             // Closed with a finger, a game only says so at the end: a tile touched just before counts too. One touched while it was opening
             // doesn't, and must not come up when it closes, a whole game later.
-            next = (open, leaving ? .distantFuture : .now + 0.8)
+            next = (open, leaving ? nil : .now + .seconds(0.8))
             return
         }
         turn += 1
@@ -75,7 +75,8 @@ final class HomeRoute: SaidTwice {
         guard leaving else { return }
         leaving = false
         defer { next = nil }
-        guard let next, next.until > .now else { return }
+        guard let next else { return }
+        if let until = next.until, until < .now { return }
         turn += 1
         next.open()
     }
@@ -242,6 +243,7 @@ struct HomeView: View {
     private var lockedHot: some View {
         VStack(spacing: 12) {
             Image(systemName: "lock.fill").font(.largeTitle).foregroundStyle(Neon.crimson)
+                .accessibilityHidden(true)
             Text("El apartado Hot es solo para mayores de edad.")
                 .font(.headline)
                 .multilineTextAlignment(.center)
@@ -343,7 +345,7 @@ private struct SectionPage: ViewModifier {
                 parked = true
             }
             .allowsHitTesting(showing)
-            .accessibilityHidden(!showing)
+            .accessibilityHidden(true, isEnabled: !showing)
             .transition(arrival)
             .layoutValue(key: SectionPages.Showing.self, value: showing)
     }
@@ -669,11 +671,11 @@ private struct ModeFaces<Face: View>: View {
         ZStack(alignment: .leading) {
             face(false)
                 .opacity(hot ? 0 : 1)
-                .accessibilityHidden(hot)
+                .accessibilityHidden(true, isEnabled: hot)
             if hot || hotReady {
                 face(true)
                     .opacity(hot ? 1 : 0)
-                    .accessibilityHidden(!hot)
+                    .accessibilityHidden(true, isEnabled: !hot)
             }
         }
         .motion(.smooth(duration: 0.3), value: hot)
@@ -845,6 +847,7 @@ struct HotConsentCard: View {
             Image(systemName: symbol)
                 .foregroundStyle(Neon.rose.ink)
                 .frame(width: 24)
+                .accessibilityHidden(true)
             Text(text)
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)

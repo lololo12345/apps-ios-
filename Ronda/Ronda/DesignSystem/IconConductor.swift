@@ -34,9 +34,10 @@ final class IconConductor {
     @ObservationIgnored private var movable: [PartyMode: Set<GameKind>] = [:]
     @ObservationIgnored private var onScreen: [PartyMode: Set<GameKind>] = [:]
     @ObservationIgnored private var isScrolling = false
-    @ObservationIgnored private var quietUntil = Date.distantPast
-    @ObservationIgnored private var lastTouch = Date.now
-    @ObservationIgnored private var lastGesture = Date.distantPast
+    /// None of these by the time of the iPhone, that anybody can set (see `BigButtonGate`).
+    @ObservationIgnored private var quietUntil = ContinuousClock.now
+    @ObservationIgnored private var lastTouch = ContinuousClock.now
+    @ObservationIgnored private var lastGesture: ContinuousClock.Instant?
     @ObservationIgnored private var last: GameKind?
     /// Those on the screen, wherever they are.
     @ObservationIgnored let fingers = Fingers()
@@ -74,7 +75,7 @@ final class IconConductor {
     /// then come back lively.
     func touched(quiet: Double = 2.5) {
         lastTouch = .now
-        quietUntil = max(quietUntil, .now.addingTimeInterval(quiet))
+        quietUntil = max(quietUntil, lastTouch + .seconds(quiet))
     }
 
     /// A game opens from its tile.
@@ -107,7 +108,7 @@ final class IconConductor {
             guard await pause(0.14 / speed) else { return }
         }
         while !Task.isCancelled {
-            guard await pause(Self.rest(idle: Date.now.timeIntervalSince(lastTouch)) / speed) else { return }
+            guard await pause(Self.rest(idle: (ContinuousClock.now - lastTouch) / .seconds(1)) / speed) else { return }
             var generator = SystemRandomNumberGenerator()
             guard !isQuiet,
                   let kind = Self.nextSolo(order: order, visible: visible, after: last, opened: opened, using: &generator) else { continue }
@@ -118,12 +119,14 @@ final class IconConductor {
     /// Nobody is touching anything and no wave is going round: a good moment for whatever keeps the phone busy for an instant. The gestures
     /// themselves don't mind, since the system plays them (see `LivingSymbol`), but the next one of a wave would come late.
     var isResting: Bool {
-        !isQuiet && fingers.areAway(for: .seconds(1)) && Date.now.timeIntervalSince(lastTouch) > 1 && Date.now.timeIntervalSince(lastGesture) > 0.3
+        let now = ContinuousClock.now
+        if let lastGesture, now - lastGesture <= .seconds(0.3) { return false }
+        return !isQuiet && fingers.areAway(for: .seconds(1)) && now - lastTouch > .seconds(1)
     }
 
     // MARK: - Choosing
 
-    private var isQuiet: Bool { isScrolling || Date.now < quietUntil }
+    private var isQuiet: Bool { isScrolling || ContinuousClock.now < quietUntil }
 
     /// Seconds between two gestures, `idle` seconds after the last touch: lively for a while, then calmer and calmer.
     nonisolated static func rest(idle: TimeInterval) -> Double {

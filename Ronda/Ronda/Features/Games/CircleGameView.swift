@@ -33,6 +33,7 @@ struct CircleGameView: View {
                             Rolling(game.cardsLeft == 1 ? "1 carta" : "\(game.cardsLeft) cartas", value: Double(game.cardsLeft))
                         } icon: {
                             Image(systemName: "rectangle.stack.fill")
+                                .accessibilityHidden(true)
                         }
                         Label {
                             Rolling("Reyes: \(game.kingsDrawn)/4", value: Double(game.kingsDrawn))
@@ -40,6 +41,7 @@ struct CircleGameView: View {
                             // Another king: the crown is held up.
                             Image(systemName: "crown.fill")
                                 .iconMotion(.lift, trigger: game.kingsDrawn)
+                                .accessibilityHidden(true)
                         }
                         .foregroundStyle(game.kingsDrawn >= 3 ? Neon.crimson.ink : Neon.quiet)
                     }

@@ -120,6 +120,7 @@ struct CharadesGameView: View {
                 .font(.system(size: 60, weight: .bold))
                 .gradientText(colors)
                 .iconArrival(.fitting(symbol))
+                .accessibilityHidden(true)
             Text(title)
                 .font(.system(.largeTitle, design: .rounded, weight: .black))
             Text(detail)

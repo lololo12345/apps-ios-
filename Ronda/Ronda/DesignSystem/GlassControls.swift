@@ -280,6 +280,7 @@ struct LinkRow<Destination: View>: View {
                 Image(systemName: "chevron.right")
                     .font(.footnote.weight(.bold))
                     .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
             }
             .contentShape(.rect)
         }

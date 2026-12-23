@@ -214,6 +214,7 @@ struct RulesSheet: View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Image(systemName: symbol)
                 .frame(width: 20)
+                .accessibilityHidden(true)
             Text(text)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -360,6 +361,7 @@ struct SipBadge: View {
             // with every hit.
             Image(systemName: lexicon.drinkSymbol)
                 .iconMotion(.fitting(lexicon.drinkSymbol), trigger: count)
+                .accessibilityHidden(true)
         }
         .font(.subheadline.weight(.bold))
         .padding(.horizontal, 12)
@@ -777,12 +779,14 @@ private struct SideBySideOrStacked: Layout {
 /// One clock for every big button. A tap often swaps the button for another one in the same place («¡Aquí!» →
 /// «Siguiente»): with a clock per button, the second tap of a double tap would land on the new one and skip the
 /// result. Two buttons pressed at once («No la sabe» and «¡La ha dicho!») also count only once.
+///
+/// Not the clock of the iPhone, that anybody can set: put back an hour with the app open, no button would have listened for an hour.
 @MainActor
 enum BigButtonGate {
-    private static var lastTap = Date.distantPast
+    private static var lastTap: ContinuousClock.Instant?
 
-    static func open(cooldown: Double, now: Date = .now) -> Bool {
-        guard now.timeIntervalSince(lastTap) >= cooldown else { return false }
+    static func open(cooldown: Double, now: ContinuousClock.Instant = .now) -> Bool {
+        if let lastTap, now - lastTap < .seconds(cooldown) { return false }
         lastTap = now
         return true
     }
@@ -1026,6 +1030,7 @@ struct StatTile: View {
                 }
                 // Plays when its number changes: someone joins, drinks, or it's someone else's turn.
                 .iconMotion(.fitting(symbol), trigger: value)
+                .accessibilityHidden(true)
             }
             line(Self.valueFont) {
                 if let number = Int(value) {

@@ -132,7 +132,8 @@ private struct TurningPage: ViewModifier {
             // With calm motion it fades in where it is.
             .opacity(waiting && calmMotion ? 0 : 1)
             .allowsHitTesting(!waiting)
-            .accessibilityHidden(waiting)
+            // Told that the page is «not hidden», iOS says so of everything in it too: the skies and the lights, hidden one by one, came back.
+            .accessibilityHidden(true, isEnabled: waiting)
             .transition(.screen(calm: calmMotion))
     }
 }

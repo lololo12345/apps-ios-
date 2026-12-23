@@ -38,6 +38,7 @@ struct DuelsGameView: View {
                                             .iconMotion(.fitting(item.symbol), whenever: kind == item)
                                             .frame(width: 36)
                                             .gradientText(colors)
+                                            .accessibilityHidden(true)
                                         VStack(alignment: .leading, spacing: 3) {
                                             Text(item.title).font(.headline).foregroundStyle(.primary)
                                             Text(item.instructions).font(.caption).foregroundStyle(.quiet)
@@ -64,6 +65,7 @@ struct DuelsGameView: View {
                             // Held up as the arena leaves and the result comes into view.
                             Image(systemName: "trophy.fill")
                                 .iconArrival(.lift, trigger: fighters == nil ? 1 : 0)
+                                .accessibilityHidden(true)
                         }
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Neon.amber.ink)

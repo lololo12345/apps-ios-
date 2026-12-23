@@ -83,6 +83,7 @@ struct FingerGameView: View {
                             .font(.system(size: 56, weight: .bold))
                             .gradientText(colors)
                             .idleIconMotion(.tap, rest: 1.2)
+                            .accessibilityHidden(true)
                         Text("Poned todos un dedo aquí")
                             .font(.system(.title2, design: .rounded, weight: .bold))
                         Text("Y no os mováis…")
@@ -161,6 +162,7 @@ struct FingerGameView: View {
                     .font(.system(size: 30, weight: .black))
                     .foregroundStyle(.black.opacity(0.8))
                     .iconArrival(.fitting("star.fill"))
+                    .accessibilityHidden(true)
             }
         }
         .scaleEffect(scale)

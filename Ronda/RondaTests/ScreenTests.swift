@@ -773,6 +773,14 @@ struct HomeRouteTests {
         #expect(route.game == bomb)
     }
 
+    /// «¡Aquí!» gives way to «Siguiente» in the same place: the second tap of a double tap must not skip the result.
+    @Test func twoTapsInARowCountOnce() {
+        let first = ContinuousClock.now + .seconds(1)
+        #expect(BigButtonGate.open(cooldown: 0.35, now: first))
+        #expect(!BigButtonGate.open(cooldown: 0.35, now: first + .milliseconds(200)))
+        #expect(BigButtonGate.open(cooldown: 0.35, now: first + .milliseconds(400)))
+    }
+
     /// Should iOS never say that it has gone, the home opens again all the same; and what comes late closes nothing.
     @Test func theHomeNeverStaysShut() async throws {
         let route = HomeRoute()

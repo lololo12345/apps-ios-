@@ -804,6 +804,7 @@ extension View {
     public nonisolated func accessibilityValue(_ l: String) -> some View { m }
     public nonisolated func accessibilityHint(_ l: String) -> some View { m }
     public nonisolated func accessibilityHidden(_ h: Bool) -> some View { m }
+    public nonisolated func accessibilityHidden(_ h: Bool, isEnabled: Bool) -> some View { m }
     public nonisolated func accessibilityElement(children: AccessibilityChildBehavior = .ignore) -> some View { m }
     public nonisolated func accessibilityAddTraits(_ t: AccessibilityTraits) -> some View { m }
     public nonisolated func accessibilityRemoveTraits(_ t: AccessibilityTraits) -> some View { m }

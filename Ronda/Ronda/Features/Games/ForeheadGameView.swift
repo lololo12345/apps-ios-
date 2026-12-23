@@ -91,6 +91,7 @@ struct ForeheadGameView: View {
                 .gradientText(colors)
                 // It tilts to think… and gets it.
                 .idleIconMotion(.think, rest: 2.4)
+                .accessibilityHidden(true)
             Text("Ponte el móvil en la frente")
                 .font(.system(.title, design: .rounded, weight: .bold))
                 .multilineTextAlignment(.center)
@@ -120,6 +121,7 @@ struct ForeheadGameView: View {
             Image(systemName: symbol)
                 .foregroundStyle((colors.first ?? Neon.amber).ink)
                 .frame(width: 22)
+                .accessibilityHidden(true)
             Text(lexicon.adapt(text))
                 .font(.subheadline)
                 .multilineTextAlignment(.leading)
@@ -202,6 +204,8 @@ struct ForeheadGameView: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
             .glassPane(Neon.lime.opacity(0.18), in: .capsule)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(correctCount == 1 ? "1 acierto" : "\(correctCount) aciertos")
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("forehead.clock")

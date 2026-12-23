@@ -480,7 +480,7 @@ private struct LeavesItsPlace: ViewModifier {
         let isInTheAir = drag.kind == kind
         content
             .offset(x: isInTheAir ? -drag.away : 0)
-            .accessibilityHidden(isInTheAir)
+            .accessibilityHidden(true, isEnabled: isInTheAir)
     }
 }
 

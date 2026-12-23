@@ -169,9 +169,12 @@ struct PlayerEntry: View {
         VStack(alignment: .leading, spacing: 8) {
             field
             if rejected != nil {
-                Label(session.players.count >= PlayerRules.maxPlayers
-                      ? "Ya sois \(PlayerRules.maxPlayers): es el máximo de jugadores."
-                      : "Ese nombre ya está o no es válido.", systemImage: "exclamationmark.circle.fill")
+                Label {
+                    Text(session.players.count >= PlayerRules.maxPlayers ? "Ya sois \(PlayerRules.maxPlayers): es el máximo de jugadores."
+                                                                         : "Ese nombre ya está o no es válido.")
+                } icon: {
+                    Image(systemName: "exclamationmark.circle.fill").accessibilityHidden(true)
+                }
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Neon.orange.ink)
                     .padding(.horizontal, 12)

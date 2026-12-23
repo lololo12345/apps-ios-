@@ -20,6 +20,7 @@ struct ScoreboardView: View {
                                 // The empty trophy waits for a winner, held up now and then.
                                 Image(systemName: "trophy")
                                     .idleIconMotion(.lift, rest: 3.5, delay: 0.9)
+                                    .accessibilityHidden(true)
                             }
                         } description: {
                             Text("Jugad un poco: cada vez que alguien \(session.lexicon.soberMode ? "sume puntos" : "beba"), aparecerá aquí.")

@@ -77,6 +77,7 @@ struct JuryGameView: View {
                 .gradientText(colors)
                 // Each new voter: the lock rattles.
                 .iconArrival(.ring, trigger: step)
+                .accessibilityHidden(true)
             Text("Pasa el móvil a \(voter(step)?.name ?? "alguien")")
                 .font(.system(.title, design: .rounded, weight: .bold))
                 .multilineTextAlignment(.center)
@@ -164,7 +165,6 @@ struct JuryGameView: View {
                     .font(.caption)
                     .foregroundStyle(Neon.amber.ink)
                     .opacity(winner ? 1 : 0)
-                    .accessibilityHidden(!winner)
                 Spacer(minLength: 8)
                 Text("\(votes)")
                     .font(.headline.monospacedDigit())

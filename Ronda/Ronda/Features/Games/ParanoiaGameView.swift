@@ -66,6 +66,7 @@ struct ParanoiaGameView: View {
                 .font(.system(size: 54, weight: .bold))
                 .gradientText(colors)
                 .idleIconMotion(.fitting(symbol), rest: 1.8)
+                .accessibilityHidden(true)
             Text(title)
                 .font(.system(.title, design: .rounded, weight: .bold))
                 .multilineTextAlignment(.center)

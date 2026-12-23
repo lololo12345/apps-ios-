@@ -134,6 +134,11 @@
 - Varias vistas iguales que miran el mismo dato de un `@Observable` mientras algo se mueve: alguna puede quedarse con lo de antes (una ficha a
   media luz, un botón que no responde). Lo pregunta una sola vez quien las lleva y se lo dice a todas; lo que comparten varias pantallas avisa además
   cuando ya ha cambiado (`SaidTwice` en Ronda).
+- `.accessibilityHidden(condición)` en algo con cosas dentro: con `false`, iOS destapa todo lo de dentro, también lo que se oculta por su cuenta
+  (VoiceOver se paraba en los cielos y las luces de la portada). `.accessibilityHidden(true, isEnabled: condición)`. Y un icono que solo decora
+  las palabras de al lado va oculto, o se lee su nombre técnico.
+- Las pausas («este botón no responde hasta dentro de medio segundo») se miden con `ContinuousClock`, nunca con `Date`: si alguien atrasa el reloj
+  del iPhone, el botón se queda sordo hasta que vuelva a ser la hora de antes.
 - Una sola animación por cambio. Si va en `withAnimation`, no añadas alrededor un `.animation(_:value:)` con otra curva: la tarjeta
   y el hueco de los botones se mueven a ritmos distintos y tiembla. Y un `.animation(_:value:)` dentro de una sección no mueve lo
   que tiene debajo (salta): anima donde cambia el dato.

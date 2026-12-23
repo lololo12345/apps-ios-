@@ -94,7 +94,7 @@ struct WouldRatherGameView: View {
                 ViewThatFits(in: .vertical) {
                     VStack(spacing: 4) {
                         name
-                        Image(systemName: hand).font(.caption.weight(.bold))
+                        Image(systemName: hand).font(.caption.weight(.bold)).accessibilityHidden(true)
                     }
                     name
                 }

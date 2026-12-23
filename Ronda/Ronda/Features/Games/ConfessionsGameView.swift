@@ -95,6 +95,7 @@ struct ConfessionsGameView: View {
                 .font(.system(size: 50, weight: .bold))
                 .gradientText(colors)
                 .iconArrival(.letter, trigger: step)
+                .accessibilityHidden(true)
             Text("Pasa el móvil a \(writer(step)?.name ?? "alguien")")
                 .font(.system(.title, design: .rounded, weight: .bold))
                 .multilineTextAlignment(.center)

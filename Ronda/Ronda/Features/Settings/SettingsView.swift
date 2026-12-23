@@ -415,6 +415,7 @@ struct ResponsibilitySettings: View {
                 Image(systemName: "heart.fill")
                     .foregroundStyle(Neon.rose.ink)
                     .frame(width: 30)
+                    .accessibilityHidden(true)
                 Text(session.ageStatus == .minor
                      ? "Nadie está obligado a hacer ningún reto ni a contestar ninguna pregunta."
                      : "Bebe con responsabilidad. Si vas a conducir, no bebas. Nadie está obligado a beber ni a hacer ningún reto.")
