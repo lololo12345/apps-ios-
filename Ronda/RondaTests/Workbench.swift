@@ -218,6 +218,41 @@ struct Workbench {
         try await time("la portada entera", HomeView(arrivesWhole: true))
     }
 
+    /// The home makes the tiles it lacks in steps, and each step has a price of its own, however many come in it. How many at a time, then?
+    @Test func howManyTilesAtATime() async throws {
+        Watchman.start()
+        let missing = GameKind.games(for: .normal).count - TileSupply.screenful
+        note("  el paso  la peor   todas   (las \(missing) fichas que faltan en la portada…)")
+        for batch in [1, 2, 3, 5, missing] {
+            var steps: [Double] = [], longest: [Double] = [], totals: [Double] = []
+            // The first time is when all of it is new to iOS.
+            for round in 0..<4 {
+                let supply = TileSupply()
+                let window = try Self.stage()
+                // As a page that waits for its turn, it makes nothing by itself.
+                show(HomeView(arrivesWhole: true, supply: supply).environment(\.pageTurn, PageTurn(waiting: true)), in: window)
+                try await Task.sleep(for: .milliseconds(800))
+                var total = 0.0
+                for _ in stride(from: 0, to: missing, by: batch) {
+                    Watchman.longest = 0
+                    let start = Self.worked()
+                    supply.add(batch, to: .normal)
+                    try await Task.sleep(for: .milliseconds(120))
+                    let work = Self.worked() - start
+                    total += work
+                    guard round > 0 else { continue }
+                    steps.append(work)
+                    longest.append(Watchman.longest)
+                }
+                if round > 0 { totals.append(total) }
+                window.isHidden = true
+                window.rootViewController = nil
+            }
+            note(String(format: "%8.1f %8.1f %7.1f  de %d en %d", steps.sorted()[steps.count / 2], longest.sorted()[longest.count / 2],
+                        totals.sorted()[totals.count / 2], batch, batch))
+        }
+    }
+
     @Test func thePartsOfAGame() async throws {
         let colors = GameKind.neverHave.gradient(for: .normal)
         try await time("una partida sin nada dentro", GameScaffold(game: .neverHave, mode: .normal) { Color.clear } controls: { Color.clear.frame(height: 1) })
@@ -384,9 +419,18 @@ struct Workbench {
         try await open("16 fichas en un grupo", .sheet, over: tiles, nothing)
         try await open("… con el cristal apagado", .sheet, over: tiles.environment(\.panesAsleep, true), nothing)
         try await open("… que no existen", .sheet, over: nothing, nothing)
+        // With the glass in a layer of its own, under them, it can be taken away and put back without touching the tiles.
+        let apart = ApartPanes {
+            GlassGroup(spacing: 4) { grid { _ in Color.clear.frame(height: 182).glassPane(in: Self.corners) } }
+        } tiles: {
+            grid { tile($0) }.environment(\.paintedPanes, true)
+        }
+        try await open("… con sus cristales en otra capa", .sheet, over: apart, nothing)
+        try await open("… y la capa quitada", .sheet, over: apart.environment(\.panesAsleep, true), nothing)
         note("  apagar  la peor  encender la peor")
         try await open("16 fichas en un grupo", .sleep, over: tiles, nothing)
         try await open("… fuera de la pantalla", .sleep, over: tiles.offset(x: 600), nothing)
+        try await open("… con sus cristales en otra capa", .sleep, over: apart, nothing)
     }
 
     /// Not a measure either: the same things with each pane round what it carries, and with each pane behind it. Two pictures of each, in dark
@@ -644,6 +688,20 @@ private enum Watchman {
 @Observable
 private final class Door {
     var isOpen = false
+}
+
+/// Tiles over a layer with their panes, which goes away when nobody can see it.
+private struct ApartPanes<Panes: View, Tiles: View>: View {
+    @ViewBuilder let panes: Panes
+    @ViewBuilder let tiles: Tiles
+    @Environment(\.panesAsleep) private var asleep
+
+    var body: some View {
+        ZStack {
+            if !asleep { panes }
+            tiles
+        }
+    }
 }
 
 /// Something that opens over what is there.

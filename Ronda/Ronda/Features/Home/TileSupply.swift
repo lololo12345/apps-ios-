@@ -35,6 +35,12 @@ final class TileSupply {
         if !sections.contains(section) { sections.insert(section) }
     }
 
+    /// Some more tiles for `section`. Setting them out costs the same for one as for several.
+    func add(_ tiles: Int, to section: PartyMode) {
+        let count = counts[section] ?? Self.screenful
+        if count != .max { counts[section] = count + tiles }
+    }
+
     /// Everything in `section`, now: the list is on the move, and nobody must ever see a hole in it.
     func complete(_ section: PartyMode) {
         if counts[section] != .max { counts[section] = .max }
@@ -54,7 +60,7 @@ final class TileSupply {
                     guard (try? await Task.sleep(for: pause)) != nil else { return }
                     patience -= 1
                 } while !isGoodMoment() && patience > 0
-                counts[section] = (counts[section] ?? Self.screenful) + 1
+                add(1, to: section)
             }
             complete(section)
         }

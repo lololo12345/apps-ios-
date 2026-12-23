@@ -83,6 +83,11 @@ jobs:
           done
           ls -lh film
 
+      # What the Mac writes down when an app closes by itself.
+      - name: Crash reports
+        if: always()
+        run: cp ~/Library/Logs/DiagnosticReports/"$APP"-*.ips "$APP/film/" 2>/dev/null || true
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:

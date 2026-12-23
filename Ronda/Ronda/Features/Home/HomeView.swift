@@ -33,14 +33,17 @@ struct HomeView: View {
     @State private var consentAccepted = false
     /// What is already made. The section showing comes first; the other one little by little while nobody needs the phone or, at the
     /// latest, as soon as a finger lands on the picker: by the time it lets go the page is ready, and all that is left is to slide it in.
-    @State private var supply = TileSupply()
+    @State private var supply: TileSupply
     /// Where the list is. The header and the picker stay there when a much shorter section comes in.
     @State private var place = ListPlace()
 
-    /// - Parameter arrivesWhole: made beforehand to slide in as a page, with every tile already in its place. Opening the app,
-    ///   the tiles rise one after another instead.
-    init(arrivesWhole: Bool = false) {
+    /// - Parameters:
+    ///   - arrivesWhole: made beforehand to slide in as a page, with every tile already in its place. Opening the app, the tiles rise one
+    ///     after another instead.
+    ///   - supply: what is already made, for the bench.
+    init(arrivesWhole: Bool = false, supply: TileSupply = TileSupply()) {
         _tilesVisible = State(initialValue: arrivesWhole)
+        _supply = State(initialValue: supply)
     }
 
     var body: some View {

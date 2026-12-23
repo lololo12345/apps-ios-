@@ -250,6 +250,33 @@ final class FilmTests: Walk {
         rest(1)
     }
 
+    /// «En la frente» to the end of its round, three times: nothing else has so much leaving and coming in by itself, with nobody touching
+    /// anything. The app closed by itself there once.
+    @MainActor
+    func testFilmTheForehead() {
+        Self.stopWaitingForStillness()
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-film", "-revealAnswers"]
+        launch(app)
+        rest(3)
+        // Of 30 seconds, not 60.
+        tap("home.settings", app, then: 1.2)
+        reach("roundLength.30", app)
+        tap("roundLength.30", app, then: 0.7)
+        tap("Listo", app)
+        play("game.normal.forehead", in: app) {
+            for _ in 0..<3 {
+                tap("forehead.start", app, then: 3.6)
+                tap("forehead.correct", app, then: 1.2)
+                tap("forehead.pass", app, then: 1.2)
+                tap("forehead.correct", app, then: 1.2)
+                guard app.buttons["forehead.next"].waitForExistence(timeout: 35) else { return XCTFail("Falta forehead.next") }
+                rest(2)
+                tap("forehead.next", app)
+            }
+        }
+    }
+
     /// The iPhone saving battery: no glows and nothing that moves by itself, but every change of screen as smooth as ever. With the
     /// rest of the screen still, whatever moved last must end exactly in its place. Then the same with Efectos ligeros, whose
     /// panes are painted instead of glass.

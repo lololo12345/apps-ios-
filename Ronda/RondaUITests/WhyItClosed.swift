@@ -3,13 +3,14 @@ import XCTest
 /// A test that says why, when the app closes by itself in the middle of it. Of a run on GitHub nothing is left but what its tests say, and all that
 /// Xcode says is that the app «is not running».
 class WatchedTestCase: XCTestCase {
-    private var hasLooked = false
+    private var hasSaidWhy = false
 
     override func record(_ issue: XCTIssue) {
-        if !hasLooked, Thread.isMainThread {
-            hasLooked = true
-            let start = testRun?.startDate ?? .distantPast
-            if let why = MainActor.assumeIsolated({ XCUIApplication().state == .notRunning ? CrashReport.latest(since: start) : nil }) {
+        if !hasSaidWhy, Thread.isMainThread {
+            // The first thing to fail may come before anybody knows that the app is gone: it looks each time, until it finds something.
+            let isGone = MainActor.assumeIsolated { XCUIApplication().state == .notRunning }
+            if let why = CrashReport.latest(since: testRun?.startDate ?? .distantPast, isGone: isGone) {
+                hasSaidWhy = true
                 print("== Por qué se ha cerrado ==\n\(why)\n== Hasta aquí ==")
                 let attachment = XCTAttachment(string: why)
                 attachment.name = "por-que-se-ha-cerrado"
@@ -24,20 +25,24 @@ class WatchedTestCase: XCTestCase {
 /// What the Mac writes down about an app that closes by itself, in its essentials. An app of the simulator is one more program of the Mac, and so
 /// is this test: it sees its disk.
 private enum CrashReport {
-    static func latest(since start: Date) -> String? {
-        guard let home = ProcessInfo.processInfo.environment["SIMULATOR_HOST_HOME"] else { return nil }
+    static func latest(since start: Date, isGone: Bool) -> String? {
         let folder = URL(fileURLWithPath: home).appendingPathComponent("Library/Logs/DiagnosticReports")
         // It takes a few seconds to get there.
-        for _ in 0..<10 {
+        for _ in 0..<(isGone ? 12 : 1) {
             let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
             for file in files where file.lastPathComponent.hasPrefix("Ronda-") && file.pathExtension == "ips" {
                 guard let written = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate, written > start,
                       let text = try? String(contentsOf: file, encoding: .utf8) else { continue }
                 return digest(of: text)
             }
-            Thread.sleep(forTimeInterval: 1)
+            if isGone { Thread.sleep(forTimeInterval: 1) }
         }
-        return "El Mac no ha escrito nada."
+        return isGone ? "El Mac no ha escrito nada en \(folder.path)." : nil
+    }
+
+    /// The home of whoever is using the Mac, and not that of this simulated phone, which is somewhere inside it.
+    private static var home: String {
+        ProcessInfo.processInfo.environment["SIMULATOR_HOST_HOME"] ?? NSHomeDirectory().components(separatedBy: "/Library/Developer/CoreSimulator")[0]
     }
 
     /// What went wrong, and what the thread it went wrong in was doing.
