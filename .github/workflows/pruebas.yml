@@ -3,16 +3,21 @@ name: Pruebas
 # Pasa solo las pruebas que se piden, sin esperar a la CI entera, y guarda todo lo que dicen y las capturas que sacan (artefacto `pruebas`).
 # No bloquea nada: se lanza a mano. `cuales` es lo mismo que `-only-testing` de xcodebuild, separado por espacios: «RondaTests»,
 # «RondaTests/PassageTests», «RondaTests/ScreenTests/unaPrueba()», «RondaUITests/RondaUITests/testUnaCosa». La app es la del principio del nombre.
+# Con «claro», las capturas salen de día: las de la CI son casi todas de noche.
 on:
   workflow_dispatch:
     inputs:
       cuales:
         description: "Qué pruebas («RondaTests/PassageTests RondaUITests/RondaUITests/testUnaCosa»)"
         required: true
+      claro:
+        description: "Las capturas, en modo claro (lo miran las pruebas de interfaz de Ronda)"
+        type: boolean
+        default: false
 
 # Otra petición igual sustituye a la que esté a medias; una distinta va por su lado.
 concurrency:
-  group: pruebas-${{ github.ref }}-${{ inputs.cuales }}
+  group: pruebas-${{ github.ref }}-${{ inputs.cuales }}-${{ inputs.claro }}
   cancel-in-progress: true
 
 permissions:
@@ -56,6 +61,7 @@ jobs:
         # Las que se saltan en la CI porque tardan (`MonkeyTests`) saben así que alguien las ha pedido.
         env:
           TEST_RUNNER_ASKED: "1"
+          TEST_RUNNER_LOOK: ${{ inputs.claro && 'light' || '' }}
         run: |
           cd "$APP"
           set -o pipefail

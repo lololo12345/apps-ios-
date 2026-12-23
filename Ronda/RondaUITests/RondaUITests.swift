@@ -5,10 +5,15 @@ final class RondaUITests: WatchedTestCase {
         continueAfterFailure = false
     }
 
+    /// `LOOK=light` (`pruebas.yml`, «claro») takes by day every picture that is not of the looks themselves: the CI takes nearly all of them at
+    /// night, and what reads well there can be lost on white.
     @MainActor
     private func launch(_ extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting"] + extra
+        if let look = ProcessInfo.processInfo.environment["LOOK"], !look.isEmpty, !extra.contains("-appearance") {
+            app.launchArguments += ["-appearance", look]
+        }
         app.launch()
         return app
     }
@@ -164,8 +169,11 @@ final class RondaUITests: WatchedTestCase {
         app.buttons["duel.start"].tap()
         sleep(3)
         snapshot("10-duel-arena", app)
+        // One touch below, and that half wins.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap()
         sleep(6)
         XCTAssertTrue(app.buttons["duel.back"].waitForExistence(timeout: 5))
+        snapshot("10b-duel-end", app, settled: true)
         app.buttons["duel.back"].tap()
         close(app)
 
