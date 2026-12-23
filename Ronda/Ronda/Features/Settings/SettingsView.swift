@@ -391,8 +391,10 @@ struct ResetSettings: View {
     }
 
     private func reset() {
-        if session.appearance != .standard { ScreenMelt.play() }
-        withAnimation(.smooth) {
+        let turnsTheLight = session.appearance != .standard
+        if turnsTheLight { ScreenMelt.play() }
+        // Under the melting picture nobody sees anything move, and every text of the page would turn from black to white little by little.
+        withAnimation(turnsTheLight ? nil : .smooth) {
             session.resetSettings()
             haptics = true
         }
