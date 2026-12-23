@@ -134,7 +134,12 @@ final class FilmTests: Walk {
         tap("settings.visibleGames", app)
         let row = app.switches["visible.truthOrDrink"], other = app.switches["visible.dares"]
         guard row.waitForExistence(timeout: 6), other.exists else { return XCTFail("Faltan las filas") }
-        row.press(forDuration: 1, thenDragTo: other, withVelocity: .slow, thenHoldForDuration: 0.8)
+        // By its name: the middle of the row is, for a finger, its switch.
+        func name(_ row: XCUIElement) -> XCUICoordinate { row.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)) }
+        name(row).press(forDuration: 1, thenDragTo: name(other), withVelocity: .slow, thenHoldForDuration: 0.8)
+        rest(1.5)
+        name(row).press(forDuration: 0.8, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.95)), withVelocity: .default,
+                        thenHoldForDuration: 2)
         rest(1.5)
     }
 

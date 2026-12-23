@@ -22,6 +22,11 @@ son los de un iPhone.
   `.contentTransition(.identity)` en la raíz de cada pantalla (`displaySettings`).
 - **Símbolos**: ni `symbolEffect` de una vez ni un símbolo que se convierte en otro. Gestos propios con transformaciones (`iconMotion`), y
   `.phrase(symbol)` para cambiarlo.
+- **Un icono que se mueve donde el cristal lo rodea** (una ficha de un `GlassEffectContainer`, un botón `.glassProminent`): movido por SwiftUI, cada
+  fotograma lo monta el hilo principal (43 ms cada gesto en la CI). Que lo mueva Core Animation (`LivingIcon`): 4 ms, y ninguno.
+- Un símbolo pintado aparte no cae solo en su sitio: `Image(systemName:)` mide de alto lo que se dibuja y UIKit da a todos el alto de una línea de
+  texto. Centrado queda hasta 1 pt más abajo: se casan por la línea base (`baselineOffsetFromBottom`). Y los `paletteColors` de UIKit no valen al
+  pintarlo a mano (sale todo del color de la app): esos los pinta SwiftUI con `ImageRenderer`.
 - **Colores que se convierten en otros**: dos copias superpuestas y solo cambia la opacidad (`LensTone`, `TwoToneCard`, `iconInk`). De un color
   nuestro a uno del sistema, además, el símbolo desaparece un instante. De un relleno liso a un degradado, igual: es otra capa.
 - **Bordes en degradado** (`strokeBorder` con `LinearGradient`): los pinta enteros el procesador (10 ms cada uno en la CI) → `Rim`, un cuadro
@@ -110,6 +115,10 @@ son los de un iPhone.
   `compositingGroup` ni `geometryGroup` lo evitan. Lo que mueve Core Animation (`LivingRim`) no cuenta. En Ronda lo hace `glassPane`.
 - La excepción es un `GlassEffectContainer`, que pinta sus cristales por encima de lo demás que tenga dentro: ahí cada cristal rodea lo suyo
   (`GlassGroup` lo avisa por el entorno). A cambio, abrir y cerrar una hoja encima cuesta la mitad que con los cristales sueltos.
+- **Nunca cristal sobre cristal**: lo que va encima de una tarjeta (un selector, un campo) se pinta como una ranura (`GlassPane` lo sabe por
+  `\.onPane`). La única que se levanta es la lente, y de día su cristal `.clear` sale blanco sobre el carril claro: su toque de color va encima.
+- Con el cristal detrás, iOS ya no refuerza los textos flojos (`.secondary`) que van sobre él, y de día casi no se leen: tinta propia (`.quiet`).
+- Apagar el cristal de debajo (`Glass.identity`) mientras se abre una hoja ahorra un tercio de lo que cuesta; que no haya cristal, el 90 %.
 - Sobre cristal, una forma rellena de `.primary` o `Color.primary` sale como un velo casi invisible (un texto no): un color propio que cambie
   con el modo (`Neon.mark`). En el pie de una `List`, `Color.secondary`.
 - El cristal de lo que se marca lleva siempre el mismo tinte y el color se pinta encima: en un `GlassEffectContainer`, cambiar uno hace

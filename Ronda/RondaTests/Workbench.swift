@@ -616,6 +616,130 @@ struct Workbench {
         note(String(format: "%8.1f %7.1f %8.1f  %@%@", aside, firsts[0], firsts[1], name as NSString, prepared ? " (preparado)" : ""))
     }
 
+    /// The first sheets and the first game to open, really opening, in an app that has not opened anything yet: each of these in its own one.
+    /// `banco: firstDoors firstDoorsRehearsed firstDoorsAfterAHiddenBar firstDoorsAfterAHiddenSheet`.
+    @Test func firstDoors() async throws { try await openFirstDoors("sin ensayar nada") }
+
+    @Test func firstDoorsRehearsed() async throws {
+        try await rehearseEverything()
+        try await openFirstDoors("con todo ensayado")
+    }
+
+    /// And after a bar with its button, or a whole sheet as plain as can be, have come and gone in a window behind all the others: what iOS only
+    /// makes for a window is not rehearsed otherwise.
+    @Test func firstDoorsAfterAHiddenBar() async throws {
+        try await rehearseEverything()
+        try await showBehind(asSheet: false)
+        try await openFirstDoors("con todo ensayado y una barra detrás de todo")
+    }
+
+    @Test func firstDoorsAfterAHiddenSheet() async throws {
+        try await rehearseEverything()
+        try await showBehind(asSheet: true)
+        try await openFirstDoors("con todo ensayado y una hoja detrás de todo")
+    }
+
+    private func rehearseEverything() async throws {
+        let start = Self.worked()
+        for piece in Rehearsal.pieces(games: GameKind.allCases.map { ActiveGame(kind: $0, mode: .normal) }) {
+            try await Task.sleep(for: .milliseconds(20))
+            Rehearsal.rehearse(piece, session: session, tips: tips)
+        }
+        note(String(format: "%8.1f  todos los ensayos", Self.worked() - start))
+    }
+
+    private func showBehind(asSheet: Bool) async throws {
+        let window = UIWindow(windowScene: try Self.scene())
+        window.windowLevel = UIWindow.Level(rawValue: UIWindow.Level.normal.rawValue - 1)
+        window.isUserInteractionEnabled = false
+        window.accessibilityElementsHidden = true
+        let plain = UIHostingController(rootView: NavigationStack {
+            Color.clear.toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") {} } }
+        })
+        let start = Self.worked()
+        window.rootViewController = asSheet ? UIViewController() : plain
+        window.isHidden = false
+        if asSheet { window.rootViewController?.present(plain, animated: false) }
+        try await Task.sleep(for: .milliseconds(300))
+        if asSheet { window.rootViewController?.dismiss(animated: false) }
+        try await Task.sleep(for: .milliseconds(100))
+        window.isHidden = true
+        window.rootViewController = nil
+        note(String(format: "%8.1f  %@ detrás de todo", Self.worked() - start, (asSheet ? "la hoja" : "la barra") as NSString))
+    }
+
+    private func openFirstDoors(_ how: String) async throws {
+        Watchman.start()
+        let settings = Door(), score = Door(), game = Door()
+        let window = try Self.stage()
+        show(Color.black.ignoresSafeArea()
+            .modifier(Doorway(door: settings, kind: .sheet, beyond: AnyView(HomeSheet(sheet: .settings) {}.displaySettings(session))))
+            .modifier(Doorway(door: score, kind: .sheet, beyond: AnyView(HomeSheet(sheet: .scoreboard) {}.displaySettings(session))))
+            .modifier(Doorway(door: game, kind: .cover, beyond: AnyView(GameRouter(game: ActiveGame(kind: .neverHave, mode: .normal)).displaySettings(session)))),
+             in: window)
+        try await Task.sleep(for: .seconds(1.5))
+        note("  abrir    peor   cerrar    peor   \(how)")
+        for (door, name) in [(settings, "Ajustes"), (score, "Marcador"), (game, "Yo nunca")] {
+            for time in ["la primera vez", "la segunda"] {
+                var times: [Double] = []
+                for opens in [true, false] {
+                    Watchman.longest = 0
+                    let start = Self.worked()
+                    door.isOpen = opens
+                    try await Task.sleep(for: .milliseconds(1400))
+                    times += [Self.worked() - start, Watchman.longest]
+                }
+                note(String(format: "%7.1f %7.1f %8.1f %7.1f   %@, %@", times[0], times[1], times[2], times[3], name as NSString, time as NSString))
+            }
+        }
+        window.isHidden = true
+        window.rootViewController = nil
+    }
+
+    /// A night is long: every screen opened and closed again and again. What each time leaves in memory for good, and how many of those screens
+    /// are still there long after they were closed.
+    @Test func whatStaysBehind() async throws {
+        note("KB cada vez   sin irse   (ya conocida, cuatro veces más)")
+        for kind in GameKind.allCases {
+            try await leaveBehind("juego: \(kind.title)", GameRouter(game: ActiveGame(kind: kind, mode: kind == .dares ? .hot : .normal)))
+        }
+        try await leaveBehind("Ajustes", HomeSheet(sheet: .settings) {})
+        try await leaveBehind("¿Quién juega?", HomeSheet(sheet: .players) {})
+        try await leaveBehind("Marcador", HomeSheet(sheet: .scoreboard) {})
+        try await leaveBehind("Juegos visibles", GameVisibilityView())
+        try await leaveBehind("Mis cartas", CustomCardsView())
+        try await leaveBehind("la portada", HomeView(arrivesWhole: true))
+    }
+
+    private func leaveBehind(_ name: String, _ view: some View) async throws {
+        var ghosts: [Ghost] = [], before = 0.0
+        for time in 0..<6 {
+            if time == 2 { before = Self.heap() }
+            let window = try Self.stage(), ghost = Ghost()
+            show(view, in: window)
+            ghost.screen = window.rootViewController
+            ghosts.append(ghost)
+            try await Task.sleep(for: .milliseconds(280))
+            window.isHidden = true
+            window.rootViewController = nil
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        try await Task.sleep(for: .milliseconds(500))
+        let left = ghosts.filter { $0.screen != nil }.count
+        note(String(format: "%11.0f %10d   %@", (Self.heap() - before) / 4, left, name as NSString))
+    }
+
+    /// Everything the app has asked for in memory and not given back, in KB.
+    private static func heap() -> Double {
+        #if canImport(Darwin)
+        var tally = malloc_statistics_t()
+        malloc_zone_statistics(nil, &tally)
+        return Double(tally.size_in_use) / 1024
+        #else
+        return 0
+        #endif
+    }
+
     /// Whether what is made in no window finds out: a game would deal its first card, and nobody has opened it.
     @Test func whatNobodySees() async throws {
         final class Witness { var seen: [String] = [] }
@@ -662,6 +786,10 @@ struct Workbench {
         window.rootViewController = nil
     }
 }
+
+/// A screen that has been closed: nothing here holds it.
+@MainActor
+private final class Ghost { weak var screen: UIViewController? }
 
 /// Times each turn of the main thread, from waking up to going back to sleep: the longest one is what a finger or an animation has to wait for.
 @MainActor
@@ -900,6 +1028,10 @@ extension Workbench {
         }
         try await turn("un nombre que se marca") { count in
             PlayerPicker(players: session.players, selection: .constant(count.isMultiple(of: 2) ? [] : Set(session.players.prefix(1).map(\.id))))
+        }
+        try await turn("… con el cristal pintado") { count in
+            PlayerPicker(players: session.players, selection: .constant(count.isMultiple(of: 2) ? [] : Set(session.players.prefix(1).map(\.id))))
+                .environment(\.paintedPanes, true)
         }
         try await turn("la lente de un selector") { count in
             GlassSegmented(options: PenaltyLevel.allCases, selection: .constant(PenaltyLevel.allCases[count % 3]), compact: true, title: \.title,

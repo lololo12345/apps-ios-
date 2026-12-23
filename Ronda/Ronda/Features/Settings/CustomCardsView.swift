@@ -75,6 +75,18 @@ struct CustomCardsView: View {
     }
 }
 
+extension CustomCardsView {
+    /// What there is in it that iOS has not seen anywhere else, bit by bit, and then all of it (see `Rehearsal`).
+    static var pieces: [Rehearsal.Piece] {
+        [
+            Rehearsal.Piece("mis cartas: campo") { NewCardField(game: .neverHave, mode: .normal, notice: .constant(nil)) },
+            Rehearsal.Piece("mis cartas: lista") { CustomCardList(game: .neverHave, mode: .normal, notice: .constant(nil)) },
+            Rehearsal.Piece("mis cartas") { CustomCardsView() },
+            Rehearsal.Piece("pegar una lista") { PasteCardsSheet(game: .constant(.neverHave), mode: .constant(.normal)) { _ in } },
+        ]
+    }
+}
+
 /// The field for one card. Pasting several lines into it adds them all at once, split into cards.
 private struct NewCardField: View {
     let game: GameKind

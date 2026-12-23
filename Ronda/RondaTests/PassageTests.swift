@@ -293,6 +293,10 @@ struct PassageTests {
         try await check("una carta", PromptCardView(text: "Yo nunca he cantado en un karaoke", colors: [Neon.violet, Neon.cyan], eyebrow: "Yo nunca",
                                                     symbol: "wineglass.fill"))
         try await check("la noche", NightBackground(colors: [Neon.violet, Neon.cyan]))
+        try await check("un botón con su icono", BigButton(title: "Siguiente", symbol: "arrow.right", tint: Neon.violet) {})
+        try await check("un juego vacío, con su barra", GameScaffold(game: .mostLikely, mode: .normal) { Text("Carta") } controls: {
+            BigButton(title: "Siguiente", symbol: "arrow.right", tint: Neon.violet) {}
+        })
     }
 
     /// The finger that changes its mind: whatever was still on its way in goes back from where it is, without a jump.

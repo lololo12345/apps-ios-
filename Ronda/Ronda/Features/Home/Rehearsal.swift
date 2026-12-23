@@ -12,11 +12,17 @@ enum Rehearsal {
     /// Something to rehearse: small enough for nobody to miss the time it takes.
     struct Piece {
         let name: String
-        let view: () -> AnyView
+        fileprivate let work: @MainActor (PartySession, TipJar) -> Void
 
         init(_ name: String, @ViewBuilder _ view: @escaping () -> some View) {
             self.name = name
-            self.view = { AnyView(view()) }
+            work = { session, tips in Rehearsal.make(view(), session: session, tips: tips) }
+        }
+
+        /// Something that a screen does the first time, and that cannot be seen by making it.
+        init(errand name: String, _ work: @escaping @MainActor () -> Void) {
+            self.name = name
+            self.work = { _, _ in work() }
         }
     }
 
@@ -24,14 +30,23 @@ enum Rehearsal {
     private static var done: Set<String> = []
 
     /// Everything that opens from the home, what is most likely to be needed soon first.
-    /// - Parameter games: those of the home, in the order of its tiles.
-    static func pieces(games: [ActiveGame]) -> [Piece] {
+    /// - Parameters:
+    ///   - games: those of the home, in the order of its tiles.
+    ///   - warnsOfHot: the first tap on Hot will bring its warning.
+    static func pieces(games: [ActiveGame], warnsOfHot: Bool = true) -> [Piece] {
         // The very first thing takes the longest, whatever it is: what nearly every game has goes ahead of them all, in small pieces.
         let basics = [
             Piece("botón") { BigButton(title: "Siguiente", symbol: "arrow.right", tint: Neon.violet) {} },
-            Piece("carta") { PromptCardView(text: "Carta", colors: [Neon.violet, Neon.cyan], eyebrow: "Carta", symbol: "sparkles") },
+            // Every letter, in lines that have to be broken somewhere: iOS reads its dictionary to know where a word can be split.
+            Piece("carta") {
+                PromptCardView(text: "¿Quién de aquí añoraría más a un pingüino? Wenceslao, que hizo mil kilómetros bajo una exhaustiva lluvia con su cachorro.",
+                               colors: [Neon.violet, Neon.cyan], eyebrow: "Carta", symbol: "sparkles")
+            },
             Piece("barra") { GameScaffold(game: .neverHave, mode: .normal) { Color.clear } controls: { EmptyView() } },
+            Piece(errand: "cartas propias") { _ = CustomCard.texts(for: .neverHave, mode: .normal, in: CardStore.container.mainContext) },
         ]
+        let hot = warnsOfHot ? [Piece("aviso de Hot") { HotConsentCard {} }] : []
+        let rules = [Piece("reglas") { RulesSheet(game: .neverHave, colors: [Neon.cyan, Neon.violet], lexicon: Lexicon(soberMode: false)) }]
         let plays = games.map { game in Piece("juego \(game.kind.rawValue)") { GameRouter(game: game) } }
         let players = [
             Piece("lista") { List { Text("Lista") } },
@@ -55,8 +70,9 @@ enum Rehearsal {
             Piece("ajustes") { HomeSheet(sheet: .settings) {} },
         ]
         let score = [Piece("marcador") { HomeSheet(sheet: .scoreboard) {} }]
-        return [basics, Array(plays.prefix(1)), players, Array(plays.dropFirst().prefix(5)), settings, score, Array(plays.dropFirst(6))]
-            .flatMap { $0 }
+        let beyondSettings = [Piece("juegos visibles") { GameVisibilityView() }] + CustomCardsView.pieces
+        return [basics, Array(plays.prefix(1)), hot, players, rules, Array(plays.dropFirst().prefix(5)), settings, score, Array(plays.dropFirst(6)),
+                beyondSettings].flatMap { $0 }
     }
 
     /// One after another, whenever `isGoodMoment` says so, until the task is cancelled: something opens, and the rest will have to wait.
@@ -71,8 +87,10 @@ enum Rehearsal {
         }
     }
 
-    static func rehearse(_ piece: Piece, session: PartySession, tips: TipJar) {
-        let host = UIHostingController(rootView: piece.view().displaySettings(session).environment(session).environment(tips)
+    static func rehearse(_ piece: Piece, session: PartySession, tips: TipJar) { piece.work(session, tips) }
+
+    private static func make(_ view: some View, session: PartySession, tips: TipJar) {
+        let host = UIHostingController(rootView: view.displaySettings(session).environment(session).environment(tips)
             .modelContainer(CardStore.container))
         // As dark and as big as it is going to be: the night, the rims and the plates it paints are kept, and will be the right ones.
         let window = UIApplication.shared.frontWindow

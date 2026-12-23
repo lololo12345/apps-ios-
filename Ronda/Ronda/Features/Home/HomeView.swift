@@ -581,7 +581,8 @@ private struct HomeStock: ViewModifier {
             guard !Task.isCancelled, !LaunchOptions.isUnitTesting, !LaunchOptions.holdsStill else { return }
             // Of the games of both sections, once: they are the same screens.
             let games = order.sections.flatMap { section in session.shownGames(for: section).map { ActiveGame(kind: $0, mode: section) } }
-            await Rehearsal.run(Rehearsal.pieces(games: games), session: session, tips: tips) { conductor.isResting }
+            let pieces = Rehearsal.pieces(games: games, warnsOfHot: session.canUseHot && !session.hotUnlocked)
+            await Rehearsal.run(pieces, session: session, tips: tips) { conductor.isResting }
         }
     }
 

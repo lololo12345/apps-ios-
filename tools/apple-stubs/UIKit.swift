@@ -328,6 +328,8 @@ public final class UIBezierPath: NSObject {
     public var transitionCoordinator: (any UIViewControllerTransitionCoordinator)? { nil }
     open func viewWillAppear(_ animated: Bool) {}
     open func viewWillDisappear(_ animated: Bool) {}
+    open func present(_ viewControllerToPresent: UIViewController, animated flag: Bool, completion: (() -> Void)? = nil) {}
+    open func dismiss(animated flag: Bool, completion: (() -> Void)? = nil) {}
 }
 @MainActor public protocol UIViewControllerTransitionCoordinatorContext: NSObjectProtocol {
     var isCancelled: Bool { get }
@@ -357,7 +359,14 @@ public struct UIEdgeInsets: Equatable, Sendable { public var top: CGFloat = 0, l
     public var windowScene: UIWindowScene? { nil }
     public var screen: UIScreen { UIScreen() }
     public var rootViewController: UIViewController? { get { nil } set {} }
+    public var windowLevel: Level { get { .normal } set {} }
+    public struct Level: RawRepresentable, Hashable, Sendable {
+        public var rawValue: CGFloat
+        public init(rawValue: CGFloat) { self.rawValue = rawValue }
+        public static let normal = Level(rawValue: 0), alert = Level(rawValue: 2000), statusBar = Level(rawValue: 1000)
+    }
 }
+extension NSObject { @MainActor public var accessibilityElementsHidden: Bool { get { false } set {} } }
 public func CACurrentMediaTime() -> CFTimeInterval { 0 }
 @MainActor public final class UIScreen: NSObject { public nonisolated override init() {}; public var maximumFramesPerSecond: Int { 120 }; public var bounds: CGRect { .zero } }
 @MainActor open class UIScene: UIResponder {}
