@@ -10,6 +10,7 @@ import UIKit
 @MainActor
 enum Rehearsal {
     /// Something to rehearse: small enough for nobody to miss the time it takes.
+    @MainActor
     struct Piece {
         let name: String
         fileprivate let work: @MainActor (PartySession, TipJar) -> Void

@@ -34,10 +34,12 @@ if [ ! -f "$MODULES/ready" ]; then
   touch "$MODULES/ready"
 fi
 
+# Not `-typecheck`: some mistakes («sending 'view' risks causing data races», a variable read before it has a value) only show up in the
+# passes that come after it. The code they write is thrown away.
 check() {  # check <module> <files…>
   local module=$1; shift
-  "$SWIFTC" -typecheck -enable-batch-mode -j4 -swift-version 6 -parse-as-library -module-name "$module" -I "$MODULES" \
-    -load-plugin-library "$MODULES/libAppleStubMacros.so" "$@" 2>&1 || true
+  "$SWIFTC" -emit-sil -enable-batch-mode -j4 -swift-version 6 -parse-as-library -module-name "$module" -I "$MODULES" \
+    -load-plugin-library "$MODULES/libAppleStubMacros.so" "$@" 2>&1 >/dev/null || true
 }
 
 status=0
