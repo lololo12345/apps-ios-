@@ -126,7 +126,7 @@ son los de un iPhone.
 - Con poca altura, los textos se quedan en una línea con puntos suspensivos: `.fixedSize(horizontal: false, vertical: true)` en los que mandan y
   `.layoutPriority` en lo que cede con `Spacer`. `minimumScaleFactor` encoge también por falta de ALTURA.
 - **Un texto de dos líneas con un efecto encima (`offset`, `scaleEffect`, una transición) puede quedarse en una para siempre**: iOS redondea a píxeles
-  enteros dónde empieza y dónde acaba lo que el efecto mueve, y en uno de cada treinta sitios le da un píxel menos del que pide. `asMeasured()`, un
+  enteros dónde empieza y dónde acaba lo que el efecto mueve, y en dos de cada cien sitios le da un píxel menos del que pide. `asMeasured()`, un
   `frame` que no dice nada, le vuelve a ofrecer el sitio del principio. Un `Layout` propio también vale, pero se queda con la prioridad y la alineación
   de lo que lleva dentro. Lo vigila `WordsTests`. En las capturas de la CI, con la app quieta, no se ve.
 - Una frase suelta ocupa dos líneas con letra grande y entonces se va a la izquierda: `.multilineTextAlignment(.center)` en el armazón.

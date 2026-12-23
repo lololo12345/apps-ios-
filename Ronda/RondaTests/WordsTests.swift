@@ -11,11 +11,13 @@ struct WordsTests {
     private enum Way: String {
         case still = "quietas"
         case bare = "con un efecto a secas"
-        case kept = "con un efecto y su tamaño guardado por un marco"
-        case laidOut = "con un efecto y su tamaño guardado por un reparto propio"
+        case bareLine = "de una línea, con un efecto a secas"
+        case kept = "con un efecto y su tamaño guardado"
         case column = "en una columna, con un efecto y su tamaño guardado"
         case phrase = "frases de la app"
         case swap = "relevos de la app"
+        case number = "números que ruedan"
+        case name = "nombres en una tecla"
     }
 
     init() { LastWords.listen() }
@@ -43,29 +45,10 @@ struct WordsTests {
         }
     }
 
-    private struct LaidOut: Transition {
-        func body(content: Content, phase: TransitionPhase) -> some View {
-            SameSize.around(content)
-                .opacity(phase.isIdentity ? 1 : 0)
-                .modifier(PoseEffect(y: phase.isIdentity ? 0 : 9).ignoredByLayout())
-        }
-    }
-
-    private struct SameSize: Layout {
-        nonisolated static func around(_ content: some View) -> some View { SameSize()() { content } }
-
-        func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-            subviews.first?.sizeThatFits(proposal) ?? .zero
-        }
-
-        func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-            subviews.first?.place(at: bounds.origin, anchor: .topLeading, proposal: proposal)
-        }
-    }
-
     private static let slot = CGSize(width: 200, height: 70)
     private static let rows = 11
     private static let text = "Quien tenga el móvil en la mano, pierde"
+    private static let name = "Sara Martínez"
 
     /// In the middle of a space that is a pixel or two bigger each time, as between the card and the buttons of a game.
     private struct Cell: View {
@@ -74,15 +57,15 @@ struct WordsTests {
         let pixels: Int
 
         var body: some View {
-            let text = stage.turned ? WordsTests.text : "Uno"
+            let text = stage.turned ? WordsTests.text : "Uno", name = stage.turned ? WordsTests.name : "Ana"
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
                 ZStack {
                     switch way {
                     case .still: Text(text)
                     case .bare: Text(text).id(text).transition(AnyTransition(Bare()))
+                    case .bareLine: Text(name).id(name).transition(AnyTransition(Bare()))
                     case .kept: Text(text).id(text).transition(AnyTransition(Kept()))
-                    case .laidOut: Text(text).id(text).transition(AnyTransition(LaidOut()))
                     case .column:
                         VStack(spacing: 0) {
                             Text("Tercera").font(.caption2)
@@ -92,6 +75,8 @@ struct WordsTests {
                         .transition(AnyTransition(Kept()))
                     case .phrase: Text(text).phrase(text)
                     case .swap: Text(text).id(text).transition(.swap(calm: false))
+                    case .number: Rolling(stage.turned ? "37 cartas" : "12 cartas", value: stage.turned ? 37 : 12)
+                    case .name: Text(name).lineLimit(1).givesWayToTheFinger()
                     }
                 }
                 Spacer(minLength: 0)
@@ -115,6 +100,8 @@ struct WordsTests {
                 }
             }
             .padding(.top, top)
+            // As far to the right as down, less than a point: a line that is not wide enough depends on where it starts.
+            .padding(.leading, top.truncatingRemainder(dividingBy: 1))
             .font(.headline)
             .multilineTextAlignment(.center)
             .foregroundStyle(Color.white)
@@ -129,7 +116,8 @@ struct WordsTests {
         try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
     }
 
-    /// How much is written in each place once everything has stopped: a text without its last line has about half of it.
+    /// How much is written in each place once everything has stopped: a text without its last line has about half of it, and a name that ends in «…»
+    /// some letters less.
     private func ink(_ way: Way, top: CGFloat) async throws -> [Double] {
         let stage = Stage()
         let window = UIWindow(windowScene: try Self.scene())
@@ -189,8 +177,10 @@ struct WordsTests {
     @Test func noWordIsLostTakingThePlaceOfAnother() async throws { #expect(try await cut(.swap) == 0) }
     @Test func noWordIsLostWithItsSizeKept() async throws { #expect(try await cut(.kept) == 0) }
     @Test func noWordIsLostInAColumn() async throws { #expect(try await cut(.column) == 0) }
+    @Test func noNumberIsCutAsItRolls() async throws { #expect(try await cut(.number) == 0) }
+    @Test func noNameIsCutOnItsKey() async throws { #expect(try await cut(.name) == 0) }
 
-    /// What a bare effect does is iOS's own business, and here it is only written down: whether it still does it.
+    /// What a bare effect does is iOS's own business, and here it is only written down: whether it still does it (2 of 110, on iOS 26.5).
     @Test func whatABareEffectDoes() async throws { _ = try await cut(.bare) }
-    @Test func whatALayoutOfOursDoes() async throws { _ = try await cut(.laidOut) }
+    @Test func whatABareEffectDoesToALine() async throws { _ = try await cut(.bareLine) }
 }

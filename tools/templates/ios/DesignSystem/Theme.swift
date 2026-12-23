@@ -135,6 +135,11 @@ extension View {
     func appearAnimation(order: Int = 0) -> some View {
         modifier(AppearAnimation(delay: Double(order) * 0.06))
     }
+
+    /// The size that something asked for, whatever an effect around it (`offset`, `scaleEffect`, a transition) makes of it. iOS rounds to whole pixels
+    /// where what moves starts and where it ends, and now and then it is one less than it needs: a text in two lines is then left with one, for good.
+    /// It goes before the effect. A frame that says nothing offers again what there was at the start.
+    nonisolated func asMeasured() -> some View { frame(width: nil, height: nil, alignment: .topLeading) }
 }
 
 private struct AppearAnimation: ViewModifier {
@@ -143,6 +148,7 @@ private struct AppearAnimation: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .asMeasured()
             .opacity(shown ? 1 : 0)
             .offset(y: shown ? 0 : 14)
             .onAppear {
@@ -163,6 +169,7 @@ private struct AppearAnimation: ViewModifier {
 struct PressableStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .asMeasured()
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.snappy(duration: 0.18), value: configuration.isPressed)
     }
