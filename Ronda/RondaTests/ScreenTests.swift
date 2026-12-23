@@ -721,6 +721,79 @@ struct ScreenTests {
     }
 }
 
+/// Two quick fingers on the home: iOS closes the app if a game has to make room for another before it has come to rest (`HomeRoute`).
+@MainActor
+@Suite("Una cosa detrás de otra")
+struct HomeRouteTests {
+    private let never = ActiveGame(kind: .neverHave, mode: .normal), bomb = ActiveGame(kind: .bomb, mode: .normal)
+
+    @Test func whatIsTouchedAsAGameLeavesWaitsForItToHaveGone() async {
+        let route = HomeRoute()
+        route.open(never)
+        #expect(route.game == never)
+        route.close()
+        route.open(bomb)
+        #expect(route.game == nil)
+        route.gone()
+        #expect(await comesTrue { route.game == bomb })
+        // The same one again, and a sheet.
+        route.close()
+        route.open(bomb)
+        route.open(.settings)
+        route.gone()
+        #expect(await comesTrue { route.sheet == .settings })
+        #expect(route.game == nil)
+    }
+
+    /// Closed with a finger, a game only says that it is leaving once it has left.
+    @Test func aTileTouchedJustBeforeTheGameHasGoneCountsToo() async {
+        let route = HomeRoute()
+        route.open(never)
+        route.open(bomb)
+        #expect(route.game == never)
+        // In either order.
+        route.gone()
+        route.close()
+        #expect(await comesTrue { route.game == bomb })
+    }
+
+    /// Two tiles at once, and only one opens: the other does not come up by itself when that game is over.
+    @Test func aTileTouchedAsAGameOpensIsForgotten() async throws {
+        let route = HomeRoute()
+        route.open(never)
+        route.open(bomb)
+        try await Task.sleep(for: .seconds(1))
+        route.close()
+        route.gone()
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(route.game == nil && route.sheet == nil)
+        route.open(bomb)
+        #expect(route.game == bomb)
+    }
+
+    /// Should iOS never say that it has gone, the home opens again all the same; and what comes late closes nothing.
+    @Test func theHomeNeverStaysShut() async throws {
+        let route = HomeRoute()
+        route.open(never)
+        route.close()
+        route.open(bomb)
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(route.game == nil)
+        #expect(await comesTrue { route.game == bomb })
+        route.gone()
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(route.game == bomb)
+    }
+
+    private func comesTrue(_ check: () -> Bool) async -> Bool {
+        for _ in 0..<300 {
+            if check() { return true }
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        return check()
+    }
+}
+
 /// What opens from the home is made once beforehand, while nobody touches anything (`Rehearsal`).
 @MainActor
 @Suite("Ensayos")

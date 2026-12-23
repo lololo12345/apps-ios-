@@ -9,6 +9,9 @@ struct ActiveGame: Identifiable, Hashable {
 
 /// What is open over the home screen. An object of its own, not state of the screen: opening a game or a sheet redraws
 /// only what presents it, never the grid of tiles underneath, right when the zoom starts and every frame counts.
+///
+/// One thing at a time: iOS closes the app if a game still growing out of its tile, or shrinking back into it, has to make room for another one,
+/// and two quick fingers are enough for that. What is asked for while something is there waits until it has gone.
 @MainActor
 @Observable
 final class HomeRoute {
@@ -17,8 +20,65 @@ final class HomeRoute {
         var id: String { rawValue }
     }
 
-    var game: ActiveGame?
-    var sheet: Sheet?
+    private(set) var game: ActiveGame?
+    private(set) var sheet: Sheet?
+    /// What has been closed can still be seen, on its way out.
+    @ObservationIgnored private var leaving = false
+    /// What somebody has touched in the meantime, and until when it still matters.
+    @ObservationIgnored private var next: (open: @MainActor () -> Void, until: Date)?
+    /// Goes up with everything that opens: whoever has been waiting knows whether it still matters.
+    @ObservationIgnored private var turn = 0
+
+    func open(_ game: ActiveGame) {
+        // The same tile twice.
+        guard game != self.game else { return }
+        inTurn { [weak self] in self?.game = game }
+    }
+
+    func open(_ sheet: Sheet) {
+        guard sheet != self.sheet else { return }
+        inTurn { [weak self] in self?.sheet = sheet }
+    }
+
+    /// What is open sets off.
+    func close() {
+        guard game != nil || sheet != nil else { return }
+        game = nil
+        sheet = nil
+        leaving = true
+        // iOS says when it has gone. If it ever forgot, the home could not stay shut for that.
+        let closed = turn
+        Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            if turn == closed { settle() }
+        }
+    }
+
+    /// It is no longer on screen. What was waiting comes in right after, once SwiftUI has finished with the one that has gone.
+    func gone() {
+        let closed = turn
+        Task { if turn == closed { settle() } }
+    }
+
+    private func inTurn(_ open: @escaping @MainActor () -> Void) {
+        guard game == nil, sheet == nil, !leaving else {
+            // Closed with a finger, a game only says so at the end: a tile touched just before counts too. One touched while it was opening
+            // doesn't, and must not come up when it closes, a whole game later.
+            next = (open, leaving ? .distantFuture : .now + 0.8)
+            return
+        }
+        turn += 1
+        open()
+    }
+
+    private func settle() {
+        guard leaving else { return }
+        leaving = false
+        defer { next = nil }
+        guard let next, next.until > .now else { return }
+        turn += 1
+        next.open()
+    }
 }
 
 struct HomeView: View {
@@ -154,11 +214,11 @@ struct HomeView: View {
             GlassGroup(spacing: 8) {
                 HStack(spacing: 8) {
                     HeaderIconButton(symbol: "person.2.fill", label: "Jugadores", id: "home.players",
-                                     hot: hot, hotReady: ready) { route.sheet = .players }
+                                     hot: hot, hotReady: ready) { route.open(.players) }
                     HeaderIconButton(symbol: "trophy.fill", label: "Marcador", id: "home.scoreboard",
-                                     hot: hot, hotReady: ready) { route.sheet = .scoreboard }
+                                     hot: hot, hotReady: ready) { route.open(.scoreboard) }
                     HeaderIconButton(symbol: "gearshape.fill", label: "Ajustes", id: "home.settings",
-                                     hot: hot, hotReady: ready) { route.sheet = .settings }
+                                     hot: hot, hotReady: ready) { route.open(.settings) }
                 }
             }
         }
@@ -425,7 +485,7 @@ private struct HomeTile: View {
             guard drag.kind == nil else { return }
             Haptics.tap(.medium)
             conductor.open(kind)
-            route.game = game
+            route.open(game)
         } label: {
             GameTile(kind: kind, mode: mode, enabled: enabled, lexicon: lexicon, cue: conductor.cue(for: kind, in: mode))
                 // What grows into the game carries the tile's own colour and corners (its glass stays in the
@@ -486,20 +546,20 @@ private struct HomeVeil: View {
 
 /// The game or the sheet open over the home. A modifier of its own: it is the only thing redrawn when one opens.
 private struct HomePresentations: ViewModifier {
-    @Bindable var route: HomeRoute
+    let route: HomeRoute
     let zoom: Namespace.ID
 
     func body(content: Content) -> some View {
         content
             // Under a game or a sheet nothing moves: the phone never animates what nobody can see.
             .keptStill(route.game != nil || route.sheet != nil)
-            .fullScreenCover(item: $route.game) { game in
+            .fullScreenCover(item: Binding { route.game } set: { if $0 == nil, route.game != nil { route.close() } }, onDismiss: { route.gone() }) { game in
                 // Native zoom: the tile grows into the game and shrinks back when closing.
                 GameRouter(game: game)
                     .navigationTransition(.zoom(sourceID: game.id, in: zoom))
             }
-            .sheet(item: $route.sheet) { sheet in
-                HomeSheet(sheet: sheet) { route.sheet = nil }
+            .sheet(item: Binding { route.sheet } set: { if $0 == nil, route.sheet != nil { route.close() } }, onDismiss: { route.gone() }) { sheet in
+                HomeSheet(sheet: sheet) { route.close() }
             }
     }
 }
