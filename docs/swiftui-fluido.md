@@ -84,7 +84,9 @@ son los de un iPhone.
 
 ## Abrir y cerrar
 - El trabajo de abrir se reparte por todo el árbol: lo que ayuda es que haya menos vistas y menos modificadores, o hacerlo antes o a trozos. Una
-  pantalla larga: primero lo que se ve, y el resto cuando ya está quieta (`TileSupply`, `SettingsView`).
+  pantalla larga: primero lo que se ve, y el resto cuando ya está quieta (`TileSupply`, `SettingsView`), a trozos de tres o cuatro cosas: casi todo
+  lo que cuesta añadir algo es volver a colocar lo demás, y de una en una se paga cada vez (9 fichas: 314 ms de una en una, 175 de tres en tres y 86
+  de golpe).
 - **La primera vez que se abre algo cuesta el doble o más** (Swift busca los tipos, iOS lee símbolos y letras). Se ensaya mientras nadie toca la
   portada (`Rehearsal`): cada pantalla se mide en un `UIHostingController` que no está en ninguna ventana, y luego se abre como si fuera la
   segunda vez (Ajustes, de 1,8 a 0,7 s de procesador en la CI). Hay que pedirle el tamaño (`sizeThatFits`): solo con crearlo, SwiftUI no hace nada. En
@@ -99,7 +101,8 @@ son los de un iPhone.
   vuelven a dibujar. Es cosa suya: 9 ms si debajo no hay cristal, 90 con 16 fichas en un `GlassEffectContainer` y 180 con 16 cristales sueltos.
   El tinte sí se puede sujetar (`KeepsItsTint`), pero solo en la pantalla de debajo de todas.
 - Al terminar de cerrarse una hoja, iOS la desmonta entera de una vez y no se entera del siguiente toque hasta que acaba: cuanto más larga es la
-  página, más tarda.
+  página, más tarda. En cuanto empieza a irse (`FarewellWatch`; SwiftUI no lo dice hasta que se ha ido) se le quita, por partes, lo que no está a la
+  vista: el final de Ajustes pasó de 250-300 ms a 165.
 - Antes de abrir una hoja con un campo enfocado debajo, `endEditing(true)`: al cerrarla, el teclado vuelve y descoloca el fondo.
 - La neblina que iOS pone bajo la barra de una hoja se calcula en cada fotograma y, al pasar de oscuro a claro, se queda oscura:
   `scrollEdgeEffectHidden` y un velo propio (`nightPage`).

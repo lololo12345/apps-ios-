@@ -617,24 +617,24 @@ struct ScreenTests {
         for mode in PartyMode.allCases { #expect(supply.count(in: mode) >= games[mode] ?? 0) }
     }
 
-    /// With a finger on the screen the next tile waits for it to go; not for ever, though: it may be holding another one near the edge.
+    /// With a finger on the screen the next tiles wait for it to go; not for ever, though: it may be holding another one near the edge.
     @Test func theRestOfTheTilesMakeWayForAFinger() async {
-        let games = [PartyMode.normal: TileSupply.screenful + 2]
+        let games = [PartyMode.normal: TileSupply.screenful + 2 * TileSupply.batch]
         var looks = 0
         let patient = TileSupply()
         await patient.fill([.normal], games: games, pause: .zero) {
             looks += 1
             return looks > 5
         }
-        #expect(looks == 7, "Six for the first tile and one for the second")
-        #expect(patient.count(in: .normal) >= TileSupply.screenful + 2)
+        #expect(looks == 7, "Six for the first ones and one for the rest")
+        #expect(patient.count(in: .normal) >= TileSupply.screenful + 2 * TileSupply.batch)
         looks = 0
         let tired = TileSupply()
         await tired.fill([.normal], games: games, pause: .zero) {
             looks += 1
             return false
         }
-        #expect(looks < 100 && tired.count(in: .normal) >= TileSupply.screenful + 2)
+        #expect(looks < 100 && tired.count(in: .normal) >= TileSupply.screenful + 2 * TileSupply.batch)
     }
 
     /// Whatever can wait does, from the moment a finger lands until a while after the last one has gone.

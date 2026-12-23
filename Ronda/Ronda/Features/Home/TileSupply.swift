@@ -3,13 +3,16 @@ import SwiftUI
 /// The tiles of the home, made a few at a time.
 ///
 /// Each one takes its while to make, and a screen has room for six or seven: the first ones come with the home, which shows up all the
-/// sooner, and the rest follow one by one once it has settled, before anybody gets down to them. The Hot section is made in the same way
+/// sooner, and the rest follow by threes once it has settled, before anybody gets down to them. The Hot section is made in the same way
 /// while nobody asks for it, and a finger on the picker finds it there.
 @MainActor
 @Observable
 final class TileSupply {
     /// Those under the picker in the tallest iPhone, and some more.
     nonisolated static let screenful = 8
+    /// Setting them out costs almost the same whatever their number: by threes, the lot takes about half the work of one by one, and a finger
+    /// that lands meanwhile hardly waits.
+    nonisolated static let batch = 3
 
     /// The sections already made, whole or in part.
     private(set) var sections: Set<PartyMode> = []
@@ -35,7 +38,7 @@ final class TileSupply {
         if !sections.contains(section) { sections.insert(section) }
     }
 
-    /// Some more tiles for `section`. Setting them out costs the same for one as for several.
+    /// Some more tiles for `section`.
     func add(_ tiles: Int, to section: PartyMode) {
         let count = counts[section] ?? Self.screenful
         if count != .max { counts[section] = count + tiles }
@@ -49,18 +52,18 @@ final class TileSupply {
     /// Makes whatever these sections lack, the first one first, until the task is cancelled: somebody needs the phone for something else.
     /// - Parameters:
     ///   - games: how many each of them has.
-    ///   - isGoodMoment: with a finger on the screen, the next one waits; not for long, since it may be carrying a tile to where they are missing.
+    ///   - isGoodMoment: with a finger on the screen, the next ones wait; not for long, since it may be carrying a tile to where they are missing.
     func fill(_ sections: [PartyMode], games: [PartyMode: Int], pause: Duration = .milliseconds(30), isGoodMoment: () -> Bool = { true }) async {
         for section in sections {
             start(section)
             while counts[section] ?? Self.screenful < games[section] ?? 0 {
-                // Between one and the next, whatever is moving moves on.
+                // Between some and the next, whatever is moving moves on.
                 var patience = 25
                 repeat {
                     guard (try? await Task.sleep(for: pause)) != nil else { return }
                     patience -= 1
                 } while !isGoodMoment() && patience > 0
-                add(1, to: section)
+                add(Self.batch, to: section)
             }
             complete(section)
         }
