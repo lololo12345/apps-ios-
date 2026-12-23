@@ -472,6 +472,9 @@ public struct Color: ShapeStyle, Hashable, Sendable {
     public nonisolated init(_ resolved: Resolved) { self.init(red: 0, green: 0, blue: 0) }
     public struct Resolved: ShapeStyle, Hashable, Sendable {
         public var red: Float, green: Float, blue: Float, opacity: Float
+        public var linearRed: Float { get { red } set { red = newValue } }
+        public var linearGreen: Float { get { green } set { green = newValue } }
+        public var linearBlue: Float { get { blue } set { blue = newValue } }
         public init(colorSpace: Color.RGBColorSpace = .sRGB, red: Float, green: Float, blue: Float, opacity: Float = 1) {
             (self.red, self.green, self.blue, self.opacity) = (red, green, blue, opacity)
         }

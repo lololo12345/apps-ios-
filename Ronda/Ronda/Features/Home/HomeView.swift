@@ -780,7 +780,7 @@ struct HotConsentCard: View {
         // Icons in a fixed column, so every line of text starts at the same place.
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Image(systemName: symbol)
-                .foregroundStyle(Neon.rose)
+                .foregroundStyle(Neon.rose.ink)
                 .frame(width: 24)
             Text(text)
                 .font(.callout)

@@ -152,7 +152,7 @@ struct FingerGameView: View {
             // Fills by itself while nobody moves; a finger coming or going starts it over (new id).
             if fingerIDs.count >= FingerPick.minimumFingers || result != nil {
                 TimedRing(start: stillSince, end: stillSince.addingTimeInterval(FingerPick.settle), draining: false,
-                          lineWidth: 5, colors: [.white])
+                          lineWidth: 5, colors: [Neon.mark])
                     .id(stillSince)
                     .frame(width: 100, height: 100)
                     .opacity(result == nil ? 1 : 0)

@@ -66,10 +66,10 @@ private extension UIColor {
 private final class ColorCache: @unchecked Sendable {
     static let shared = ColorCache()
     private let lock = NSLock()
-    private var inks: [Color: Color] = [:]
+    private var inks: [Color: (either: Color, byDay: Color)] = [:]
     private var brightness: [Color: Bool] = [:]
 
-    func ink(for color: Color, make: () -> Color) -> Color {
+    func inks(of color: Color, make: () -> (either: Color, byDay: Color)) -> (either: Color, byDay: Color) {
         lock.lock(); defer { lock.unlock() }
         if let cached = inks[color] { return cached }
         let made = make()
@@ -96,19 +96,22 @@ extension Color {
         }
     }
 
-    /// The tint as text on a light surface: bright neons get darker in light mode so they stay readable.
-    var ink: Color {
-        ColorCache.shared.ink(for: self) { makeInk() }
-    }
+    /// The tint as text: at night as it is, and by day with less light, so it can be read.
+    var ink: Color { ColorCache.shared.inks(of: self, make: makeInks).either }
 
-    private func makeInk() -> Color {
-        Color(UIColor { traits in
-            let base = UIColor(self)
-            guard traits.userInterfaceStyle == .light else { return base }
-            var h: CGFloat = 0, s: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-            guard base.getHue(&h, saturation: &s, brightness: &b, alpha: &a) else { return base }
-            return UIColor(hue: h, saturation: min(1, s * 1.1), brightness: b * 0.62, alpha: a)
-        })
+    /// The tint as text on a light surface, whatever the mode.
+    var byDay: Color { ColorCache.shared.inks(of: self, make: makeInks).byDay }
+
+    /// By day the same colour, as vivid as it can be and still be read: with a third of its light, or less in lime, cyan and amber, which
+    /// the eye takes for white. That gives the small titles of the cards a contrast of 4.5 to 1.
+    private func makeInks() -> (either: Color, byDay: Color) {
+        let own = resolve(in: EnvironmentValues())
+        let light = 0.2126 * own.linearRed + 0.7152 * own.linearGreen + 0.0722 * own.linearBlue
+        let left = min(0.314, 0.145 / max(light, 0.001))
+        let day = Color(.sRGBLinear, red: Double(own.linearRed * left), green: Double(own.linearGreen * left),
+                        blue: Double(own.linearBlue * left), opacity: Double(own.opacity))
+        let atNight = UIColor(self), byDay = UIColor(day)
+        return (Color(UIColor { $0.userInterfaceStyle == .light ? byDay : atNight }), day)
     }
 
     init(hex: UInt32, opacity: Double = 1) {
@@ -669,7 +672,7 @@ private struct GradientText: ViewModifier {
     @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
-        let shown = scheme == .dark ? colors : colors.map { $0.mix(with: .black, by: 0.32) }
+        let shown = scheme == .dark ? colors : colors.map(\.byDay)
         content.iconInk(LinearGradient(colors: shown, startPoint: .leading, endPoint: .trailing))
     }
 }

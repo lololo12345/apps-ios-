@@ -41,7 +41,7 @@ struct CircleGameView: View {
                             Image(systemName: "crown.fill")
                                 .iconMotion(.lift, trigger: game.kingsDrawn)
                         }
-                        .foregroundStyle(game.kingsDrawn >= 3 ? Neon.crimson : .secondary)
+                        .foregroundStyle(game.kingsDrawn >= 3 ? Neon.crimson.ink : .secondary)
                     }
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.secondary)

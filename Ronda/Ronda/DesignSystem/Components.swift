@@ -841,7 +841,8 @@ struct CardBackView: View {
                 .padding(size * 0.06)
             Image(systemName: "suit.club.fill")
                 .font(.system(size: size * 0.4))
-                .gradientText(colors.map { $0.mix(with: .white, by: 0.35) })
+                // Light in both modes, like the panel under it, which is always dark.
+                .iconInk(LinearGradient(colors: colors.map { $0.mix(with: .white, by: 0.35) }, startPoint: .leading, endPoint: .trailing))
                 // The club turns over now and then, like the cards about to come out.
                 .idleIconMotion(.flip, rest: 2.6)
         }

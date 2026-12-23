@@ -687,6 +687,15 @@ struct ScreenTests {
         #expect(CGFloat(TileSupply.screenful / 2) * row > 956 - 230)
     }
 
+    /// The small titles of the cards are written in the colours of their game: by day, on a card that is not quite white, they have to be read.
+    @Test func theColoursOfEveryGameAreReadByDay() {
+        for color in Set(GameKind.allCases.flatMap { $0.gradient(for: .normal) + $0.gradient(for: .hot) }) {
+            let ink = color.byDay.resolve(in: EnvironmentValues())
+            let light = 0.2126 * ink.linearRed + 0.7152 * ink.linearGreen + 0.0722 * ink.linearBlue
+            #expect(0.89 / (light + 0.05) > 4.4, "\(color)")
+        }
+    }
+
     /// The symbols read in the background as Ronda opens: a name with a typo would be looked up for nothing, and the real one would
     /// still have to be found when it is drawn.
     @Test func everySymbolOnTheShelfExists() {

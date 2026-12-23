@@ -15,11 +15,6 @@ on:
         type: boolean
         default: false
 
-# Otra petición igual sustituye a la que esté a medias; una distinta va por su lado.
-concurrency:
-  group: pruebas-${{ github.ref }}-${{ inputs.cuales }}-${{ inputs.claro }}
-  cancel-in-progress: true
-
 permissions:
   contents: read
 

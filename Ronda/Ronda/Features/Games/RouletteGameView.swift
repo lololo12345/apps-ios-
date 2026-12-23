@@ -200,7 +200,7 @@ private struct PointerAnimation: CustomAnimation {
 private struct WheelPointer: View {
     var body: some View {
         arrow
-            .foregroundStyle(.white)
+            .foregroundStyle(Neon.mark)
             // A dark copy below instead of a blurred shadow.
             .background {
                 arrow
