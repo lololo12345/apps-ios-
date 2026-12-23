@@ -38,21 +38,37 @@ enum Appearance: String, CaseIterable, Identifiable, Sendable {
 /// Three tiles with a mini preview of each mode under a glass lens that can be tapped or dragged (`LensTrack`).
 struct AppearancePicker: View {
     @Binding var selection: Appearance
+    /// The one just chosen, while its lens is on its way.
+    @State private var next: Appearance?
+    @State private var change: Task<Void, Never>?
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        LensTrack(options: Appearance.allCases, selection: selection, spacing: 6,
-                  bubble: TileLens.outline, liftScale: TileLens.liftScale,
-                  select: { option in
-                      ScreenMelt.play()
-                      // With no animation: the lens has its own. Said out loud here, it reached every text of the page, that turned from
-                      // white to black letter by letter under the melting picture, where nobody could see it.
-                      selection = option
-                  },
+        LensTrack(options: Appearance.allCases, selection: next ?? selection, spacing: 6,
+                  bubble: TileLens.outline, liftScale: TileLens.liftScale, select: choose,
                   label: \.title, identifier: { "appearance.\($0.rawValue)" }) { option, highlighted, _ in
             tile(option, highlighted: highlighted)
         } lens: { _, lifted in
             TileLens(lifted: lifted)
+        }
+    }
+
+    /// First the answer to the finger, and then the light. The whole app changes its colours at once, and until that is done nothing on the
+    /// screen can move: with both in the same step, the lens did not set off until the end. It has a quarter of a second to get there.
+    private func choose(_ option: Appearance) {
+        change?.cancel()
+        guard !LaunchOptions.holdsStill else { return selection = option }
+        next = option
+        change = Task {
+            try? await Task.sleep(for: .milliseconds(270))
+            guard !Task.isCancelled else { return }
+            if option != selection {
+                ScreenMelt.play()
+                // With no animation: said out loud here, it reached every text of the page, that turned from white to black letter by letter
+                // under the melting picture, where nobody could see it.
+                selection = option
+            }
+            next = nil
         }
     }
 

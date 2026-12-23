@@ -16,15 +16,10 @@ final class FilmTests: Walk {
         app.launchArguments = ["-uiTesting", "-film"]
         launch(app)
         rest(4)
-        func middle(_ id: String) -> CGPoint {
-            let button = app.buttons[id].firstMatch
-            XCTAssertTrue(button.waitForExistence(timeout: 20), "Falta \(id)")
-            return CGPoint(x: button.frame.midX, y: button.frame.midY)
-        }
-        let first = middle("game.normal.neverHave"), other = middle("game.normal.impostor"), gear = middle("home.settings")
+        let first = middle("game.normal.neverHave", app), other = middle("game.normal.impostor", app), gear = middle("home.settings", app)
         quickly([(first, 0)], on: app)
         rest(2.5)
-        let cross = middle("game.close")
+        let cross = middle("game.close", app)
         quickly([(cross, 0), (other, 0.2)], on: app)
         rest(3)
         quickly([(cross, 0), (other, 0.35)], on: app)
@@ -33,11 +28,38 @@ final class FilmTests: Walk {
         rest(2)
         quickly([(gear, 0)], on: app)
         rest(3)
-        let done = middle("Listo")
+        let done = middle("Listo", app)
         quickly([(done, 0), (first, 0.25)], on: app)
         rest(3)
         quickly([(cross, 0)], on: app)
         rest(2)
+    }
+
+    /// Where a button is, to touch it later without looking for it: while XCTest looks, the app stands still.
+    @MainActor
+    private func middle(_ id: String, _ app: XCUIApplication) -> CGPoint {
+        let button = app.buttons[id].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 20), "Falta \(id)")
+        return CGPoint(x: button.frame.midX, y: button.frame.midY)
+    }
+
+    /// From night to day and back, more than once: the first time the simulator has its drawing to get ready. And home right after the last
+    /// change, to see how the glass up there has taken it.
+    @MainActor
+    func testFilmTheLight() {
+        Self.stopWaitingForStillness()
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-film"]
+        launch(app)
+        rest(3)
+        tap("home.settings", app, then: 2.5, patience: 30)
+        let light = middle("appearance.light", app), dark = middle("appearance.dark", app), done = middle("Listo", app)
+        for place in [light, dark, light, dark] {
+            quickly([(place, 0)], on: app)
+            rest(3)
+        }
+        quickly([(light, 0), (done, 1.5)], on: app)
+        rest(3)
     }
 
     @MainActor

@@ -20,6 +20,9 @@ son los de un iPhone.
   pase por el hilo principal (`PassageTests.Beat`).
 - **Manos al azar** (`MonkeyTests`, a mano con `pruebas.yml`): diez dedos cada tres segundos en cada juego, con todo a medio moverse. Lo que pueda
   cerrar la app la cierra ahí, y dice con qué toques.
+- **Quien reproduce los dedos en una prueba se salta los ratos sin ninguno en la pantalla**: dos toques separados medio segundo, mandados juntos, caen
+  pegados. Lo que viene después de una pausa se manda aparte, a su hora (`atOnce` en `MonkeyTests`), y nunca antes de un cuarto de segundo desde que
+  se levantó el último: hasta entonces no hace caso. Y cada dedo que baja con otro ya puesto toca además su sitio un instante al principio.
 - El **primer** paso de oscuro a claro, en el simulador, espera más de un segundo a que Metal compile lo que un iPhone ya trae compilado, y el vistazo que
   XCTest echa a una página larga deja parado lo que se movía otros tres y medio. No es la app: se mira en el segundo cambio.
 
@@ -80,7 +83,8 @@ son los de un iPhone.
 - Un `frame` que crece se coloca una sola vez: a partir de ahí, SwiftUI solo mueve lo dibujado. Para que lo de dentro se recoloque en cada fotograma, el
   tamaño tiene que salir de un `Layout` animable.
 - Los colores que cambian de una página a otra siguen al dedo (`onScrollGeometryChange` en un objeto que solo leen ellos).
-- Al cambiar de claro a oscuro, sin `withAnimation`: todos los textos se funden debajo de la foto que se desvanece.
+- Al cambiar de claro a oscuro, sin `withAnimation`: todos los textos se funden debajo de la foto que se desvanece. Y un cuarto de segundo después del
+  toque, con la lente ya en su sitio: la app entera se rehace de una vez y, mientras, no se mueve nada. Todo a la vez, el dedo se quedaba sin respuesta.
 
 ## Lo que cambia en su sitio
 - Una frase (`.phrase(valor)`): la vieja se va antes de que suba la nueva. `contentTransition(.opacity)` deja leer las dos a la vez y, con

@@ -119,8 +119,8 @@ final class MonkeyTests: Walk {
         while Date.now < end {
             let touches = Touch.burst(on: screen, above: above, luck: &luck), story = touches.map(\.story).joined(separator: ", ")
             defer { before = story }
-            // The next burst comes while this one still has fingers on the screen: a whole table of hands.
-            if atOnce(touches, untilTheyLeave: false) { quick += 1 } else { oneByOne(touches, on: app) }
+            // One without a pause between one finger and the next, and one with those that people make.
+            if atOnce(touches, squeezed: bursts.isMultiple(of: 2)) { quick += 1 } else { oneByOne(touches, on: app) }
             bursts += 1
             switch app.state {
             case .runningForeground: break
@@ -181,14 +181,14 @@ final class QuickHandsTests: Walk {
     /// What a group does all night: one game after another, without waiting for the last one to have gone.
     @MainActor
     func testOneGameAfterAnother() {
-        rush([.threeTiles, .sixTiles, .tileAfterCross, .tilesAfterSwipe], after: [0.1, 0.3])
+        rush([.threeTiles, .sixTiles, .tileAfterCross, .tilesAfterSwipe], after: [nil, 0.3])
     }
 
     /// Everything that can be hurried, at every moment of it. Only when it is asked for by its name.
     @MainActor
     func testEveryRush() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["ASKED"] == "1", "Solo cuando se pide")
-        rush(Rush.allCases.filter { !Rush.atOnce.contains($0) }, after: [0.02, 0.08, 0.16, 0.24, 0.32, 0.4, 0.5])
+        rush(Rush.allCases.filter { !Rush.atOnce.contains($0) }, after: [nil, 0.25, 0.35, 0.45, 0.6, 0.8, 1])
     }
 
     /// Two people who touch the screen at the same time, each with their game.
@@ -198,9 +198,9 @@ final class QuickHandsTests: Walk {
         rush(Rush.atOnce, after: [0, 0.01, 0.02, 0.03, 0.045, 0.06, 0.1])
     }
 
-    /// - Parameter delays: how long after each finger the next one lands.
+    /// - Parameter delays: how long after each finger the next one lands; without a number, as soon as the last one has lifted.
     @MainActor
-    private func rush(_ rushes: [Rush], after delays: [Double]) {
+    private func rush(_ rushes: [Rush], after delays: [Double?]) {
         Self.stopWaitingForStillness()
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-film"]
@@ -213,6 +213,8 @@ final class QuickHandsTests: Walk {
         rest(2)
         let tiles = ["neverHave", "mostLikely", "truthOrDrink", "impostor"].compactMap { middle("game.normal.\($0)") }
         guard tiles.count == 4, let gear = middle("home.settings") else { return }
+        /// What the second of them says once it is open.
+        let second = "¿Quién es más probable?"
         // A simulator that has just been switched on can take ten seconds over the first picture of the app, and it never hears of a finger that has
         // come and gone meanwhile.
         for _ in 0..<3 where !app.buttons["game.close"].exists {
@@ -231,7 +233,7 @@ final class QuickHandsTests: Walk {
             Touch(from: CGPoint(x: screen.width * 0.2, y: screen.height * 0.35), to: CGPoint(x: screen.width * 0.85, y: screen.height * 0.38),
                   lands: time, waits: 0.02, travels: 0.16)
         }
-        func tap(_ place: CGPoint, _ time: Double) -> Touch { Touch(from: place, lands: time, waits: 0.05) }
+        func tap(_ place: CGPoint, _ time: Double, stays: Double = 0.05) -> Touch { Touch(from: place, lands: time, waits: stays) }
         /// The other tiles, one after another.
         func others(_ count: Int, from time: Double, each delay: Double) -> [Touch] {
             (0..<count).map { tap(tiles[1 + $0 % 3], time + Double($0) * (0.05 + delay)) }
@@ -250,10 +252,11 @@ final class QuickHandsTests: Walk {
             let title = app.descendants(matching: .any)["game.title"].firstMatch
             return title.exists ? title.label : app.buttons["home.settings"].isHittable ? "portada" : "una hoja"
         }
-        var closed: [String] = []
+        var closed: [String] = [], forgotten: [String] = []
         for rush in rushes {
             var story: [String] = []
-            for delay in delays {
+            for asked in delays {
+                let delay = asked ?? 0.02, moment = asked.map { "\($0) s" } ?? "de un tirón"
                 goHome()
                 if rush.startsInGame {
                     touch([tap(tiles[0], 0.02)], on: app)
@@ -276,18 +279,25 @@ final class QuickHandsTests: Walk {
                 case .sheetAndTile: [tap(gear, 0.02), tap(tiles[0], next)]
                 case .tileAndSheet: [tap(tiles[0], 0.02), tap(gear, next)]
                 case .tileAfterSheet: [tap(gear, 0.02), swipe(1.4), tap(tiles[0], 1.58 + delay)]
-                case .tilesAtOnce: [tap(tiles[0], 0.02), tap(tiles[1], 0.02 + delay)]
-                case .fourAtOnce: tiles.enumerated().map { tap($1, 0.02 + Double($0) * delay) }
-                case .pairAfterPair: tiles.enumerated().map { tap($1, 0.02 + Double($0 % 2) * delay + ($0 < 2 ? 0 : 0.4)) }
+                // Each stays until the next one is there: that is what makes them share the screen.
+                case .tilesAtOnce: [tap(tiles[0], 0.02, stays: 0.05 + delay), tap(tiles[1], 0.02 + delay)]
+                case .fourAtOnce: tiles.enumerated().map { tap($1, 0.02 + Double($0) * delay, stays: 0.05 + delay) }
+                case .pairAfterPair: tiles.enumerated().map { tap($1, 0.02 + Double($0 % 2) * delay + ($0 < 2 ? 0 : 0.6), stays: 0.05 + delay) }
                 case .sameTwice: [tap(tiles[0], 0.02), tap(tiles[0], next)]
                 }
-                touch(fingers, on: app)
+                touch(fingers, squeezed: asked == nil, on: app)
                 rest(1.6)
                 if app.state == .runningForeground {
-                    story.append("\(delay) → \(open())")
+                    var left = open()
+                    // Whoever closes a game and goes for another one a moment later has to find it open: it only waits for the first one to go.
+                    if rush == .tileAfterCross, asked != nil {
+                        for _ in 0..<6 where left == "portada" { rest(1); left = open() }
+                        if left != second { forgotten.append("\(rush.rawValue), \(moment): \(left)") }
+                    }
+                    story.append("\(moment) → \(left)")
                 } else {
-                    story.append("\(delay) → SE HA CERRADO")
-                    closed.append("\(rush.rawValue), a los \(delay) s")
+                    story.append("\(moment) → SE HA CERRADO")
+                    closed.append("\(rush.rawValue), \(moment)")
                     launch(app)
                     _ = app.buttons["home.settings"].waitForExistence(timeout: 30)
                     rest(1.5)
@@ -298,11 +308,12 @@ final class QuickHandsTests: Walk {
         goHome()
         XCTAssertTrue(app.buttons["home.settings"].isHittable, "No se vuelve a la portada")
         XCTAssertEqual(closed, [], "Se ha cerrado")
+        XCTAssertEqual(forgotten, [], "No se ha abierto el juego que se ha tocado")
     }
 
     @MainActor
-    private func touch(_ touches: [Touch], on app: XCUIApplication) {
-        if !atOnce(touches) { oneByOne(touches, on: app) }
+    private func touch(_ touches: [Touch], squeezed: Bool = false, on app: XCUIApplication) {
+        if !atOnce(touches, squeezed: squeezed) { oneByOne(touches, on: app) }
     }
 }
 
@@ -334,11 +345,28 @@ fileprivate extension Walk {
         }
     }
 
-    /// All of them in one go, as they come, some before the others have lifted: what the taps of XCTest end up in, which it does not offer to
-    /// anybody. Should it change, they would go one by one.
-    /// - Parameter untilTheyLeave: XCTest says that it is over long before the last finger has lifted.
+    /// All of them as they come, some before the others have lifted: what the taps of XCTest end up in, which it does not offer to anybody. Should
+    /// it change, they would go one by one.
+    ///
+    /// Whoever plays them back skips every moment with no finger on the screen: sent together, each one lands as the last one lifts, however long
+    /// after it had to come. So only those that share the screen go together, and what comes after a pause is sent at its time. Never less than a
+    /// quarter of a second after the last one has lifted: until then nobody takes any notice.
+    /// - Parameter squeezed: all of them together, without a pause. Nobody is that quick, but nothing else asks so much of the app.
     @MainActor
-    func atOnce(_ touches: [Touch], untilTheyLeave: Bool = true) -> Bool {
+    func atOnce(_ touches: [Touch], squeezed: Bool = false) -> Bool {
+        let start = ProcessInfo.processInfo.systemUptime
+        for group in squeezed ? [touches] : Touch.sharing(touches) {
+            let first = group.map(\.lands).min() ?? 0
+            rest(max(0, start + first - ProcessInfo.processInfo.systemUptime))
+            guard play(group, from: first) else { return false }
+        }
+        return true
+    }
+
+    /// Each that lands after the first one touches its place for an instant at the start, too: XCTest's own doing.
+    /// - Parameter first: when the first one lands, which is now.
+    @MainActor
+    private func play(_ touches: [Touch], from first: Double) -> Bool {
         #if canImport(ObjectiveC)
         let device: NSObject = XCUIDevice.shared
         guard device.responds(to: NSSelectorFromString("eventSynthesizer")),
@@ -352,13 +380,12 @@ fileprivate extension Walk {
         typealias Send = @convention(c) (AnyObject, Selector, AnyObject, @escaping @convention(block) (Bool, NSError?) -> Void) -> Void
         let record = unsafeBitCast(name.code, to: Name.self)(blank, name.selector, "manos" as NSString, 1).takeRetainedValue()
         for touch in touches {
-            guard let path = touch.path else { return false }
+            guard let path = touch.path(from: first) else { return false }
             unsafeBitCast(add.code, to: Add.self)(record, add.selector, path)
         }
-        let done = expectation(description: "Los dedos se han ido"), start = Date.now
+        let done = expectation(description: "Los dedos se han ido")
         unsafeBitCast(send.code, to: Send.self)(synthesizer, send.selector, record, Runtime.whenOver(done))
         wait(for: [done], timeout: 30)
-        if untilTheyLeave { rest(max(0, start.addingTimeInterval(touches.map(\.lifts).max() ?? 0).timeIntervalSinceNow)) }
         return true
         #else
         return false
@@ -441,9 +468,20 @@ private struct Touch {
         }
     }
 
+    /// Those that are on the screen together, or one after another without a gap, in the order they land.
+    static func sharing(_ touches: [Touch]) -> [[Touch]] {
+        var groups: [[Touch]] = [], gone = 0.0
+        for touch in touches.sorted(by: { $0.lands < $1.lands }) {
+            if !groups.isEmpty, touch.lands < gone { groups[groups.count - 1].append(touch) } else { groups.append([touch]) }
+            gone = max(gone, touch.lifts)
+        }
+        return groups
+    }
+
     #if canImport(ObjectiveC)
     /// The same, as XCTest writes it down.
-    var path: AnyObject? {
+    /// - Parameter first: when the first of those that go with it lands.
+    func path(from first: Double) -> AnyObject? {
         guard let blank = Runtime.blank("XCPointerEventPath"),
               let land = Runtime.method("initForTouchAtPoint:offset:", of: blank),
               let move = Runtime.method("moveToPoint:atOffset:", of: blank),
@@ -451,15 +489,18 @@ private struct Touch {
         typealias Land = @convention(c) (AnyObject, Selector, CGPoint, Double) -> Unmanaged<AnyObject>
         typealias Move = @convention(c) (AnyObject, Selector, CGPoint, Double) -> Void
         typealias Lift = @convention(c) (AnyObject, Selector, Double) -> Void
-        let finger = unsafeBitCast(land.code, to: Land.self)(blank, land.selector, from, lands).takeRetainedValue()
+        let finger = unsafeBitCast(land.code, to: Land.self)(blank, land.selector, from, lands - first).takeRetainedValue()
+        /// Worked out the same way for the last move and for the lift: a hair's breadth before it, XCTest refuses the whole finger.
+        func moment(_ share: Double) -> Double { lands - first + waits + travels * share }
         if let to {
-            for step in 1...8 {
+            // From where it has landed at the end of its wait: without that, it would already be on its way, little by little.
+            for step in 0...8 {
                 let share = Double(step) / 8
                 let point = CGPoint(x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share)
-                unsafeBitCast(move.code, to: Move.self)(finger, move.selector, point, lands + waits + travels * share)
+                unsafeBitCast(move.code, to: Move.self)(finger, move.selector, point, moment(share))
             }
         }
-        unsafeBitCast(lift.code, to: Lift.self)(finger, lift.selector, lifts)
+        unsafeBitCast(lift.code, to: Lift.self)(finger, lift.selector, moment(1))
         return finger
     }
     #endif
