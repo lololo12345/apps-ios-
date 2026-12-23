@@ -152,13 +152,16 @@ son los de un iPhone.
 - `foregroundStyle` con dos o tres niveles en un contenedor pone los símbolos de dentro en modo paleta (cada capa, de un color): un nivel, y el
   tono apagado con un estilo propio.
 
-## De día
+## Que se lea de día y de noche
 - Las capturas de la CI son casi todas de noche, y lo blanco que ahí luce se pierde sobre un fondo claro (la flecha de la ruleta, el aro de un dedo).
   `pruebas.yml` con «claro» pasa las mismas pruebas de día: `gh api -X POST …/pruebas.yml/dispatches -f ref=main -f 'inputs[claro]=true'
   -f 'inputs[cuales]=RondaUITests/RondaUITests'`. Lo que tiene que destacar sin ir sobre un color, en `Neon.mark`.
 - **No todos los colores pesan lo mismo**: con la misma rebaja, el violeta y el rojo se leen de sobra (7 a 1) y el lima se queda en 2,9 a 1. `Color.ink` y
   `gradientText` quitan a cada uno la luz que le sobra, y los rótulos pequeños llegan todos a 4,5 a 1.
+- **De noche pasa al revés**: el violeta, el rojo y el magenta tienen casi tan poca luz como la tarjeta de su mismo color, y un rótulo pequeño se
+  quedaba en 2,5 a 1. `gradientText(…, small: true)` les pone el blanco justo para pasar de 4 a 1. En letras grandes no hace falta, y perderían el neón.
 - Lo que va sobre algo que siempre es oscuro (el dorso de una carta, la arena de un duelo) lleva los colores de la noche también de día.
+- Para medirlo, una captura de la CI: el papel es el color que más se repite en el trozo del rótulo, y la tinta, el más alejado de él.
 
 ## Toques
 - `onTapGesture` se rinde si el iPhone está ocupado entre que el dedo baja y sube: un selector perdía toques. Un reconocedor propio (`SteadyTap`)

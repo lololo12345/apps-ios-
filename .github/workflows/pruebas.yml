@@ -3,7 +3,8 @@ name: Pruebas
 # Pasa solo las pruebas que se piden, sin esperar a la CI entera, y guarda todo lo que dicen y las capturas que sacan (artefacto `pruebas`).
 # No bloquea nada: se lanza a mano. `cuales` es lo mismo que `-only-testing` de xcodebuild, separado por espacios: «RondaTests»,
 # «RondaTests/PassageTests», «RondaTests/ScreenTests/unaPrueba()», «RondaUITests/RondaUITests/testUnaCosa». La app es la del principio del nombre.
-# Con «claro», las capturas salen de día: las de la CI son casi todas de noche.
+# Con «claro», las capturas salen de día: las de la CI son casi todas de noche. Con «letra», con el tamaño de texto que se diga
+# («AccessibilityL», «XXXL», «XS»…), para ver qué se corta.
 on:
   workflow_dispatch:
     inputs:
@@ -14,6 +15,9 @@ on:
         description: "Las capturas, en modo claro (lo miran las pruebas de interfaz de Ronda)"
         type: boolean
         default: false
+      letra:
+        description: "Las capturas, con otro tamaño de texto («AccessibilityL»); vacío, el de siempre"
+        default: ""
 
 permissions:
   contents: read
@@ -57,6 +61,7 @@ jobs:
         env:
           TEST_RUNNER_ASKED: "1"
           TEST_RUNNER_LOOK: ${{ inputs.claro && 'light' || '' }}
+          TEST_RUNNER_LETTERS: ${{ inputs.letra }}
         run: |
           cd "$APP"
           set -o pipefail

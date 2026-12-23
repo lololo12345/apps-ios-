@@ -6,13 +6,16 @@ final class RondaUITests: WatchedTestCase {
     }
 
     /// `LOOK=light` (`pruebas.yml`, «claro») takes by day every picture that is not of the looks themselves: the CI takes nearly all of them at
-    /// night, and what reads well there can be lost on white.
+    /// night, and what reads well there can be lost on white. `LETTERS=AccessibilityL` («letra») takes them with the letters of that size.
     @MainActor
     private func launch(_ extra: [String] = []) -> XCUIApplication {
-        let app = XCUIApplication()
+        let app = XCUIApplication(), asked = ProcessInfo.processInfo.environment, letters = "-UIPreferredContentSizeCategoryName"
         app.launchArguments = ["-uiTesting"] + extra
-        if let look = ProcessInfo.processInfo.environment["LOOK"], !look.isEmpty, !extra.contains("-appearance") {
+        if let look = asked["LOOK"], !look.isEmpty, !extra.contains("-appearance") {
             app.launchArguments += ["-appearance", look]
+        }
+        if let size = asked["LETTERS"], !size.isEmpty, !extra.contains(letters) {
+            app.launchArguments += [letters, "UICTContentSizeCategory" + size]
         }
         app.launch()
         return app
