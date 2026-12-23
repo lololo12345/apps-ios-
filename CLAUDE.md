@@ -114,7 +114,8 @@
   número gigante o progreso), `IconBadge` (icono con brillo), `ProgressRing`, `StatTile`, `GlassChip`, `EmptyState`,
   `appearAnimation(order:)` (entrada en cascada) y `Greeting`.
 - Contraste: texto de color sobre una tarjeta del mismo color va con `.foregroundStyle(tint.ink)` (más oscuro en
-  claro, más claro en oscuro), nunca con el tinte tal cual. Revisa las capturas en claro y en oscuro.
+  claro, más claro en oscuro), nunca con el tinte tal cual. Revisa las capturas en claro y en oscuro. El gris de las notas que van sobre el fondo,
+  con `.quiet`: `.secondary` solo se lee bien dentro de un cristal.
 - Modo claro: fondo con un lavado suave de los colores de la app (`Palette.lightTop/lightBottom`), nunca gris plano.
 - Apariencia: toda app nueva trae Automático/Claro/Oscuro en Ajustes; los tests sacan capturas de los dos modos.
 - Solo se tocan las apps ya entregadas si el usuario lo pide expresamente.
@@ -188,6 +189,8 @@
 - No metas llamadas que modifican estado dentro de `#expect`.
 - Antes de entregar una app, «manos al azar»: `MonkeyTests` (Ronda) toca donde sea, varias veces por segundo, mientras todo está aún en movimiento. En
   quince minutos encontró un cierre que ninguna otra prueba había visto. Se piden por su nombre en `pruebas.yml`.
+- Una prueba que no falla sin el arreglo no prueba nada. Con `sin` (el número entero del commit del arreglo), `pruebas.yml` compila la app sin él y pasa
+  las pruebas de ahora.
 
 **Android (Compose)**
 - El texto fuera de un `Surface` usa `LocalContentColor`: en temas oscuros proporciónalo en blanco (el tema generado

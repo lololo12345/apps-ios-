@@ -4,7 +4,8 @@ name: Pruebas
 # No bloquea nada: se lanza a mano. `cuales` es lo mismo que `-only-testing` de xcodebuild, separado por espacios: «RondaTests»,
 # «RondaTests/PassageTests», «RondaTests/ScreenTests/unaPrueba()», «RondaUITests/RondaUITests/testUnaCosa». La app es la del principio del nombre.
 # Con «claro», las capturas salen de día: las de la CI son casi todas de noche. Con «letra», con el tamaño de texto que se diga
-# («AccessibilityL», «XXXL», «XS»…), para ver qué se corta.
+# («AccessibilityL», «XXXL», «XS»…), para ver qué se corta. Con «sin», la app se compila sin lo que cambió en ella ese commit (con su número
+# entero): una prueba que no falla sin el arreglo no prueba nada.
 on:
   workflow_dispatch:
     inputs:
@@ -12,11 +13,14 @@ on:
         description: "Qué pruebas («RondaTests/PassageTests RondaUITests/RondaUITests/testUnaCosa»)"
         required: true
       claro:
-        description: "Las capturas, en modo claro (lo miran las pruebas de interfaz de Ronda)"
+        description: "Las capturas, en modo claro (lo miran las pruebas de Ronda y de las apps nuevas)"
         type: boolean
         default: false
       letra:
         description: "Las capturas, con otro tamaño de texto («AccessibilityL»); vacío, el de siempre"
+        default: ""
+      sin:
+        description: "La app, sin lo que cambió este commit (el número entero); vacío, como está"
         default: ""
 
 permissions:
@@ -49,6 +53,19 @@ jobs:
           ')
           echo "SIM_ID=$SIM_ID" >> "$GITHUB_ENV"
           xcrun simctl boot "$SIM_ID" 2>/dev/null || true
+
+      - name: Without a fix
+        if: inputs.sin != ''
+        env:
+          WITHOUT: ${{ inputs.sin }}
+        run: |
+          COMMIT=$(printf '%s' "$WITHOUT" | tr -cd 'a-f0-9')
+          git fetch -q --depth=2 origin "$COMMIT"
+          # Las pruebas de interfaz se quedan como están; las de lógica hablan con lo que se quita.
+          git diff "$COMMIT^" "$COMMIT" -- "$APP/$APP" "$APP/${APP}Tests" > "$RUNNER_TEMP/arreglo.patch"
+          test -s "$RUNNER_TEMP/arreglo.patch"
+          git apply -R --3way "$RUNNER_TEMP/arreglo.patch"
+          git diff --stat HEAD
 
       - name: Build
         run: |

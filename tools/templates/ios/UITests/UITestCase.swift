@@ -8,10 +8,18 @@ class UITestCase: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// `.github/workflows/pruebas.yml` can take every picture again by day («claro», `LOOK=light`) or with letters of another size («letra»,
+    /// `LETTERS=AccessibilityL`), to see what can't be read and what gets cut.
     @MainActor
     func launch(_ extra: [String] = []) -> XCUIApplication {
-        let app = XCUIApplication()
+        let app = XCUIApplication(), asked = ProcessInfo.processInfo.environment, letters = "-UIPreferredContentSizeCategoryName"
         app.launchArguments = ["-uiTesting"] + extra
+        if let look = asked["LOOK"], !look.isEmpty, !extra.contains("-appearance") {
+            app.launchArguments += ["-appearance", look]
+        }
+        if let size = asked["LETTERS"], !size.isEmpty, !extra.contains(letters) {
+            app.launchArguments += [letters, "UICTContentSizeCategory" + size]
+        }
         app.launch()
         return app
     }

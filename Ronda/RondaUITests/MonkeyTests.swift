@@ -67,15 +67,16 @@ final class MonkeyTests: Walk {
         let screen = app.windows.firstMatch.frame.size
         guard screen.height > 0 else { return XCTFail("\(place): no hay pantalla") }
         let end = Date.now.addingTimeInterval(seconds)
-        var bursts = 0, quick = 0
+        var bursts = 0, quick = 0, before = ""
         while Date.now < end {
-            let touches = Touch.burst(on: screen, above: above, luck: &luck)
+            let touches = Touch.burst(on: screen, above: above, luck: &luck), story = touches.map(\.story).joined(separator: ", ")
+            defer { before = story }
             if atOnce(touches) { quick += 1 } else { oneByOne(touches, on: app) }
             bursts += 1
             switch app.state {
             case .runningForeground: break
             case .notRunning:
-                return XCTFail("\(place): se ha cerrado en la tanda \(bursts) (semilla \(seed)), después de \(touches.map(\.story).joined(separator: ", "))")
+                return XCTFail("\(place): se ha cerrado en la tanda \(bursts) (semilla \(seed)), después de \(story). Antes: \(before)")
             default:
                 // A link has taken them to another app.
                 app.activate()
@@ -94,14 +95,20 @@ final class MonkeyTests: Walk {
     }
 }
 
-/// The second finger lands while what the first one has opened or closed is still on its way. iOS closed the app when a game still growing out of its
-/// tile, or shrinking back into it, had to make room for another one: see `HomeRoute`.
+/// More fingers land while what the first one has opened or closed is still on its way. iOS closed the app when a game still growing out of its
+/// tile, or shrinking back into it, had to make room for others: see `HomeRoute`. To see that a rush still closes an app without the fix, there
+/// is «sin» in `.github/workflows/pruebas.yml`.
 final class QuickHandsTests: Walk {
     private enum Rush: String, CaseIterable {
         case twoTiles = "dos fichas seguidas"
+        case threeTiles = "tres fichas seguidas"
+        case sixTiles = "seis fichas seguidas"
         case tileAfterCross = "la cruz y otra ficha"
+        case tilesAfterCross = "la cruz y dos fichas"
         case sameAfterCross = "la cruz y la misma ficha"
         case tileAfterSwipe = "cerrar con el dedo y otra ficha"
+        case tilesAfterSwipe = "cerrar con el dedo y dos fichas"
+        case tileAndSideways = "cerrar con el dedo, otra ficha y el dedo hacia un lado"
         case crossAtOnce = "la cruz, con el juego a medio abrir"
         case swipeAtOnce = "cerrar con el dedo, con el juego a medio abrir"
         case rulesAndCross = "la interrogación y la cruz"
@@ -110,13 +117,15 @@ final class QuickHandsTests: Walk {
         case tileAfterSheet = "cerrar Ajustes y una ficha"
 
         /// What has to be open before.
-        var startsInGame: Bool { [.tileAfterCross, .sameAfterCross, .tileAfterSwipe, .rulesAndCross].contains(self) }
+        var startsInGame: Bool {
+            [.tileAfterCross, .tilesAfterCross, .sameAfterCross, .tileAfterSwipe, .tilesAfterSwipe, .tileAndSideways, .rulesAndCross].contains(self)
+        }
     }
 
     /// What a group does all night: one game after another, without waiting for the last one to have gone.
     @MainActor
     func testOneGameAfterAnother() {
-        rush([.twoTiles, .tileAfterCross, .tileAfterSwipe], after: [0.1, 0.3])
+        rush([.threeTiles, .sixTiles, .tileAfterCross, .tilesAfterSwipe], after: [0.1, 0.3])
     }
 
     /// Everything that can be hurried, at every moment of it. Only when it is asked for by its name.
@@ -126,7 +135,7 @@ final class QuickHandsTests: Walk {
         rush(Rush.allCases, after: [0.02, 0.08, 0.16, 0.24, 0.32, 0.4, 0.5])
     }
 
-    /// - Parameter delays: how long after the first finger the second one lands.
+    /// - Parameter delays: how long after each finger the next one lands.
     @MainActor
     private func rush(_ rushes: [Rush], after delays: [Double]) {
         Self.stopWaitingForStillness()
@@ -139,8 +148,9 @@ final class QuickHandsTests: Walk {
             return CGPoint(x: button.frame.midX, y: button.frame.midY)
         }
         rest(2)
-        guard let gear = middle("home.settings"), let tile = middle("game.normal.neverHave"), let other = middle("game.normal.mostLikely") else { return }
-        touch([Touch(from: tile, lands: 0.02, waits: 0.05)], on: app)
+        let tiles = ["neverHave", "mostLikely", "truthOrDrink", "impostor"].compactMap { middle("game.normal.\($0)") }
+        guard tiles.count == 4, let gear = middle("home.settings") else { return }
+        touch([Touch(from: tiles[0], lands: 0.02, waits: 0.05)], on: app)
         rest(1.5)
         guard let cross = middle("game.close") else { return }
         let screen = app.windows.firstMatch.frame.size
@@ -150,7 +160,15 @@ final class QuickHandsTests: Walk {
             Touch(from: CGPoint(x: screen.width / 2, y: screen.height * 0.3), to: CGPoint(x: screen.width / 2, y: screen.height * 0.85),
                   lands: time, waits: 0.02, travels: 0.16)
         }
+        func sideways(_ time: Double) -> Touch {
+            Touch(from: CGPoint(x: screen.width * 0.2, y: screen.height * 0.35), to: CGPoint(x: screen.width * 0.85, y: screen.height * 0.38),
+                  lands: time, waits: 0.02, travels: 0.16)
+        }
         func tap(_ place: CGPoint, _ time: Double) -> Touch { Touch(from: place, lands: time, waits: 0.05) }
+        /// The other tiles, one after another.
+        func others(_ count: Int, from time: Double, each delay: Double) -> [Touch] {
+            (0..<count).map { tap(tiles[1 + $0 % 3], time + Double($0) * (0.05 + delay)) }
+        }
         /// Back to the home, whatever is open.
         func goHome() {
             for _ in 0..<3 {
@@ -160,40 +178,51 @@ final class QuickHandsTests: Walk {
                 rest(1.2)
             }
         }
+        /// What they have left open.
+        func open() -> String {
+            let title = app.descendants(matching: .any)["game.title"].firstMatch
+            return title.exists ? title.label : app.buttons["home.settings"].isHittable ? "portada" : "una hoja"
+        }
         var closed: [String] = []
         for rush in rushes {
-            var fine: [String] = []
+            var story: [String] = []
             for delay in delays {
                 goHome()
                 if rush.startsInGame {
-                    touch([tap(tile, 0.02)], on: app)
+                    touch([tap(tiles[0], 0.02)], on: app)
                     rest(1.4)
                 }
-                let next = 0.07 + delay
+                let next = 0.07 + delay, lifted = 0.2 + delay
                 let fingers: [Touch] = switch rush {
-                case .twoTiles: [tap(tile, 0.02), tap(other, next)]
-                case .tileAfterCross: [tap(cross, 0.02), tap(other, next)]
-                case .sameAfterCross: [tap(cross, 0.02), tap(tile, next)]
-                case .tileAfterSwipe: [swipe(0.02), tap(other, 0.2 + delay)]
-                case .crossAtOnce: [tap(tile, 0.02), tap(cross, next)]
-                case .swipeAtOnce: [tap(tile, 0.02), swipe(next)]
+                case .twoTiles: [tap(tiles[0], 0.02)] + others(1, from: next, each: delay)
+                case .threeTiles: [tap(tiles[0], 0.02)] + others(2, from: next, each: delay)
+                case .sixTiles: [tap(tiles[0], 0.02)] + others(5, from: next, each: delay)
+                case .tileAfterCross: [tap(cross, 0.02)] + others(1, from: next, each: delay)
+                case .tilesAfterCross: [tap(cross, 0.02)] + others(2, from: next, each: delay)
+                case .sameAfterCross: [tap(cross, 0.02), tap(tiles[0], next)]
+                case .tileAfterSwipe: [swipe(0.02)] + others(1, from: lifted, each: delay)
+                case .tilesAfterSwipe: [swipe(0.02)] + others(3, from: lifted, each: delay)
+                case .tileAndSideways: [swipe(0.02)] + others(1, from: lifted, each: delay) + [sideways(lifted + 0.05 + delay)]
+                case .crossAtOnce: [tap(tiles[0], 0.02), tap(cross, next)]
+                case .swipeAtOnce: [tap(tiles[0], 0.02), swipe(next)]
                 case .rulesAndCross: [tap(rules, 0.02), tap(cross, next)]
-                case .sheetAndTile: [tap(gear, 0.02), tap(tile, next)]
-                case .tileAndSheet: [tap(tile, 0.02), tap(gear, next)]
-                case .tileAfterSheet: [tap(gear, 0.02), swipe(1.4), tap(tile, 1.58 + delay)]
+                case .sheetAndTile: [tap(gear, 0.02), tap(tiles[0], next)]
+                case .tileAndSheet: [tap(tiles[0], 0.02), tap(gear, next)]
+                case .tileAfterSheet: [tap(gear, 0.02), swipe(1.4), tap(tiles[0], 1.58 + delay)]
                 }
                 touch(fingers, on: app)
                 rest(1.6)
                 if app.state == .runningForeground {
-                    fine.append("\(delay)")
+                    story.append("\(delay) → \(open())")
                 } else {
+                    story.append("\(delay) → SE HA CERRADO")
                     closed.append("\(rush.rawValue), a los \(delay) s")
                     launch(app)
                     _ = app.buttons["home.settings"].waitForExistence(timeout: 30)
                     rest(1.5)
                 }
             }
-            print("✔ \(rush.rawValue): bien a los \(fine.joined(separator: ", ")) s")
+            print("✔ \(rush.rawValue): \(story.joined(separator: ", "))")
         }
         goHome()
         XCTAssertTrue(app.buttons["home.settings"].isHittable, "No se vuelve a la portada")
@@ -301,8 +330,8 @@ private struct Touch {
     var lifts: Double { lands + waits + travels }
 
     var story: String {
-        let start = "\(Int(from.x)),\(Int(from.y))"
-        return to.map { "\(start)→\(Int($0.x)),\(Int($0.y))" } ?? start
+        let start = "\(Int(from.x)),\(Int(from.y))", time = (lands * 100).rounded() / 100
+        return (to.map { "\(start)→\(Int($0.x)),\(Int($0.y))" } ?? start) + " (\(time) s)"
     }
 
     /// Ten of them in some three seconds.

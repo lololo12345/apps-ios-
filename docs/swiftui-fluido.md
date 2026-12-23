@@ -141,7 +141,7 @@ son los de un iPhone.
 - Con el cristal detrás, iOS ya no refuerza los textos flojos (`.secondary`) que van sobre él, y de día casi no se leen: tinta propia (`.quiet`).
 - Apagar el cristal de debajo (`Glass.identity`) mientras se abre una hoja ahorra un tercio de lo que cuesta; que no haya cristal, el 90 %.
 - Sobre cristal, una forma rellena de `.primary` o `Color.primary` sale como un velo casi invisible (un texto no): un color propio que cambie
-  con el modo (`Neon.mark`). En el pie de una `List`, `Color.secondary`.
+  con el modo (`Neon.mark`).
 - El cristal de lo que se marca lleva siempre el mismo tinte y el color se pinta encima: en un `GlassEffectContainer`, cambiar uno hace
   parpadear a sus vecinos.
 - Un botón `.glassProminent` que pasa de apagado a encendido toma su color al instante, pero el texto sigue blanco un tercio de segundo: el que
@@ -160,6 +160,8 @@ son los de un iPhone.
   `gradientText` quitan a cada uno la luz que le sobra, y los rótulos pequeños llegan todos a 4,5 a 1.
 - **De noche pasa al revés**: el violeta, el rojo y el magenta tienen casi tan poca luz como la tarjeta de su mismo color, y un rótulo pequeño se
   quedaba en 2,5 a 1. `gradientText(…, small: true)` les pone el blanco justo para pasar de 4 a 1. En letras grandes no hace falta, y perderían el neón.
+- **El gris de iOS (`.secondary`) solo tiene fuerza dentro de su cristal**: sobre el fondo claro se queda en 3,4 a 1, y las notas y las pistas son lo más
+  pequeño de cada pantalla. Un solo gris propio para todo (`.quiet`, 5,4 a 1), más fuerte aún con «Aumentar contraste».
 - Lo que va sobre algo que siempre es oscuro (el dorso de una carta, la arena de un duelo) lleva los colores de la noche también de día.
 - Para medirlo, una captura de la CI: el papel es el color que más se repite en el trozo del rótulo, y la tinta, el más alejado de él.
 
