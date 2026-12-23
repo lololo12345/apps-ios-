@@ -189,8 +189,9 @@
   tampoco, cortarlo y volver a pedirlo (otro primer turno). A la vez, nunca más de tres.
 - Para pasar solo unas pruebas y leer todo lo que dicen sin esperar a la CI entera: `pruebas.yml`, a mano (`cuales`: «RondaTests/PassageTests»).
   No cortes una prueba de la CI para leer su registro: sus pasos siguen a pesar del corte, y a los cinco minutos GitHub la cierra sin guardarlo.
-- Si la app se cierra sola en una prueba, el registro dice en qué línea («Por qué se ha cerrado», `WhyItClosed` en Ronda), y los artefactos de
-  `film.yml` y `profile.yml` traen el informe del sistema (`<App>-*.ips`). No lo des por cosa del Mac sin leerlo.
+- Si la app se cierra sola en una prueba, el registro dice en qué línea («Por qué se ha cerrado»: `WhyItClosed` en Ronda para las de interfaz, `LastWords`
+  para las de lógica). En la CI está en `por-que-se-ha-cerrado.txt`, con las capturas; los artefactos de `film.yml` y `profile.yml` traen el informe del
+  sistema (`<App>-*.ips`). No lo des por cosa del Mac sin leerlo.
 - No metas llamadas que modifican estado dentro de `#expect`.
 - Antes de entregar una app, «manos al azar»: `MonkeyTests` (Ronda) toca donde sea, varias veces por segundo, mientras todo está aún en movimiento. En
   quince minutos encontró un cierre que ninguna otra prueba había visto. Se piden por su nombre en `pruebas.yml`.

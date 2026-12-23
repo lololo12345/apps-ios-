@@ -106,6 +106,39 @@ struct PassageTests {
         }
     }
 
+    /// All of them on plain colours, and what turns over or rolls: nothing here needs the main thread.
+    private struct Colors: View {
+        let stage: Stage
+
+        var body: some View {
+            VStack(spacing: 8) {
+                ForEach(Array(PassageTests.ways.enumerated()), id: \.offset) { _, way in
+                    box { if stage.shows { Color.red.transition(way.transition) } }
+                }
+                box { if stage.shows { Color.green.transition(AnyTransition(Asked())) } }
+                box { Color.blue.id(stage.shows).transition(.flip(reduceMotion: false)) }
+                Rolling(stage.shows ? 7 : 12)
+                Text(stage.shows ? "Le toca a Sara" : "Le toca a Dani").phrase(stage.shows)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+
+        private func box(@ViewBuilder _ content: () -> some View) -> some View {
+            ZStack { content() }.frame(width: PassageTests.box.width, height: PassageTests.box.height)
+        }
+    }
+
+    /// It counts how many times it is asked for from the main thread and how many from somewhere else.
+    private struct Asked: Transition {
+        nonisolated(unsafe) static var here = 0
+        nonisolated(unsafe) static var elsewhere = 0
+
+        func body(content: Content, phase: TransitionPhase) -> some View {
+            if Thread.isMainThread { Self.here += 1 } else { Self.elsewhere += 1 }
+            return content.opacity(phase.isIdentity ? 1 : 0)
+        }
+    }
+
     /// Two pages made before they show: one with the home's own transition from the start, and one that has none until it knows where to go.
     private struct Pages: View {
         let stage: Stage
@@ -338,6 +371,25 @@ struct PassageTests {
         for kind in GameKind.allCases {
             try await check("«\(kind.title)»", whole: true, GameRouter(game: ActiveGame(kind: kind, mode: kind == .dares ? .hot : .normal)))
         }
+    }
+
+    /// SwiftUI asks for a transition from a thread of its own while nothing on the screen needs the main one. If one of them can only be asked for from
+    /// there, there is no failure to read: the app closes itself, and the log says where (`LastWords`).
+    @Test func everyWayMayBeAskedForFromAnyThread() async throws {
+        let windows = try Self.scene().windows.filter { !$0.isHidden }
+        windows.forEach { $0.isHidden = true }
+        defer { windows.forEach { $0.isHidden = false } }
+        Asked.here = 0
+        Asked.elsewhere = 0
+        let stage = Stage()
+        let window = try onScreen(Colors(stage: stage))
+        defer { window.isHidden = true }
+        for shows in [true, false, true, false] {
+            withAnimation(.dealing) { stage.shows = shows }
+            try await Task.sleep(for: .milliseconds(600))
+        }
+        print("✔ Pedidas \(Asked.here) veces desde el hilo principal y \(Asked.elsewhere) desde el de SwiftUI")
+        #expect(Asked.here + Asked.elsewhere > 3)
     }
 
     /// The finger that changes its mind: whatever was still on its way in goes back from where it is, without a jump.

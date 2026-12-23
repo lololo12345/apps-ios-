@@ -72,6 +72,9 @@ son los de un iPhone.
   Lo vigila `whatMovesIsLaidOutAwayFromTheMainThread`, que estira y encoge cada juego. De red de seguridad, la versión que se entrega se compila con
   `-disable-dynamic-actor-isolation` (solo en Release: en las pruebas tiene que saltar). Un arreglo así se da por bueno cuando la película termina el
   recorrido que se cerraba, no antes.
+- **SwiftUI pide el `body` de una `Transition` desde un hilo suyo** mientras nada de la pantalla necesita el principal. Un trozo de código que tenga que
+  ejecutar él ahí dentro (`MiReparto { content }`) va atado al hilo principal; Swift 6 lo comprueba y cierra la app. Dentro de una transición, solo
+  modificadores, o una función nuestra que ejecute ese trozo ella misma (`paced`). Lo vigila `everyWayMayBeAskedForFromAnyThread`.
 - La lista que sigue sola cuando se lleva algo al borde: el latido lo da SwiftUI (`EdgeBeat`, un `TimelineView`). Con un `UIUpdateLink` puesto a
   mitad de un toque, iOS cerraba la app.
 - Un `frame` que crece se coloca una sola vez: a partir de ahí, SwiftUI solo mueve lo dibujado. Para que lo de dentro se recoloque en cada fotograma, el
@@ -122,6 +125,10 @@ son los de un iPhone.
   (`FitsBetween`).
 - Con poca altura, los textos se quedan en una línea con puntos suspensivos: `.fixedSize(horizontal: false, vertical: true)` en los que mandan y
   `.layoutPriority` en lo que cede con `Spacer`. `minimumScaleFactor` encoge también por falta de ALTURA.
+- **Un texto de dos líneas con un efecto encima (`offset`, `scaleEffect`, una transición) puede quedarse en una para siempre**: iOS redondea a píxeles
+  enteros dónde empieza y dónde acaba lo que el efecto mueve, y en uno de cada treinta sitios le da un píxel menos del que pide. `asMeasured()`, un
+  `frame` que no dice nada, le vuelve a ofrecer el sitio del principio. Un `Layout` propio también vale, pero se queda con la prioridad y la alineación
+  de lo que lleva dentro. Lo vigila `WordsTests`. En las capturas de la CI, con la app quieta, no se ve.
 - Una frase suelta ocupa dos líneas con letra grande y entonces se va a la izquierda: `.multilineTextAlignment(.center)` en el armazón.
 - Un resultado que sale encima de la zona de juego no puede tapar lo elegido, ni encoger esa zona: se busca el hueco (`FingerPick.clearSpot`).
 - Los símbolos más altos que su línea estiran el botón: `.padding(.vertical, -6)`.
