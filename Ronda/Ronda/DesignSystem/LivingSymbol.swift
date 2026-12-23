@@ -152,13 +152,31 @@ struct LivingIcon: View {
     let gesture: IconGesture
     let plays: Int
     @ScaledMetric(relativeTo: .headline) private var letters: CGFloat = 17
+    @Environment(\.displayScale) private var scale
 
     var body: some View {
-        // SwiftUI's own, out of sight, takes the room and finds its place on the line.
+        let room = SymbolSketch(symbol: symbol, size: letters, weight: .semibold, scale: max(1, scale)).room
+        // SwiftUI's own, out of sight, takes the room and finds its place among the words. The other one goes where it would be drawn, line on
+        // line, but only as many whole pixels up or down as it takes: between two of them it would blur.
         Image(systemName: symbol)
             .hidden()
-            .overlay { LivingSymbol(symbol: symbol, size: letters, ink: ink, gesture: gesture, plays: plays) }
+            .alignmentGuide(.seat) { [scale = max(1, scale)] own in
+                let middle = own.height / 2
+                return middle + ((own[.firstTextBaseline] - room.line + room.figure.height / 2 - middle) * scale).rounded() / scale
+            }
+            .overlay(alignment: Alignment(horizontal: .center, vertical: .seat)) {
+                LivingSymbol(symbol: symbol, size: letters, ink: ink, gesture: gesture, plays: plays)
+            }
     }
+}
+
+extension VerticalAlignment {
+    private enum Seat: AlignmentID {
+        static func defaultValue(in context: ViewDimensions) -> CGFloat { context.height / 2 }
+    }
+
+    /// Where the middle of an icon goes on whatever keeps its place.
+    fileprivate static let seat = VerticalAlignment(Seat.self)
 }
 
 /// A flame that burns for as long as it is on the screen, like `flameFlicker`, but moved by the system.
@@ -199,6 +217,27 @@ struct SymbolSketch: Hashable {
         let figure: CGSize
     }
 
+    /// The room that a symbol takes, and how far down it the line is on which it stands, next to the words.
+    struct Room: Equatable {
+        var figure = CGSize.zero
+        var line: CGFloat = 0
+    }
+
+    @MainActor private static var rooms: [SymbolSketch: Room] = [:]
+
+    /// It doesn't need painting for this.
+    @MainActor var room: Room {
+        if let known = Self.rooms[self] { return known }
+        guard let icon = image(.black) else { return Room() }
+        // A badge in the corner of a symbol sticks out of it, and iOS leaves it out of its room. From top to bottom SwiftUI counts what is
+        // drawn, no more: UIKit would give them all the height of a line of text.
+        let rim = icon.alignmentRectInsets
+        let room = Room(figure: CGSize(width: icon.size.width - rim.left - rim.right, height: icon.size.height),
+                        line: icon.size.height - (icon.baselineOffsetFromBottom ?? 0))
+        Self.rooms[self] = room
+        return room
+    }
+
     @MainActor private static var drawn: [SymbolSketch: Drawing] = [:]
 
     @MainActor var drawing: Drawing? {
@@ -211,13 +250,11 @@ struct SymbolSketch: Hashable {
     @MainActor private func draw() -> Drawing? {
         guard let icon = image(UIColor(cgColor: ink.cgColor)) else { return nil }
         let under = shadow ? image(UIColor.black.withAlphaComponent(0.2)) : nil
-        // A badge in the corner of a symbol sticks out of it: iOS leaves it out of its room.
-        let rim = icon.alignmentRectInsets
-        let figure = CGSize(width: icon.size.width - rim.left - rim.right, height: icon.size.height - rim.top - rim.bottom)
-        let margin = max(rim.left, rim.right, rim.top, rim.bottom, 0).rounded(.up) + 2
+        let figure = room.figure, rim = icon.alignmentRectInsets
+        let margin = max(rim.left, rim.right, 0).rounded(.up) + 2
         func whole(_ length: CGFloat) -> CGFloat { (length * scale).rounded(.up) / scale }
         let canvas = CGSize(width: whole(figure.width) + 2 * margin, height: whole(figure.height) + 2 * margin)
-        let corner = CGPoint(x: whole(margin - rim.left), y: whole(margin - rim.top))
+        let corner = CGPoint(x: whole(margin - rim.left), y: margin)
         let format = UIGraphicsImageRendererFormat()
         format.scale = scale
         format.opaque = false

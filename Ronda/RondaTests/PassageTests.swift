@@ -261,6 +261,40 @@ struct PassageTests {
         #expect(onTheWay(films[1].paths[index]) >= 2, "Se va de golpe")
     }
 
+    /// While something moves, SwiftUI lays the screen out over and over in a thread of its own, and asks from there for whatever it needs. Nothing
+    /// may need the main one to answer: a lazy grid does, and Swift closed the app a second after the end of a round. Whoever lays others out in
+    /// the games, stretched and squeezed with nobody else moving. If one of them can't, there is no failure to read: the tests end here.
+    @Test func whatMovesIsLaidOutAwayFromTheMainThread() async throws {
+        let players = ["Ana", "Leo", "Sara", "Hugo"].map { Player(name: $0) }
+        let answers = (0..<14).map { ForeheadAnswer(word: "Palabra \($0)", correct: $0.isMultiple(of: 3)) }
+        func check(_ name: String, _ view: some View) async throws {
+            print("✔ Estirando \(name)…")
+            Surveyed.here = 0
+            Surveyed.elsewhere = 0
+            let window = try onScreen(Elastic { view })
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .milliseconds(900))
+            print("✔ … \(name): colocado \(Surveyed.here) veces en el hilo principal y \(Surveyed.elsewhere) en el suyo")
+            #expect(Surveyed.here + Surveyed.elsewhere > 5, "\(name) no se ha movido")
+        }
+        let windows = try Self.scene().windows.filter { !$0.isHidden }
+        windows.forEach { $0.isHidden = true }
+        defer { windows.forEach { $0.isHidden = false } }
+        try await check("un color", Color.red)
+        #expect(Surveyed.elsewhere > Surveyed.here, "SwiftUI no usa su hilo: esta prueba no prueba nada")
+        try await check("las respuestas de una ronda", ForeheadAnswers(answers: answers))
+        try await check("… en una carta", ViewThatFits(in: .vertical) {
+            ForeheadAnswers(answers: answers)
+            ScrollView { ForeheadAnswers(answers: answers) }
+        }.neonCard([Neon.violet, Neon.cyan], padding: 22))
+        try await check("los nombres", PlayerPicker(players: players, selection: .constant([players[1].id])))
+        try await check("un selector", GlassSegmented(options: PenaltyLevel.allCases, selection: .constant(.normal), compact: true, title: \.title,
+                                                      colors: { _ in [Neon.violet, Neon.cyan] }, identifier: { "prueba.\($0.rawValue)" }))
+        try await check("una carta", PromptCardView(text: "Yo nunca he cantado en un karaoke", colors: [Neon.violet, Neon.cyan], eyebrow: "Yo nunca",
+                                                    symbol: "wineglass.fill"))
+        try await check("la noche", NightBackground(colors: [Neon.violet, Neon.cyan]))
+    }
+
     /// The finger that changes its mind: whatever was still on its way in goes back from where it is, without a jump.
     @Test func whatHasToLeaveHalfwayTurnsRoundWhereItIs() async throws {
         let films = try await take("Media vuelta") {
@@ -284,5 +318,33 @@ struct PassageTests {
                 #expect(step <= speed * (next.time - one.time + 0.034), "\(way.name) salta \(step) puntos de un fotograma al siguiente")
             }
         }
+    }
+}
+
+/// Something that never stops getting wider and narrower.
+private struct Elastic<Content: View>: View {
+    @ViewBuilder let content: Content
+    @State private var wide = false
+
+    var body: some View {
+        Surveyed { content }
+            .frame(width: wide ? 380 : 260, height: wide ? 420 : 300)
+            .animation(.linear(duration: 0.3).repeatForever(autoreverses: true), value: wide)
+            .onAppear { wide = true }
+    }
+}
+
+/// Leaves what it carries as it was, and counts how many times it is laid out in the main thread and how many somewhere else.
+private struct Surveyed: Layout {
+    nonisolated(unsafe) static var here = 0
+    nonisolated(unsafe) static var elsewhere = 0
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        if Thread.isMainThread { Self.here += 1 } else { Self.elsewhere += 1 }
+        for part in subviews { part.place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(bounds.size)) }
     }
 }

@@ -49,6 +49,10 @@ son los de un iPhone.
   arrancar y le pone el «+» verde de copiar. `GameReorder`: un reconocedor propio en la lista (0,4 s quieto), una copia pintada que sigue al dedo
   solo con su dibujo, y los demás cambian de sitio con su `Layout`, que apunta dónde queda cada hueco (`PlaceMap`). Medir las fichas con
   `onGeometryChange` no vale: mientras se mueven da sitios intermedios, y dos vecinas se cambian una y otra vez.
+- **Nada perezoso (`LazyVGrid`, `LazyVStack`) en una pantalla que se anima.** Mientras algo se mueve, SwiftUI coloca la pantalla entera desde un hilo
+  suyo, y a una rejilla perezosa le pide las celdas desde ahí: Swift 6 ve que no es el hilo principal y cierra la app. Pasó un segundo después de
+  acabar una ronda, y solo desde que ya nada ataba esa pantalla al hilo principal: cuanto más fluida va una app, más fácil es que ocurra. Un `Layout`
+  propio (`EvenGrid`). Lo vigila `whatMovesIsLaidOutAwayFromTheMainThread`, que estira y encoge cada cosa que coloca a otras.
 - La lista que sigue sola cuando se lleva algo al borde: el latido lo da SwiftUI (`EdgeBeat`, un `TimelineView`). Con un `UIUpdateLink` puesto a
   mitad de un toque, iOS cerraba la app.
 - Los colores que cambian de una página a otra siguen al dedo (`onScrollGeometryChange` en un objeto que solo leen ellos).

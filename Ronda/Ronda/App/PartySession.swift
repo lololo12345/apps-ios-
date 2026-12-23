@@ -166,7 +166,8 @@ final class PartySession {
             tutorialSeen = !fresh
             appearance = LaunchOptions.value(after: "-appearance").flatMap(Appearance.init(rawValue:)) ?? .standard
             penaltyLevel = .normal
-            roundLength = .normal
+            // `-round 30`: half as long, for the tests that play one to the end.
+            roundLength = LaunchOptions.value(after: "-round").flatMap { Int($0) }.flatMap(RoundLength.init(rawValue:)) ?? .normal
             fuseLength = .normal
             hiddenGames = []
             gameOrder = []

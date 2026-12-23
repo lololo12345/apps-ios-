@@ -201,62 +201,92 @@ struct ScreenTests {
         return (covered, Double(total) / Double(max(1, covered * 4)), worst)
     }
 
-    /// How much is painted, in whole pixels, and where its middle is.
-    private static func weight(_ picture: [UInt8], width: Int) -> (all: Double, x: Double, y: Double) {
-        var all = 0.0, x = 0.0, y = 0.0
-        for pixel in 0..<picture.count / 4 {
-            let ink = Double(picture[pixel * 4 + 3]) / 255
-            all += ink
-            x += ink * Double(pixel % width)
-            y += ink * Double(pixel / width)
+    /// Of a symbol painted in white on a grey sheet: how much white there is, in whole pixels, where its middle is, and how sharp it is
+    /// (the more, the steeper its edges).
+    private static func look(_ picture: [UInt8], side: Int) -> (ink: Double, x: Double, y: Double, edge: Double) {
+        var ink = 0.0, x = 0.0, y = 0.0, edge = 0.0
+        func white(_ column: Int, _ row: Int) -> Double { max(0, Double(picture[(row * side + column) * 4]) - 128) / 127 }
+        for row in 1..<side {
+            for column in 1..<side {
+                let here = white(column, row)
+                ink += here
+                x += here * Double(column)
+                y += here * Double(row)
+                edge += pow(here - white(column - 1, row), 2) + pow(here - white(column, row - 1), 2)
+            }
         }
-        return (all, x / max(1, all), y / max(1, all))
+        return (ink, x / max(1, ink), y / max(1, ink), edge / max(1, ink))
     }
 
-    /// The icons of the home, that the system moves by itself, against the ones SwiftUI draws.
-    @Test(arguments: GameKind.allCases) func anIconOfTheHomeLooksLikeAnyOther(kind: GameKind) throws {
-        let letters: CGFloat = 46 * 0.44
-        let symbol = Image(systemName: kind.symbol).font(.system(size: letters, weight: .bold))
-        try compare(symbol.foregroundStyle(Color.white).background { symbol.foregroundStyle(Color.black.opacity(0.2)).offset(y: 1) },
-                    with: SymbolSketch(symbol: kind.symbol, size: letters, shadow: true, scale: 3), gesture: kind.iconMotion)
+    private struct Twins: Identifiable {
+        let id: String
+        let own: AnyView
+        let living: AnyView
     }
 
-    /// And those that go with the words of a headline, in the bar of a game and on the big buttons.
-    @Test(arguments: GameKind.allCases.map(\.symbol) + [
-        "arrow.clockwise", "arrow.counterclockwise", "arrow.down", "arrow.right", "arrow.up", "arrow.uturn.left", "arrow.uturn.right", "bolt.fill",
-        "checklist", "checkmark", "checkmark.seal.fill", "exclamationmark.bubble.fill", "eye.fill", "eye.slash.fill", "flame.fill", "hand.draw.fill",
-        "hand.point.up.fill", "hand.point.up.left.fill", "hand.raised.fill", "lock.open.fill", "megaphone.fill", "paperplane.fill",
-        "party.popper.fill", "pencil", "pencil.line", "play.fill", "scope", "shuffle", "sparkles"
-    ]) func anIconWithItsWordsLooksLikeAnyOther(symbol: String) throws {
-        try compare(Image(systemName: symbol).font(.headline).foregroundStyle(Color.white),
-                    with: SymbolSketch(symbol: symbol, size: 17, weight: .semibold, scale: 3), gesture: .fitting(symbol))
-    }
+    /// The icons that the system moves by itself against the ones SwiftUI draws, side by side on a real screen: the same symbol, as big and in
+    /// the same place. Those of the tiles of the home, in white and with their shadow, and those that go with the words of a headline, in the
+    /// bar of a game and on the big buttons.
+    @Test func anIconTheSystemMovesLooksLikeAnyOther() async throws {
+        let side: CGFloat = 46, letters = side * 0.44, columns = 4
+        var twins = GameKind.allCases.map { kind in
+            let symbol = Image(systemName: kind.symbol).font(.system(size: letters, weight: .bold))
+            return Twins(id: "\(kind.symbol) en su ficha",
+                         own: AnyView(symbol.foregroundStyle(Color.white).background { symbol.foregroundStyle(Color.black.opacity(0.2)).offset(y: 1) }),
+                         living: AnyView(LivingSymbol(symbol: kind.symbol, size: letters, weight: .bold, ink: .white, shadow: true,
+                                                      gesture: kind.iconMotion, plays: 0)))
+        }
+        twins += (GameKind.allCases.map(\.symbol) + [
+            "arrow.clockwise", "arrow.counterclockwise", "arrow.down", "arrow.right", "arrow.up", "arrow.uturn.left", "arrow.uturn.right",
+            "bolt.fill", "checklist", "checkmark", "checkmark.seal.fill", "exclamationmark.bubble.fill", "eye.fill", "eye.slash.fill", "flame.fill",
+            "hand.draw.fill", "hand.point.up.fill", "hand.point.up.left.fill", "hand.raised.fill", "lock.open.fill", "megaphone.fill",
+            "paperplane.fill", "party.popper.fill", "pencil", "pencil.line", "play.fill", "plus", "scope", "shuffle", "sparkles"
+        ]).enumerated().map { place, symbol in
+            Twins(id: "\(symbol) \(place)", own: AnyView(Image(systemName: symbol).foregroundStyle(Color.white)),
+                  living: AnyView(LivingIcon(symbol: symbol, ink: .white, gesture: .fitting(symbol), plays: 0)))
+        }
+        let rows = stride(from: 0, to: twins.count, by: columns).map { Array(twins[$0..<min($0 + columns, twins.count)]) }
+        let sheet = VStack(alignment: .leading, spacing: 0) {
+            ForEach(rows, id: \.first?.id) { row in
+                HStack(spacing: 0) {
+                    ForEach(row) { twin in
+                        twin.own.frame(width: side, height: side)
+                        twin.living.frame(width: side, height: side)
+                    }
+                }
+            }
+        }
 
-    /// The same symbol, as big and in the same place.
-    private func compare(_ original: some View, with sketch: SymbolSketch, gesture: IconGesture) throws {
-        let side: CGFloat = 46
-        let drawn = try pixels(original, size: CGSize(width: side, height: side))
-        let icon = LivingSymbolView(frame: .zero)
-        icon.wear(sketch, inTwo: gesture == .crowd)
-        #expect(icon.figure.width > 7 && icon.figure.height > 7)
-        // In the middle of its badge, on whole pixels, as SwiftUI puts it.
-        func middle(_ length: CGFloat) -> CGFloat { ((side - length) / 2 * 3).rounded() / 3 }
-        icon.frame = CGRect(origin: CGPoint(x: middle(icon.figure.width), y: middle(icon.figure.height)), size: icon.figure)
-        icon.layoutIfNeeded()
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: side * 2 * CGFloat(columns), height: side * CGFloat(rows.count))
+        window.rootViewController = UIHostingController(rootView: sheet.font(.headline).dynamicTypeSize(.large)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background { Color(red: 0.5, green: 0.5, blue: 0.5) }.ignoresSafeArea())
+        window.isHidden = false
+        defer { window.isHidden = true }
+        window.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(400))
         let format = UIGraphicsImageRendererFormat()
         format.scale = 3
-        format.opaque = false
         format.preferredRange = .standard
-        let picture = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { context in
-            context.cgContext.translateBy(x: icon.frame.minX, y: icon.frame.minY)
-            icon.layer.render(in: context.cgContext)
-        }
-        let moved = try pixels(of: #require(picture.cgImage), width: 138, height: 138)
+        let picture = try #require(UIGraphicsImageRenderer(size: window.bounds.size, format: format).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }.cgImage)
 
-        let one = Self.weight(drawn, width: 138), other = Self.weight(moved, width: 138), away = Self.difference(drawn, moved)
-        print("✔ Icono \(sketch.symbol): \(Int(one.all)) y \(Int(other.all)) píxeles, a \(other.x - one.x), \(other.y - one.y); de media \(away.average), la mayor \(away.worst)")
-        #expect(abs(other.all - one.all) < 0.08 * one.all, "Pinta \(Int(other.all)) píxeles, y SwiftUI \(Int(one.all))")
-        #expect(abs(other.x - one.x) < 1.5 && abs(other.y - one.y) < 1.5, "Está a \(other.x - one.x), \(other.y - one.y) píxeles de su sitio")
+        let pixels = Int(side) * 3
+        for (index, twin) in twins.enumerated() {
+            func look(at place: Int) throws -> (ink: Double, x: Double, y: Double, edge: Double) {
+                let cell = CGRect(x: place * pixels, y: index / columns * pixels, width: pixels, height: pixels)
+                return try Self.look(self.pixels(of: #require(picture.cropping(to: cell)), width: pixels, height: pixels), side: pixels)
+            }
+            let own = try look(at: index % columns * 2), living = try look(at: index % columns * 2 + 1)
+            let x = living.x - own.x, y = living.y - own.y
+            print(String(format: "✔ Icono %@: %.0f y %.0f píxeles, a %.2f, %.2f; nitidez %.0f %%", twin.id as NSString, own.ink, living.ink, x, y,
+                         100 * living.edge / max(0.001, own.edge)))
+            #expect(own.ink > 200 && abs(living.ink - own.ink) < 0.08 * own.ink, "\(twin.id) pinta \(Int(living.ink)) píxeles, y SwiftUI \(Int(own.ink))")
+            #expect(abs(x) < 1.5 && abs(y) < 1.5, "\(twin.id) está a \(x), \(y) píxeles de su sitio")
+        }
     }
 
     /// Written down for the system, a gesture goes through the same poses that SwiftUI would give it, and starts and ends at rest.

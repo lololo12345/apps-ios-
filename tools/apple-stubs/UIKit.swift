@@ -37,7 +37,7 @@ public enum CGLineCap: Sendable { case butt, round, square }
 public enum CGLineJoin: Sendable { case miter, round, bevel }
 public final class CGPath: @unchecked Sendable {}
 public final class CGColor: Hashable, @unchecked Sendable { init() {}; public init(srgbRed: CGFloat, green: CGFloat, blue: CGFloat, alpha: CGFloat) {}; public var alpha: CGFloat { 1 }; public func copy(alpha: CGFloat) -> CGColor? { self }; public static func == (a: CGColor, b: CGColor) -> Bool { a === b }; public func hash(into hasher: inout Hasher) {} }
-public final class CGImage: @unchecked Sendable { public var width: Int { 0 }; public var height: Int { 0 }; public var bitsPerComponent: Int { 8 } }
+public final class CGImage: @unchecked Sendable { public var width: Int { 0 }; public var height: Int { 0 }; public var bitsPerComponent: Int { 8 }; public func cropping(to rect: CGRect) -> CGImage? { nil } }
 public final class CGColorSpace: @unchecked Sendable {
     public static let sRGB = "sRGB", displayP3 = "displayP3", extendedSRGB = "extendedSRGB"
     public init?(name: String) {}
@@ -171,6 +171,7 @@ public final class UIImage: NSObject, @unchecked Sendable {
     public func withTintColor(_ color: UIColor, renderingMode: RenderingMode) -> UIImage { self }
     public func withRenderingMode(_ mode: RenderingMode) -> UIImage { self }
     public var alignmentRectInsets: UIEdgeInsets { .init() }
+    public var baselineOffsetFromBottom: CGFloat? { nil }
     public func draw(at point: CGPoint) {}
     public var size: CGSize { .zero }
     public var scale: CGFloat { 1 }

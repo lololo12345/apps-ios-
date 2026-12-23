@@ -153,6 +153,8 @@
 - En un `ForEach`, los ids no pueden repetirse dentro del mismo contenedor (p. ej. huecos de calendario
   `0..<lead` y días `0..<30`): usa ids negativos o distintos, o faltarán celdas.
 - No cierres un `fullScreenCover` para abrir otro enseguida: cambia el contenido dentro del mismo (`.id(...)`).
+- Nada de `LazyVGrid` ni `LazyVStack` en una pantalla que se anima: SwiftUI les pide las celdas desde otro hilo y Swift 6 cierra la app. Un `Layout`
+  propio (`EvenGrid` en Ronda).
 - Un `accessibilityIdentifier` en un contenedor tapa los de sus hijos: añade antes `.accessibilityElement(children: .contain)`.
 - `Activity` (ActivityKit) no es `Sendable`: búscala por id dentro de `Task.detached`.
 - Swift 6 estricto: estado de la app en clases `@Observable @MainActor`; nada mutable global sin aislar.
@@ -176,6 +178,8 @@
 - La CI repite una vez un test de interfaz que falla (`-retry-tests-on-failure`): un fallo que se repite es un error real.
 - Si un trabajo de la CI sale «cancelled» sin pasos, GitHub no encontró un Mac en unos 15 minutos: relánzalo, no es un fallo del
   código.
+- Si la app se cierra sola en una prueba, el registro dice en qué línea («Por qué se ha cerrado», `WhyItClosed` en Ronda), y los artefactos de
+  `film.yml` y `profile.yml` traen el informe del sistema (`<App>-*.ips`). No lo des por cosa del Mac sin leerlo.
 - No metas llamadas que modifican estado dentro de `#expect`.
 
 **Android (Compose)**

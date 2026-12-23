@@ -235,7 +235,7 @@ final class RondaUITests: WatchedTestCase {
 
     @MainActor
     func testImpostorForeheadAndThermometer() {
-        let app = launch(["-revealAnswers"])
+        let app = launch(["-revealAnswers", "-round", "30"])
         XCTAssertTrue(app.buttons["game.normal.impostor"].waitForExistence(timeout: 8))
 
         // El Impostor: four players see their role, clues, vote, result.
@@ -258,7 +258,7 @@ final class RondaUITests: WatchedTestCase {
         snapshot("42-impostor-result", app)
         close(app)
 
-        // En la frente: the rules, then a minute of words (answered with the buttons).
+        // En la frente: the rules, then half a minute of words (answered with the buttons), and how it went.
         open("game.normal.forehead", in: app)
         snapshot("43-forehead-ready", app)
         app.buttons["forehead.start"].tap()
@@ -270,6 +270,12 @@ final class RondaUITests: WatchedTestCase {
         app.buttons["forehead.correct"].tap()
         sleep(1)
         snapshot("44-forehead-playing", app)
+        XCTAssertTrue(app.buttons["forehead.next"].waitForExistence(timeout: 40))
+        // The result stays there until somebody touches something. The app closed by itself a moment after it came in.
+        sleep(3)
+        snapshot("44b-forehead-result", app)
+        app.buttons["forehead.next"].tap()
+        XCTAssertTrue(app.buttons["forehead.start"].waitForExistence(timeout: 4))
         close(app)
 
         // Termómetro: the secret point, the guess, the reveal.

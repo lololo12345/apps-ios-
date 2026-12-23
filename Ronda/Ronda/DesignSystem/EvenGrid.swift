@@ -60,7 +60,8 @@ struct EvenGrid: Layout {
     func count(in width: CGFloat) -> Int {
         switch columns {
         case .fixed(let count): max(1, count)
-        case .atLeast(let minimum): max(1, Int((width + spacing) / (max(1, minimum) + spacing)))
+        // Asked how wide it could get, it is one endless row: there is no counting its columns.
+        case .atLeast(let minimum): width.isFinite ? max(1, Int((width + spacing) / (max(1, minimum) + spacing))) : 1
         }
     }
 

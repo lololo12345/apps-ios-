@@ -18,16 +18,10 @@ struct ForeheadGameView: View {
         case done
     }
 
-    private struct Answer: Identifiable, Equatable {
-        let id = UUID()
-        let word: String
-        let correct: Bool
-    }
-
     @State private var deck = CardDeck()
     @State private var word = ""
     @State private var phase: Phase = .ready
-    @State private var answers: [Answer] = []
+    @State private var answers: [ForeheadAnswer] = []
     /// Brief full-card colour after each answer; new answers wait until it fades.
     @State private var flash: Forehead.Tilt?
     @State private var start = Date.now
@@ -228,8 +222,8 @@ struct ForeheadGameView: View {
                 .multilineTextAlignment(.center)
             // As tall as the answers it brings; only a round with more of them than fit on the screen scrolls.
             ViewThatFits(in: .vertical) {
-                answersGrid
-                ScrollView { answersGrid }
+                ForeheadAnswers(answers: answers)
+                ScrollView { ForeheadAnswers(answers: answers) }
                     .scrollIndicators(.hidden)
             }
         }
@@ -240,27 +234,6 @@ struct ForeheadGameView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("forehead.summary")
-    }
-
-    /// Every answer of the round, right or wrong.
-    private var answersGrid: some View {
-        // Their glass in one pass (a round can bring twenty or more), never melting together.
-        GlassGroup(spacing: 4) {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 8)], spacing: 8) {
-                ForEach(answers) { answer in
-                    Label(answer.word, systemImage: answer.correct ? "checkmark" : "xmark")
-                        .font(.footnote.weight(.semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .foregroundStyle(answer.correct ? Neon.lime.ink : Neon.quiet)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
-                        .padding(.horizontal, 6)
-                        .glassPane((answer.correct ? Neon.lime : Color.gray).opacity(0.14), in: .capsule)
-                }
-            }
-        }
-        .padding(2)
     }
 
     // MARK: - Controls
@@ -346,7 +319,7 @@ struct ForeheadGameView: View {
         guard phase == .playing, flash == nil else { return }
         if tilt == .correct { Haptics.success() } else { Haptics.warning() }
         withAnimation(.snappy(duration: 0.2)) {
-            answers.append(Answer(word: word, correct: tilt == .correct))
+            answers.append(ForeheadAnswer(word: word, correct: tilt == .correct))
             flash = tilt
         }
         Task {
@@ -374,6 +347,39 @@ struct ForeheadGameView: View {
     private func stop() {
         clockTask?.cancel()
         sensor.stop()
+    }
+}
+
+struct ForeheadAnswer: Identifiable, Equatable, Sendable {
+    let id = UUID()
+    let word: String
+    let correct: Bool
+}
+
+/// Every answer of the round, right or wrong.
+struct ForeheadAnswers: View {
+    let answers: [ForeheadAnswer]
+
+    var body: some View {
+        // Their glass in one pass (a round can bring twenty or more), never melting together.
+        GlassGroup(spacing: 4) {
+            // Not a lazy grid. While something moves, SwiftUI lays the screen out in a thread of its own, and a lazy one is asked for its cells
+            // from there: only the main thread may answer, and Swift closes the app on the spot.
+            EvenGrid(columns: .atLeast(130), spacing: 8) {
+                ForEach(answers) { answer in
+                    Label(answer.word, systemImage: answer.correct ? "checkmark" : "xmark")
+                        .font(.footnote.weight(.semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .foregroundStyle(answer.correct ? Neon.lime.ink : Neon.quiet)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                        .padding(.horizontal, 6)
+                        .glassPane((answer.correct ? Neon.lime : Color.gray).opacity(0.14), in: .capsule)
+                }
+            }
+        }
+        .padding(2)
     }
 }
 

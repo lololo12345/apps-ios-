@@ -376,7 +376,9 @@ public struct EdgeInsets: Equatable, Sendable { public init() {}; public init(to
 public struct UnitPoint: Hashable, Sendable { public var x: CGFloat, y: CGFloat; public init(x: CGFloat, y: CGFloat) { self.x = x; self.y = y }
     public static let center = Self(x: 0, y: 0), top = center, bottom = center, leading = center, trailing = center, topLeading = center, topTrailing = center, bottomLeading = center, bottomTrailing = center, zero = center }
 public struct HorizontalAlignment: Equatable, Sendable { public static let leading = Self(), center = Self(), trailing = Self() }
-public struct VerticalAlignment: Equatable, Sendable { public static let top = Self(), center = Self(), bottom = Self(), firstTextBaseline = Self(), lastTextBaseline = Self() }
+public protocol AlignmentID { static func defaultValue(in context: ViewDimensions) -> CGFloat }
+public struct VerticalAlignment: Equatable, Sendable { init() {}; public init(_ id: any AlignmentID.Type) {}
+    public static let top = Self(), center = Self(), bottom = Self(), firstTextBaseline = Self(), lastTextBaseline = Self() }
 public struct Alignment: Equatable, Sendable { public init(horizontal: HorizontalAlignment, vertical: VerticalAlignment) {}
     init() {}
     public static let center = Self(), leading = Self(), trailing = Self(), top = Self(), bottom = Self(), topLeading = Self(), topTrailing = Self(), bottomLeading = Self(), bottomTrailing = Self(), leadingFirstTextBaseline = Self() }
