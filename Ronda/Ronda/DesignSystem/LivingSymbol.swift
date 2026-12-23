@@ -248,6 +248,7 @@ struct SymbolSketch: Hashable {
     }
 
     @MainActor private func draw() -> Drawing? {
+        if part != .whole { return people() }
         guard let icon = image(UIColor(cgColor: ink.cgColor)) else { return nil }
         let under = shadow ? image(UIColor.black.withAlphaComponent(0.2)) : nil
         let figure = room.figure, rim = icon.alignmentRectInsets
@@ -266,17 +267,23 @@ struct SymbolSketch: Hashable {
         return picture.cgImage.map { Drawing(picture: $0, canvas: canvas, figure: figure) }
     }
 
-    /// The symbol in one colour, or only some of the people of a group (see `IconPart`).
+    /// Only some of the people of a group (see `IconPart`). SwiftUI paints them: drawn by hand, UIKit gives all of them the colour of the app.
+    @MainActor private func people() -> Drawing? {
+        let margin: CGFloat = 2
+        let group = Image(systemName: symbol).font(.system(size: size, weight: weight == .semibold ? .semibold : .bold))
+        let picture = ImageRenderer(content: group.iconInk(Color(ink))
+            .background { if shadow { group.iconInk(Color.black.opacity(0.2)).offset(y: 1) } }
+            .environment(\.iconPart, part)
+            .padding(margin))
+        picture.scale = scale
+        return picture.cgImage.map {
+            Drawing(picture: $0, canvas: CGSize(width: CGFloat($0.width) / scale, height: CGFloat($0.height) / scale), figure: room.figure)
+        }
+    }
+
+    /// The symbol in one colour.
     private func image(_ ink: UIColor) -> UIImage? {
-        let letters = UIImage.SymbolConfiguration(pointSize: size, weight: weight)
-        func painted(_ colors: [UIColor]) -> UIImage? {
-            UIImage(systemName: symbol, withConfiguration: letters.applying(UIImage.SymbolConfiguration(paletteColors: colors)))?
-                .withRenderingMode(.alwaysOriginal)
-        }
-        return switch part {
-        case .whole: UIImage(systemName: symbol, withConfiguration: letters)?.withTintColor(ink, renderingMode: .alwaysOriginal)
-        case .front: painted([ink, .clear])
-        case .behind: painted([.clear, ink])
-        }
+        UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: size, weight: weight))?
+            .withTintColor(ink, renderingMode: .alwaysOriginal)
     }
 }

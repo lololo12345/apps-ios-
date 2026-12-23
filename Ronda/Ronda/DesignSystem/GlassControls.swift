@@ -96,6 +96,8 @@ private struct GlassLens: View {
     let colors: [Color]
     var lifted = false
 
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
         let first = colors.first ?? Neon.violet
         let last = colors.last ?? first
@@ -108,7 +110,7 @@ private struct GlassLens: View {
                 .id(colors)
                 .transition(.opacity)
         }
-        .opacity(lifted ? 0.2 : 1)
+        .opacity(lifted ? scheme == .light ? 0.28 : 0.2 : 1)
         .overlay {
             Rim([.white.opacity(0.7), .white.opacity(0.08)], in: .capsule, from: .top, to: .bottom)
                 .opacity(lifted ? 0 : 1)

@@ -289,6 +289,31 @@ struct ScreenTests {
         }
     }
 
+    /// In a group, those behind jump after the one in front: each of the two pictures has only its own people, and both of them the ink
+    /// that was asked for. Together they are the whole group.
+    @Test func aGroupIsPaintedInTwoParts() throws {
+        let group = SymbolSketch(symbol: "person.3.fill", size: 20, ink: Color.Resolved(red: 1, green: 0, blue: 0), scale: 3)
+        var amount: [IconPart: Double] = [:]
+        for part in [IconPart.whole, .front, .behind] {
+            var drawing: SymbolSketch.Drawing?
+            let time = ContinuousClock().measure { drawing = group.only(part).drawing }
+            let painted = try #require(drawing), picture = painted.picture
+            let pixels = try pixels(of: picture, width: picture.width, height: picture.height)
+            func total(_ channel: Int) -> Double {
+                var sum = 0
+                for pixel in stride(from: channel, to: pixels.count, by: 4) { sum += Int(pixels[pixel]) }
+                return Double(sum) / 255
+            }
+            let ink = total(3), red = total(0), green = total(1)
+            amount[part] = ink
+            print("✔ Grupo, \(part): \(Int(ink)) píxeles de tinta en \(picture.width) × \(picture.height), \(Int(red)) rojos y \(Int(green)) verdes, pintados en \(time)")
+            #expect(red > 0.95 * ink && green < 0.05 * ink, "\(part) no lleva su tinta")
+            #expect(painted.figure == group.room.figure)
+        }
+        let whole = try #require(amount[.whole]), front = try #require(amount[.front]), behind = try #require(amount[.behind])
+        #expect(front > 0.15 * whole && behind > 0.3 * whole && abs(front + behind - whole) < 0.05 * whole, "\(front) y \(behind) de \(whole)")
+    }
+
     /// Written down for the system, a gesture goes through the same poses that SwiftUI would give it, and starts and ends at rest.
     @Test(arguments: IconGesture.allCases) func aGestureIsWrittenDownWhole(gesture: IconGesture) throws {
         let size = CGSize(width: 27, height: 22)

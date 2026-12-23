@@ -469,6 +469,7 @@ public struct Color: ShapeStyle, Hashable, Sendable {
     public nonisolated func opacity(_ o: Double) -> Color { self }
     public nonisolated var gradient: AnyGradient { AnyGradient() }
     public nonisolated func mix(with rhs: Color, by fraction: Double, in space: Gradient.ColorSpace = .perceptual) -> Color { self }
+    public nonisolated init(_ resolved: Resolved) { self.init(red: 0, green: 0, blue: 0) }
     public struct Resolved: ShapeStyle, Hashable, Sendable {
         public var red: Float, green: Float, blue: Float, opacity: Float
         public init(colorSpace: Color.RGBColorSpace = .sRGB, red: Float, green: Float, blue: Float, opacity: Float = 1) {

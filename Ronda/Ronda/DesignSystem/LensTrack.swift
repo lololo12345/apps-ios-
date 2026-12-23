@@ -91,7 +91,7 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
                     // sharp (glass laid over them would blur them away under the finger), and magnify themselves when lifted.
                     LensLayer(place: place, lifted: lifted, grow: liftScale, resizes: true) {
                         if lifted {
-                            LensBubble(outline: bubble)
+                            LensBubble(outline: bubble) { lens(options[current], true) }
                                 .transition(.pose(scale: 0.7, fades: true))
                         }
                     }
@@ -280,15 +280,20 @@ private struct LensLayer<Content: View>: View {
 
 /// The lifted lens: a bubble of clear Liquid Glass with a bright rim, like the iOS 26 switches when they're dragged.
 /// It bends the track behind it; the option it carries sits on top.
-private struct LensBubble: View {
+private struct LensBubble<Hint: View>: View {
     let outline: Rim.Outline
+    /// The lens it grew out of, almost cleared. By night it shows through the glass. By day the glass comes out white over a pale
+    /// track, and hides it: there it is painted again, over the glass.
+    @ViewBuilder let hint: Hint
 
-    private static let rim: CGFloat = 1.3
+    @Environment(\.colorScheme) private var scheme
+    private static var rim: CGFloat { 1.3 }
 
     var body: some View {
         let shape = outline.shape
         Color.clear
             .glassEffect(.clear, in: shape)
+            .overlay { if scheme == .light { hint } }
             // Light caught on the top edge and, fainter, on the bottom one. It rides on the edge: half in, half out.
             .overlay {
                 Rim([.white.opacity(0.95), .white.opacity(0.12), .white.opacity(0.5)], in: outline.grown(by: Self.rim / 2), lineWidth: Self.rim,
@@ -445,13 +450,15 @@ struct TileLens: View {
     /// Tiles are big: lifted, they only grow a little.
     static let liftScale = CGSize(width: 1.05, height: 1.07)
 
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
         // Painted once: lifted, both layers only fade.
         shape
             .fill(LinearGradient(colors: [Neon.magenta.mix(with: Neon.violet, by: 0.47).opacity(0.3), Neon.violet.opacity(0.24)],
                                  startPoint: .topLeading, endPoint: .bottomTrailing))
-            .opacity(lifted ? 0.3 : 1)
+            .opacity(lifted ? scheme == .light ? 0.7 : 0.3 : 1)
             .overlay {
                 Rim([Neon.magenta.opacity(0.7), .white.opacity(0.2), Neon.cyan.opacity(0.5)], in: Self.outline)
                     .opacity(lifted ? 0.45 : 1)
