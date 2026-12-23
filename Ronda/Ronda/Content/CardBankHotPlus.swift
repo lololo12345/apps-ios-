@@ -392,7 +392,7 @@ extension CardBank {
         "¿Qué es lo más atrevido que has hecho en casa de tus padres?",
         "¿Qué es lo más atrevido que has hecho en una fiesta?",
         "¿Has usado la misma frase con dos personas distintas? ¿Con cuál funcionó?",
-        "¿Qué olor te recuerda a una noche concreta?",
+        "¿Qué objeto de tu habitación tiene la mejor historia?",
         "¿Alguna vez te has reído en mitad de un momento íntimo? ¿Por qué?",
         "¿Alguna vez has dicho un nombre equivocado en la cama?",
         "¿Has fingido alguna vez? ¿Por qué?",
