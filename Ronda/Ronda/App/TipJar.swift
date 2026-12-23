@@ -138,7 +138,8 @@ final class TipJar {
     @ObservationIgnored private var request: Task<Void, Never>?
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let uiTesting: Bool
-    /// UI tests: `-tips unavailable` keeps the App Store away; `-tips offline` fails the first request.
+    /// UI tests: `-tips unavailable` keeps the App Store away; `-tips offline` fails the first request; `-tips slow` takes as long to answer as
+    /// somebody who looks at Apple's sheet before saying yes.
     @ObservationIgnored private let testStore: String?
     private static let givenKey = "tips.given"
 
@@ -236,6 +237,7 @@ final class TipJar {
             return
         }
         if uiTesting {
+            if testStore == "slow" { try? await Task.sleep(for: .seconds(6)) }
             thank(haptic: true)
             return
         }

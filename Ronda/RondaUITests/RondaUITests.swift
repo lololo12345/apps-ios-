@@ -5,6 +5,8 @@ final class RondaUITests: WatchedTestCase {
     /// `LIVE=1` (`pruebas.yml`, «vivo»): with everything moving, as on an iPhone. The rest of the time the app keeps still, so that no picture
     /// catches anything half-way; but once each thing has arrived, it has to look the same.
     private static let isLive = ProcessInfo.processInfo.environment["LIVE"] == "1"
+    /// As long as La Bomba can take to go off (`BombFuse.durationRange`), and a little more. When everything keeps still, it is in no time.
+    private static let fuse: TimeInterval = isLive ? 48 : 10
 
     override func setUp() {
         // There, what counts is the pictures.
@@ -198,7 +200,7 @@ final class RondaUITests: WatchedTestCase {
         open("game.normal.bomb", in: app)
         snapshot("08-bomb", app)
         app.buttons["bomb.start"].tap()
-        XCTAssertTrue(app.buttons["bomb.next"].waitForExistence(timeout: Self.isLive ? 26 : 10))
+        XCTAssertTrue(app.buttons["bomb.next"].waitForExistence(timeout: Self.fuse))
         snapshot("08b-bomb-exploded", app, settled: true)
         checkFits("bomb.next", app)
         close(app)
@@ -872,10 +874,61 @@ final class RondaUITests: WatchedTestCase {
         // The retry row fades out: waited for, not checked on the spot.
         let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: retry)
         wait(for: [gone], timeout: 5)
+        letTheConfettiLand()
+        let tiles = tipTiles(offline), before = tiles.map(light)
         // A second tip: the thank-you row counts it.
         offline.buttons["tip.ronda"].tap()
-        Thread.sleep(forTimeInterval: 0.8)
+        letTheConfettiLand()
         snapshot("67-tips-twice", offline)
+        checkLight(of: tiles, before)
+    }
+
+    /// One invitation after another, with somebody who takes their time to look at Apple's sheet. Meanwhile the rest of the menu waits, a little
+    /// faded, and then it is as bright as before: once, the one that had been tapped first stayed faded for good.
+    @MainActor
+    func testTipsOneAfterAnother() {
+        let app = launch(["-tips", "slow"])
+        openTips(app)
+        let tiles = tipTiles(app), before = tiles.map(light)
+        for (step, tapped) in [0, 2].enumerated() {
+            tiles[tapped].tap()
+            snapshot("67a-tips-waiting-\(step + 1)", app)
+            let answered = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: tiles[1])
+            wait(for: [answered], timeout: 20)
+            letTheConfettiLand()
+            snapshot("67b-tips-given-\(step + 1)", app)
+            checkLight(of: tiles, before)
+        }
+    }
+
+    @MainActor
+    private func tipTiles(_ app: XCUIApplication) -> [XCUIElement] {
+        ["cafe", "churros", "ronda", "crack"].map { app.buttons["tip.\($0)"].firstMatch }
+    }
+
+    @MainActor
+    private func letTheConfettiLand() { Thread.sleep(forTimeInterval: Self.isLive ? 3 : 0.8) }
+
+    /// How much light there is in what an element shows right now, on average: from 0 to 1.
+    @MainActor
+    private func light(of element: XCUIElement) -> Double {
+        let side = 24
+        guard let picture = element.screenshot().image.cgImage, let colors = CGColorSpace(name: CGColorSpace.sRGB),
+              let paper = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4, space: colors,
+                                    bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return 0 }
+        paper.draw(picture, in: CGRect(x: 0, y: 0, width: side, height: side))
+        guard let dots = paper.data?.assumingMemoryBound(to: UInt8.self) else { return 0 }
+        let total = (0..<side * side * 4).reduce(0) { $1 % 4 == 3 ? $0 : $0 + Int(dots[$1]) }
+        return Double(total) / Double(side * side * 3 * 255)
+    }
+
+    @MainActor
+    private func checkLight(of elements: [XCUIElement], _ before: [Double]) {
+        for (element, was) in zip(elements, before) {
+            let now = light(of: element)
+            print("☀︎ \(element.label): \((was * 1000).rounded() / 1000) → \((now * 1000).rounded() / 1000)")
+            XCTAssertEqual(now, was, accuracy: 0.02, "«\(element.label)» does not look as bright as before")
+        }
     }
 
     /// The lens as it looks while dragged: a bubble of clear glass, bigger than the track, under the option.
@@ -1083,7 +1136,7 @@ final class RondaUITests: WatchedTestCase {
 
         open("game.normal.bomb", in: app)
         app.buttons["bomb.start"].tap()
-        XCTAssertTrue(app.buttons["bomb.next"].waitForExistence(timeout: Self.isLive ? 26 : 10))
+        XCTAssertTrue(app.buttons["bomb.next"].waitForExistence(timeout: Self.fuse))
         snapshot("92d-long-bomb", app, settled: true)
         checkFits("bomb.next", app)
         close(app)
