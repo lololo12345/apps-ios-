@@ -451,6 +451,8 @@ private struct FlyingCard<Card: View>: View {
                     .posed(y: drag.key.isDown ? GlassKeyStyle.depth : 0, scale: isUp && !calm ? 1.05 : 1)
                     .onAppear { drag.rise() }
                     .modifier(AtItsCorner(drag: drag))
+                    // One picture as it goes: layer by layer, its words would dim for an instant over the very same words of the tile.
+                    .compositingGroup()
                     .id(kind)
                     // Exactly over its tile, as it takes off and as it lands: it is there at once, and only its colour, more solid than glass, has to go.
                     .transition(.asymmetric(insertion: .identity, removal: .opacity.animation(.easeOut(duration: 0.18))))
