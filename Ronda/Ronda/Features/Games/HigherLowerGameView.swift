@@ -41,9 +41,8 @@ struct HigherLowerGameView: View {
                             Label {
                                 Rolling(game.streak == 1 ? "1 acierto" : "\(game.streak) seguidos", value: Double(game.streak))
                             } icon: {
-                                Image(systemName: "flame.fill")
+                                LivingFlame(ink: Neon.amber.ink, size: 15, weight: .bold, growsWith: .subheadline)
                                     .iconMotion(.flare, trigger: game.streak)
-                                    .flameFlicker("flame.fill")
                             }
                             .font(.subheadline.weight(.bold))
                             .foregroundStyle(Neon.amber.ink)

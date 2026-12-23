@@ -762,8 +762,7 @@ struct HotConsentCard: View {
             Label {
                 Text("Antes de entrar")
             } icon: {
-                Image(systemName: "flame.fill")
-                    .flameFlicker("flame.fill")
+                LivingFlame(ink: Neon.rose.ink, size: 20, weight: .bold, growsWith: .title3)
             }
             .font(.title3.weight(.bold))
             .foregroundStyle(Neon.rose.ink)

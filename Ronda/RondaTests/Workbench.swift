@@ -545,7 +545,7 @@ struct Workbench {
         try await time("símbolo", many { _ in Image(systemName: "star.fill") })
         try await time("símbolo en degradado", many { _ in Image(systemName: "star.fill").gradientText(colors) })
         try await time("símbolo con su gesto", many { Image(systemName: "star.fill").iconMotion(.fitting("star.fill"), trigger: $0) })
-        try await time("llama", many { _ in Image(systemName: "flame.fill").flameFlicker("flame.fill") })
+        try await time("llama", many { _ in LivingFlame(ink: .white) })
         try await time("cristal", many { _ in Color.clear.frame(width: 40, height: 40).glassPane(in: shape) })
         try await time("cristal con color", many { _ in Color.clear.frame(width: 40, height: 40).glassPane(Neon.violet.opacity(0.16), in: shape) })
         try await time("borde", many { _ in Rim(colors, in: .rounded(12)).frame(width: 40, height: 40) })
@@ -1092,7 +1092,7 @@ extension Workbench {
     @Test func whoMovesEachChange() async throws {
         let gear = Self.gear
         note("    aquí   detrás  fotogramas aquí: los gestos de los iconos")
-        try await watch("la llama", Image(systemName: "flame.fill").font(.largeTitle).flameFlicker("flame.fill", rest: 0))
+        try await watch("la llama", Image(systemName: "flame.fill").font(.largeTitle).idleIconMotion(.flicker, rest: 0))
         try await watch("un gesto tras otro", gear.idleIconMotion(.fitting("gear"), rest: 0))
         try await watch("un grupo que salta", Image(systemName: "person.2.fill").font(.largeTitle).idleIconMotion(.crowd, rest: 0))
         try await watch("la llama, movida por el sistema", LivingFlame(ink: Neon.crimson, rest: 0))

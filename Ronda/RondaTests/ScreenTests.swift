@@ -245,6 +245,20 @@ struct ScreenTests {
             Twins(id: "\(symbol) \(place)", own: AnyView(Image(systemName: symbol).foregroundStyle(Color.white)),
                   living: AnyView(LivingIcon(symbol: symbol, ink: .white, gesture: .fitting(symbol), plays: 0)))
         }
+        // The flames that go with other words: the little picker of Mis cartas, a streak, the warning of Hot.
+        let words: [(name: String, font: Font, size: CGFloat, weight: UIImage.SymbolWeight, style: Font.TextStyle)] = [
+            ("selector pequeño", .subheadline.weight(.semibold), 15, .semibold, .subheadline), ("racha", .subheadline.weight(.bold), 15, .bold, .subheadline),
+            ("aviso", .title3.weight(.bold), 20, .bold, .title3)
+        ]
+        twins += words.map { word in
+            Twins(id: "llama de \(word.name)", own: AnyView(Image(systemName: "flame.fill").font(word.font).foregroundStyle(Color.white)),
+                  living: AnyView(LivingIcon(symbol: "flame.fill", ink: .white, size: word.size, weight: word.weight, growsWith: word.style,
+                                             gesture: .flicker, plays: 0).font(word.font)))
+        }
+        twins += ["flame", "flame.fill"].map { symbol in
+            Twins(id: "\(symbol) en su fila", own: AnyView(Image(systemName: symbol).font(.system(size: 14, weight: .bold)).foregroundStyle(Color.white)),
+                  living: AnyView(LivingSymbol(symbol: symbol, size: 14, weight: .bold, ink: .white, gesture: .flicker, plays: 0)))
+        }
         let rows = stride(from: 0, to: twins.count, by: columns).map { Array(twins[$0..<min($0 + columns, twins.count)]) }
         let sheet = VStack(alignment: .leading, spacing: 0) {
             ForEach(rows, id: \.first?.id) { row in

@@ -40,11 +40,17 @@ struct GlassSegmented<Value: Hashable & Identifiable>: View {
         let tone = LensTone(highlighted: highlighted, magnified: magnified, onLens: tint.isBright ? Neon.ink : Color.white)
         return HStack(spacing: 6) {
             if let symbol = symbol(option) {
-                Image(systemName: symbol)
-                    .modifier(tone)
-                    .iconMotion(.fitting(symbol), whenever: highlighted)
+                Group {
                     // The Hot flame of Normal ⇄ Hot is always alight.
-                    .flameFlicker(symbol)
+                    if IconGesture.isFlame(symbol) {
+                        Toned(tone: tone) { ink in
+                            LivingFlame(symbol: symbol, ink: ink, size: compact ? 15 : 17, growsWith: compact ? .subheadline : .headline)
+                        }
+                    } else {
+                        Image(systemName: symbol).modifier(tone)
+                    }
+                }
+                .iconMotion(.fitting(symbol), whenever: highlighted)
             }
             // Shrinks rather than cutting a word («Nor…») when the row is tight or the text is big.
             Text(title(option))
@@ -74,16 +80,26 @@ struct LensTone: ViewModifier {
     let onLens: Color
 
     func body(content: Content) -> some View {
+        Toned(tone: self) { ink in content.iconInk(ink) }
+    }
+}
+
+/// The same for a label that has to be told its colour.
+private struct Toned<Label: View>: View {
+    let tone: LensTone
+    @ViewBuilder let label: (_ ink: Color) -> Label
+
+    var body: some View {
         ZStack {
-            if highlighted {
+            if tone.highlighted {
                 // It stays under the next one while the lens is in the air. When the bubble bursts, that one fades and this one is
                 // already there: coming in only then, the word would blink as the lens lands.
-                content.iconInk(onLens).transition(.opacity)
+                label(tone.onLens).transition(.opacity)
             } else {
-                content.iconInk(.quiet).transition(.opacity)
+                label(Neon.quiet).transition(.opacity)
             }
-            if magnified {
-                content.iconInk(Color.primary).transition(.opacity)
+            if tone.magnified {
+                label(Color.primary).transition(.opacity)
             }
         }
     }
@@ -212,11 +228,8 @@ struct RowLabel: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: symbol)
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle((colors.first ?? Neon.violet).isBright ? Neon.ink : Color.white)
+            icon
                 .iconMotion(.fitting(symbol), trigger: trigger)
-                .flameFlicker(symbol, rest: 5)
                 .frame(width: 30, height: 30)
                 .background { IconPlate(.tile, side: 30, colors: colors) }
                 .accessibilityHidden(true)
@@ -230,6 +243,18 @@ struct RowLabel: View {
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    @ViewBuilder
+    private var icon: some View {
+        let ink = (colors.first ?? Neon.violet).isBright ? Neon.ink : Color.white
+        if IconGesture.isFlame(symbol) {
+            Burning(rest: 5) { LivingSymbol(symbol: symbol, size: 14, weight: .bold, ink: ink, gesture: .flicker, plays: $0) }
+        } else {
+            Image(systemName: symbol)
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(ink)
         }
     }
 }

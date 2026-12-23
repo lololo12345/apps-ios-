@@ -19,7 +19,7 @@ extension GameKind {
 }
 
 extension IconGesture {
-    /// Flames burn for as long as they are on screen (`flameFlicker`). The bomb's is shut in a circle: that one ticks instead.
+    /// Flames burn for as long as they are on screen (`Burning`). The bomb's is shut in a circle: that one ticks instead.
     static func isFlame(_ symbol: String) -> Bool { symbol.hasPrefix("flame") && !symbol.hasPrefix("flame.circle") }
 }
 
@@ -49,20 +49,6 @@ extension View {
     /// resting about `rest` seconds between plays (never exactly the same, so it doesn't feel like a machine).
     func idleIconMotion(_ gesture: IconGesture, rest: Double, delay: Double = 0.6, active: Bool = true) -> some View {
         modifier(IdleIconMotion(gesture: gesture, rest: rest, delay: delay, active: active))
-    }
-
-    /// A flame burns while it's on screen: it sways and licks upwards for a few seconds, calms down for about `rest` more, and
-    /// so on. Any other symbol is left as it is, with nothing attached.
-    ///
-    /// A gesture like the rest, never one of the system's symbol effects: repeated, they draw the symbol again on every frame, on
-    /// the main thread (in the simulator, two thirds of all it did on the home screen).
-    @ViewBuilder
-    func flameFlicker(_ symbol: String?, rest: Double = 0.4) -> some View {
-        if let symbol, IconGesture.isFlame(symbol) {
-            idleIconMotion(.flicker, rest: rest, delay: 0.3)
-        } else {
-            self
-        }
     }
 }
 

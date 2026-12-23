@@ -24,6 +24,9 @@ son los de un iPhone.
   `.phrase(symbol)` para cambiarlo.
 - **Un icono que se mueve donde el cristal lo rodea** (una ficha de un `GlassEffectContainer`, un botón `.glassProminent`): movido por SwiftUI, cada
   fotograma lo monta el hilo principal (43 ms cada gesto en la CI). Que lo mueva Core Animation (`LivingIcon`): 4 ms, y ninguno.
+- **Lo que nunca se para** (la llama de un selector) tiene que ser barato. SwiftUI vuelve a pintar el símbolo en cada tamaño y en cada inclinación: 178 ms
+  de procesador por segundo en la CI, con la portada quieta y nadie tocando nada. Con Core Animation (`Burning`, `LivingFlame`), uno. Se ve en la
+  película: fotogramas sin parar en una pantalla en la que no cambia nada.
 - Un símbolo pintado aparte no cae solo en su sitio: `Image(systemName:)` mide de alto lo que se dibuja y UIKit da a todos el alto de una línea de
   texto. Centrado queda hasta 1 pt más abajo: se casan por la línea base (`baselineOffsetFromBottom`). Y los `paletteColors` de UIKit no valen al
   pintarlo a mano (sale todo del color de la app): esos los pinta SwiftUI con `ImageRenderer`.

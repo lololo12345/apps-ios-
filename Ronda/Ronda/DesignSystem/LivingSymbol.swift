@@ -145,17 +145,31 @@ extension IconGesture {
     }
 }
 
-/// A symbol moved by the system that goes with the words of a headline: as big as them, and on their line.
+/// A symbol moved by the system that goes with some words: as big as them, and on their line.
 struct LivingIcon: View {
     let symbol: String
-    var ink = Neon.mark
+    let ink: Color
+    let weight: UIImage.SymbolWeight
     let gesture: IconGesture
     let plays: Int
-    @ScaledMetric(relativeTo: .headline) private var letters: CGFloat = 17
+    @ScaledMetric private var letters: CGFloat
     @Environment(\.displayScale) private var scale
 
+    /// - Parameters:
+    ///   - size: that of the words, in points: a headline's, if nobody says otherwise. The font around it has to be the same one.
+    ///   - style: what they grow with, when the iPhone's text does.
+    init(symbol: String, ink: Color = Neon.mark, size: CGFloat = 17, weight: UIImage.SymbolWeight = .semibold, growsWith style: Font.TextStyle = .headline,
+         gesture: IconGesture, plays: Int) {
+        self.symbol = symbol
+        self.ink = ink
+        self.weight = weight
+        self.gesture = gesture
+        self.plays = plays
+        _letters = ScaledMetric(wrappedValue: size, relativeTo: style)
+    }
+
     var body: some View {
-        let room = SymbolSketch(symbol: symbol, size: letters, weight: .semibold, scale: max(1, scale)).room
+        let room = SymbolSketch(symbol: symbol, size: letters, weight: weight, scale: max(1, scale)).room
         // SwiftUI's own, out of sight, takes the room and finds its place among the words. The other one goes where it would be drawn, line on
         // line, but only as many whole pixels up or down as it takes: between two of them it would blur.
         Image(systemName: symbol)
@@ -165,7 +179,7 @@ struct LivingIcon: View {
                 return middle + ((own[.firstTextBaseline] - room.line + room.figure.height / 2 - middle) * scale).rounded() / scale
             }
             .overlay(alignment: Alignment(horizontal: .center, vertical: .seat)) {
-                LivingSymbol(symbol: symbol, size: letters, ink: ink, gesture: gesture, plays: plays)
+                LivingSymbol(symbol: symbol, size: letters, weight: weight, ink: ink, gesture: gesture, plays: plays)
             }
     }
 }
@@ -179,16 +193,33 @@ extension VerticalAlignment {
     fileprivate static let seat = VerticalAlignment(Seat.self)
 }
 
-/// A flame that burns for as long as it is on the screen, like `flameFlicker`, but moved by the system.
+/// A flame that goes with some words (see `LivingIcon`) and burns for as long as it is on the screen.
 struct LivingFlame: View {
     var symbol = "flame.fill"
     let ink: Color
+    var size: CGFloat = 17
+    var weight = UIImage.SymbolWeight.semibold
+    var growsWith = Font.TextStyle.headline
     var rest = 0.4
+
+    var body: some View {
+        Burning(rest: rest) { plays in
+            LivingIcon(symbol: symbol, ink: ink, size: size, weight: weight, growsWith: growsWith, gesture: .flicker, plays: plays)
+        }
+    }
+}
+
+/// Keeps a flame alight: it sways and licks upwards for a few seconds, calms down for about `rest` more, and so on.
+///
+/// It is the system that moves it (`LivingSymbol`), wherever it is. Something that never stops has to be cheap, and SwiftUI draws the symbol again for
+/// each of its shapes, up to 120 times a second: with nobody touching anything, the one on the picker of Normal and Hot kept the phone awake all night.
+struct Burning<Flame: View>: View {
+    var rest = 0.4
+    @ViewBuilder let flame: (_ plays: Int) -> Flame
     @State private var plays = 0
 
     var body: some View {
-        LivingIcon(symbol: symbol, ink: ink, gesture: .flicker, plays: plays)
-            .modifier(IdleClock(gesture: .flicker, rest: rest, delay: 0.3, plays: $plays))
+        flame(plays).modifier(IdleClock(gesture: .flicker, rest: rest, delay: 0.3, plays: $plays))
     }
 }
 

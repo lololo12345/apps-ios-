@@ -923,12 +923,18 @@ private struct BadgeIcon: View {
     var body: some View {
         if let motion, let cue {
             // On its tile, inside the glass: the system moves it.
-            LivingSymbol(symbol: symbol, size: size * 0.44, weight: .bold, ink: .white, shadow: true, gesture: motion, plays: cue.plays)
+            living(motion, plays: cue.plays)
+        } else if IconGesture.isFlame(symbol) {
+            Burning { living(.flicker, plays: $0) }
         } else if let motion {
             icon.idleIconMotion(motion, rest: idleRest, delay: startDelay)
         } else {
             icon
         }
+    }
+
+    private func living(_ gesture: IconGesture, plays: Int) -> some View {
+        LivingSymbol(symbol: symbol, size: size * 0.44, weight: .bold, ink: .white, shadow: true, gesture: gesture, plays: plays)
     }
 
     private var icon: some View {
@@ -942,8 +948,6 @@ private struct BadgeIcon: View {
                     .iconInk(Color.black.opacity(0.2))
                     .offset(y: 1)
             }
-            // On both copies at once, so the shadow moves with the icon. The circle under them stays still.
-            .flameFlicker(symbol)
     }
 }
 
