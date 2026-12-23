@@ -37,7 +37,7 @@ struct SettingsView: View {
 
                         Text("__display__ · versión \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"). Todo se guarda solo en este iPhone.")
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.quiet)
                             .padding(.horizontal, 4)
                     }
                 }

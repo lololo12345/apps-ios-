@@ -141,6 +141,7 @@ public struct EnvironmentValues: Sendable {
     public init() {}
     public subscript<K: EnvironmentKey>(key: K.Type) -> K.Value { get { fatalError() } set {} }
     public var colorScheme: ColorScheme { get { .dark } set {} }
+    public var colorSchemeContrast: ColorSchemeContrast { .standard }
     public var dismiss: DismissAction { fatalError() }
     public var openURL: OpenURLAction { fatalError() }
     public var requestReview: OpenURLAction { fatalError() }
@@ -164,6 +165,7 @@ public enum LayoutDirection: Sendable { case leftToRight, rightToLeft }
 public enum UserInterfaceSizeClass: Sendable { case compact, regular }
 @MainActor @preconcurrency public struct DismissAction: Sendable { public func callAsFunction() {} }
 @MainActor @preconcurrency public struct OpenURLAction: Sendable { public func callAsFunction(_ url: URL) {}; public func callAsFunction() {} }
+public enum ColorSchemeContrast: CaseIterable, Sendable { case standard, increased }
 public enum ColorScheme: CaseIterable, Sendable { case light, dark }
 public enum DynamicTypeSize: Int, Comparable, CaseIterable, Sendable {
     case xSmall, small, medium, large, xLarge, xxLarge, xxxLarge, accessibility1, accessibility2, accessibility3, accessibility4, accessibility5

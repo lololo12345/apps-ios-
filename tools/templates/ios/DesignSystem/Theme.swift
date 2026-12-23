@@ -64,14 +64,33 @@ struct AppBackground: View {
 
 // MARK: - Colour helpers
 
-/// Deeper shade of a tint for text on a card of the same colour (lighter in dark mode), so a label like
-/// «PRÓXIMO» in orange on a cream card stays readable. Use `.foregroundStyle(tint.ink)`.
+/// A tint as text on a card of the same colour, like «PRÓXIMO» in orange on a cream card: with less light by day and some white in it at
+/// night, as much as each colour needs to be read (4.5 to 1 by day, more than 4 at night). The same share of black or white for all won't do:
+/// lime and amber stay too pale by day, and violet too dark at night. Use `.foregroundStyle(tint.ink)`.
 struct InkStyle: ShapeStyle {
     let tint: Color
 
     func resolve(in environment: EnvironmentValues) -> Color {
-        environment.colorScheme == .dark ? tint.mix(with: .white, by: 0.25) : tint.mix(with: .black, by: 0.42)
+        let own = tint.resolve(in: environment)
+        let light = 0.2126 * own.linearRed + 0.7152 * own.linearGreen + 0.0722 * own.linearBlue
+        let night = environment.colorScheme == .dark
+        let left = min(0.314, 0.145 / max(light, 0.001)), white = max(0, (0.42 - light) / (1 - light))
+        func ink(_ part: Float) -> Double { Double(night ? part + (1 - part) * white : part * left) }
+        return Color(.sRGBLinear, red: ink(own.linearRed), green: ink(own.linearGreen), blue: ink(own.linearBlue), opacity: Double(own.opacity))
     }
+}
+
+/// The ink of what matters less (a note, a hint) when it lies on the background and not on a pane of glass. iOS's own `.secondary` is strong
+/// enough only inside the glass: anywhere else it is too pale to be read at a glance by day.
+struct QuietStyle: ShapeStyle {
+    func resolve(in environment: EnvironmentValues) -> Color {
+        let more = environment.colorSchemeContrast == .increased
+        return environment.colorScheme == .dark ? .white.opacity(more ? 0.85 : 0.64) : .black.opacity(more ? 0.8 : 0.6)
+    }
+}
+
+extension ShapeStyle where Self == QuietStyle {
+    static var quiet: QuietStyle { QuietStyle() }
 }
 
 extension Color {
@@ -398,7 +417,7 @@ struct EmptyState: View {
                 .multilineTextAlignment(.center)
             Text(message)
                 .font(.body)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .multilineTextAlignment(.center)
             if let actionTitle, let action {
                 PrimaryButton(title: actionTitle, systemImage: "plus", action: action)
