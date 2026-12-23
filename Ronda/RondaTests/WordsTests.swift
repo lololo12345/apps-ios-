@@ -11,6 +11,7 @@ struct WordsTests {
     private enum Way: String, CaseIterable {
         case still = "quietas"
         case bare = "con un efecto a secas"
+        case column = "en una columna, con un efecto a secas"
         case phrase = "frases de la app"
         case swap = "relevos de la app"
     }
@@ -29,8 +30,8 @@ struct WordsTests {
         }
     }
 
-    private static let slot = CGSize(width: 200, height: 58)
-    private static let rows = 14
+    private static let slot = CGSize(width: 200, height: 70)
+    private static let rows = 11
     /// In two lines, and in one.
     private static let texts = ["Quien tenga el móvil en la mano, pierde", "La minoría bebe"]
 
@@ -49,13 +50,20 @@ struct WordsTests {
                     switch way {
                     case .still: Text(text)
                     case .bare: Text(text).id(text).transition(AnyTransition(Bare()))
+                    case .column:
+                        VStack(spacing: 0) {
+                            Text("Tercera").font(.caption2)
+                            Text(text)
+                        }
+                        .id(text)
+                        .transition(AnyTransition(Bare()))
                     case .phrase: Text(text).phrase(text)
                     case .swap: Text(text).id(text).transition(.swap(calm: false))
                     }
                 }
                 Spacer(minLength: 0)
             }
-            .frame(width: 194 + CGFloat(pixels % 5) / 3, height: 54 + CGFloat(pixels % 7) / 3)
+            .frame(width: 194 + CGFloat(pixels % 5) / 3, height: 66 + CGFloat(pixels % 7) / 3)
             .frame(width: WordsTests.slot.width, height: WordsTests.slot.height, alignment: .topLeading)
         }
     }
@@ -147,12 +155,12 @@ struct WordsTests {
             }
             print("✔ Palabras \(way.rawValue): cortadas \(cut[0]) de dos líneas y \(cut[1]) de una, de \(all)")
             // What a bare effect does is iOS's own business: only to know whether it still does it.
-            if way != .bare { #expect(cut == [0, 0], "Palabras \(way.rawValue): \(cut) cortadas") }
+            if ![.bare, .column].contains(way) { #expect(cut == [0, 0], "Palabras \(way.rawValue): \(cut) cortadas") }
         }
     }
 
     /// What an effect gives to what is inside, measured: written down to know why, checked only in what the app counts on.
-    @Test func anEffectGivesWholePixels() throws {
+    @Test func whatAnEffectGivesToTheWordsInside() throws {
         final class Notes: @unchecked Sendable {
             private let lock = NSLock()
             private var lines: [String] = []
@@ -177,7 +185,7 @@ struct WordsTests {
         for effect in [false, true] {
             let notes = Notes()
             let column = VStack(spacing: 0) {
-                ForEach(0..<14, id: \.self) { row in
+                ForEach(0..<11, id: \.self) { row in
                     VStack(spacing: 0) {
                         Spacer(minLength: 0)
                         if effect {
@@ -187,7 +195,7 @@ struct WordsTests {
                         }
                         Spacer(minLength: 0)
                     }
-                    .frame(width: 194 + CGFloat(row % 5) / 3, height: 54 + CGFloat(row % 7) / 3)
+                    .frame(width: 194 + CGFloat(row % 5) / 3, height: 66 + CGFloat(row % 7) / 3)
                 }
             }
             let window = UIWindow(windowScene: try Self.scene())
