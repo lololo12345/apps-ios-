@@ -92,10 +92,124 @@ final class MonkeyTests: Walk {
         add(picture)
         print("✔ \(place): \(bursts) tandas de 10 dedos, \(quick) de un tirón (semilla \(seed))")
     }
+}
 
+/// The second finger lands while what the first one has opened or closed is still on its way. iOS closed the app when a game still growing out of its
+/// tile, or shrinking back into it, had to make room for another one: see `HomeRoute`.
+final class QuickHandsTests: Walk {
+    private enum Rush: String, CaseIterable {
+        case twoTiles = "dos fichas seguidas"
+        case tileAfterCross = "la cruz y otra ficha"
+        case sameAfterCross = "la cruz y la misma ficha"
+        case tileAfterSwipe = "cerrar con el dedo y otra ficha"
+        case crossAtOnce = "la cruz, con el juego a medio abrir"
+        case swipeAtOnce = "cerrar con el dedo, con el juego a medio abrir"
+        case rulesAndCross = "la interrogación y la cruz"
+        case sheetAndTile = "Ajustes y una ficha"
+        case tileAndSheet = "una ficha y Ajustes"
+        case tileAfterSheet = "cerrar Ajustes y una ficha"
+
+        /// What has to be open before.
+        var startsInGame: Bool { [.tileAfterCross, .sameAfterCross, .tileAfterSwipe, .rulesAndCross].contains(self) }
+    }
+
+    /// What a group does all night: one game after another, without waiting for the last one to have gone.
+    @MainActor
+    func testOneGameAfterAnother() {
+        rush([.twoTiles, .tileAfterCross, .tileAfterSwipe], after: [0.1, 0.3])
+    }
+
+    /// Everything that can be hurried, at every moment of it. Only when it is asked for by its name.
+    @MainActor
+    func testEveryRush() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["ASKED"] == "1", "Solo cuando se pide")
+        rush(Rush.allCases, after: [0.02, 0.08, 0.16, 0.24, 0.32, 0.4, 0.5])
+    }
+
+    /// - Parameter delays: how long after the first finger the second one lands.
+    @MainActor
+    private func rush(_ rushes: [Rush], after delays: [Double]) {
+        Self.stopWaitingForStillness()
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-film"]
+        launch(app)
+        func middle(_ id: String) -> CGPoint? {
+            let button = app.buttons[id].firstMatch
+            guard button.waitForExistence(timeout: 30) else { XCTFail("Falta \(id)"); return nil }
+            return CGPoint(x: button.frame.midX, y: button.frame.midY)
+        }
+        rest(2)
+        guard let gear = middle("home.settings"), let tile = middle("game.normal.neverHave"), let other = middle("game.normal.mostLikely") else { return }
+        touch([Touch(from: tile, lands: 0.02, waits: 0.05)], on: app)
+        rest(1.5)
+        guard let cross = middle("game.close") else { return }
+        let screen = app.windows.firstMatch.frame.size
+        let rules = CGPoint(x: screen.width - cross.x, y: cross.y)
+        /// Down, as whoever closes what is open with the finger.
+        func swipe(_ time: Double) -> Touch {
+            Touch(from: CGPoint(x: screen.width / 2, y: screen.height * 0.3), to: CGPoint(x: screen.width / 2, y: screen.height * 0.85),
+                  lands: time, waits: 0.02, travels: 0.16)
+        }
+        func tap(_ place: CGPoint, _ time: Double) -> Touch { Touch(from: place, lands: time, waits: 0.05) }
+        /// Back to the home, whatever is open.
+        func goHome() {
+            for _ in 0..<3 {
+                if app.buttons["game.close"].exists { touch([tap(cross, 0.02)], on: app) }
+                else if app.buttons["home.settings"].isHittable { return }
+                else { touch([swipe(0.02)], on: app) }
+                rest(1.2)
+            }
+        }
+        var closed: [String] = []
+        for rush in rushes {
+            var fine: [String] = []
+            for delay in delays {
+                goHome()
+                if rush.startsInGame {
+                    touch([tap(tile, 0.02)], on: app)
+                    rest(1.4)
+                }
+                let next = 0.07 + delay
+                let fingers: [Touch] = switch rush {
+                case .twoTiles: [tap(tile, 0.02), tap(other, next)]
+                case .tileAfterCross: [tap(cross, 0.02), tap(other, next)]
+                case .sameAfterCross: [tap(cross, 0.02), tap(tile, next)]
+                case .tileAfterSwipe: [swipe(0.02), tap(other, 0.2 + delay)]
+                case .crossAtOnce: [tap(tile, 0.02), tap(cross, next)]
+                case .swipeAtOnce: [tap(tile, 0.02), swipe(next)]
+                case .rulesAndCross: [tap(rules, 0.02), tap(cross, next)]
+                case .sheetAndTile: [tap(gear, 0.02), tap(tile, next)]
+                case .tileAndSheet: [tap(tile, 0.02), tap(gear, next)]
+                case .tileAfterSheet: [tap(gear, 0.02), swipe(1.4), tap(tile, 1.58 + delay)]
+                }
+                touch(fingers, on: app)
+                rest(1.6)
+                if app.state == .runningForeground {
+                    fine.append("\(delay)")
+                } else {
+                    closed.append("\(rush.rawValue), a los \(delay) s")
+                    launch(app)
+                    _ = app.buttons["home.settings"].waitForExistence(timeout: 30)
+                    rest(1.5)
+                }
+            }
+            print("✔ \(rush.rawValue): bien a los \(fine.joined(separator: ", ")) s")
+        }
+        goHome()
+        XCTAssertTrue(app.buttons["home.settings"].isHittable, "No se vuelve a la portada")
+        XCTAssertEqual(closed, [], "Se ha cerrado")
+    }
+
+    @MainActor
+    private func touch(_ touches: [Touch], on app: XCUIApplication) {
+        if !atOnce(touches) { oneByOne(touches, on: app) }
+    }
+}
+
+fileprivate extension Walk {
     /// With the public way of touching the screen: XCTest has a look at the whole of it before each finger.
     @MainActor
-    private func oneByOne(_ touches: [Touch], on app: XCUIApplication) {
+    func oneByOne(_ touches: [Touch], on app: XCUIApplication) {
         let corner = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
         for touch in touches where app.state == .runningForeground {
             let from = corner.withOffset(CGVector(dx: touch.from.x, dy: touch.from.y))
@@ -110,7 +224,7 @@ final class MonkeyTests: Walk {
     /// All of them in one go, as they come, some before the others have lifted: what the taps of XCTest end up in, which it does not offer to
     /// anybody. Should it change, they would go one by one.
     @MainActor
-    private func atOnce(_ touches: [Touch]) -> Bool {
+    func atOnce(_ touches: [Touch]) -> Bool {
         #if canImport(ObjectiveC)
         let device: NSObject = XCUIDevice.shared
         guard device.responds(to: NSSelectorFromString("eventSynthesizer")),
