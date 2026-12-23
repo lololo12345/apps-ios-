@@ -7,6 +7,9 @@ import SwiftUI
 /// to leave before it had arrived followed the two of them at once. Now it turns round wherever it is.
 ///
 /// Only its drawing moves (`ignoredByLayout()`, see `PageShift`).
+///
+/// SwiftUI asks for its `body` from a thread of its own while something else moves. Swift closes the app if there is a piece of code tied to the
+/// main thread in it that SwiftUI has to run (`SomeLayout { content }`): modifiers only, or `paced`, which runs it itself.
 struct Passage: Transition {
     /// One of the two ways.
     @MainActor
@@ -29,26 +32,19 @@ struct Passage: Transition {
 
     func body(content: Content, phase: TransitionPhase) -> some View {
         let way = phase == .didDisappear ? departure : arrival
-        AsMeasured { content }
+        content
+            .asMeasured()
             .paced(way.fade ?? way.pace) { $0.opacity(phase.isIdentity || !way.fades ? 1 : 0) }
             .paced(way.pace) { $0.modifier((phase.isIdentity ? PoseEffect() : way.pose).ignoredByLayout()) }
     }
 }
 
-/// The size that something asked for, whatever the effect around it makes of it. An effect gives what it moves a size in whole pixels: iOS rounds where
-/// it starts and where it ends, and in between there may be one less than it needs. A text in two lines has then room for only one, and stays like
-/// that: «¡BOOM! Quien tenga el móvil en…».
-struct AsMeasured: Layout {
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        subviews.first?.sizeThatFits(proposal) ?? .zero
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        subviews.first?.place(at: bounds.origin, anchor: .topLeading, proposal: proposal)
-    }
-}
-
 extension View {
+    /// The size that something asked for, whatever an effect around it makes of it. An effect gives what it moves a size in whole pixels: iOS rounds
+    /// where it starts and where it ends, and in between there may be one less than it needs. A text in two lines has then room for only one, and
+    /// stays like that: «¡BOOM! Quien tenga el móvil en…». A frame that says nothing offers again what there was at the start.
+    nonisolated func asMeasured() -> some View { frame(width: nil, height: nil, alignment: .topLeading) }
+
     /// An effect with a pace of its own, for something that was going to move anyway. What it is put on keeps the one it had. With none, all alike.
     func paced<V: View>(_ pace: Animation?, @ViewBuilder _ effect: (PlaceholderContentView<Self>) -> V) -> some View {
         // `@Sendable`: SwiftUI asks for the pace again as things move, from a thread of its own.

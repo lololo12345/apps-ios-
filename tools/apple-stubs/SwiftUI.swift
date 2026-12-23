@@ -930,7 +930,7 @@ public protocol Layout: Animatable {
 }
 extension Layout {
     public func updateCache(_ cache: inout Cache, subviews: Subviews) {}
-    @MainActor public func callAsFunction<V: View>(@ViewBuilder _ content: () -> V) -> some View { _Modified<EmptyView>() }
+    public func callAsFunction<V: View>(@ViewBuilder _ content: () -> V) -> some View { _Modified<EmptyView>() }
 }
 extension Layout where Cache == () { public func makeCache(subviews: Subviews) {} }
 extension View { public nonisolated func layoutValue<K: LayoutValueKey>(key: K.Type, value: K.Value) -> some View { m } }

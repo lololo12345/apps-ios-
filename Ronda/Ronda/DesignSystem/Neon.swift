@@ -708,6 +708,7 @@ private struct AppearAnimation: ViewModifier {
         let here = shown || waiting
         let settled = here || reduceMotion
         content
+            .asMeasured()
             .opacity(here ? 1 : 0)
             // Rises a little and grows into place, like a pane of glass set down: a transform only.
             .posed(y: settled ? 0 : 16, scale: settled ? 1 : 0.96)
@@ -739,7 +740,7 @@ private struct PressScale<Label: View>: View {
 
     var body: some View {
         let animation = isPressed ? Animation.snappy(duration: 0.14) : .spring(duration: 0.4, bounce: 0.45)
-        label.animation(speed.adjust(animation)) { $0.posed(scale: isPressed ? 0.95 : 1) }
+        label.asMeasured().animation(speed.adjust(animation)) { $0.posed(scale: isPressed ? 0.95 : 1) }
     }
 }
 
@@ -770,6 +771,7 @@ private struct GlassKey<Label: View>: View {
         // Down at once; back up with a little bounce.
         let animation = isPressed ? Animation.snappy(duration: 0.12) : .spring(duration: 0.42, bounce: 0.45)
         label
+            .asMeasured()
             .environment(\.glassKey, press)
             .onChange(of: isPressed) { press.isDown = isPressed }
             .animation(speed.adjust(animation)) { $0.offset(y: isPressed && sinks ? GlassKeyStyle.depth : 0) }
