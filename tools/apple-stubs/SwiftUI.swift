@@ -448,7 +448,12 @@ public struct SafeAreaRegions: OptionSet, Sendable { public let rawValue: UInt; 
 public enum ContentMode: Sendable { case fit, fill }
 
 // MARK: Shapes and styles
-public protocol ShapeStyle: Sendable { associatedtype Resolved = Never }
+public protocol ShapeStyle: Sendable {
+    associatedtype Resolved: ShapeStyle = Never
+    nonisolated func resolve(in environment: EnvironmentValues) -> Resolved
+}
+extension ShapeStyle where Resolved == Never { public nonisolated func resolve(in environment: EnvironmentValues) -> Never { fatalError() } }
+extension Never: ShapeStyle {}
 public struct Color: ShapeStyle, Hashable, Sendable {
     public enum RGBColorSpace: Sendable { case sRGB, sRGBLinear, displayP3 }
     public nonisolated init(_ space: RGBColorSpace = .sRGB, red: Double, green: Double, blue: Double, opacity: Double = 1) {}
@@ -462,7 +467,13 @@ public struct Color: ShapeStyle, Hashable, Sendable {
     public nonisolated func opacity(_ o: Double) -> Color { self }
     public nonisolated var gradient: AnyGradient { AnyGradient() }
     public nonisolated func mix(with rhs: Color, by fraction: Double, in space: Gradient.ColorSpace = .perceptual) -> Color { self }
-    public struct Resolved: Hashable, Sendable { public var red: Float, green: Float, blue: Float, opacity: Float; public var cgColor: CGColor { fatalError() } }
+    public struct Resolved: ShapeStyle, Hashable, Sendable {
+        public var red: Float, green: Float, blue: Float, opacity: Float
+        public init(colorSpace: Color.RGBColorSpace = .sRGB, red: Float, green: Float, blue: Float, opacity: Float = 1) {
+            (self.red, self.green, self.blue, self.opacity) = (red, green, blue, opacity)
+        }
+        public var cgColor: CGColor { fatalError() }
+    }
     public nonisolated func resolve(in environment: EnvironmentValues) -> Resolved { Resolved(red: 0, green: 0, blue: 0, opacity: 1) }
 }
 @MainActor public final class ImageRenderer<Content: View> {

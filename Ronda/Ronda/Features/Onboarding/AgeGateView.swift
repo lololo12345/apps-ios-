@@ -35,7 +35,7 @@ struct AgeGateView: View {
                         .font(.title2.weight(.bold))
                     Text("Ronda incluye juegos con alcohol. Si eres menor, puedes jugar en modo sin alcohol: los sorbos se convierten en puntos.")
                         .font(.callout)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                         .multilineTextAlignment(.center)
                 }
                 .neonCard([Neon.magenta, Neon.cyan])

@@ -121,19 +121,26 @@ private struct IconGestureEffect: GeometryEffect {
     }
 
     nonisolated func effectValue(size: CGSize) -> ProjectionTransform {
-        let pose = gesture.pose(at: progress - progress.rounded(.down) - lag)
-        guard pose != .rest else { return ProjectionTransform() }
+        ProjectionTransform(gesture.transform(at: progress - progress.rounded(.down) - lag, of: size))
+    }
+}
+
+extension IconGesture {
+    /// How an icon of this size is drawn at one instant of the gesture, from 0 (about to start) to 1 (finished), measured from its top
+    /// left corner.
+    func transform(at progress: Double, of size: CGSize) -> CGAffineTransform {
+        let pose = pose(at: progress)
+        guard pose != .rest else { return .identity }
         let side = min(size.width, size.height)
-        let foot = CGPoint(x: size.width * CGFloat(gesture.anchor.x), y: size.height * CGFloat(gesture.anchor.y))
+        let foot = CGPoint(x: size.width * CGFloat(anchor.x), y: size.height * CGFloat(anchor.y))
         let place = CGPoint(x: foot.x + CGFloat(pose.x) * side, y: foot.y + CGFloat(pose.y) * side)
         let width = CGFloat(pose.scaleX * cos(pose.flip * .pi / 180))
         // In this order: the foot goes to the origin; the icon stretches and flips, leans, turns, and goes to its place.
-        let transform = CGAffineTransform(translationX: -foot.x, y: -foot.y)
+        return CGAffineTransform(translationX: -foot.x, y: -foot.y)
             .concatenating(CGAffineTransform(scaleX: width, y: CGFloat(pose.scaleY)))
             .concatenating(CGAffineTransform(a: 1, b: 0, c: CGFloat(-pose.lean), d: 1, tx: 0, ty: 0))
             .concatenating(CGAffineTransform(rotationAngle: CGFloat(pose.angle * .pi / 180)))
             .concatenating(CGAffineTransform(translationX: place.x, y: place.y))
-        return ProjectionTransform(transform)
     }
 }
 
@@ -223,14 +230,29 @@ private struct IdleIconMotion: ViewModifier {
     let rest: Double
     let delay: Double
     let active: Bool
+    @State private var plays = 0
+
+    func body(content: Content) -> some View {
+        content
+            .iconMotion(gesture, trigger: plays)
+            .modifier(IdleClock(gesture: gesture, rest: rest, delay: delay, active: active, plays: $plays))
+    }
+}
+
+/// Says when an icon that moves by itself has to play (see `idleIconMotion`).
+struct IdleClock: ViewModifier {
+    let gesture: IconGesture
+    let rest: Double
+    var delay = 0.6
+    var active = true
+    /// One more each time.
+    @Binding var plays: Int
     @MovesByItself private var idleMotion
     @Environment(\.motionSpeed) private var speed
-    @State private var plays = 0
 
     func body(content: Content) -> some View {
         let playing = active && idleMotion
         content
-            .iconMotion(gesture, trigger: plays)
             .task(id: playing) {
                 guard playing else { return }
                 var pause = delay

@@ -88,7 +88,7 @@ struct FingerGameView: View {
                             .font(.system(.title2, design: .rounded, weight: .bold))
                         Text("Y no os mováis…")
                             .font(.callout)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.quiet)
                     }
                     .transition(.opacity)
                 }

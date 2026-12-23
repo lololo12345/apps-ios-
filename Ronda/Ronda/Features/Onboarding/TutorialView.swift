@@ -227,11 +227,9 @@ private struct TutorialButtonWords: View {
     var body: some View {
         let ink = place.ink
         ZStack {
-            BigButtonLabel(title: title, symbol: symbol, taps: taps)
-                .foregroundStyle(Color.white)
+            BigButtonLabel(title: title, symbol: symbol, taps: taps, ink: .white)
                 .opacity(1 - ink)
-            BigButtonLabel(title: title, symbol: symbol, taps: taps)
-                .foregroundStyle(Neon.ink)
+            BigButtonLabel(title: title, symbol: symbol, taps: taps, ink: Neon.ink)
                 .opacity(ink)
         }
     }
@@ -663,7 +661,7 @@ private struct RulesScene: View {
                     ForEach(Self.levels.indices, id: \.self) { index in
                         let name = Text(Self.levels[index]).font(.subheadline.weight(.semibold))
                         ZStack {
-                            name.foregroundStyle(Color.secondary).opacity(index == level ? 0 : 1)
+                            name.foregroundStyle(.quiet).opacity(index == level ? 0 : 1)
                             name.foregroundStyle(Color.white).opacity(index == level ? 1 : 0)
                         }
                         .frame(width: Self.segment, height: 32)

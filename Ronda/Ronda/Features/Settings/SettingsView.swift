@@ -331,6 +331,7 @@ struct HelpSettings: View {
                 // A root of its own, like every sheet: the display settings and the chosen appearance again.
                 .displaySettings(session)
                 .preferredColorScheme(session.appearance.colorScheme)
+                .offPane()
         }
     }
 }
@@ -395,7 +396,7 @@ struct ResponsibilitySettings: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .font(.footnote)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.quiet)
             .accessibilityElement(children: .combine)
         }
         .confirmationDialog("¿Volver a preguntar la edad?", isPresented: $confirmAgeReset, titleVisibility: .visible) {

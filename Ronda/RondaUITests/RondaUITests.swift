@@ -629,7 +629,10 @@ final class RondaUITests: WatchedTestCase {
         // A row goes where the finger takes it too: down here, which is also how a sheet is closed, and neither the sheet nor its list move.
         let daresRow = app.switches["visible.dares"]
         let top = truthRow.frame.minY, isShown = truthRow.value as? String
-        truthRow.press(forDuration: 1.2, thenDragTo: daresRow, withVelocity: .slow, thenHoldForDuration: 0.6)
+        // By its name: pressed as a whole, a switch is pressed on the switch itself, which keeps its finger to be slid.
+        let name = CGVector(dx: 0.3, dy: 0.5)
+        truthRow.coordinate(withNormalizedOffset: name)
+            .press(forDuration: 1.2, thenDragTo: daresRow.coordinate(withNormalizedOffset: name), withVelocity: .slow, thenHoldForDuration: 0.6)
         XCTAssertTrue(truthRow.waitForExistence(timeout: 5), "The row did not come back")
         Thread.sleep(forTimeInterval: 0.6)
         if truthRow.frame.minY <= daresRow.frame.minY { snapshot("zz-row-not-moved", app) }

@@ -72,7 +72,7 @@ struct ParanoiaGameView: View {
                 .minimumScaleFactor(0.6)
             Text(detail)
                 .font(.callout)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity, minHeight: 220, maxHeight: 340)

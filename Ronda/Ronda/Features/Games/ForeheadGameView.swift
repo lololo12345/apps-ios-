@@ -224,7 +224,7 @@ struct ForeheadGameView: View {
                 .font(.system(.largeTitle, design: .rounded, weight: .black))
             Text(detail)
                 .font(.title3.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .multilineTextAlignment(.center)
             // As tall as the answers it brings; only a round with more of them than fit on the screen scrolls.
             ViewThatFits(in: .vertical) {
@@ -252,7 +252,7 @@ struct ForeheadGameView: View {
                         .font(.footnote.weight(.semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
-                        .foregroundStyle(answer.correct ? Neon.lime.ink : Color.secondary)
+                        .foregroundStyle(answer.correct ? Neon.lime.ink : Neon.quiet)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
                         .padding(.horizontal, 6)

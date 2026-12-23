@@ -38,7 +38,7 @@ struct TipJarSection: View {
             if let notice = jar.notice {
                 Label(notice, systemImage: "info.circle.fill")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .transition(.opacity)
@@ -141,7 +141,7 @@ struct TipJarSection: View {
                     .font(.headline)
                 Text(jar.given == 1 ? "Ya me has invitado una vez." : "Ya me has invitado \(jar.given) veces.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .phrase(jar.given)
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -162,7 +162,7 @@ private struct TipHero: View {
                     .font(.headline)
                 Text("Si os ha alegrado la noche, puedes invitarme a algo: me ayuda a seguir escribiendo cartas y juegos nuevos.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
             }
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
@@ -236,7 +236,7 @@ private struct TipTile: View {
                         .minimumScaleFactor(0.8)
                     Text(tip.detail)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                         .lineLimit(3)
                 }
                 .multilineTextAlignment(.leading)
@@ -281,7 +281,7 @@ private struct TipTile: View {
         .font(.subheadline.weight(.bold))
         .monospacedDigit()
         .lineLimit(1)
-        .foregroundStyle(open ? (tint.isBright ? Neon.ink : Color.white) : Color.secondary)
+        .foregroundStyle(open ? (tint.isBright ? Neon.ink : Color.white) : Neon.quiet)
         .padding(.vertical, 7)
         .frame(maxWidth: .infinity)
         .background {

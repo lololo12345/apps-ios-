@@ -47,9 +47,7 @@ struct GameScaffold<Content: View, Controls: View>: View {
                                 .minimumScaleFactor(0.7)
                             if mode == .hot {
                                 // It burns when the game opens and rests longer than elsewhere: it's there all night.
-                                Image(systemName: "flame.fill")
-                                    .foregroundStyle(Neon.crimson)
-                                    .flameFlicker("flame.fill", rest: 8)
+                                LivingFlame(ink: Neon.crimson, rest: 8)
                             }
                         }
                         .font(.headline)
@@ -139,6 +137,8 @@ private let playSpace = "game.play"
 private struct GameBarIcon: View {
     let game: GameKind
     @Environment(PartySession.self) private var session
+    @Environment(\.motionSpeed) private var speed
+    @State private var plays = 0
     @State private var dozing = false
 
     private struct Beat: Equatable {
@@ -148,12 +148,11 @@ private struct GameBarIcon: View {
 
     var body: some View {
         let beat = Beat(turn: session.turn.current, sips: session.ledger.total)
-        Image(systemName: game.symbol)
-            .iconInk()
-            .iconMotion(game.iconMotion, trigger: beat)
+        LivingIcon(symbol: game.symbol, gesture: game.iconMotion, plays: plays)
+            .onChange(of: beat) { plays += 1 }
             // Says hello once the tile has finished growing into the game.
-            .iconArrival(game.iconMotion, delay: 0.75)
-            .idleIconMotion(game.iconMotion, rest: 9, active: dozing)
+            .task { if (try? await Task.sleep(for: .seconds(0.75 / speed.symbolSpeed))) != nil { plays += 1 } }
+            .modifier(IdleClock(gesture: game.iconMotion, rest: 9, active: dozing, plays: $plays))
             // Every beat wakes it up; after 20 quiet seconds it starts dozing off.
             .task(id: beat) {
                 dozing = false
@@ -276,7 +275,7 @@ struct Eyebrow: View {
             if let colors {
                 line.gradientText(colors)
             } else {
-                line.foregroundStyle(.secondary)
+                line.foregroundStyle(.quiet)
             }
         }
         // Where the card stays and only its words change («Solo Ana» → «Pista de Ana»).
@@ -556,14 +555,12 @@ struct BigButton: View {
             // The label is there in each of its colours, one over another, and all that changes is which one shows: a colour that
             // turns into another is drawn again on every frame, and from one of ours to the system's the icon goes missing for one.
             ZStack {
-                BigButtonLabel(title: title, symbol: symbol, taps: taps)
-                    .foregroundStyle(textColor)
+                BigButtonLabel(title: title, symbol: symbol, taps: taps, ink: textColor)
                     .opacity(isEnabled ? 1 : 0)
                 if waited || !isEnabled {
                     // Dim, the glass loses its colour: the dark text of the light neons would be lost on the night, and the white
                     // of the others on the light page.
-                    BigButtonLabel(title: title, symbol: symbol, taps: taps)
-                        .foregroundStyle(Color.primary)
+                    BigButtonLabel(title: title, symbol: symbol, taps: taps, ink: Color.primary)
                         .opacity(isEnabled ? 0 : 1)
                         .transition(.opacity)
                         .accessibilityHidden(true)
@@ -596,13 +593,11 @@ private struct WaitingButtonFace: View {
 
     var body: some View {
         ZStack {
-            BigButtonLabel(title: title, symbol: symbol, taps: taps)
-                .foregroundStyle(tint.isBright ? Neon.ink : Color.white)
+            BigButtonLabel(title: title, symbol: symbol, taps: taps, ink: tint.isBright ? Neon.ink : Color.white)
                 .opacity(isEnabled ? 1 : 0)
             // Dim by its colour, not by its opacity: while a game was opening, iOS left that out, and the words went from white to grey in
             // one go at the end.
-            BigButtonLabel(title: title, symbol: symbol, taps: taps)
-                .foregroundStyle(Neon.mark.opacity(0.7))
+            BigButtonLabel(title: title, symbol: symbol, taps: taps, ink: Neon.mark.opacity(0.7))
                 .opacity(isEnabled ? 0 : 1)
                 .accessibilityHidden(true)
         }
@@ -623,12 +618,49 @@ private struct WaitingButtonFace: View {
     }
 }
 
-/// The words of a big button and its icon, in the colour of whatever is around them.
+/// The round «+» at the end of a field. The field is a pane of glass already, so this is only painted (see `GlassPane`). While there is
+/// nothing to add it is a faint disc; then its colour comes up. The + turns once for each thing it adds.
+struct AddButton: View {
+    let tint: Color
+    /// How many it has added.
+    let added: Int
+    let action: () -> Void
+    @Environment(\.isEnabled) private var isEnabled
+
+    private static let size: CGFloat = 36
+    /// A finger may miss it by this much.
+    private static let margin: CGFloat = 5
+
+    var body: some View {
+        Button(action: action) {
+            ZStack {
+                Circle().fill(Neon.hairline)
+                plus(Neon.quiet).opacity(isEnabled ? 0 : 0.6)
+                Circle().fill(tint).opacity(isEnabled ? 1 : 0)
+                plus(tint.isBright ? Neon.ink : Color.white).opacity(isEnabled ? 1 : 0)
+            }
+            .frame(width: Self.size, height: Self.size)
+            .motion(.smooth(duration: 0.22), value: isEnabled)
+            .glassKeyLight(in: .circle)
+            .padding(Self.margin)
+            .contentShape(.circle)
+        }
+        .buttonStyle(GlassKeyStyle())
+        .padding(-Self.margin)
+    }
+
+    private func plus(_ ink: Color) -> some View {
+        LivingIcon(symbol: "plus", ink: ink, gesture: .turn, plays: added)
+    }
+}
+
+/// The words of a big button and its icon.
 struct BigButtonLabel: View {
     let title: String
     let symbol: String?
     /// Each tap plays the icon's own gesture: the arrow pushes forward, the check stamps, the hand waves.
     let taps: Int
+    let ink: Color
 
     var body: some View {
         Label {
@@ -641,20 +673,25 @@ struct BigButtonLabel: View {
                 .phrase(title)
         } icon: {
             if let symbol {
-                Image(systemName: symbol)
-                    .iconMotion(.fitting(symbol), trigger: taps)
+                Group {
                     // «Encender la mecha», «Todos estamos de acuerdo»: the flame on the button is alight.
-                    .flameFlicker(symbol)
-                    // Some icons are taller than the line of text. They never make their button taller than the one before
-                    // it: everything above would give a little jump.
-                    .padding(.vertical, -6)
-                    // One icon gives way to another as the words do. Left to itself, the system turns the first one into the
-                    // second, and draws it again on every frame.
-                    .phrase(symbol)
+                    if IconGesture.isFlame(symbol) {
+                        LivingFlame(symbol: symbol, ink: ink)
+                    } else {
+                        LivingIcon(symbol: symbol, ink: ink, gesture: .fitting(symbol), plays: taps)
+                    }
+                }
+                // Some icons are taller than the line of text. They never make their button taller than the one before it: everything
+                // above would give a little jump.
+                .padding(.vertical, -6)
+                // One icon gives way to another as the words do. Left to itself, the system turns the first one into the second, and
+                // draws it again on every frame.
+                .phrase(symbol)
             }
         }
         // The icon moves over for the new words.
         .motion(.smooth(duration: 0.28), value: title)
+        .foregroundStyle(ink)
         .font(.headline)
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
@@ -874,7 +911,8 @@ private struct BadgeIcon: View {
 
     var body: some View {
         if let motion, let cue {
-            icon.iconMotion(motion, trigger: cue.plays)
+            // On its tile, inside the glass: the system moves it.
+            LivingSymbol(symbol: symbol, size: size * 0.44, weight: .bold, ink: .white, shadow: true, gesture: motion, plays: cue.plays)
         } else if let motion {
             icon.idleIconMotion(motion, rest: idleRest, delay: startDelay)
         } else {
@@ -937,7 +975,7 @@ struct StatTile: View {
             .monospacedDigit()
             Text(label)
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }

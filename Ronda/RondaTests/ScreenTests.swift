@@ -173,7 +173,10 @@ struct ScreenTests {
         let width = Int(size.width) * 3, height = Int(size.height) * 3
         let renderer = ImageRenderer(content: view.frame(width: size.width, height: size.height).environment(\.displayScale, 3))
         renderer.scale = 3
-        let picture = try #require(renderer.cgImage)
+        return try pixels(of: #require(renderer.cgImage), width: width, height: height)
+    }
+
+    private func pixels(of picture: CGImage, width: Int, height: Int) throws -> [UInt8] {
         let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
         let context = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
                                              space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
@@ -196,6 +199,97 @@ struct ScreenTests {
             }
         }
         return (covered, Double(total) / Double(max(1, covered * 4)), worst)
+    }
+
+    /// How much is painted, in whole pixels, and where its middle is.
+    private static func weight(_ picture: [UInt8], width: Int) -> (all: Double, x: Double, y: Double) {
+        var all = 0.0, x = 0.0, y = 0.0
+        for pixel in 0..<picture.count / 4 {
+            let ink = Double(picture[pixel * 4 + 3]) / 255
+            all += ink
+            x += ink * Double(pixel % width)
+            y += ink * Double(pixel / width)
+        }
+        return (all, x / max(1, all), y / max(1, all))
+    }
+
+    /// The icons of the home, that the system moves by itself, against the ones SwiftUI draws.
+    @Test(arguments: GameKind.allCases) func anIconOfTheHomeLooksLikeAnyOther(kind: GameKind) throws {
+        let letters: CGFloat = 46 * 0.44
+        let symbol = Image(systemName: kind.symbol).font(.system(size: letters, weight: .bold))
+        try compare(symbol.foregroundStyle(Color.white).background { symbol.foregroundStyle(Color.black.opacity(0.2)).offset(y: 1) },
+                    with: SymbolSketch(symbol: kind.symbol, size: letters, shadow: true, scale: 3), gesture: kind.iconMotion)
+    }
+
+    /// And those that go with the words of a headline, in the bar of a game and on the big buttons.
+    @Test(arguments: GameKind.allCases.map(\.symbol) + [
+        "arrow.clockwise", "arrow.counterclockwise", "arrow.down", "arrow.right", "arrow.up", "arrow.uturn.left", "arrow.uturn.right", "bolt.fill",
+        "checklist", "checkmark", "checkmark.seal.fill", "exclamationmark.bubble.fill", "eye.fill", "eye.slash.fill", "flame.fill", "hand.draw.fill",
+        "hand.point.up.fill", "hand.point.up.left.fill", "hand.raised.fill", "lock.open.fill", "megaphone.fill", "paperplane.fill",
+        "party.popper.fill", "pencil", "pencil.line", "play.fill", "scope", "shuffle", "sparkles"
+    ]) func anIconWithItsWordsLooksLikeAnyOther(symbol: String) throws {
+        try compare(Image(systemName: symbol).font(.headline).foregroundStyle(Color.white),
+                    with: SymbolSketch(symbol: symbol, size: 17, weight: .semibold, scale: 3), gesture: .fitting(symbol))
+    }
+
+    /// The same symbol, as big and in the same place.
+    private func compare(_ original: some View, with sketch: SymbolSketch, gesture: IconGesture) throws {
+        let side: CGFloat = 46
+        let drawn = try pixels(original, size: CGSize(width: side, height: side))
+        let icon = LivingSymbolView(frame: .zero)
+        icon.wear(sketch, inTwo: gesture == .crowd)
+        #expect(icon.figure.width > 7 && icon.figure.height > 7)
+        // In the middle of its badge, on whole pixels, as SwiftUI puts it.
+        func middle(_ length: CGFloat) -> CGFloat { ((side - length) / 2 * 3).rounded() / 3 }
+        icon.frame = CGRect(origin: CGPoint(x: middle(icon.figure.width), y: middle(icon.figure.height)), size: icon.figure)
+        icon.layoutIfNeeded()
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 3
+        format.opaque = false
+        format.preferredRange = .standard
+        let picture = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { context in
+            context.cgContext.translateBy(x: icon.frame.minX, y: icon.frame.minY)
+            icon.layer.render(in: context.cgContext)
+        }
+        let moved = try pixels(of: #require(picture.cgImage), width: 138, height: 138)
+
+        let one = Self.weight(drawn, width: 138), other = Self.weight(moved, width: 138), away = Self.difference(drawn, moved)
+        print("✔ Icono \(sketch.symbol): \(Int(one.all)) y \(Int(other.all)) píxeles, a \(other.x - one.x), \(other.y - one.y); de media \(away.average), la mayor \(away.worst)")
+        #expect(abs(other.all - one.all) < 0.08 * one.all, "Pinta \(Int(other.all)) píxeles, y SwiftUI \(Int(one.all))")
+        #expect(abs(other.x - one.x) < 1.5 && abs(other.y - one.y) < 1.5, "Está a \(other.x - one.x), \(other.y - one.y) píxeles de su sitio")
+    }
+
+    /// Written down for the system, a gesture goes through the same poses that SwiftUI would give it, and starts and ends at rest.
+    @Test(arguments: IconGesture.allCases) func aGestureIsWrittenDownWhole(gesture: IconGesture) throws {
+        let size = CGSize(width: 27, height: 22)
+        let script = gesture.script(of: size)
+        let poses = try #require(script.values as? [NSValue]).map(\.caTransform3DValue)
+        #expect(script.duration == gesture.duration && poses.count > 60)
+        #expect(poses.first.map(CATransform3DIsIdentity) == true && poses.last.map(CATransform3DIsIdentity) == true)
+        for (step, pose) in poses.enumerated() {
+            let drawn = gesture.transform(at: Double(step) / Double(poses.count - 1), of: size)
+            // The same corner in the same place, measured from the middle.
+            let corner = CGPoint.zero.applying(drawn)
+            let layered = CGPoint(x: -size.width / 2, y: -size.height / 2).applying(CATransform3DGetAffineTransform(pose))
+            #expect(hypot(layered.x + size.width / 2 - corner.x, layered.y + size.height / 2 - corner.y) < 0.001, "\(gesture) en el paso \(step)")
+        }
+        // Those behind in a group start later, and are back in time too.
+        let late = try #require(IconGesture.crowd.script(of: size, lag: IconGesture.followersLag).values as? [NSValue]).map(\.caTransform3DValue)
+        #expect(late.first.map(CATransform3DIsIdentity) == true && late.last.map(CATransform3DIsIdentity) == true)
+    }
+
+    /// It plays when it is told to once more, not for having been put there, and never with the movement reduced.
+    @Test func anIconOfTheHomePlaysOnceForEachCue() {
+        let icon = LivingSymbolView(frame: .zero)
+        icon.wear(SymbolSketch(symbol: "eye.fill", size: 20, scale: 3), inTwo: false)
+        icon.count(4, gesture: .blink)
+        #expect(!icon.isMoving)
+        icon.count(5, gesture: nil)
+        #expect(!icon.isMoving)
+        icon.count(5, gesture: .blink)
+        #expect(!icon.isMoving)
+        icon.count(6, gesture: .blink)
+        #expect(icon.isMoving)
     }
 
     /// The plate under an icon, painted once, against the four gradients it is made of, one over another.

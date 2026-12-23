@@ -732,7 +732,7 @@ struct GameTile: View {
                 .minimumScaleFactor(0.8)
             Text(enabled ? lexicon.adapt(kind.tagline) : "Mínimo \(kind.minimumPlayers) jugadores")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .multilineTextAlignment(.leading)
                 .lineLimit(typeSize > .xLarge ? 3 : 2)
         }

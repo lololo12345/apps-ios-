@@ -374,6 +374,21 @@ struct Workbench {
         }, times: 4)
     }
 
+    /// Half of the tiles of the home wait off the screen, and their glass answers all the same to whatever opens. Put out, does it still? And
+    /// how long does it take to light it again, once a finger lands on the picker?
+    @Test func whatGlassThatSleepsCosts() async throws {
+        let nothing = Color.clear, conductor = IconConductor()
+        func tile(_ kind: GameKind) -> GameTile { GameTile(kind: kind, mode: .normal, enabled: true, cue: conductor.cue(for: kind, in: .normal)) }
+        let tiles = GlassGroup(spacing: 4) { grid { tile($0) } }
+        note("   abrir  la peor  cerrar  la peor   (una hoja vacía, sobre…)")
+        try await open("16 fichas en un grupo", .sheet, over: tiles, nothing)
+        try await open("… con el cristal apagado", .sheet, over: tiles.environment(\.panesAsleep, true), nothing)
+        try await open("… que no existen", .sheet, over: nothing, nothing)
+        note("  apagar  la peor  encender la peor")
+        try await open("16 fichas en un grupo", .sleep, over: tiles, nothing)
+        try await open("… fuera de la pantalla", .sleep, over: tiles.offset(x: 600), nothing)
+    }
+
     /// Not a measure either: the same things with each pane round what it carries, and with each pane behind it. Two pictures of each, in dark
     /// and in light, next to the file of the bench: they must look the same.
     @Test func bothWaysOfLayingGlass() async throws {
@@ -633,7 +648,8 @@ private final class Door {
 
 /// Something that opens over what is there.
 private struct Doorway: ViewModifier {
-    enum Kind { case sheet, cover }
+    /// The last one opens nothing: the glass of the room is put out, and closing it lights it again.
+    enum Kind { case sheet, cover, sleep }
 
     let door: Door
     let kind: Kind
@@ -644,6 +660,7 @@ private struct Doorway: ViewModifier {
         switch kind {
         case .sheet: content.sheet(isPresented: $door.isOpen) { beyond }
         case .cover: content.fullScreenCover(isPresented: $door.isOpen) { beyond }
+        case .sleep: content.environment(\.panesAsleep, door.isOpen)
         }
     }
 }
@@ -802,10 +819,11 @@ extension Workbench {
         try await watch("la llama", Image(systemName: "flame.fill").font(.largeTitle).flameFlicker("flame.fill", rest: 0))
         try await watch("un gesto tras otro", gear.idleIconMotion(.fitting("gear"), rest: 0))
         try await watch("un grupo que salta", Image(systemName: "person.2.fill").font(.largeTitle).idleIconMotion(.crowd, rest: 0))
+        try await watch("la llama, movida por el sistema", LivingFlame(ink: Neon.crimson, rest: 0))
+        try await watch("… en un botón de iOS", BigButton(title: "Encender", symbol: "flame.fill") {})
+        try await watch("… en la barra de un juego Hot", GameScaffold(game: .dares, mode: .hot) { Color.clear } controls: { EmptyView() })
+        try await watch("… y SwiftUI se la lleva consigo", Restless { LivingFlame(ink: Neon.crimson, rest: 0).modifier(Nod(angle: $0 ? 90 : 0).ignoredByLayout()) })
         let words = ["Le toca a Ana", "Le toca a Leo"]
-        func turn<Changing: View>(_ name: String, @ViewBuilder _ changing: @escaping (Int) -> Changing) async throws {
-            try await watch(name, for: 1.6, Ticking(changing: changing))
-        }
         note("    aquí   detrás  fotogramas aquí: algo que cambia cada 0,8 s")
         try await turn("nada cambia") { _ in gear }
         try await turn("una frase") { Text(words[$0 % 2]).phrase($0) }
@@ -828,6 +846,44 @@ extension Workbench {
         try await turn("la lente de un selector") { count in
             GlassSegmented(options: PenaltyLevel.allCases, selection: .constant(PenaltyLevel.allCases[count % 3]), compact: true, title: \.title,
                            colors: { _ in [Neon.violet, Neon.cyan] }, identifier: { "banco.\($0.rawValue)" })
+        }
+    }
+
+    private func turn(_ name: String, @ViewBuilder _ changing: @escaping (Int) -> some View) async throws {
+        try await watch(name, for: 1.6, Ticking(changing: changing))
+    }
+
+    /// The icon of a button makes its gesture just as the next card is dealt: who moves the two of them, with an icon of SwiftUI's and with one that
+    /// the system moves, and whether the button can still come and go by itself.
+    @Test func whoMovesTheButtons() async throws {
+        func button(_ plays: Int, living: Bool) -> some View {
+            Button {} label: {
+                Label { Text("Siguiente") } icon: {
+                    if living {
+                        LivingIcon(symbol: "arrow.right", ink: .white, gesture: .fitting("arrow.right"), plays: plays)
+                    } else {
+                        Image(systemName: "arrow.right").iconMotion(.fitting("arrow.right"), trigger: plays)
+                    }
+                }
+                .font(.headline)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+            }
+            .buttonStyle(.glassProminent)
+        }
+        let card = PromptCardView(text: "Yo nunca he cantado en un karaoke", colors: [Neon.violet, Neon.cyan], eyebrow: "Yo nunca", symbol: "wineglass.fill")
+        for living in [false, true] {
+            note("    aquí   detrás  fotogramas aquí: un botón cada 0,8 s, con su icono \(living ? "movido por el sistema" : "de SwiftUI")")
+            try await turn("hace su gesto") { button($0, living: living) }
+            try await turn("… mientras se reparte una carta") { count in
+                VStack { ZStack { card.id(count).transition(.deal(reduceMotion: false)) }; button(count, living: living) }
+            }
+            try await turn("entra y sale") { button(0, living: living).id($0).transition(.controls(calm: false)) }
+            try await turn("dos juntos hacen su gesto") { count in ButtonRow { button(count, living: living); button(count, living: living) } }
+            try await turn("dos juntos entran y salen") { count in
+                ButtonRow { button(0, living: living); button(0, living: living) }.id(count).transition(.controls(calm: false))
+            }
+            try await watch("crece y mengua", Restless { button(0, living: living).scaleEffect($0 ? 1.08 : 1) })
         }
     }
 

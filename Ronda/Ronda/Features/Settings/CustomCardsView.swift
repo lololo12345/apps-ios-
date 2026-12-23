@@ -120,18 +120,10 @@ private struct NewCardField: View {
                         }
                     }
                     .accessibilityIdentifier("custom.field")
-                Button {
-                    add(draft)
-                } label: {
-                    Image(systemName: "plus").font(.headline).frame(width: 22, height: 22)
-                        .iconMotion(.turn, trigger: added)
-                }
-                .buttonStyle(.glassProminent)
-                .buttonBorderShape(.circle)
-                .tint(Neon.magenta)
-                .disabled(CustomCardRules.normalize(draft, for: game) == nil)
-                .accessibilityLabel("Añadir")
-                .accessibilityIdentifier("custom.add")
+                AddButton(tint: Neon.magenta, added: added) { add(draft) }
+                    .disabled(CustomCardRules.normalize(draft, for: game) == nil)
+                    .accessibilityLabel("Añadir")
+                    .accessibilityIdentifier("custom.add")
             }
             .modifier(ShakeEffect(shakes: shakes, amplitude: calmMotion ? 0 : 8))
             if rejected != nil {
@@ -227,7 +219,7 @@ private struct CustomCardList: View {
                      tint: Neon.violet, lineInset: 0) {
             if cards.isEmpty {
                 Text("Aún no has escrito ninguna para este juego.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             ForEach(cards.prefix(shown)) { card in
@@ -431,7 +423,7 @@ struct PasteCardsSheet: View {
                          footer: repeatedNote(batch.repeated), tint: Neon.violet, lineInset: 0) {
                 if batch.cards.isEmpty {
                     Text("Todas estaban ya en este juego.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 ForEach(Array(batch.cards.prefix(Self.previewCount).enumerated()), id: \.offset) { _, card in
@@ -442,7 +434,7 @@ struct PasteCardsSheet: View {
                 if batch.cards.count > Self.previewCount {
                     Text("…y \(batch.cards.count - Self.previewCount) más")
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }

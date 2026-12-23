@@ -18,10 +18,18 @@ public struct CGAffineTransform: Equatable, Sendable {
     public func rotated(by angle: CGFloat) -> CGAffineTransform { self }
     public func inverted() -> CGAffineTransform { self }
 }
+extension CGPoint { public func applying(_ t: CGAffineTransform) -> CGPoint { self } }
 public struct CATransform3D: Sendable {
     public var m34: CGFloat = 0
 }
 public let CATransform3DIdentity = CATransform3D()
+public func CATransform3DMakeAffineTransform(_ m: CGAffineTransform) -> CATransform3D { CATransform3D() }
+public func CATransform3DGetAffineTransform(_ t: CATransform3D) -> CGAffineTransform { .identity }
+public func CATransform3DIsIdentity(_ t: CATransform3D) -> Bool { true }
+extension NSValue {
+    public convenience init(caTransform3D t: CATransform3D) { self.init(bytes: [0], objCType: "c") }
+    public var caTransform3DValue: CATransform3D { CATransform3D() }
+}
 public func CATransform3DRotate(_ t: CATransform3D, _ angle: CGFloat, _ x: CGFloat, _ y: CGFloat, _ z: CGFloat) -> CATransform3D { t }
 public func CATransform3DTranslate(_ t: CATransform3D, _ tx: CGFloat, _ ty: CGFloat, _ tz: CGFloat) -> CATransform3D { t }
 public func CATransform3DScale(_ t: CATransform3D, _ sx: CGFloat, _ sy: CGFloat, _ sz: CGFloat) -> CATransform3D { t }
@@ -118,6 +126,7 @@ public final class UIColor: NSObject, @unchecked Sendable {
     public init(red: CGFloat, green: CGFloat, blue: CGFloat, alpha: CGFloat) {}
     public init(hue: CGFloat, saturation: CGFloat, brightness: CGFloat, alpha: CGFloat) {}
     public init(white: CGFloat, alpha: CGFloat) {}
+    public init(cgColor: CGColor) {}
     public init(dynamicProvider: @escaping @Sendable (UITraitCollection) -> UIColor) {}
     public init(_ color: AnyHashable) {}
     public static let white = UIColor(white: 1, alpha: 1), black = UIColor(white: 0, alpha: 1), clear = UIColor(white: 0, alpha: 0)
@@ -147,6 +156,18 @@ public final class UIImage: NSObject, @unchecked Sendable {
     public init?(data: Data) { nil }
     public init(cgImage: CGImage, scale: CGFloat, orientation: Orientation) {}
     public enum Orientation: Int, Sendable { case up, down, left, right, upMirrored, downMirrored, leftMirrored, rightMirrored }
+    public final class SymbolConfiguration: NSObject {
+        public init(pointSize: CGFloat, weight: UIImage.SymbolWeight) {}
+        public init(paletteColors: [UIColor]) {}
+        public func applying(_ other: SymbolConfiguration) -> SymbolConfiguration { self }
+    }
+    public enum SymbolWeight: Int, Sendable { case unspecified, ultraLight, thin, light, regular, medium, semibold, bold, heavy, black }
+    public enum RenderingMode: Int, Sendable { case automatic, alwaysOriginal, alwaysTemplate }
+    public init?(systemName: String, withConfiguration configuration: SymbolConfiguration?) { nil }
+    public func withTintColor(_ color: UIColor, renderingMode: RenderingMode) -> UIImage { self }
+    public func withRenderingMode(_ mode: RenderingMode) -> UIImage { self }
+    public var alignmentRectInsets: UIEdgeInsets { .init() }
+    public func draw(at point: CGPoint) {}
     public var size: CGSize { .zero }
     public var scale: CGFloat { 1 }
     public var imageOrientation: Orientation { .up }
@@ -154,14 +175,23 @@ public final class UIImage: NSObject, @unchecked Sendable {
     public func draw(in rect: CGRect) {}
     public func pngData() -> Data? { nil }
 }
-public final class UIGraphicsImageRendererFormat: NSObject { public override init() {}; public var scale: CGFloat = 1; public var opaque = false }
-public final class UIGraphicsImageRendererContext: NSObject { public func fill(_ rect: CGRect) {} }
+public final class UIGraphicsImageRendererFormat: NSObject {
+    public enum Range: Int, Sendable { case unspecified, automatic, extended, standard }
+    public override init() {}
+    public var scale: CGFloat = 1
+    public var opaque = false
+    public var preferredRange = Range.automatic
+}
+public final class UIGraphicsImageRendererContext: NSObject { public func fill(_ rect: CGRect) {}; public var cgContext: CGContext { fatalError() } }
 public final class UIGraphicsImageRenderer: NSObject {
     public init(size: CGSize) {}
     public init(size: CGSize, format: UIGraphicsImageRendererFormat) {}
     public func image(actions: (UIGraphicsImageRendererContext) -> Void) -> UIImage { UIImage(data: Data())! }
 }
 open class CALayer: NSObject {
+    public var contents: Any? { get { nil } set {} }
+    public func removeFromSuperlayer() {}
+    public func render(in context: CGContext) {}
     public var sublayers: [CALayer]? { get { nil } set {} }
     public override init() { super.init() }
     public var frame: CGRect { get { .zero } set {} }
@@ -200,6 +230,7 @@ public struct CAMediaTimingFunctionName: Sendable { public static let linear = S
 public final class CAMediaTimingFunction: NSObject { public init(name: CAMediaTimingFunctionName) {} }
 open class CAAnimation: NSObject {
     public var duration: CFTimeInterval { get { 0 } set {} }
+    public var speed: Float { get { 1 } set {} }
     public var beginTime: CFTimeInterval { get { 0 } set {} }
     public var repeatDuration: CFTimeInterval { get { 0 } set {} }
     public var fillMode: CAMediaTimingFillMode { get { .removed } set {} }
@@ -208,6 +239,13 @@ open class CAAnimation: NSObject {
     public var preferredFrameRateRange: CAFrameRateRange { get { CAFrameRateRange(minimum: 0, maximum: 0) } set {} }
 }
 public struct CAFrameRateRange: Sendable { public init(minimum: Float, maximum: Float, preferred: Float? = nil) {} }
+public struct CAAnimationCalculationMode: Sendable, Equatable { public static let linear = Self(), discrete = Self(), cubic = Self(), paced = Self() }
+public final class CAKeyframeAnimation: CAAnimation {
+    public init(keyPath: String?) { super.init() }
+    public var values: [Any]? { get { nil } set {} }
+    public var keyTimes: [NSNumber]? { get { nil } set {} }
+    public var calculationMode: CAAnimationCalculationMode { get { .linear } set {} }
+}
 @MainActor public final class UIUpdateInfo: NSObject { public nonisolated override init() {}; public var modelTime: TimeInterval { 0 } }
 @MainActor public final class UIUpdateLink: NSObject {
     public init(view: UIView) {}
@@ -236,7 +274,7 @@ public final class UIBezierPath: NSObject {
     public var layer: CALayer { CALayer() }
     public var traitCollection: UITraitCollection { UITraitCollection(userInterfaceStyle: .dark) }
     public nonisolated override init() { super.init() }
-    public nonisolated init(frame: CGRect) { super.init() }
+    public init(frame: CGRect) { super.init() }
     public var isMultipleTouchEnabled: Bool { get { false } set {} }
     public var backgroundColor: UIColor? { get { nil } set {} }
     public var bounds: CGRect { get { .zero } set {} }
@@ -277,6 +315,8 @@ public final class UIBezierPath: NSObject {
 @MainActor open class UIViewController: UIResponder {
     public var viewIfLoaded: UIView? { nil }
     public var view: UIView! { get { nil } set {} }
+    public var traitCollection: UITraitCollection { UITraitCollection(userInterfaceStyle: .dark) }
+    public var overrideUserInterfaceStyle: UIUserInterfaceStyle { get { .unspecified } set {} }
 }
 @MainActor public final class UIViewPropertyAnimator: NSObject {
     public init(duration: TimeInterval, controlPoint1: CGPoint, controlPoint2: CGPoint, animations: (() -> Void)? = nil) {}

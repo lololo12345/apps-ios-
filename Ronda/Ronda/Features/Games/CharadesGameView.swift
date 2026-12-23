@@ -99,14 +99,14 @@ struct CharadesGameView: View {
                 if !peeking {
                     Label("Palabra oculta", systemImage: "eye.slash.fill")
                         .font(.title3.weight(.bold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                         .transition(.opacity)
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 110)
             Text(hint)
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .multilineTextAlignment(.center)
                 .phrase(hint)
         }
@@ -125,7 +125,7 @@ struct CharadesGameView: View {
             Text(detail)
                 .font(.title3.weight(.semibold))
                 .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
         }
         .frame(maxWidth: .infinity, minHeight: 260)
         .neonCard(colors, padding: 26)

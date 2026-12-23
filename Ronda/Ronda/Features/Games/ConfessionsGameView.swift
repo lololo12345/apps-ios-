@@ -102,7 +102,7 @@ struct ConfessionsGameView: View {
                 .minimumScaleFactor(0.6)
             Text("Que nadie lea lo que escribe.")
                 .font(.callout)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
         }
         .frame(maxWidth: .infinity, minHeight: 240)
         .neonCard(colors, padding: 24)
@@ -138,7 +138,7 @@ struct ConfessionsGameView: View {
             Eyebrow("Confesión \(index + 1) de \(shuffled.count)", colors: colors)
             Text(lexicon.adapt(prompt))
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .multilineTextAlignment(.center)
             Text("«\(confession?.text ?? "")»")
                 .font(.system(largeCards ? .largeTitle : .title, design: .rounded, weight: .bold))
@@ -322,7 +322,7 @@ private struct ConfessionEntry: View {
             .accessibilityIdentifier("confess.field")
         Text("\(draft.text.count)/\(Confession.maxLength) · Nadie sabrá que es tuya… si no te pillan.")
             .font(.caption)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.quiet)
             .monospacedDigit()
     }
 }

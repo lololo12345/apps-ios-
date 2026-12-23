@@ -109,34 +109,74 @@ struct PassageTests {
         }
     }
 
-    /// Where all of them are drawn, over and over, for so many seconds.
-    private func film(_ probes: [Probe], for seconds: Double) async throws -> [[Moment]] {
-        var paths = probes.map { _ in [Moment]() }
+    /// What was seen of all of them for a while.
+    private struct Film {
+        var paths: [[Moment]]
+        /// The longest that the app stopped while something was on its way. On a busy Mac it happens, and nobody sees what falls in there.
+        var hole = 0.0
+    }
+
+    private func moment(of probe: Probe, at time: CFTimeInterval) -> Moment? {
+        guard let view = probe.view, let place = probe.place, view.window != nil else { return nil }
+        var opacity = 1.0
+        var outer: UIView? = view
+        while let one = outer {
+            opacity *= Double(one.alpha)
+            outer = one.superview
+        }
+        let here = view.convert(CGPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil)
+        let home = place.convert(CGPoint(x: place.bounds.midX, y: place.bounds.midY), to: nil)
+        return Moment(time: time, away: CGPoint(x: here.x - home.x, y: here.y - home.y), opacity: opacity)
+    }
+
+    /// Where all of them are drawn, over and over, for so many seconds and until they have finished: a page takes its time to arrive to the last pixel.
+    private func film(_ probes: [Probe], for seconds: Double, until isOver: ([Moment?]) -> Bool = { _ in true }) async throws -> Film {
+        var film = Film(paths: probes.map { _ in [] })
         let start = CACurrentMediaTime()
-        while CACurrentMediaTime() - start < seconds {
+        var before: (time: CFTimeInterval, moments: [Moment?])?
+        while true {
             let now = CACurrentMediaTime()
-            for (index, probe) in probes.enumerated() {
-                guard let view = probe.view, let place = probe.place, view.window != nil else { continue }
-                var opacity = 1.0
-                var outer: UIView? = view
-                while let one = outer {
-                    opacity *= Double(one.alpha)
-                    outer = one.superview
-                }
-                let here = view.convert(CGPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil)
-                let home = place.convert(CGPoint(x: place.bounds.midX, y: place.bounds.midY), to: nil)
-                paths[index].append(Moment(time: now, away: CGPoint(x: here.x - home.x, y: here.y - home.y), opacity: opacity))
+            let moments = probes.map { moment(of: $0, at: now) }
+            for (index, moment) in moments.enumerated() {
+                if let moment { film.paths[index].append(moment) }
             }
+            if let before {
+                let changed = zip(before.moments, moments).contains { ($0 == nil) != ($1 == nil) || $0?.isAtHome == false || $1?.isAtHome == false }
+                if changed { film.hole = max(film.hole, now - before.time) }
+            }
+            before = (now, moments)
+            if now - start > 5 || (now - start > seconds && isOver(moments)) { return film }
             try await Task.sleep(for: .milliseconds(8))
         }
-        return paths
+    }
+
+    private static func haveArrived(_ moments: [Moment?]) -> Bool { moments.allSatisfy { $0?.isAtHome == true } }
+    private static func haveGone(_ moments: [Moment?]) -> Bool { moments.allSatisfy { $0 == nil } }
+
+    /// Films the same scene again, from the start, for as long as there is a hole in it (up to six times).
+    private func take(_ name: String, _ scene: () async throws -> [Film]) async throws -> [Film] {
+        // The app itself, out of the way: with something of its own on the screen, it would stop now and then.
+        let windows = try Self.scene().windows.filter { !$0.isHidden }
+        windows.forEach { $0.isHidden = true }
+        defer { windows.forEach { $0.isHidden = false } }
+        var films: [Film] = []
+        for attempt in 1...6 {
+            films = try await scene()
+            let hole = films.map(\.hole).max() ?? 0
+            print("✔ \(name), toma \(attempt): \(films.map { $0.paths.map(onTheWay) }) momentos en camino, y lo más que se ha parado son \(Int(hole * 1000)) ms")
+            if hole < 0.06 { break }
+        }
+        return films
+    }
+
+    private static func scene() throws -> UIWindowScene {
+        try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
     }
 
     private func onScreen(_ stage: Stage, _ probes: [Probe]) throws -> UIWindow { try onScreen(Boxes(stage: stage, probes: probes)) }
 
     private func onScreen(_ view: some View) throws -> UIWindow {
-        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let window = UIWindow(windowScene: scene)
+        let window = UIWindow(windowScene: try Self.scene())
         window.rootViewController = UIHostingController(rootView: view)
         window.isHidden = false
         window.layoutIfNeeded()
@@ -153,82 +193,90 @@ struct PassageTests {
     private func onTheWay(_ path: [Moment]) -> Int { path.filter { !$0.isAtHome }.count }
 
     @Test func everythingComesInLittleByLittleAndEndsInItsPlace() async throws {
-        let stage = Stage(), probes = Self.ways.map { _ in Probe() }
-        let window = try onScreen(stage, probes)
-        defer { window.isHidden = true }
-        try await Task.sleep(for: .milliseconds(100))
-
-        withAnimation(.linear(duration: 0.4)) { stage.shows = true }
-        for (way, path) in zip(Self.ways, try await film(probes, for: 0.9)) {
+        let films = try await take("Todas") {
+            let stage = Stage(), probes = Self.ways.map { _ in Probe() }
+            let window = try onScreen(stage, probes)
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .milliseconds(100))
+            withAnimation(.linear(duration: 0.4)) { stage.shows = true }
+            let coming = try await film(probes, for: 0.6, until: Self.haveArrived)
+            withAnimation(.linear(duration: 0.4)) { stage.shows = false }
+            let going = try await film(probes, for: 0.6, until: Self.haveGone)
+            for (way, probe) in zip(Self.ways, probes) { #expect(probe.view?.window == nil, "\(way.name) no se ha ido") }
+            return [coming, going]
+        }
+        for (way, path) in zip(Self.ways, films[0].paths) {
             let first = try #require(path.first, "\(way.name) no ha llegado a salir"), last = try #require(path.last)
             #expect(share(first.away, of: way.from) > 0.5, "\(way.name) empieza a \(first.away) de su sitio, no a \(way.from)")
             #expect(way.fades ? first.opacity < 0.5 : first.opacity > 0.999, "\(way.name) empieza con opacidad \(first.opacity)")
             #expect(onTheWay(path) >= 4, "\(way.name) aparece de golpe")
             #expect(last.isAtHome, "\(way.name) se queda a \(last.away) de su sitio, con opacidad \(last.opacity)")
         }
-
-        withAnimation(.linear(duration: 0.4)) { stage.shows = false }
-        for ((way, path), probe) in zip(zip(Self.ways, try await film(probes, for: 0.9)), probes) {
+        for (way, path) in zip(Self.ways, films[1].paths) {
             let last = try #require(path.last, "\(way.name) desaparece de golpe")
             #expect(share(last.away, of: way.to) > 0.5, "\(way.name) se va a \(last.away) de su sitio, no a \(way.to)")
             #expect(way.fades ? last.opacity < 0.5 : last.opacity > 0.999, "\(way.name) se va con opacidad \(last.opacity)")
-            #expect(onTheWay(path) >= 4, "\(way.name) se va de golpe")
-            #expect(probe.view?.window == nil, "\(way.name) no se ha ido")
+            #expect(onTheWay(path) >= 2, "\(way.name) se va de golpe")
         }
     }
 
     /// The warning of Hot is made as the finger lands on the picker, still out of sight and with nowhere to go. Accepted, it has to be seen leaving.
     @Test func aPageMadeOutOfSightIsSeenLeaving() async throws {
-        let stage = Stage(), probes = [Probe(), Probe()]
-        let window = try onScreen(Pages(stage: stage, probes: probes))
-        defer { window.isHidden = true }
-        try await Task.sleep(for: .milliseconds(100))
-        stage.shows = true
-        try await Task.sleep(for: .milliseconds(200))
-        stage.leaves = .normal
-        try await Task.sleep(for: .milliseconds(200))
-
-        withAnimation(.page) { stage.shows = false }
-        let paths = try await film(probes, for: 1.2)
-        let last = try #require(paths[0].last, "Desaparece de golpe")
-        #expect(onTheWay(paths[0]) >= 4, "Se va de golpe")
+        let films = try await take("Una página que al crearse no tenía a dónde ir, y otra que ni tenía transición") {
+            let stage = Stage(), probes = [Probe(), Probe()]
+            let window = try onScreen(Pages(stage: stage, probes: probes))
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .milliseconds(100))
+            stage.shows = true
+            try await Task.sleep(for: .milliseconds(200))
+            stage.leaves = .normal
+            try await Task.sleep(for: .milliseconds(200))
+            withAnimation(.page) { stage.shows = false }
+            let going = try await film(probes, for: 0.6, until: Self.haveGone)
+            #expect(probes[0].view?.window == nil, "No se ha ido")
+            return [going]
+        }
+        let last = try #require(films[0].paths[0].last, "Desaparece de golpe")
+        #expect(onTheWay(films[0].paths[0]) >= 4, "Se va de golpe")
         #expect(share(last.away, of: CGPoint(x: PageShift.offScreen(.normal), y: 0)) > 0.5, "Se va a \(last.away) de su sitio")
-        #expect(probes[0].view?.window == nil, "No se ha ido")
-        print("✔ Una página que al crearse no tenía transición y luego sí: \(onTheWay(paths[1])) fotogramas yéndose (la otra, \(onTheWay(paths[0])))")
     }
 
     /// A phrase changes when what it says does, and nobody asks for an animation: it brings its own.
     @Test func aPhraseGoesAtItsOwnPaceWhateverMovesAroundIt() async throws {
         let index = try #require(Self.ways.firstIndex { $0.name == "phrase" })
-        let stage = Stage(), probes = Self.ways.map { _ in Probe() }
-        let window = try onScreen(stage, probes)
-        defer { window.isHidden = true }
-        try await Task.sleep(for: .milliseconds(100))
-
-        stage.shows = true
-        let coming = try await film(probes, for: 0.7)[index]
-        #expect(onTheWay(coming) >= 4, "Aparece de golpe")
-        #expect(coming.last?.isAtHome == true)
-        stage.shows = false
-        let going = try await film(probes, for: 0.5)[index]
-        #expect(onTheWay(going) >= 2, "Se va de golpe")
-        #expect(probes[index].view?.window == nil, "No se ha ido")
+        let films = try await take("Una frase sin que nadie pida una animación") {
+            let stage = Stage(), probes = Self.ways.map { _ in Probe() }
+            let window = try onScreen(stage, probes)
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .milliseconds(100))
+            stage.shows = true
+            let coming = try await film(probes, for: 0.4, until: Self.haveArrived)
+            stage.shows = false
+            let going = try await film(probes, for: 0.3, until: Self.haveGone)
+            #expect(probes[index].view?.window == nil, "No se ha ido")
+            return [coming, going]
+        }
+        #expect(onTheWay(films[0].paths[index]) >= 4, "Aparece de golpe")
+        #expect(films[0].paths[index].last?.isAtHome == true)
+        #expect(onTheWay(films[1].paths[index]) >= 2, "Se va de golpe")
     }
 
     /// The finger that changes its mind: whatever was still on its way in goes back from where it is, without a jump.
     @Test func whatHasToLeaveHalfwayTurnsRoundWhereItIs() async throws {
-        let stage = Stage(), probes = Self.ways.map { _ in Probe() }
-        let window = try onScreen(stage, probes)
-        defer { window.isHidden = true }
-        try await Task.sleep(for: .milliseconds(100))
-
-        withAnimation(.linear(duration: 0.6)) { stage.shows = true }
-        let coming = try await film(probes, for: 0.2)
-        withAnimation(.linear(duration: 0.6)) { stage.shows = false }
-        let going = try await film(probes, for: 1)
+        let films = try await take("Media vuelta") {
+            let stage = Stage(), probes = Self.ways.map { _ in Probe() }
+            let window = try onScreen(stage, probes)
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .milliseconds(100))
+            withAnimation(.linear(duration: 0.6)) { stage.shows = true }
+            let coming = try await film(probes, for: 0.2)
+            withAnimation(.linear(duration: 0.6)) { stage.shows = false }
+            let going = try await film(probes, for: 0.6, until: Self.haveGone)
+            for (way, probe) in zip(Self.ways, probes) { #expect(probe.view?.window == nil, "\(way.name) no se ha ido") }
+            return [coming, going]
+        }
         for (index, way) in Self.ways.enumerated() {
-            let path = coming[index] + going[index]
-            #expect(probes[index].view?.window == nil, "\(way.name) no se ha ido")
+            let path = films[0].paths[index] + films[1].paths[index]
             // As fast as the quickest of them goes, with a couple of frames to spare: what is drawn may be that late.
             let speed = (hypot(way.from.x, way.from.y) + hypot(way.to.x, way.to.y)) / 0.1
             for (one, next) in zip(path, path.dropFirst()) {

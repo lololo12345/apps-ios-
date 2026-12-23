@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Liquid Glass segmented control: a clear glass track and a coloured lens that glides, with a little bounce,
+/// Liquid Glass segmented control: a clear glass track (a groove, in a card) and a coloured lens that glides, with a little bounce,
 /// to the chosen option, or follows the finger when dragged (see `LensTrack`). Used for Normal ⇄ Hot, Suave ⇄ Fiesta
 /// and the choices in Ajustes.
 struct GlassSegmented<Value: Hashable & Identifiable>: View {
@@ -80,7 +80,7 @@ struct LensTone: ViewModifier {
                 // already there: coming in only then, the word would blink as the lens lands.
                 content.iconInk(onLens).transition(.opacity)
             } else {
-                content.iconInk(Color.secondary).transition(.opacity)
+                content.iconInk(.quiet).transition(.opacity)
             }
             if magnified {
                 content.iconInk(Color.primary).transition(.opacity)
@@ -90,7 +90,8 @@ struct LensTone: ViewModifier {
 }
 
 /// The coloured lens under the chosen option. Lifted (dragged, or on its way to a tapped option), the clear bubble goes on it
-/// and it keeps only a hint of its colour, like the iOS 26 switches.
+/// and it keeps only a hint of its colour, like the iOS 26 switches. It is only painted: the glass is that of the track, and that of the
+/// bubble while it flies. With a pane of its own it threw a grey shadow inside the track, and turned the clear bubble milky.
 private struct GlassLens: View {
     let colors: [Color]
     var lifted = false
@@ -98,9 +99,8 @@ private struct GlassLens: View {
     var body: some View {
         let first = colors.first ?? Neon.violet
         let last = colors.last ?? first
-        // All the colour is painted over the glass, once for each option. On the way to another one the first fades into the
-        // second, in the air it fades almost away and it pours back in as the lens lands. Glass that changes its own tint does
-        // it at once, in a flash.
+        // Painted once for each option. On the way to another one the first fades into the second, in the air it fades almost away
+        // and it pours back in as the lens lands. Glass that changes its own tint does it at once, in a flash.
         ZStack {
             Capsule()
                 .fill(LinearGradient(colors: [first.opacity(0.87), last.mix(with: first, by: 0.36).opacity(0.94)],
@@ -113,7 +113,6 @@ private struct GlassLens: View {
             Rim([.white.opacity(0.7), .white.opacity(0.08)], in: .capsule, from: .top, to: .bottom)
                 .opacity(lifted ? 0 : 1)
         }
-        .glassPane(in: .capsule)
         .allowsHitTesting(false)
     }
 }
@@ -225,7 +224,7 @@ struct RowLabel: View {
                 if let detail {
                     Text(detail)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -242,12 +241,12 @@ struct LinkRow<Destination: View>: View {
     @ViewBuilder let destination: () -> Destination
 
     var body: some View {
-        NavigationLink(destination: destination) {
+        NavigationLink(destination: { destination().offPane() }) {
             HStack(spacing: 8) {
                 RowLabel(title: title, symbol: symbol, colors: colors)
                 Spacer(minLength: 8)
                 if let value {
-                    Text(value).foregroundStyle(.secondary)
+                    Text(value).foregroundStyle(.quiet)
                 }
                 Image(systemName: "chevron.right")
                     .font(.footnote.weight(.bold))

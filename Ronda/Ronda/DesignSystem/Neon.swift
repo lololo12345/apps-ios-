@@ -33,6 +33,18 @@ enum Neon {
     /// a shape filled with `Color.primary` (or `.primary`) into a veil that can hardly be seen.
     static let mark = adaptive(dark: 0xFFFFFF, light: 0x07060D)
 
+    /// What matters less, over a pane of glass: the ink iOS gives to `.secondary` inside the glass (see `QuietInk`).
+    static let quiet = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark ? UIColor.white.withAlphaComponent(0.64) : UIColor.black.withAlphaComponent(0.6)
+    })
+    /// A pane that lies on another is a groove in its glass: a shade darker, with the light on its edge (see `GlassPane`).
+    static let groove = Color(uiColor: UIColor { traits in
+        UIColor.black.withAlphaComponent(traits.userInterfaceStyle == .dark ? 0.16 : 0.03)
+    })
+    static let grooveEdge = Color(uiColor: UIColor { traits in
+        UIColor.white.withAlphaComponent(traits.userInterfaceStyle == .dark ? 0.11 : 0.6)
+    })
+
     static func accent(for mode: PartyMode) -> Color { mode == .hot ? crimson : violet }
 
     private static func adaptive(dark: UInt32, light: UInt32, lightOpacity: CGFloat = 1) -> Color {
@@ -130,6 +142,10 @@ extension EnvironmentValues {
     @Entry var paintedPanes = false
     /// Several panes are drawn in a single pass here (`GlassGroup`).
     @Entry var panesTogether = false
+    /// Nobody can see the panes here: their glass is put out, and only what they carry is left.
+    @Entry var panesAsleep = false
+    /// This lies on a pane, whose glass is behind it: another pane here would be glass over glass (see `GlassPane`).
+    @Entry var onPane = false
     /// Ajustes → Letra grande en las cartas.
     @Entry var largeCards = false
     /// Ajustes → Luz tenue: the coloured lights behind and under everything glow much less.
@@ -340,6 +356,9 @@ enum Metrics {
 /// It lies behind what it carries, and never goes round it (`content.glassEffect`). Both look the same, but whatever is inside the glass
 /// belongs to it: iOS puts together in the main thread every frame of anything that moves there, however small it is, and draws all of its
 /// words again whenever a sheet comes up or goes down. Behind it, the glass is only one more thing on the screen.
+///
+/// On another pane (the track of a picker in a card, a label, a field) it is a groove in the glass of that one, and only painted. Glass over
+/// glass throws a grey shadow on the very card it belongs to, and each one costs as much as the card.
 private struct GlassPane<S: Shape>: ViewModifier {
     let tint: Color?
     let shape: S
@@ -349,16 +368,19 @@ private struct GlassPane<S: Shape>: ViewModifier {
     var bare = false
     @Environment(\.paintedPanes) private var painted
     @Environment(\.panesTogether) private var together
+    @Environment(\.panesAsleep) private var asleep
+    @Environment(\.onPane) private var nested
 
     func body(content: Content) -> some View {
-        if together && !painted {
+        if together && !painted && !nested {
             // A group draws all of its glass over everything else it holds: what a pane carries has to be part of it.
             content.glassEffect(glass, in: shape)
         } else {
             content
+                .environment(\.onPane, true)
                 .background {
                     // Switching from one to the other in the middle of a game loses nothing: what it carries stays the same.
-                    if painted { paint } else { Color.clear.glassEffect(glass, in: shape) }
+                    if nested { groove } else if painted { paint } else { Color.clear.glassEffect(glass, in: shape) }
                 }
                 // A finger finds the whole pane, not only what is written on it.
                 .contentShape(shape)
@@ -366,6 +388,7 @@ private struct GlassPane<S: Shape>: ViewModifier {
     }
 
     private var glass: Glass {
+        guard !asleep else { return .identity }
         guard let tint else { return .regular }
         return .regular.tint(tint)
     }
@@ -377,6 +400,27 @@ private struct GlassPane<S: Shape>: ViewModifier {
             shape.fill(tint ?? Color.primary.opacity(bare ? 0 : 0.08))
         }
     }
+
+    private var groove: some View {
+        ZStack {
+            shape.fill(Neon.groove)
+            if let tint { shape.fill(tint) }
+            shape.stroke(Neon.grooveEdge, lineWidth: 0.8)
+        }
+    }
+}
+
+/// The ink of what matters less: a hint, an option nobody has chosen. It is iOS's own `.secondary`, but over a pane as strong as iOS makes it
+/// inside the glass. The panes lie behind what they carry here (see `GlassPane`), so iOS can't tell that those words are on one, and in
+/// light mode they were too pale to be read at a glance.
+struct QuietInk: ShapeStyle {
+    func resolve(in environment: EnvironmentValues) -> Color {
+        environment.onPane ? Neon.quiet : .secondary
+    }
+}
+
+extension ShapeStyle where Self == QuietInk {
+    static var quiet: QuietInk { QuietInk() }
 }
 
 /// Several panes of glass drawn in a single pass instead of one each. Those that touch melt into one another, so its spacing stays under
@@ -385,6 +429,7 @@ private struct GlassPane<S: Shape>: ViewModifier {
 struct GlassGroup<Content: View>: View {
     let spacing: CGFloat
     let content: Content
+    @Environment(\.onPane) private var onPane
 
     init(spacing: CGFloat, @ViewBuilder content: () -> Content) {
         self.spacing = spacing
@@ -392,7 +437,12 @@ struct GlassGroup<Content: View>: View {
     }
 
     var body: some View {
-        GlassEffectContainer(spacing: spacing) { content.environment(\.panesTogether, true) }
+        if onPane {
+            // Grooves in the glass of a card: there is nothing to put together.
+            content
+        } else {
+            GlassEffectContainer(spacing: spacing) { content.environment(\.panesTogether, true) }
+        }
     }
 }
 
@@ -541,6 +591,9 @@ struct TwoToneCard: ViewModifier {
 }
 
 extension View {
+    /// A screen that opens from something on a pane (a row of Ajustes) lies on no pane itself, but it would hear so from the row.
+    func offPane() -> some View { environment(\.onPane, false) }
+
     /// Liquid Glass behind the view, tinted or clear; painted with Efectos ligeros.
     func glassPane(_ tint: Color? = nil, in shape: some Shape, solid: Bool = false) -> some View {
         modifier(GlassPane(tint: tint, shape: shape, solid: solid))

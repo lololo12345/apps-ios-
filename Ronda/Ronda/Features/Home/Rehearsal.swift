@@ -28,8 +28,8 @@ enum Rehearsal {
     static func pieces(games: [ActiveGame]) -> [Piece] {
         let plays = games.map { game in Piece("juego \(game.kind.rawValue)") { GameRouter(game: game) } }
         let players = [Piece("jugadores: lista") { PlayersView() }, Piece("jugadores") { HomeSheet(sheet: .players) {} }]
+        // The whole sheet comes last: by then most of it is known.
         let settings = [
-            Piece("ajustes") { HomeSheet(sheet: .settings) {} },
             Piece("ajustes: aspecto") { AppearanceSettings() },
             Piece("ajustes: juego") { GameSettings() },
             Piece("ajustes: sorbos") { PenaltySettings() },
@@ -41,6 +41,7 @@ enum Rehearsal {
             Piece("ajustes: restablecer") { ResetSettings() },
             Piece("ajustes: propinas") { TipJarSection() },
             Piece("ajustes: responsabilidad") { ResponsibilitySettings() },
+            Piece("ajustes") { HomeSheet(sheet: .settings) {} },
         ]
         let score = [Piece("marcador") { HomeSheet(sheet: .scoreboard) {} }]
         return [Array(plays.prefix(1)), players, Array(plays.dropFirst().prefix(5)), settings, score, Array(plays.dropFirst(6))].flatMap { $0 }
@@ -61,7 +62,10 @@ enum Rehearsal {
     static func rehearse(_ piece: Piece, session: PartySession, tips: TipJar) {
         let host = UIHostingController(rootView: piece.view().displaySettings(session).environment(session).environment(tips)
             .modelContainer(CardStore.container))
-        // To say how big it would be, it has to put itself together.
-        _ = host.sizeThatFits(in: CGSize(width: 402, height: 874))
+        // As dark and as big as it is going to be: the night, the rims and the plates it paints are kept, and will be the right ones.
+        let window = UIApplication.shared.frontWindow
+        host.overrideUserInterfaceStyle = window?.traitCollection.userInterfaceStyle ?? .unspecified
+        // To say how much room it takes, it has to put itself together.
+        _ = host.sizeThatFits(in: window?.bounds.size ?? CGSize(width: 402, height: 874))
     }
 }

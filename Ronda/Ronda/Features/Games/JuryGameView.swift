@@ -84,7 +84,7 @@ struct JuryGameView: View {
                 .minimumScaleFactor(0.6)
             Text("Su voto es secreto: que nadie mire.")
                 .font(.callout)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
         }
         .frame(maxWidth: .infinity, minHeight: 240)
         .neonCard(colors, padding: 24)
@@ -101,7 +101,7 @@ struct JuryGameView: View {
                 .minimumScaleFactor(0.6)
             Text("Toca a quien elijas. Nadie sabrá que has sido tú.")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
         }
         .frame(maxWidth: .infinity, minHeight: 180)
         .neonCard(colors, padding: 22)
@@ -118,7 +118,7 @@ struct JuryGameView: View {
             Text(lexicon.adapt(question))
                 .font(.headline)
                 .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
             Text(names.count == 1 ? "¡\(names[0])!" : "¡Empate!")
                 .font(.system(.largeTitle, design: .rounded, weight: .black))
                 .gradientText(colors)

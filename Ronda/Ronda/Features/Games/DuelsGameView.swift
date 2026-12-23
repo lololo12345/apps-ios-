@@ -40,7 +40,7 @@ struct DuelsGameView: View {
                                             .gradientText(colors)
                                         VStack(alignment: .leading, spacing: 3) {
                                             Text(item.title).font(.headline).foregroundStyle(.primary)
-                                            Text(item.instructions).font(.caption).foregroundStyle(.secondary)
+                                            Text(item.instructions).font(.caption).foregroundStyle(.quiet)
                                         }
                                         .multilineTextAlignment(.leading)
                                         Spacer()
@@ -147,7 +147,7 @@ private struct PickMark: View {
     var body: some View {
         ZStack {
             Image(systemName: "circle")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .opacity(isOn ? 0 : 1)
             Image(systemName: "checkmark.circle.fill")
                 .foregroundStyle(tint)

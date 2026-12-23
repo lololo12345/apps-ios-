@@ -210,18 +210,11 @@ private struct PlayerEntry: View {
                 .padding(.vertical, 12)
                 .padding(.leading, 16)
                 .accessibilityIdentifier("players.field")
-            Button {
-                add(draft)
-            } label: {
-                Image(systemName: "plus").font(.headline).frame(width: 22, height: 22)
-                    .iconMotion(.turn, trigger: added)
-            }
-            .buttonStyle(.glassProminent)
-            .buttonBorderShape(.circle)
-            .disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty)
-            .padding(6)
-            .accessibilityLabel("Añadir jugador")
-            .accessibilityIdentifier("players.add")
+            AddButton(tint: Neon.violet, added: added) { add(draft) }
+                .disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty)
+                .padding(6)
+                .accessibilityLabel("Añadir jugador")
+                .accessibilityIdentifier("players.add")
         }
         // Plain glass: an interactive one would swallow taps on the + button inside it.
         .glassPane(in: .capsule)

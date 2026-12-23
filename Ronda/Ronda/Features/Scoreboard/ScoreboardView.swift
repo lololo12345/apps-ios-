@@ -187,7 +187,7 @@ struct ScoreboardView: View {
             Text("\(standing.position)")
                 .font(.subheadline.weight(.heavy).monospacedDigit())
                 .frame(width: 26)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
             // The name gets the whole width, with the bar under it: long names («Maximiliano José») fit.
             VStack(alignment: .leading, spacing: 7) {
                 Text(standing.player.name)

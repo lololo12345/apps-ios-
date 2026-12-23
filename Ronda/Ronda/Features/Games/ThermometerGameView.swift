@@ -70,7 +70,7 @@ struct ThermometerGameView: View {
                 .minimumScaleFactor(0.6)
             Text("Va a ver dónde está el punto secreto. Que nadie más mire.")
                 .font(.callout)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .multilineTextAlignment(.center)
             if let spectrum {
                 scaleLabels(spectrum)
@@ -134,7 +134,7 @@ struct ThermometerGameView: View {
     private func instructionText(_ text: String) -> some View {
         Text(text)
             .font(.callout.weight(.semibold))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.quiet)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
     }

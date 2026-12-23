@@ -434,7 +434,7 @@ private final class SidewaysPan: UIPanGestureRecognizer, UIGestureRecognizerDele
     }
 }
 
-/// The lens of the Apariencia tiles: glass in a wash of violet, with a neon rim. Lifted, the bubble of
+/// The lens of the Apariencia tiles: a wash of violet with a neon rim, painted over the glass of their card. Lifted, the bubble of
 /// clear glass goes over it and it keeps only a hint of colour.
 struct TileLens: View {
     var lifted = false
@@ -447,7 +447,7 @@ struct TileLens: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
-        // Painted once: lifted, both layers only fade (the tint of the glass itself would change at once, in a flash).
+        // Painted once: lifted, both layers only fade.
         shape
             .fill(LinearGradient(colors: [Neon.magenta.mix(with: Neon.violet, by: 0.47).opacity(0.3), Neon.violet.opacity(0.24)],
                                  startPoint: .topLeading, endPoint: .bottomTrailing))
@@ -456,6 +456,5 @@ struct TileLens: View {
                 Rim([Neon.magenta.opacity(0.7), .white.opacity(0.2), Neon.cyan.opacity(0.5)], in: Self.outline)
                     .opacity(lifted ? 0.45 : 1)
             }
-            .glassPane(Neon.violet.opacity(0.06), in: shape)
     }
 }
