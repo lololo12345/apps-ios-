@@ -930,6 +930,49 @@ extension Workbench {
         try await watch("algo que se fue hace un momento", Leaving { turning })
     }
 
+    /// Two things that everybody can read change one after the other, while something else moves. SwiftUI hears of a change just before it is made;
+    /// and if what it is drawing in its own thread needs this one right then, it may ask on the spot. Whoever answers at that moment says the old
+    /// value, and is not told of the new one: it had already been announced. How many times somebody stays behind for good.
+    @Test func whoIsLeftBehind() async throws {
+        note("    veces  de  que alguien se queda con lo de antes, si cambian dos cosas seguidas…")
+        try await countLeftBehind("nada entre medias") { $0.first = $1; $0.second = $1 }
+        try await countLeftBehind("4 ms entre las dos") { $0.first = $1; usleep(4000); $0.second = $1 }
+        try await countLeftBehind("4 ms entre las dos, con una animación") { shared, value in
+            withAnimation(.snappy) { shared.first = value; usleep(4000); shared.second = value }
+        }
+        try await countLeftBehind("4 ms entre las dos, y se leen en el ForEach", inEachCell: true) { $0.first = $1; usleep(4000); $0.second = $1 }
+        try await countLeftBehind("4 ms entre las dos, y nada se mueve", still: true) { $0.first = $1; usleep(4000); $0.second = $1 }
+        try await countLeftBehind("la que se mira, la primera") { $0.second = $1; usleep(4000); $0.first = $1 }
+        try await countLeftBehind("solo una, 4 ms después de otra cosa") { usleep(4000); $0.second = $1 }
+        try await countLeftBehind("4 ms entre las dos, y se avisa también después") { $0.first = $1; usleep(4000); $0.second = $1; $0.sayAgain() }
+    }
+
+    private func countLeftBehind(_ name: String, still: Bool = false, inEachCell: Bool = false, _ change: (Shared, Int) -> Void) async throws {
+        let shared = Shared(), said = Said(), window = try Self.stage(), changes = 250
+        show(VStack {
+            if still { Self.gear } else { Self.turning }
+            ForEach(0..<12) { index in
+                if inEachCell { said.words(index, shared) } else { Reader(index: index, shared: shared, said: said) }
+            }
+        }, in: window)
+        try await Task.sleep(for: .milliseconds(500))
+        var behind = 0
+        for value in 1...changes {
+            change(shared, value)
+            // Time enough to be drawn; and for whoever is only slow, more.
+            try await Task.sleep(for: .milliseconds(25))
+            if !said.all(value) {
+                try await Task.sleep(for: .milliseconds(250))
+                if !said.all(value) { behind += 1 }
+            }
+            // The next one, at another moment of the frame.
+            try await Task.sleep(for: .microseconds(Int.random(in: 0...9000)))
+        }
+        note("\(behind) de \(changes)  \(name)  (\(said.times) lecturas)")
+        window.isHidden = true
+        window.rootViewController = nil
+    }
+
     @Test func whoMovesEachEffect() async throws {
         let gear = Self.gear
         note("    aquí   detrás  fotogramas aquí, mientras se mueve solo un…")
@@ -1390,4 +1433,37 @@ private struct Zoomed<Content: View>: View {
     @Namespace private var zoom
 
     var body: some View { content(zoom) }
+}
+
+@MainActor @Observable
+private final class Shared {
+    var first = 0
+    var second = 0
+
+    /// The same again, now that it is so.
+    func sayAgain() { withMutation(keyPath: \.second) {} }
+}
+
+/// What each reader has read last. Nobody is told when it changes.
+@MainActor
+private final class Said {
+    private var last: [Int: Int] = [:]
+    private(set) var times = 0
+
+    func all(_ value: Int) -> Bool { !last.isEmpty && last.values.allSatisfy { $0 == value } }
+
+    func words(_ index: Int, _ shared: Shared) -> Text {
+        let first = shared.first, second = shared.second
+        last[index] = second
+        times += 1
+        return Text(verbatim: "\(first) \(second)")
+    }
+}
+
+private struct Reader: View {
+    let index: Int
+    let shared: Shared
+    let said: Said
+
+    var body: some View { said.words(index, shared) }
 }
