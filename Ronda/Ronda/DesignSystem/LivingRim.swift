@@ -26,8 +26,8 @@ private struct TurningLight: UIViewRepresentable {
 
     func updateUIView(_ rim: TurningLightView, context: Context) {
         rim.wear(colors.map { $0.resolve(in: context.environment).cgColor })
-        // The system forgets what was moving while the app was away: back on the screen, the light sets off again.
-        rim.turns = moves && scenePhase == .active
+        rim.turns = moves
+        rim.isAway = scenePhase == .background
     }
 }
 
@@ -44,6 +44,11 @@ final class TurningLightView: UIView {
     /// It goes round, or stays where it is.
     var turns = false {
         didSet { if turns != oldValue { run() } }
+    }
+    /// The system forgets what was moving while the app was away: back on the screen, the light sets off again. Behind the Control Centre or
+    /// a call the card is still in sight, and its light goes on as if nothing had happened.
+    var isAway = false {
+        didSet { if oldValue && !isAway { run() } }
     }
 
     init(lineWidth: CGFloat) {

@@ -507,7 +507,17 @@ struct ScreenTests {
         rim.turns = true
         // What moves it knows when to stop: underneath, it is already gone.
         #expect(rim.isMoving && rim.glow == 0)
+        // The app goes away, and the system forgets it: it sets off again on the way back.
+        rim.isAway = true
+        rim.layer.sublayers?.forEach { $0.removeAllAnimations() }
+        #expect(!rim.isMoving)
+        rim.isAway = false
+        #expect(rim.isMoving && rim.glow == 0)
         rim.turns = false
+        #expect(!rim.isMoving && rim.glow == 1)
+        // One that keeps still has nowhere to go back to.
+        rim.isAway = true
+        rim.isAway = false
         #expect(!rim.isMoving && rim.glow == 1)
         rim.removeFromSuperview()
     }
