@@ -152,7 +152,9 @@
 - Los brillos y sombras con margen negativo agrandan lo que VoiceOver y los tests creen que mide la vista: `accessibilityHidden`.
 - En un `ForEach`, los ids no pueden repetirse dentro del mismo contenedor (p. ej. huecos de calendario
   `0..<lead` y días `0..<30`): usa ids negativos o distintos, o faltarán celdas.
-- No cierres un `fullScreenCover` para abrir otro enseguida: cambia el contenido dentro del mismo (`.id(...)`).
+- No cierres un `fullScreenCover` para abrir otro enseguida: cambia el contenido dentro del mismo (`.id(...)`). Y si se abre con el zoom nativo, que
+  su `item` no pase nunca de una cosa a otra: con dos toques seguidos, uno mientras lo anterior aún crece o se encoge, iOS cierra la app. Lo que se
+  toca entretanto espera a `onDismiss` (`HomeRoute` en Ronda).
 - Nada de `LazyVGrid` ni `LazyVStack` en una pantalla que se anima, ni un `ForEach` dentro de un `ViewThatFits`: SwiftUI les pide las celdas desde otro
   hilo y Swift 6 cierra la app. Un `Layout` propio (`EvenGrid`, `ScrollsIfNeeded` en Ronda).
 - Un `accessibilityIdentifier` en un contenedor tapa los de sus hijos: añade antes `.accessibilityElement(children: .contain)`.
@@ -184,6 +186,8 @@
 - Si la app se cierra sola en una prueba, el registro dice en qué línea («Por qué se ha cerrado», `WhyItClosed` en Ronda), y los artefactos de
   `film.yml` y `profile.yml` traen el informe del sistema (`<App>-*.ips`). No lo des por cosa del Mac sin leerlo.
 - No metas llamadas que modifican estado dentro de `#expect`.
+- Antes de entregar una app, «manos al azar»: `MonkeyTests` (Ronda) toca donde sea, varias veces por segundo, mientras todo está aún en movimiento. En
+  quince minutos encontró un cierre que ninguna otra prueba había visto. Se piden por su nombre en `pruebas.yml`.
 
 **Android (Compose)**
 - El texto fuera de un `Surface` usa `LocalContentColor`: en temas oscuros proporciónalo en blanco (el tema generado

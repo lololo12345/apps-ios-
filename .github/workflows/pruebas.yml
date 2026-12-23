@@ -91,6 +91,9 @@ jobs:
                                       os.path.join("pruebas", "capturas", name + ".jpg")], capture_output=True)
           PY
           cp ~/Library/Logs/DiagnosticReports/"$APP"-*.ips pruebas/ 2>/dev/null || true
+          # Lo que iOS dijo al cerrarla, con sus palabras: el informe solo trae la lista de llamadas.
+          xcrun simctl spawn "$SIM_ID" log show --last 45m --style compact --predicate "process == \"$APP\" AND (eventMessage CONTAINS \"Terminating app\" \
+            OR eventMessage CONTAINS \"Assertion failure\" OR eventMessage CONTAINS \"Attempt to present\")" > pruebas/motivos.log 2>/dev/null || true
 
       - uses: actions/upload-artifact@v4
         if: always()

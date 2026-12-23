@@ -206,6 +206,19 @@ final class QuickHandsTests: Walk {
     }
 }
 
+extension Walk {
+    /// Quick taps, each at its place and so many seconds after the one before, without looking at the screen in between.
+    @MainActor
+    func quickly(_ taps: [(place: CGPoint, later: Double)], on app: XCUIApplication) {
+        var time = 0.02
+        let touches = taps.map { tap in
+            time += tap.later
+            return Touch(from: tap.place, lands: time, waits: 0.05)
+        }
+        if !atOnce(touches) { oneByOne(touches, on: app) }
+    }
+}
+
 fileprivate extension Walk {
     /// With the public way of touching the screen: XCTest has a look at the whole of it before each finger.
     @MainActor

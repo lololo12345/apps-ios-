@@ -8,6 +8,38 @@ final class FilmTests: Walk {
         try super.setUpWithError()
     }
 
+    /// Somebody in a hurry: the next game before the last one has gone, the same one again, and one as the settings go down.
+    @MainActor
+    func testRush() {
+        Self.stopWaitingForStillness()
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-film"]
+        launch(app)
+        rest(4)
+        func middle(_ id: String) -> CGPoint {
+            let button = app.buttons[id].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 20), "Falta \(id)")
+            return CGPoint(x: button.frame.midX, y: button.frame.midY)
+        }
+        let first = middle("game.normal.neverHave"), other = middle("game.normal.impostor"), gear = middle("home.settings")
+        quickly([(first, 0)], on: app)
+        rest(2.5)
+        let cross = middle("game.close")
+        quickly([(cross, 0), (other, 0.2)], on: app)
+        rest(3)
+        quickly([(cross, 0), (other, 0.35)], on: app)
+        rest(3)
+        quickly([(cross, 0)], on: app)
+        rest(2)
+        quickly([(gear, 0)], on: app)
+        rest(3)
+        let done = middle("Listo")
+        quickly([(done, 0), (first, 0.25)], on: app)
+        rest(3)
+        quickly([(cross, 0)], on: app)
+        rest(2)
+    }
+
     @MainActor
     func testFilm() {
         Self.stopWaitingForStillness()
