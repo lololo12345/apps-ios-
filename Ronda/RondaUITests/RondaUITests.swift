@@ -1,8 +1,13 @@
 import XCTest
 
 final class RondaUITests: WatchedTestCase {
+    /// `LIVE=1` (`pruebas.yml`, «vivo»): with everything moving, as on an iPhone. The rest of the time the app keeps still, so that no picture
+    /// catches anything half-way; but once each thing has arrived, it has to look the same.
+    private static let isLive = ProcessInfo.processInfo.environment["LIVE"] == "1"
+
     override func setUp() {
-        continueAfterFailure = false
+        // There, what counts is the pictures.
+        continueAfterFailure = Self.isLive
     }
 
     /// `LOOK=light` (`pruebas.yml`, «claro») takes by day every picture that is not of the looks themselves: the CI takes nearly all of them at
@@ -11,6 +16,10 @@ final class RondaUITests: WatchedTestCase {
     private func launch(_ extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication(), asked = ProcessInfo.processInfo.environment, letters = "-UIPreferredContentSizeCategoryName"
         app.launchArguments = ["-uiTesting"] + extra
+        if Self.isLive {
+            app.launchArguments.append("-film")
+            Walk.stopWaitingForStillness(pause: 0.7)
+        }
         if let look = asked["LOOK"], !look.isEmpty, !extra.contains("-appearance") {
             app.launchArguments += ["-appearance", look]
         }
@@ -24,7 +33,7 @@ final class RondaUITests: WatchedTestCase {
     @MainActor
     private func snapshot(_ name: String, _ app: XCUIApplication, settled: Bool = false) {
         // A name just tapped sinks and comes back: with nothing else moving on screen, it must end level with its neighbours.
-        if settled { Thread.sleep(forTimeInterval: 1) }
+        if settled || Self.isLive { Thread.sleep(forTimeInterval: Self.isLive ? 1.3 : 1) }
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
@@ -158,7 +167,7 @@ final class RondaUITests: WatchedTestCase {
         open("game.normal.bomb", in: app)
         snapshot("08-bomb", app)
         app.buttons["bomb.start"].tap()
-        XCTAssertTrue(app.buttons["bomb.next"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["bomb.next"].waitForExistence(timeout: Self.isLive ? 26 : 10))
         snapshot("08b-bomb-exploded", app, settled: true)
         checkFits("bomb.next", app)
         close(app)
@@ -1034,7 +1043,7 @@ final class RondaUITests: WatchedTestCase {
 
         open("game.normal.bomb", in: app)
         app.buttons["bomb.start"].tap()
-        XCTAssertTrue(app.buttons["bomb.next"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["bomb.next"].waitForExistence(timeout: Self.isLive ? 26 : 10))
         snapshot("92d-long-bomb", app, settled: true)
         checkFits("bomb.next", app)
         close(app)

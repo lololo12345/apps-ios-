@@ -258,7 +258,9 @@ final class FilmTests: Walk {
             tap("forehead.next", app)
         }
         play("game.normal.bomb", in: app) {
-            tap("bomb.skip", app)
+            // A category of two lines, which leaves less room for all that is under it.
+            let category = app.staticTexts["bomb.category"]
+            for _ in 0..<15 where category.frame.height < 50 { tap("bomb.skip", app, then: 0.6) }
             tap("bomb.start", app)
             // Anything between 8 and 20 seconds.
             guard app.buttons["pick.Ana"].waitForExistence(timeout: 26) else { return XCTFail("La bomba no explota") }

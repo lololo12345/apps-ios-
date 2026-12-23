@@ -121,11 +121,15 @@ class Walk: WatchedTestCase {
 
     /// XCUITest waits for the app to stand still around every tap, and here everything must be seen moving: the wait is
     /// taken away (from the test runner, never from the app).
+    /// - Parameter pause: what it waits instead, in seconds. An app with something that never stops would be waited for all day.
     @MainActor
-    static func stopWaitingForStillness() {
+    static func stopWaitingForStillness(pause: Double = 0) {
         #if canImport(ObjectiveC)
         guard let type = NSClassFromString("XCUIApplicationProcess") else { return }
-        let atOnce: @convention(block) (AnyObject, Bool, Bool) -> Bool = { _, _, _ in true }
+        let atOnce: @convention(block) (AnyObject, Bool, Bool) -> Bool = { _, _, _ in
+            if pause > 0 { Thread.sleep(forTimeInterval: pause) }
+            return true
+        }
         for name in ["waitForQuiescenceIncludingAnimationsIdle:isPreEvent:", "waitForQuiescenceIncludingAnimationsIdle:"] {
             guard let method = class_getInstanceMethod(type, NSSelectorFromString(name)) else { continue }
             method_setImplementation(method, imp_implementationWithBlock(atOnce))
