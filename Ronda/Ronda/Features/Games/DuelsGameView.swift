@@ -124,8 +124,8 @@ struct DuelsGameView: View {
 }
 
 /// The two fighters in tap order; picking a third replaces the oldest pick.
-@MainActor @Observable final class DuelPicks {
-    var ids: [UUID] = []
+@MainActor @Observable final class DuelPicks: SaidTwice {
+    var ids: [UUID] = [] { didSet { said(\.ids) } }
 
     /// Picker binding that never holds more than two players.
     var selection: Binding<Set<UUID>> {
@@ -435,9 +435,9 @@ struct DuelArena: View {
 
 @MainActor
 @Observable
-final class TapCounts {
-    var top = 0
-    var bottom = 0
+final class TapCounts: SaidTwice {
+    var top = 0 { didSet { said(\.top) } }
+    var bottom = 0 { didSet { said(\.bottom) } }
 
     func reset() {
         top = 0

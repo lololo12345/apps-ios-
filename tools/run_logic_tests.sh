@@ -36,7 +36,8 @@ mkdir -p "$work/src" "$work/obj"
 # Inside the app's own module, so `@testable import` is not needed.
 for file in "$ROOT/$APP/${APP}Tests"/*.swift; do
   case "$file" in *Workbench.swift) continue ;; esac
-  sed "s/^@testable import .*$//" "$file" > "$work/src/Tests_$(basename "$file")"
+  # With its own name and lines, for what goes wrong and for the tests that read the code.
+  { echo "#sourceLocation(file: \"$file\", line: 1)"; sed "s/^@testable import .*$//" "$file"; } > "$work/src/Tests_$(basename "$file")"
 done
 cat > "$work/src/Runner.swift" <<'SWIFT'
 import Testing

@@ -175,13 +175,13 @@ struct LensTrack<Value: Hashable, Segment: View, Lens: View>: View {
 /// The finger on a lens track while it slides.
 @MainActor
 @Observable
-private final class LensDrag {
+private final class LensDrag: SaidTwice {
     /// Where the finger is, in the track; nil when it isn't sliding. Read only by the lens layers.
-    var point: CGPoint?
+    var point: CGPoint? { didSet { said(\.point) } }
     /// The option under the finger while sliding; nil otherwise. Changes only when the finger crosses an option.
-    var index: Int?
+    var index: Int? { didSet { said(\.index) } }
     /// The lens is on its way to a tapped option, lifted.
-    var gliding = false
+    var gliding = false { didSet { said(\.gliding) } }
     /// How big the track is. Only the finger asks, when it lands: nothing is drawn again because of it.
     @ObservationIgnored var track = CGSize.zero
 }

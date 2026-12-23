@@ -71,7 +71,7 @@ enum Tip: String, CaseIterable, Identifiable, Sendable {
 /// Apple can't charge here — a copy installed outside the App Store, products not in App Store Connect yet, purchases
 /// off on the iPhone — it says why (`Explanation`) instead of doing nothing.
 @MainActor @Observable
-final class TipJar {
+final class TipJar: SaidTwice {
     enum Status: Equatable {
         /// First request still on its way.
         case loading
@@ -125,22 +125,22 @@ final class TipJar {
     /// Buys a product. Ajustes passes SwiftUI's purchase action (Apple's sheet on the right window); tests, `purchase()`.
     typealias Purchaser = @MainActor (Product) async throws -> Product.PurchaseResult
 
-    private(set) var status: Status = .loading
+    private(set) var status: Status = .loading { didSet { said(\.status) } }
     /// A request is on its way (the first one, or «Volver a intentarlo»).
-    private(set) var fetching = false
+    private(set) var fetching = false { didSet { said(\.fetching) } }
     /// Off with Tiempo de uso → Compras dentro de apps: the buttons stay off and the footer says why.
-    private(set) var paymentsAllowed = true
-    private(set) var purchasing: Tip?
+    private(set) var paymentsAllowed = true { didSet { said(\.paymentsAllowed) } }
+    private(set) var purchasing: Tip? { didSet { said(\.purchasing) } }
     /// Tips given from this iPhone, for the thank-you row.
-    private(set) var given: Int
+    private(set) var given: Int { didSet { said(\.given) } }
     /// Those of them that have come in since the app opened, one after another: each has its confetti.
-    private(set) var arrivals: [Arrival] = []
+    private(set) var arrivals: [Arrival] = [] { didSet { said(\.arrivals) } }
     /// A pending purchase (Ask to Buy) or an error, shown under the tips.
-    private(set) var notice: String?
+    private(set) var notice: String? { didSet { said(\.notice) } }
     /// A tip was tapped and can't be bought here: the alert that says why.
-    var explanation: Explanation?
+    var explanation: Explanation? { didSet { said(\.explanation) } }
 
-    private var products: [Tip: Product] = [:]
+    private var products: [Tip: Product] = [:] { didSet { said(\.products) } }
     /// Transactions already thanked: one purchase is never counted twice (direct answer plus a replay).
     @ObservationIgnored private var thanked: Set<UInt64> = []
     @ObservationIgnored private var updates: Task<Void, Never>?

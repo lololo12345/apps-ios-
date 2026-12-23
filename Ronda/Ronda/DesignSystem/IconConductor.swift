@@ -16,8 +16,8 @@ final class IconConductor {
     /// What one badge watches: the number of gestures it has been asked to play.
     @MainActor
     @Observable
-    final class Cue {
-        fileprivate(set) var plays = 0
+    final class Cue: SaidTwice {
+        fileprivate(set) var plays = 0 { didSet { said(\.plays) } }
     }
 
     private struct Badge: Hashable {

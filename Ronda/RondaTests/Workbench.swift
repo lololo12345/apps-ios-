@@ -930,38 +930,88 @@ extension Workbench {
         try await watch("algo que se fue hace un momento", Leaving { turning })
     }
 
-    /// Two things that everybody can read change one after the other, while something else moves. SwiftUI hears of a change just before it is made;
-    /// and if what it is drawing in its own thread needs this one right then, it may ask on the spot. Whoever answers at that moment says the old
-    /// value, and is not told of the new one: it had already been announced. How many times somebody stays behind for good.
+    /// Something that everybody can read changes, while something else moves. SwiftUI hears of a change just before it is made; and if what it is
+    /// drawing in its own thread needs this one right then, it may ask on the spot. Whoever answers at that moment says the old value, and is not told
+    /// of the new one: it had already been announced. How many times somebody stays behind for good, and how many somebody was asked at that moment.
     @Test func whoIsLeftBehind() async throws {
-        note("    veces  de  que alguien se queda con lo de antes, si cambian dos cosas seguidas…")
-        try await countLeftBehind("nada entre medias") { $0.first = $1; $0.second = $1 }
-        try await countLeftBehind("4 ms entre las dos") { $0.first = $1; usleep(4000); $0.second = $1 }
-        try await countLeftBehind("4 ms entre las dos, con una animación") { shared, value in
+        note("   veces  de   a mitad  que alguien se queda con lo de antes, si algo cambia mientras…")
+        try await countLeftBehind("… nada se mueve", .nothing) { usleep(4000); $0.second = $1 }
+        try await countLeftBehind("… algo se mueve solo", .loose) { usleep(4000); $0.second = $1 }
+        // Inside a pane of glass: SwiftUI has to ask this thread on every frame.
+        try await countLeftBehind("… algo se mueve dentro de un cristal", .panes(1)) { usleep(4000); $0.second = $1 }
+        try await countLeftBehind("… algo se mueve dentro de seis", .panes(6)) { usleep(4000); $0.second = $1 }
+        try await countLeftBehind("… lo mismo, y se lee en el ForEach", .panes(6), by: .cells) { usleep(4000); $0.second = $1 }
+        try await countLeftBehind("… lo mismo, y antes cambia otra cosa", .panes(6), by: .cells) { $0.first = $1; usleep(4000); $0.second = $1 }
+        try await countLeftBehind("… lo mismo, con una animación", .panes(6), by: .cells) { shared, value in
             withAnimation(.snappy) { shared.first = value; usleep(4000); shared.second = value }
         }
-        try await countLeftBehind("4 ms entre las dos, y se leen en el ForEach", inEachCell: true) { $0.first = $1; usleep(4000); $0.second = $1 }
-        try await countLeftBehind("4 ms entre las dos, y nada se mueve", still: true) { $0.first = $1; usleep(4000); $0.second = $1 }
-        try await countLeftBehind("la que se mira, la primera") { $0.second = $1; usleep(4000); $0.first = $1 }
-        try await countLeftBehind("solo una, 4 ms después de otra cosa") { usleep(4000); $0.second = $1 }
-        try await countLeftBehind("4 ms entre las dos, y se avisa también después") { $0.first = $1; usleep(4000); $0.second = $1; $0.sayAgain() }
+        // The tips as they were, when one of the four tiles stayed faded.
+        try await countLeftBehind("… echa humo la taza de Ajustes", .cup, by: .cells, readers: 4) { shared, value in
+            withAnimation(.snappy) { shared.first = value }
+            usleep(4000)
+            shared.second = value
+        }
+        try await countLeftBehind("… lo mismo, y lo miran doce", .cup, by: .cells) { usleep(4000); $0.second = $1 }
+        try await countLeftBehind("… lo mismo, y lo mira uno solo", .cup, by: .cells, readers: 1) { usleep(4000); $0.second = $1 }
+        try await countLeftBehind("… lo mismo, y se avisa también después", .cup, by: .cells, read: { $0.saidTwice }) { usleep(4000); $0.saidTwice = $1 }
         // As in a button: SwiftUI itself calls whoever does it.
-        try await countLeftBehind("4 ms entre las dos, y lo hace SwiftUI") { $0.asked = $1 }
+        try await countLeftBehind("… lo mismo, y lo cambia SwiftUI", .cup, by: .cells) { $0.asked = $1 }
+        try await countLeftBehind("… lo mismo, con un @State", .cup, by: .state) { usleep(4000); $0.tell($1) }
     }
 
-    private func countLeftBehind(_ name: String, still: Bool = false, inEachCell: Bool = false, _ change: (Shared, Int) -> Void) async throws {
+    /// What moves while something changes.
+    private enum Moving {
+        case nothing, loose, panes(Int), cup
+    }
+
+    /// Who reads what changes: twelve views, the cells of a list themselves, or the readers of something that a view keeps.
+    private enum Readership {
+        case views, cells, state
+    }
+
+    /// Changes something again and again, and counts the times that some of its readers is still showing what there was before.
+    private func countLeftBehind(_ name: String, _ moving: Moving, by readership: Readership = .views, readers: Int = 12,
+                                 read: @escaping (Shared) -> Int = { $0.second }, _ change: (Shared, Int) -> Void) async throws {
         let shared = Shared(), said = Said(), window = try Self.stage(), changes = 250
+        let audience = Group {
+            switch readership {
+            case .views: ForEach(0..<readers, id: \.self) { Reader(index: $0, shared: shared, said: said, read: read) }
+            case .cells: ForEach(0..<readers, id: \.self) { said.words($0, read(shared)) }
+            case .state: Teller(readers: readers, shared: shared, said: said)
+            }
+        }
         show(VStack {
-            if still { Self.gear } else { Self.turning }
-            ForEach(0..<12) { index in
-                if inEachCell { said.words(index, shared) } else { Reader(index: index, shared: shared, said: said) }
+            switch moving {
+            case .nothing:
+                Self.gear
+                audience
+            case .loose:
+                Self.turning
+                audience
+            case .panes(let count):
+                HStack { ForEach(0..<count, id: \.self) { _ in Self.turning.padding(4).glassPane(in: Self.corners) } }
+                audience
+            case .cup:
+                ScrollView {
+                    GlassSection(title: "Invítame a un café", footer: "Lo cobra Apple como cualquier compra.") {
+                        HStack {
+                            NeonBadge(symbol: "cup.and.saucer.fill", colors: [Neon.amber, Neon.orange], size: 50, motion: .tip, idleRest: 0.5, startDelay: 0)
+                            ForEach(0..<3, id: \.self) { _ in
+                                Restless { Capsule().frame(width: 3, height: 11).offset(y: $0 ? -14 : 0).opacity($0 ? 0 : 0.8) }
+                            }
+                        }
+                        VStack { audience }
+                    }
+                }
             }
             Errand(shared: shared)
         }, in: window)
         try await Task.sleep(for: .milliseconds(500))
         var behind = 0
         for value in 1...changes {
+            said.isChanging = true
             change(shared, value)
+            said.isChanging = false
             // Time enough to be drawn; and for whoever is only slow, more.
             try await Task.sleep(for: .milliseconds(25))
             if !said.all(value) {
@@ -971,7 +1021,7 @@ extension Workbench {
             // The next one, at another moment of the frame.
             try await Task.sleep(for: .microseconds(Int.random(in: 0...9000)))
         }
-        note("\(behind) de \(changes)  \(name)  (\(said.times) lecturas)")
+        note(String(format: "%8d %4d %8d   %@", behind, changes, said.between, name as NSString))
         window.isHidden = true
         window.rootViewController = nil
     }
@@ -1439,15 +1489,17 @@ private struct Zoomed<Content: View>: View {
 }
 
 @MainActor @Observable
-private final class Shared {
+private final class Shared: SaidTwice {
     var first = 0
     var second = 0
+    /// As everything shared does in the app: it says it again once it has changed.
+    var saidTwice = 0 { didSet { said(\.saidTwice) } }
 
     /// For whoever has to change the other two.
     var asked = 0
 
-    /// The same again, now that it is so.
-    func sayAgain() { withMutation(keyPath: \.second) {} }
+    /// Changes what a view keeps for itself, from outside.
+    @ObservationIgnored var tell: (Int) -> Void = { _ in }
 }
 
 /// Whoever changes them when asked, called by SwiftUI like the action of a button.
@@ -1457,7 +1509,6 @@ private struct Errand: View {
     var body: some View {
         Color.clear.frame(width: 1, height: 1)
             .onChange(of: shared.asked) { _, value in
-                shared.first = value
                 usleep(4000)
                 shared.second = value
             }
@@ -1468,15 +1519,16 @@ private struct Errand: View {
 @MainActor
 private final class Said {
     private var last: [Int: Int] = [:]
-    private(set) var times = 0
+    /// Something is changing right now; and how many times somebody has read it meanwhile.
+    var isChanging = false
+    private(set) var between = 0
 
     func all(_ value: Int) -> Bool { !last.isEmpty && last.values.allSatisfy { $0 == value } }
 
-    func words(_ index: Int, _ shared: Shared) -> Text {
-        let first = shared.first, second = shared.second
-        last[index] = second
-        times += 1
-        return Text(verbatim: "\(first) \(second)")
+    func words(_ index: Int, _ value: Int) -> Text {
+        last[index] = value
+        if isChanging { between += 1 }
+        return Text(verbatim: "\(value)")
     }
 }
 
@@ -1484,6 +1536,28 @@ private struct Reader: View {
     let index: Int
     let shared: Shared
     let said: Said
+    let read: (Shared) -> Int
 
-    var body: some View { said.words(index, shared) }
+    var body: some View { said.words(index, read(shared)) }
+}
+
+/// The same number, kept by a view and handed to its readers.
+private struct Teller: View {
+    let readers: Int
+    let shared: Shared
+    let said: Said
+    @State private var value = 0
+
+    var body: some View {
+        ForEach(0..<readers, id: \.self) { Listener(index: $0, value: $value, said: said) }
+            .onAppear { shared.tell = { value = $0 } }
+    }
+}
+
+private struct Listener: View {
+    let index: Int
+    @Binding var value: Int
+    let said: Said
+
+    var body: some View { said.words(index, value) }
 }

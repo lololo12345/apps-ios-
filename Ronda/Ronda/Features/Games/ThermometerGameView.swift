@@ -268,11 +268,11 @@ struct ThermometerGameView: View {
 /// moves the needle 120 times a second without recalculating the game screen around it.
 @MainActor
 @Observable
-final class ThermoNeedle {
+final class ThermoNeedle: SaidTwice {
     /// Where the finger landed: the needle swings over to it.
-    private(set) var landing = 50.0
+    private(set) var landing = 50.0 { didSet { said(\.landing) } }
     /// How far the finger has slid since: the needle goes along at once, glued to it, even while it is still on its way.
-    private(set) var slide = 0.0
+    private(set) var slide = 0.0 { didSet { said(\.slide) } }
     /// The last step of 5 that vibrated. Not observed: crossing a step ticks the phone without redrawing anything.
     @ObservationIgnored var lastTick = 10
 

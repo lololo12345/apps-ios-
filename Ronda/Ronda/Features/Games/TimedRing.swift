@@ -137,6 +137,6 @@ final class TimedRingView: UIView {
 /// once per second redraws the clock alone, never the game screen around it.
 @MainActor
 @Observable
-final class SecondsLeft {
-    var value = 60
+final class SecondsLeft: SaidTwice {
+    var value = 60 { didSet { said(\.value) } }
 }

@@ -290,8 +290,8 @@ struct ConfessionsGameView: View {
 
 /// What the writer of a confession is typing.
 @MainActor @Observable
-final class ConfessionDraft {
-    var text = ""
+final class ConfessionDraft: SaidTwice {
+    var text = "" { didSet { said(\.text) } }
 }
 
 /// The secret answer's field and its counter. Only these read the text as it is typed.

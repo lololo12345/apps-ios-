@@ -62,16 +62,16 @@ final class PlaceMap: Sendable {
 /// takes a while to start moving, and marks it with the green sign of something that will be copied.
 @MainActor
 @Observable
-final class TileDrag {
+final class TileDrag: SaidTwice {
     /// The game in the air. Its place goes on being its own, empty, and moves with it.
-    private(set) var kind: GameKind?
+    private(set) var kind: GameKind? { didSet { said(\.kind) } }
     /// Up, over the others: a little bigger, with its shadow. It comes down as it lands.
-    private(set) var isUp = false
+    private(set) var isUp = false { didSet { said(\.isUp) } }
     /// The top left corner of its card, among the games, and its size. Apart from the rest, so that following a finger concerns only the card.
-    private(set) var corner = CGPoint.zero
-    private(set) var size = CGSize.zero
+    private(set) var corner = CGPoint.zero { didSet { said(\.corner) } }
+    private(set) var size = CGSize.zero { didSet { said(\.size) } }
     /// It is held near the top or the bottom of the screen, and there is more list that way: the list goes on by itself (`EdgeBeat`).
-    private(set) var isAtEdge = false
+    private(set) var isAtEdge = false { didSet { said(\.isAtEdge) } }
 
     /// A tile is a key (`GlassKeyStyle`), and by the time it comes off the finger has it sunk and lit up: its card takes off from there.
     @ObservationIgnored let key = GlassKeyPress()

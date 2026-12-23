@@ -187,9 +187,9 @@ struct BombGameView: View {
 
 @MainActor
 @Observable
-final class FuseState {
-    var ticks = 0
-    var heat: Double = 0
+final class FuseState: SaidTwice {
+    var ticks = 0 { didSet { said(\.ticks) } }
+    var heat: Double = 0 { didSet { said(\.heat) } }
 }
 
 /// The bomb itself: glows hotter and shakes with every tick of the fuse.

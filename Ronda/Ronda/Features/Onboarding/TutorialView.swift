@@ -96,18 +96,18 @@ struct TutorialView: View {
 /// Where the pages are, moved by the finger or by «Siguiente». Only what goes from the colours of one page to those of the next
 /// follows it all the way; the rest of the screen finds out when another page takes over, or when one comes to rest.
 @MainActor @Observable
-final class TutorialPlace {
+final class TutorialPlace: SaidTwice {
     /// 0 on the first page, 1 on the second one, and everything in between on the way from one to the other.
-    private(set) var way: CGFloat = 0
+    private(set) var way: CGFloat = 0 { didSet { said(\.way) } }
     /// The page that takes up most of the screen.
-    private(set) var page = 0
+    private(set) var page = 0 { didSet { said(\.page) } }
     /// The last one that came to rest.
-    private(set) var rest = 0
+    private(set) var rest = 0 { didSet { said(\.rest) } }
     /// How dark the words on the button are: 1 on the light neons, 0 (white) on the deep ones. They change in the middle of the
     /// way, together with the colour under them.
-    private(set) var ink: CGFloat
+    private(set) var ink: CGFloat { didSet { said(\.ink) } }
     /// How much of the last page is in: «Saltar» goes away with it.
-    private(set) var end: CGFloat = 0
+    private(set) var end: CGFloat = 0 { didSet { said(\.end) } }
 
     private static let last = TutorialStep.allCases.count - 1
     /// The pages whose colour asks for dark words on it.

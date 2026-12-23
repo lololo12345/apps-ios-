@@ -7,7 +7,7 @@ import SwiftUI
 /// while nobody asks for it, and a finger on the picker finds it there.
 @MainActor
 @Observable
-final class TileSupply {
+final class TileSupply: SaidTwice {
     /// Those under the picker in the tallest iPhone, and some more.
     nonisolated static let screenful = 8
     /// Setting them out costs almost the same whatever their number: by threes, the lot takes about half the work of one by one, and a finger
@@ -15,9 +15,9 @@ final class TileSupply {
     nonisolated static let batch = 3
 
     /// The sections already made, whole or in part.
-    private(set) var sections: Set<PartyMode> = []
+    private(set) var sections: Set<PartyMode> = [] { didSet { said(\.sections) } }
     /// How many tiles of each one there are, when they are not all there. Apart from the rest: one more tile concerns nobody but the grid.
-    private var counts: [PartyMode: Int] = [:]
+    private var counts: [PartyMode: Int] = [:] { didSet { said(\.counts) } }
 
     /// The tiles of `section` there may be by now, from the first one. A section nobody has prepared comes with a screenful.
     func count(in section: PartyMode) -> Int {

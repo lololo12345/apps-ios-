@@ -316,8 +316,8 @@ private struct FingerLanding: ViewModifier {
 
 /// Finger positions for «El Dedo», kept apart from the view's state so moving fingers only redraw the circles.
 @MainActor @Observable
-final class FingerBoard {
-    var points: [Int: CGPoint] = [:]
+final class FingerBoard: SaidTwice {
+    var points: [Int: CGPoint] = [:] { didSet { said(\.points) } }
 }
 
 /// The circles under the fingers (live) or as they were when the phone chose (frozen).

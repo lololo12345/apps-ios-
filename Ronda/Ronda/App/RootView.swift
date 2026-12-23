@@ -68,8 +68,8 @@ extension PartySession {
 /// The next page, once a finger has landed on the button that turns to it.
 @MainActor
 @Observable
-final class PreparedPage {
-    var page: FirstPage?
+final class PreparedPage: SaidTwice {
+    var page: FirstPage? { didSet { said(\.page) } }
 }
 
 /// Whether a page is waiting for its turn: made beforehand, beside the screen, it has no greetings, no keyboard, nothing of what a page
@@ -77,8 +77,8 @@ final class PreparedPage {
 /// of its words again right as it starts to move.
 @MainActor
 @Observable
-final class PageTurn {
-    fileprivate(set) var waiting: Bool
+final class PageTurn: SaidTwice {
+    fileprivate(set) var waiting: Bool { didSet { said(\.waiting) } }
 
     init(waiting: Bool) {
         self.waiting = waiting

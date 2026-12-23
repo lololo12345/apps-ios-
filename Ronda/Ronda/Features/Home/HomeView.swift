@@ -14,14 +14,14 @@ struct ActiveGame: Identifiable, Hashable {
 /// and two quick fingers are enough for that. What is asked for while something is there waits until it has gone.
 @MainActor
 @Observable
-final class HomeRoute {
+final class HomeRoute: SaidTwice {
     enum Sheet: String, Identifiable {
         case players, scoreboard, settings
         var id: String { rawValue }
     }
 
-    private(set) var game: ActiveGame?
-    private(set) var sheet: Sheet?
+    private(set) var game: ActiveGame? { didSet { said(\.game) } }
+    private(set) var sheet: Sheet? { didSet { said(\.sheet) } }
     /// What has been closed can still be seen, on its way out.
     @ObservationIgnored private var leaving = false
     /// What somebody has touched in the meantime, and until when it still matters.
@@ -256,9 +256,9 @@ struct HomeView: View {
 /// header and all, while the page slides in.
 @MainActor
 @Observable
-private final class ListPlace {
+private final class ListPlace: SaidTwice {
     /// The content is never shorter than this.
-    private(set) var floor: CGFloat = 0
+    private(set) var floor: CGFloat = 0 { didSet { said(\.floor) } }
     /// Something inside the list, to get to it.
     @ObservationIgnored weak var anchor: UIView?
 

@@ -191,8 +191,8 @@ extension EnvironmentValues {
 /// it changed the seventy texts of the home were drawn again: as a game started to open, as it closed, as a section slid in.
 @MainActor
 @Observable
-final class Hush {
-    var isOn: Bool
+final class Hush: SaidTwice {
+    var isOn: Bool { didSet { said(\.isOn) } }
     /// Another one further out, that this part obeys too.
     @ObservationIgnored fileprivate var outer: Hush?
 
@@ -244,8 +244,8 @@ extension View {
 /// words is drawn again.
 @MainActor
 @Observable
-final class GlassKeyPress {
-    var isDown = false
+final class GlassKeyPress: SaidTwice {
+    var isDown = false { didSet { said(\.isDown) } }
 }
 
 extension Transaction {

@@ -46,7 +46,7 @@ enum LaunchOptions {
 /// Players, tally and settings persist so a game survives the app being closed between rounds.
 @MainActor
 @Observable
-final class PartySession {
+final class PartySession: SaidTwice {
     private enum Key {
         static let players = "players"
         static let ledger = "ledger"
@@ -75,7 +75,7 @@ final class PartySession {
     }
 
     /// There is little height to play in (see `Metrics.shortWindow`): the games may have to draw themselves a little smaller.
-    var shortWindow = false
+    var shortWindow = false { didSet { said(\.shortWindow) } }
 
     @ObservationIgnored private let defaults: UserDefaults
     /// Players and the scoreboard are encoded and stored on a background queue, in order: giving sips never waits
@@ -84,6 +84,7 @@ final class PartySession {
 
     var players: [Player] {
         didSet {
+            said(\.players)
             persistPlayers()
             // The turn stays with the same person when someone is added, removed or moved. If that person leaves,
             // it passes to whoever sat next (now in their seat).
@@ -94,55 +95,55 @@ final class PartySession {
             if !LaunchOptions.isUITesting { defaults.set(turn.current, forKey: Key.turn) }
         }
     }
-    private(set) var ledger: SipLedger { didSet { persist(ledger, key: Key.ledger) } }
-    var ageStatus: AgeStatus? { didSet { save(ageStatus?.rawValue, Key.age) } }
-    var soberPreference: Bool { didSet { save(soberPreference, Key.sober) } }
-    var intensity: Intensity { didSet { save(intensity.rawValue, Key.intensity) } }
+    private(set) var ledger: SipLedger { didSet { persist(ledger, key: Key.ledger); said(\.ledger) } }
+    var ageStatus: AgeStatus? { didSet { save(ageStatus?.rawValue, Key.age); said(\.ageStatus) } }
+    var soberPreference: Bool { didSet { save(soberPreference, Key.sober); said(\.soberPreference) } }
+    var intensity: Intensity { didSet { save(intensity.rawValue, Key.intensity); said(\.intensity) } }
     /// Automático / Claro / Oscuro (Ajustes → Apariencia). Dark by default.
-    var appearance: Appearance { didSet { save(appearance.rawValue, Key.appearance) } }
+    var appearance: Appearance { didSet { save(appearance.rawValue, Key.appearance); said(\.appearance) } }
     /// Set when the group finishes the first-run player list.
-    var setupDone: Bool { didSet { save(setupDone, Key.setup) } }
+    var setupDone: Bool { didSet { save(setupDone, Key.setup); said(\.setupDone) } }
     /// «Cómo se juega» has been shown (or skipped) once: it only opens by itself on the first launch.
-    var tutorialSeen: Bool { didSet { save(tutorialSeen, Key.tutorial) } }
+    var tutorialSeen: Bool { didSet { save(tutorialSeen, Key.tutorial); said(\.tutorialSeen) } }
 
     // MARK: Ajustes
     /// Suave / Normal / A tope: scales every penalty in the app.
-    var penaltyLevel: PenaltyLevel { didSet { save(penaltyLevel.rawValue, Key.penalty) } }
+    var penaltyLevel: PenaltyLevel { didSet { save(penaltyLevel.rawValue, Key.penalty); said(\.penaltyLevel) } }
     /// Seconds of a round of Mímica and En la frente.
-    var roundLength: RoundLength { didSet { save(roundLength.rawValue, Key.round) } }
-    var fuseLength: FuseLength { didSet { save(fuseLength.rawValue, Key.fuse) } }
+    var roundLength: RoundLength { didSet { save(roundLength.rawValue, Key.round); said(\.roundLength) } }
+    var fuseLength: FuseLength { didSet { save(fuseLength.rawValue, Key.fuse); said(\.fuseLength) } }
     /// Games the group has hidden from the home screen.
-    var hiddenGames: Set<GameKind> { didSet { save(hiddenGames.map(\.rawValue).sorted(), Key.hidden) } }
+    var hiddenGames: Set<GameKind> { didSet { save(hiddenGames.map(\.rawValue).sorted(), Key.hidden); said(\.hiddenGames) } }
     /// The order of the games on the home screen, as the group left it (empty: the app's own order). Saved in the
     /// background: a tile dragged across the grid moves it several times.
-    var gameOrder: [GameKind] { didSet { persistOrder() } }
-    var randomTurns: Bool { didSet { save(randomTurns, Key.randomTurns) } }
+    var gameOrder: [GameKind] { didSet { persistOrder(); said(\.gameOrder) } }
+    var randomTurns: Bool { didSet { save(randomTurns, Key.randomTurns); said(\.randomTurns) } }
     /// The screen never dims while a game is open.
-    var keepAwake: Bool { didSet { save(keepAwake, Key.keepAwake) } }
-    var largeCards: Bool { didSet { save(largeCards, Key.largeCards) } }
+    var keepAwake: Bool { didSet { save(keepAwake, Key.keepAwake); said(\.keepAwake) } }
+    var largeCards: Bool { didSet { save(largeCards, Key.largeCards); said(\.largeCards) } }
     /// Ask for the Hot consent only the first time (off: every launch).
-    var rememberHot: Bool { didSet { save(rememberHot, Key.rememberHot) } }
+    var rememberHot: Bool { didSet { save(rememberHot, Key.rememberHot); said(\.rememberHot) } }
     /// No glows, nothing that moves by itself, and painted cards instead of glass: lighter for older iPhones and the battery.
-    var lightEffects: Bool { didSet { save(lightEffects, Key.lightEffects) } }
+    var lightEffects: Bool { didSet { save(lightEffects, Key.lightEffects); said(\.lightEffects) } }
     /// The coloured lights behind and under everything glow much less: for a dark room.
-    var dimLights: Bool { didSet { save(dimLights, Key.dimLights) } }
+    var dimLights: Bool { didSet { save(dimLights, Key.dimLights); said(\.dimLights) } }
     /// Normales / Rápidas / Sin.
-    var motionSpeed: MotionSpeed { didSet { save(motionSpeed.rawValue, Key.motion) } }
+    var motionSpeed: MotionSpeed { didSet { save(motionSpeed.rawValue, Key.motion); said(\.motionSpeed) } }
     /// No glows and nothing that moves by itself while the iPhone is in Low Power Mode or too hot. The glass and the transitions stay.
-    var autoSaver: Bool { didSet { save(autoSaver, Key.autoSaver) } }
+    var autoSaver: Bool { didSet { save(autoSaver, Key.autoSaver); said(\.autoSaver) } }
     /// Games hide the status bar (time, battery) and dim the home indicator.
-    var fullScreenGames: Bool { didSet { save(fullScreenGames, Key.fullScreen) } }
+    var fullScreenGames: Bool { didSet { save(fullScreenGames, Key.fullScreen); said(\.fullScreenGames) } }
     /// The iPhone's Low Power Mode, kept up to date while the app runs.
-    private(set) var lowPower: Bool
+    private(set) var lowPower: Bool { didSet { said(\.lowPower) } }
     /// So hot that iOS is slowing the iPhone down, which can happen on a long night with the screen always on: without the glows
     /// it cools off, and what is left still moves smoothly.
-    private(set) var overheated: Bool
+    private(set) var overheated: Bool { didSet { said(\.overheated) } }
     @ObservationIgnored private var powerObservers: [any NSObjectProtocol] = []
 
-    var mode: PartyMode = .normal
+    var mode: PartyMode = .normal { didSet { said(\.mode) } }
     /// Group consent for the Hot section: asked every launch, or once if «rememberHot» is on.
-    var hotUnlocked = false { didSet { save(hotUnlocked, Key.hotAccepted) } }
-    private(set) var turn: TurnOrder
+    var hotUnlocked = false { didSet { save(hotUnlocked, Key.hotAccepted); said(\.hotUnlocked) } }
+    private(set) var turn: TurnOrder { didSet { said(\.turn) } }
 
 
     init(defaults: UserDefaults = .standard, uiTesting: Bool = LaunchOptions.isUITesting) {

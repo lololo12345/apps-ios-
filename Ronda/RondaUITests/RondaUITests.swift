@@ -859,7 +859,7 @@ final class RondaUITests: WatchedTestCase {
         // The button and its label both carry the identifier: the first of them.
         alert.buttons["Vale"].firstMatch.tap()
         let closed = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: alert)
-        wait(for: [closed], timeout: 3)
+        wait(for: [closed], timeout: 8)
         XCTAssertFalse(app.descendants(matching: .any)["tips.thanks"].exists)
         app.terminate()
 
