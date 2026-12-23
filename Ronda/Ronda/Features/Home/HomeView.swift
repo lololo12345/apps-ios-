@@ -354,7 +354,7 @@ private struct SectionPage: ViewModifier {
     }
 }
 
-/// One section of the home: Suave/Fiesta (Normal only) and its games. A view of its own that only reads what its tiles
+/// One section of the home: Suave/Fiesta (Normal only, and only for adults) and its games. A view of its own that only reads what its tiles
 /// show: whatever opens over the home screen, or happens in a game, leaves it as it is, and so does the change of section.
 private struct GamesPage: View {
     let mode: PartyMode
@@ -374,7 +374,8 @@ private struct GamesPage: View {
         let games = session.shownGames(for: mode)
         let movable = games.filter { session.players.count >= $0.minimumPlayers }
         VStack(alignment: .leading, spacing: 20) {
-            if mode == .normal {
+            // For somebody under 18 there is nothing to choose: Fiesta is only for adults.
+            if mode == .normal, session.canUseHot {
                 // The first time it comes in with the rest, between the picker above and the tiles (it stood there alone
                 // while everything else was still on its way).
                 intensityPicker

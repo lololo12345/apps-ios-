@@ -284,13 +284,15 @@ enum TutorialStep: Int, CaseIterable, Identifiable {
     func message(sober: Bool, canUseHot: Bool) -> String {
         switch self {
         case .welcome:
-            "\(GameKind.allCases.count) juegos y más de \(Self.cards) cartas para la previa: preguntas, retos, risas y algún secreto que otro."
+            canUseHot
+                ? "\(GameKind.allCases.count) juegos y más de \(Self.cards) cartas para la previa: preguntas, retos, risas y algún secreto que otro."
+                : "\(GameKind.games(for: .normal).count) juegos y miles de cartas para pasarlo bien en grupo: preguntas, risas y algún secreto que otro."
         case .players:
             "Escribid los nombres en el orden en que estáis sentados. Ronda decide a quién le toca y sabe a quién tienes a cada lado."
         case .modes:
             canUseHot
                 ? "Normal, en Suave o Fiesta, vale para cualquier grupo. Hot es solo para mayores de edad: más picante, y con un aviso antes de entrar."
-                : "Normal, en Suave o Fiesta, vale para cualquier grupo. Hot es solo para mayores de edad, así que aquí se juega en Normal."
+                : "Normal vale para cualquier grupo: las cartas son suaves y no hay alcohol. Hot es solo para mayores de edad, así que aquí se juega en Normal."
         case .play:
             sober
                 ? "Haz lo que dice o suma puntos. Marcad quién suma y Ronda lleva el marcador. ¿Dudas con un juego? Su «?» te cuenta las reglas."
@@ -525,7 +527,7 @@ private struct ModesScene: View {
         // Scoped to the bobbing alone, like the orbit on the first page.
         let float = floating ? speed.adjust(.easeInOut(duration: 2.6).repeatForever(autoreverses: true)) : nil
         HStack(spacing: 14) {
-            modeCard(title: "Normal", symbol: "party.popper.fill", colors: [Neon.violet, Neon.cyan], chips: ["Suave", "Fiesta"])
+            modeCard(title: "Normal", symbol: "party.popper.fill", colors: [Neon.violet, Neon.cyan], chips: canUseHot ? ["Suave", "Fiesta"] : ["Sin alcohol"])
                 .offset(y: -18)
                 .animation(float) { $0.posed(y: floating ? -6 : 6) }
             modeCard(title: "Hot", symbol: canUseHot ? "flame.fill" : "lock.fill", colors: [Neon.crimson, Neon.rose],

@@ -67,8 +67,7 @@ struct ForeheadGameView: View {
         }
         .onAppear {
             guard word.isEmpty else { return }
-            deck = CardDeck(PromptDecks.prompts(for: .forehead, mode: mode, intensity: session.intensity),
-                            key: DeckKey.of("forehead", mode: mode.rawValue, intensity: session.intensity.rawValue))
+            deck = session.deck(for: .forehead, mode: mode)
             word = deck.draw() ?? ""
             sensor.onTilt = { tilt in answer(tilt) }
             Haptics.prepare()

@@ -910,7 +910,19 @@ final class RondaUITests: WatchedTestCase {
             if page == 4 { snapshot("86-tutorial-light-minor-4", app) }
         }
         app.buttons["tutorial.start"].tap()
-        XCTAssertTrue(app.textFields["players.field"].waitForExistence(timeout: 5))
+        let field = app.textFields["players.field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        // The home of somebody under 18: nothing to choose in Normal (Fiesta is for adults), and Hot is locked.
+        field.tap()
+        for name in ["Ana", "Leo", "Sara"] { field.typeText(name + "\n") }
+        app.buttons["players.start"].tap()
+        XCTAssertTrue(app.buttons["mode.hot"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["game.normal.neverHave"].waitForExistence(timeout: 8))
+        XCTAssertFalse(app.buttons["intensity.party"].exists)
+        snapshot("86-home-light-minor", app)
+        app.buttons["mode.hot"].tap()
+        XCTAssertTrue(app.staticTexts["El apartado Hot es solo para mayores de edad."].waitForExistence(timeout: 5))
+        snapshot("86-hot-light-locked", app)
         app.terminate()
 
         // Ajustes → Ayuda → Cómo se juega opens the same pages; «Cerrar» goes back to Ajustes.

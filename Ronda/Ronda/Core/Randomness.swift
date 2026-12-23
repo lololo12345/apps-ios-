@@ -85,10 +85,14 @@ struct DeckMemory: @unchecked Sendable {
     /// Writes go to a background queue (in order): dealing a card never waits for the played list to be stored.
     private static let writer = DispatchQueue(label: "ronda.deck-memory", qos: .utility)
 
-    static func fingerprint(_ card: String) -> String {
+    static func fingerprint(_ card: String) -> String { String(number(card), radix: 36) }
+
+    /// The card as a number. Looking up a whole deck this way takes a fraction of the time that the texts would: to compare two of them Swift
+    /// first puts every accent in order.
+    static func number(_ card: String) -> UInt64 {
         var hash: UInt64 = 0xCBF2_9CE4_8422_2325
         for byte in card.utf8 { hash = (hash ^ UInt64(byte)) &* 0x100_0000_01B3 }
-        return String(hash, radix: 36)
+        return hash
     }
 
     private func storageKey(_ deck: String) -> String { "deck.seen." + deck }

@@ -241,6 +241,16 @@ final class PartySession {
     var soberMode: Bool { soberPreference || ageStatus == .minor }
     var canUseHot: Bool { ageStatus == .adult }
     var lexicon: Lexicon { Lexicon(soberMode: soberMode, level: penaltyLevel) }
+    /// Which cards this group gets.
+    var audience: Audience { !canUseHot ? .minors : soberMode ? .sober : .adults }
+    /// Suave / Fiesta. Fiesta is nights out, drinks and flings: never for somebody who has said «soy menor», whatever was chosen before.
+    var cardIntensity: Intensity { canUseHot ? intensity : .soft }
+
+    /// The deck of a game for this group, shuffled: first what has not come out yet. `own` are the cards the group has written.
+    func deck(for game: GameKind, mode: PartyMode, own: [String] = []) -> CardDeck {
+        CardDeck(PromptDecks.prompts(for: game, mode: mode, intensity: cardIntensity, audience: audience) + own,
+                 key: DeckKey.of(game.rawValue, mode: mode.rawValue, intensity: cardIntensity.rawValue))
+    }
     /// No glows, nothing that moves by itself: Efectos ligeros chosen in Ajustes, or Ahorro automático at work.
     var effectiveLightEffects: Bool { lightEffects || saving != nil }
     /// Why Ahorro automático has put the glows out right now, if it has.

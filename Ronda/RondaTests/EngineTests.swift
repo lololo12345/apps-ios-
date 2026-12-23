@@ -146,6 +146,8 @@ struct CardTextTests {
         #expect(sober.adapt("Reparte 3 sorbos como quieras.") == "Reparte 3 puntos como quieras.")
         #expect(sober.adapt("Reparte 1 sorbo.") == "Reparte 1 punto.")
         #expect(sober.adapt("Reparte 3 entre quien quieras.") == "Reparte puntos: 3 entre quien quieras.")
+        #expect(sober.adapt("Bebe 3 sorbos y elige a alguien que beba contigo.") == "Suma 3 puntos y elige a alguien que sume contigo.")
+        #expect(sober.adapt("Te libras: elige a quien beba por ti.") == "Te libras: elige a quien sume por ti.")
         // In alcohol-free mode no card ever tells anyone to drink a number of sips.
         let drinkOrders = ["bebe ", "Bebe ", "bebes ", "Bebes ", "bebéis ", "bebed ", "beben ", "beban ", "o beber ", "beba "]
         for card in CardBank.allCards {
@@ -424,7 +426,7 @@ struct ContentTests {
         for mode in PartyMode.allCases {
             for game in GameKind.games(for: mode) where game.supportsCustomCards || game == .bomb {
                 for intensity in Intensity.allCases {
-                    let prompts = PromptDecks.prompts(for: game, mode: mode, intensity: intensity)
+                    let prompts = PromptDecks.prompts(for: game, mode: mode, intensity: intensity, audience: .adults)
                     #expect(prompts.count >= 20, "\(game) \(mode) \(intensity)")
                     #expect(Set(prompts).count == prompts.count, "Duplicate card in \(game) \(mode)")
                 }
@@ -444,6 +446,48 @@ struct ContentTests {
         #expect(CardBank.neverHot.count >= 340 && CardBank.daresHot.count >= 250 && CardBank.truthHot.count >= 250)
         let all = lists.flatMap { $0 } + CardBank.bombNormal + CardBank.bombHot + newDecks.flatMap { $0 }
         #expect(Set(all).count == all.count)
+    }
+
+    /// The cards left out for some groups are listed one by one: changed in their deck and not there, they would come back.
+    @Test func theCardsNotForEverybodyAreWrittenAsInTheirDecks() {
+        let decks = Set(CardBank.allCards)
+        for card in CardBank.adultsOnly + CardBank.needsDrinks { #expect(decks.contains(card), "\(card)") }
+        #expect(Set(CardBank.adultsOnly + CardBank.needsDrinks).count == CardBank.adultsOnly.count + CardBank.needsDrinks.count)
+    }
+
+    /// Somebody has said «soy menor»: nothing about drinking, sex or flings comes out in any game, whatever was chosen before, and there
+    /// is still a lot to play with.
+    @Test func minorsNeverGetACardForAdults() {
+        let sober = Lexicon(soberMode: true)
+        let words = #"\b(beb(e|er|es|ido|iste)|\w*borrach\w*|resacas?|cervezas?|chupitos?|cubatas?|alcohol|vinos?|cava|cañas?|copas?|"#
+            + #"cóctel(es)?|mojitos?|sangría|tinto|petaca|botellón|after|topless|strip|desnud\w*|sexy|sexo|sexual\w*|er[óo]tic\w*|"#
+            + #"preservativos?|líe|liar|liarse|liado|enrollad\w*|ligues?|rollo|body|orgasm\w*|porros?|drogas?|fumad\w*|sin carné)\b"#
+        let innocent: Set = ["Bebidas sin alcohol", "Beber solo agua caliente|Beber solo refrescos sin gas", "Beber un café muy caliente"]
+        for game in GameKind.games(for: .normal) where ![.higherLower, .circle, .duels, .roulette].contains(game) {
+            let cards = PromptDecks.prompts(for: game, mode: .normal, intensity: .party, audience: .minors)
+            #expect(cards.count >= 150, "\(game)")
+            #expect(PromptDecks.prompts(for: game, mode: .hot, intensity: .party, audience: .minors) == cards)
+            for card in cards where !innocent.contains(card) {
+                let text = sober.adapt(card)
+                #expect(text.range(of: words, options: [.regularExpression, .caseInsensitive]) == nil, "\(text)")
+            }
+        }
+        #expect(PromptDecks.prompts(for: .dares, mode: .hot, intensity: .party, audience: .minors).isEmpty)
+    }
+
+    /// Without alcohol nobody is sent to drink from a glass, nor off anybody: «suma un chupito del ombligo» makes no sense. (Somebody
+    /// giving you something to drink does.)
+    @Test func withoutAlcoholTheTasksStillMakeSense() {
+        let sober = Lexicon(soberMode: true)
+        let words = #"\b(chupitos?|body shots?|tragos?|puntos? de(l| la| su| tu)|bebe|bebed|bebéis|beba|beban|compañero de bebida|que te toque beber)\b"#
+        for (game, mode) in [(GameKind.finger, PartyMode.normal), (.finger, .hot), (.dares, .hot)] {
+            let cards = PromptDecks.prompts(for: game, mode: mode, intensity: .party, audience: .sober)
+            #expect(cards.count >= 150 && cards.count < PromptDecks.prompts(for: game, mode: mode, intensity: .party, audience: .adults).count)
+            for card in cards {
+                let text = sober.adapt(card)
+                #expect(text.range(of: words, options: [.regularExpression, .caseInsensitive]) == nil, "\(text)")
+            }
+        }
     }
 
     @Test func hotSectionHasItsOwnGamesAndDaresUseTwoPlayers() {
@@ -475,7 +519,7 @@ struct ContentTests {
         for mode in PartyMode.allCases {
             for game in [GameKind.wouldRather, .paranoia, .charades] {
                 #expect(GameKind.games(for: mode).contains(game))
-                #expect(PromptDecks.prompts(for: game, mode: mode, intensity: .party).count >= 45)
+                #expect(PromptDecks.prompts(for: game, mode: mode, intensity: .party, audience: .adults).count >= 45)
             }
         }
     }
@@ -501,7 +545,7 @@ struct ContentTests {
         for mode in PartyMode.allCases {
             for game in [GameKind.impostor, .forehead, .thermometer] {
                 #expect(GameKind.games(for: mode).contains(game))
-                #expect(!PromptDecks.prompts(for: game, mode: mode, intensity: .soft).isEmpty)
+                #expect(!PromptDecks.prompts(for: game, mode: mode, intensity: .soft, audience: .adults).isEmpty)
             }
         }
     }
@@ -579,7 +623,7 @@ struct ContentTests {
         for mode in PartyMode.allCases {
             for game in [GameKind.jury, .finger, .confessions] {
                 #expect(GameKind.games(for: mode).contains(game))
-                #expect(!PromptDecks.prompts(for: game, mode: mode, intensity: .soft).isEmpty)
+                #expect(!PromptDecks.prompts(for: game, mode: mode, intensity: .soft, audience: .adults).isEmpty)
             }
         }
     }

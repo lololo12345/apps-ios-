@@ -62,8 +62,7 @@ struct ConfessionsGameView: View {
         }
         .onAppear {
             guard prompt.isEmpty else { return }
-            deck = CardDeck(PromptDecks.prompts(for: .confessions, mode: mode, intensity: session.intensity),
-                            key: DeckKey.of("confessions", mode: mode.rawValue, intensity: session.intensity.rawValue))
+            deck = session.deck(for: .confessions, mode: mode)
             newRound(dealing: false)
             Haptics.prepare()
         }

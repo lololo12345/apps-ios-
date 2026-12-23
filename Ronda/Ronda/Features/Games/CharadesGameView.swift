@@ -67,7 +67,7 @@ struct CharadesGameView: View {
         }
         .onAppear {
             guard word.isEmpty else { return }
-            deck = CardDeck(PromptDecks.prompts(for: .charades, mode: mode, intensity: session.intensity), key: DeckKey.of("charades", mode: mode.rawValue, intensity: session.intensity.rawValue))
+            deck = session.deck(for: .charades, mode: mode)
             word = deck.draw() ?? ""
             Haptics.prepare()
         }

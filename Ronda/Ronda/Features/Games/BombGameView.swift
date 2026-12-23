@@ -81,7 +81,7 @@ struct BombGameView: View {
         }
         .onAppear {
             guard category.isEmpty else { return }
-            categories = CardDeck(PromptDecks.prompts(for: .bomb, mode: mode, intensity: session.intensity), key: DeckKey.of("bomb", mode: mode.rawValue, intensity: session.intensity.rawValue))
+            categories = session.deck(for: .bomb, mode: mode)
             category = categories.draw() ?? ""
             Haptics.prepare()
         }

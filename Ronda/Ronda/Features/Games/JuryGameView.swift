@@ -56,8 +56,7 @@ struct JuryGameView: View {
         }
         .onAppear {
             guard question.isEmpty else { return }
-            deck = CardDeck(PromptDecks.prompts(for: .jury, mode: mode, intensity: session.intensity),
-                            key: DeckKey.of("jury", mode: mode.rawValue, intensity: session.intensity.rawValue))
+            deck = session.deck(for: .jury, mode: mode)
             newRound(dealing: false)
             Haptics.prepare()
         }

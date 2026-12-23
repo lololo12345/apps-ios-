@@ -51,8 +51,7 @@ struct FingerGameView: View {
         }
         .onAppear {
             guard task.isEmpty else { return }
-            deck = CardDeck(PromptDecks.prompts(for: .finger, mode: mode, intensity: session.intensity),
-                            key: DeckKey.of("finger", mode: mode.rawValue, intensity: session.intensity.rawValue))
+            deck = session.deck(for: .finger, mode: mode)
             task = deck.draw() ?? ""
             Haptics.prepare()
         }

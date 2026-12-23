@@ -79,8 +79,7 @@ struct ImpostorGameView: View {
         }
         .onAppear {
             guard round == nil else { return }
-            deck = CardDeck(PromptDecks.prompts(for: .impostor, mode: mode, intensity: session.intensity),
-                            key: DeckKey.of("impostor", mode: mode.rawValue, intensity: session.intensity.rawValue))
+            deck = session.deck(for: .impostor, mode: mode)
             newRound(dealing: false)
             Haptics.prepare()
         }

@@ -54,7 +54,7 @@ struct ParanoiaGameView: View {
         }
         .onAppear {
             guard question.isEmpty else { return }
-            deck = CardDeck(PromptDecks.prompts(for: .paranoia, mode: mode, intensity: session.intensity), key: DeckKey.of("paranoia", mode: mode.rawValue, intensity: session.intensity.rawValue))
+            deck = session.deck(for: .paranoia, mode: mode)
             question = deck.draw() ?? ""
             Haptics.prepare()
         }

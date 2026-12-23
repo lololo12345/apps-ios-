@@ -79,7 +79,7 @@ struct WouldRatherGameView: View {
         }
         .onAppear {
             guard dilemma == nil else { return }
-            deck = CardDeck(PromptDecks.prompts(for: .wouldRather, mode: mode, intensity: session.intensity), key: DeckKey.of("wouldRather", mode: mode.rawValue, intensity: session.intensity.rawValue))
+            deck = session.deck(for: .wouldRather, mode: mode)
             draw()
             Haptics.prepare()
         }

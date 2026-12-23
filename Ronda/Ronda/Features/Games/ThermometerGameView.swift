@@ -49,8 +49,7 @@ struct ThermometerGameView: View {
         }
         .onAppear {
             guard spectrum == nil else { return }
-            deck = CardDeck(PromptDecks.prompts(for: .thermometer, mode: mode, intensity: session.intensity),
-                            key: DeckKey.of("thermometer", mode: mode.rawValue, intensity: session.intensity.rawValue))
+            deck = session.deck(for: .thermometer, mode: mode)
             newRound(dealing: false)
             Haptics.prepare()
         }

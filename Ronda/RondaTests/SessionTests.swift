@@ -114,9 +114,17 @@ struct SessionTests {
         session.soberPreference = false
         #expect(session.soberMode)
         #expect(!session.canUseHot)
+        // Nor the cards of Fiesta, although it is what the home had chosen.
+        #expect(session.intensity == .party && session.cardIntensity == .soft && session.audience == .minors)
+        #expect(session.deck(for: .neverHave, mode: .normal).count < CardBank.neverSoft.count)
         session.ageStatus = .adult
         #expect(!session.soberMode)
         #expect(session.canUseHot)
+        #expect(session.cardIntensity == .party && session.audience == .adults)
+        #expect(session.deck(for: .neverHave, mode: .normal, own: ["Yo nunca he escrito una carta."]).count
+                == CardBank.neverSoft.count + CardBank.neverParty.count + 1)
+        session.soberPreference = true
+        #expect(session.audience == .sober)
     }
 
     @Test func playersAndTurnsAndNeighbours() {

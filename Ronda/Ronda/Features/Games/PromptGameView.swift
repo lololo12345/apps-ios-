@@ -150,9 +150,7 @@ struct PromptGameView: View {
     // MARK: - Flow
 
     private func setUp() {
-        let custom = CustomCard.texts(for: kind, mode: mode, in: context)
-        deck = CardDeck(PromptDecks.prompts(for: kind, mode: mode, intensity: session.intensity) + custom,
-                        key: DeckKey.of(kind.rawValue, mode: mode.rawValue, intensity: session.intensity.rawValue))
+        deck = session.deck(for: kind, mode: mode, own: CustomCard.texts(for: kind, mode: mode, in: context))
         draw()
         loaded = true
         Haptics.prepare()

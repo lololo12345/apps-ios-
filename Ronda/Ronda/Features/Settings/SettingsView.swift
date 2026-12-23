@@ -107,8 +107,8 @@ struct GameSettings: View {
         @Bindable var session = session
         GlassSection(title: "Juego",
                      footer: session.ageStatus == .minor
-                        ? "Como eres menor, Ronda funciona siempre en modo sin alcohol: los sorbos son puntos."
-                        : "En modo sin alcohol los sorbos se convierten en puntos y prendas.",
+                        ? "Como eres menor, Ronda funciona siempre en modo sin alcohol: los sorbos son puntos y las cartas, las más suaves."
+                        : "En modo sin alcohol los sorbos se convierten en puntos.",
                      tint: Neon.amber) {
             Toggle(isOn: $session.soberPreference) {
                 RowLabel(title: "Modo sin alcohol", symbol: "star.fill", colors: [Neon.amber, Neon.orange],

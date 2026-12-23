@@ -91,8 +91,9 @@ y **siempre se puede pasar** bebiendo.
   La cuenta atrás y la ruleta siempre van a su ritmo.
 - **Restablecer ajustes:** todo Ajustes vuelve a como venía, sin tocar jugadores, marcador ni cartas propias.
 - **Responsable:** confirmación de edad, todo se cuenta en sorbos y hay un
-  **modo sin alcohol** en el que los sorbos se convierten en puntos. Si eres menor, la app solo funciona
-  en modo sin alcohol y el apartado Hot queda bloqueado.
+  **modo sin alcohol** en el que los sorbos se convierten en puntos (y no salen los retos en los que hay que beberse un
+  chupito de verdad). Si eres menor, la app solo funciona en modo sin alcohol, el apartado Hot queda bloqueado y en
+  Normal solo salen las cartas suaves: ni alcohol, ni resacas, ni ligues. Un test lee todo lo que le puede salir.
 
 ## Invítame a un café
 Ronda es gratis y sin anuncios. En Ajustes hay un apartado para dejar una propina con compras dentro de la app de

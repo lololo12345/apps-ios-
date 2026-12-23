@@ -217,9 +217,34 @@ enum GameKind: String, CaseIterable, Identifiable, Codable, Sendable {
     }
 }
 
+/// Who is playing, as far as the cards go.
+enum Audience: String, CaseIterable, Sendable {
+    /// Every card.
+    case adults
+    /// Adults without alcohol: all but those in which something is really drunk.
+    case sober
+    /// Somebody has said «soy menor»: only Normal and only Suave, without the few cards there that speak of drinking.
+    case minors
+}
+
 /// Built-in prompt decks per game, mode and intensity.
 enum PromptDecks {
-    static func prompts(for game: GameKind, mode: PartyMode, intensity: Intensity) -> [String] {
+    static func prompts(for game: GameKind, mode: PartyMode, intensity: Intensity, audience: Audience) -> [String] {
+        switch audience {
+        case .adults:
+            return cards(of: game, mode: mode, intensity: intensity)
+        case .sober:
+            return cards(of: game, mode: mode, intensity: intensity).filter { !withDrinks.contains(DeckMemory.number($0)) }
+        case .minors:
+            guard GameKind.games(for: .normal).contains(game) else { return [] }
+            return cards(of: game, mode: .normal, intensity: .soft).filter { !notForMinors.contains(DeckMemory.number($0)) }
+        }
+    }
+
+    private static let withDrinks = Set(CardBank.needsDrinks.map(DeckMemory.number))
+    private static let notForMinors = withDrinks.union(CardBank.adultsOnly.map(DeckMemory.number))
+
+    private static func cards(of game: GameKind, mode: PartyMode, intensity: Intensity) -> [String] {
         switch (game, mode) {
         case (.neverHave, .hot): CardBank.neverHot
         case (.neverHave, _): intensity == .soft ? CardBank.neverSoft : CardBank.neverSoft + CardBank.neverParty
