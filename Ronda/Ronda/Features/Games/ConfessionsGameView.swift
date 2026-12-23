@@ -139,6 +139,7 @@ struct ConfessionsGameView: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.quiet)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
             Text("«\(confession?.text ?? "")»")
                 .font(.system(largeCards ? .largeTitle : .title, design: .rounded, weight: .bold))
                 .multilineTextAlignment(.center)
@@ -299,8 +300,11 @@ private struct ConfessionEntry: View {
     let tint: Color
     var typing: FocusState<Bool>.Binding
     let onSend: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        // One line: with the keyboard up there is no room for more of them.
+        let promise = typeSize.isAccessibilitySize ? "Nadie sabrá que es tuya" : "Nadie sabrá que es tuya… si no te pillan."
         TextField("Tu respuesta, en secreto…", text: $draft.text, axis: .vertical)
             .lineLimit(2...4)
             .font(.title3)
@@ -319,10 +323,12 @@ private struct ConfessionEntry: View {
                 }
             }
             .accessibilityIdentifier("confess.field")
-        Text("\(draft.text.count)/\(Confession.maxLength) · Nadie sabrá que es tuya… si no te pillan.")
+        Text("\(draft.text.count)/\(Confession.maxLength) · \(promise)")
             .font(.caption)
             .foregroundStyle(.quiet)
             .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
     }
 }
 

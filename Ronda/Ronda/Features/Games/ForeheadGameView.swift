@@ -94,7 +94,7 @@ struct ForeheadGameView: View {
             Text("Ponte el móvil en la frente")
                 .font(.system(.title, design: .rounded, weight: .bold))
                 .multilineTextAlignment(.center)
-                .minimumScaleFactor(0.6)
+                .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 8) {
                 rule("rectangle.portrait.and.arrow.forward", "Pantalla hacia los demás: ellos te dan pistas.")
                 rule("arrow.down.circle.fill", "Inclina hacia abajo si la aciertas.")
@@ -106,6 +106,8 @@ struct ForeheadGameView: View {
                                                 : "\(seconds) segundos. Con \(marks.star) aciertos repartes 3; con menos de \(marks.safe), bebes 2.")
             }
         }
+        // The longest text of all the games: with letters bigger than these it only gets smaller, the whole card with it.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .frame(maxWidth: .infinity)
         .neonCard(colors, padding: 24)
         .accessibilityElement(children: .combine)

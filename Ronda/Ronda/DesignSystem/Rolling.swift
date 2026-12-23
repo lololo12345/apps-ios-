@@ -33,12 +33,19 @@ struct Rolling: View {
         self.init("\(number)", value: Double(number), whole: whole, pace: pace)
     }
 
+    /// It is one line, that can't go on under itself: where there is no room it may always shrink down to this.
+    private static let smallest: CGFloat = 0.5
+
     var body: some View {
         let up = course.isUp(goingTo: value)
         let still = LaunchOptions.holdsStill
+        let least = min(least, Self.smallest)
         RollLine(least: least) {
             ForEach(whole ? [RollPiece(text: text, isDigit: true)] : RollPiece.pieces(of: text)) { piece in
                 Text(verbatim: piece.text)
+                    // Words on two lines would leave the digits hanging in between («Reye0/4s:»).
+                    .lineLimit(1)
+                    .minimumScaleFactor(least)
                     .layoutValue(key: RollLine.IsDigit.self, value: piece.isDigit)
                     .transition(still ? .identity : AnyTransition(Roll(isDigit: piece.isDigit, calm: calmMotion, speed: speed, pace: pace)))
             }

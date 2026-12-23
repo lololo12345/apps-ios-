@@ -73,6 +73,9 @@ struct GameScaffold<Content: View, Controls: View>: View {
                         .accessibilityLabel("Cómo se juega")
                     }
                 }
+                // It stops growing at the biggest of the usual sizes, like the iPhone's own bars: from there on the name of the game was
+                // cut («Más pr…»), and it is the card that has to be big.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .padding(.horizontal, Metrics.gutter)
                 .padding(.top, 8)
 
@@ -713,11 +716,60 @@ struct BigButtonLabel: View {
 /// container is well under the gap, so they never melt into each other.
 struct ButtonRow<Content: View>: View {
     @ViewBuilder let content: Content
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         GlassGroup(spacing: 4) {
-            HStack(spacing: 10) { content }
+            if typeSize.isAccessibilitySize {
+                SideBySideOrStacked(spacing: 10) { content }
+            } else {
+                HStack(spacing: 10) { content }
+            }
         }
+    }
+}
+
+/// With very large letters: side by side while the words of all the buttons fit without shrinking too much; if not, one over another, and the
+/// one that goes on with the game on top, as wherever there are two buttons.
+private struct SideBySideOrStacked: Layout {
+    let spacing: CGFloat
+
+    /// Words this much smaller than asked for are still bigger than anybody else's.
+    private static let least: CGFloat = 0.7
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let gaps = spacing * CGFloat(max(0, subviews.count - 1))
+        let width = proposal.width ?? subviews.reduce(gaps) { $0 + $1.sizeThatFits(.unspecified).width }
+        let piles = piles(subviews, in: width)
+        let each = ProposedViewSize(width: piles ? width : share(of: width, among: subviews.count), height: nil)
+        let heights = subviews.map { $0.sizeThatFits(each).height }
+        return CGSize(width: width, height: piles ? heights.reduce(gaps, +) : heights.max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        if piles(subviews, in: bounds.width) {
+            let each = ProposedViewSize(width: bounds.width, height: nil)
+            var top = bounds.minY
+            for button in subviews.reversed() {
+                button.place(at: CGPoint(x: bounds.minX, y: top), anchor: .topLeading, proposal: each)
+                top += button.sizeThatFits(each).height + spacing
+            }
+        } else {
+            let share = share(of: bounds.width, among: subviews.count)
+            for (index, button) in subviews.enumerated() {
+                button.place(at: CGPoint(x: bounds.minX + CGFloat(index) * (share + spacing), y: bounds.midY), anchor: .leading,
+                             proposal: ProposedViewSize(width: share, height: nil))
+            }
+        }
+    }
+
+    private func share(of width: CGFloat, among count: Int) -> CGFloat {
+        max(0, (width - spacing * CGFloat(max(0, count - 1))) / CGFloat(max(1, count)))
+    }
+
+    private func piles(_ subviews: Subviews, in width: CGFloat) -> Bool {
+        let share = share(of: width, among: subviews.count)
+        return subviews.contains { $0.sizeThatFits(.unspecified).width * Self.least > share }
     }
 }
 
@@ -993,8 +1045,10 @@ struct StatTile: View {
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.quiet)
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(0.7)
         }
+        // A third of the screen is all it has: with bigger letters than these, «Jugadores» would be cut.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .frame(maxWidth: .infinity, alignment: .leading)
         .modifier(TwoToneCard(colors: colors, otherColors: hotColors, showsOther: hot, radius: 18, padding: 12, glow: 0.10))
         .motion(.smooth(duration: 0.3), value: hot)

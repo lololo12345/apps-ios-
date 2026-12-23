@@ -31,6 +31,7 @@ struct BombGameView: View {
     @State private var fuseTask: Task<Void, Never>?
     /// Two big buttons, one over the other.
     @ScaledMetric(relativeTo: .headline) private var buttonsHeight: CGFloat = 110
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var shakes: CGFloat = 0
     @State private var flash = false
 
@@ -47,6 +48,8 @@ struct BombGameView: View {
                         .font(.system(size: 30, weight: .bold, design: .rounded))
                         .multilineTextAlignment(.center)
                         .minimumScaleFactor(0.6)
+                        // With very large letters under it, everything shrinks together (see `FitsBetween`) and not only what matters most.
+                        .fixedSize(horizontal: false, vertical: typeSize.isAccessibilitySize)
                         .id(category)
                         .transition(.swap(calm: reduceMotion))
                         .accessibilityIdentifier("bomb.category")

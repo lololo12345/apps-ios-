@@ -317,8 +317,8 @@ private struct TutorialPage: View {
 
     @Environment(\.calmMotion) private var calmMotion
 
-    /// The size every scene is drawn at; smaller screens shrink it as a whole.
-    private static let stage = CGSize(width: 320, height: 300)
+    /// The size every scene is drawn at; smaller screens shrink it as a whole. As tall as the ring of games, with its light.
+    private static let stage = CGSize(width: 320, height: 324)
 
     var body: some View {
         let calm = calmMotion
@@ -326,6 +326,8 @@ private struct TutorialPage: View {
             GeometryReader { proxy in
                 let scale = min(1, proxy.size.width / Self.stage.width, proxy.size.height / Self.stage.height)
                 scene
+                    // It is a picture, with places made for these letters: bigger ones are cut in it («Nor…»), and it has less room to be drawn in.
+                    .dynamicTypeSize(...DynamicTypeSize.large)
                     .frame(width: Self.stage.width, height: Self.stage.height)
                     .scaleEffect(scale)
                     .frame(width: proxy.size.width, height: proxy.size.height)

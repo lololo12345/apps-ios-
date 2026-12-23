@@ -794,13 +794,15 @@ struct GameTile: View {
                 .font(.headline)
                 .foregroundStyle(.primary)
                 .multilineTextAlignment(.leading)
+                // Whole at any size of the letters: from the big ones up they shrink as much as it takes.
                 .lineLimit(2)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(0.4)
             Text(enabled ? lexicon.adapt(kind.tagline) : "Mínimo \(kind.minimumPlayers) jugadores")
                 .font(.caption)
                 .foregroundStyle(.quiet)
                 .multilineTextAlignment(.leading)
                 .lineLimit(typeSize > .xLarge ? 3 : 2)
+                .minimumScaleFactor(0.6)
         }
         .frame(maxWidth: .infinity, minHeight: height, alignment: .topLeading)
         .background(alignment: .bottomTrailing) {

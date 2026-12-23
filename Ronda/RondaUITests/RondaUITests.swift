@@ -86,6 +86,14 @@ final class RondaUITests: WatchedTestCase {
         XCTAssertTrue(name.hasPrefix(opened), "A tap on «\(name)» opened \(opened)")
     }
 
+    /// Moves the list of games up (or down, if less than zero) by a slow finger that stops before it lets go: letting go on the move, the list
+    /// flew on, and on a small iPhone it went right past the tile, up and down, every time. It drags from between the two columns.
+    @MainActor
+    private func slide(by distance: CGFloat, in app: XCUIApplication) {
+        let finger = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: distance > 0 ? 0.85 : 0.3))
+        finger.press(forDuration: 0.05, thenDragTo: finger.withOffset(CGVector(dx: 0, dy: -distance)), withVelocity: .slow, thenHoldForDuration: 0.3)
+    }
+
     /// The whole tile on screen and the list at rest: at an edge, or while it glides, a tap can land on its neighbour.
     @MainActor
     private func bringIntoView(_ tile: XCUIElement, in app: XCUIApplication) {
@@ -102,11 +110,8 @@ final class RondaUITests: WatchedTestCase {
                 place = now
             }
             if place.minY > top && place.maxY < bottom { return }
-            // As far as it takes and no more, by a slow finger that stops before it lets go: letting go on the move, the list flew on,
-            // and on a small iPhone it went right past the tile, up and down, every time. It drags from between the two columns.
-            let missing = min(max(place.midY - (top + bottom) / 2, -screen.height / 2), screen.height / 2)
-            let finger = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: missing > 0 ? 0.85 : 0.3))
-            finger.press(forDuration: 0.05, thenDragTo: finger.withOffset(CGVector(dx: 0, dy: -missing)), withVelocity: .slow, thenHoldForDuration: 0.3)
+            // As far as it takes and no more.
+            slide(by: min(max(place.midY - (top + bottom) / 2, -screen.height / 2), screen.height / 2), in: app)
         }
         snapshot("zz-out-of-reach", app)
         XCTFail("Cannot reach \(tile.label): it stays at \(tile.frame)")
@@ -653,6 +658,12 @@ final class RondaUITests: WatchedTestCase {
         XCTAssertTrue(never.waitForExistence(timeout: 8) && truth.waitForExistence(timeout: 3))
         // The tiles finish coming in before one is picked up.
         Thread.sleep(forTimeInterval: 1.2)
+        // With big letters the second row starts at the very edge of the screen, and a finger that goes up from there means «home» to iOS.
+        let below = truth.frame.maxY - (app.windows.firstMatch.frame.maxY - 60)
+        if below > 0 {
+            slide(by: below, in: app)
+            Thread.sleep(forTimeInterval: 0.8)
+        }
         let first = never.frame
         XCTAssertLessThan(first.minY, truth.frame.minY)
         truth.press(forDuration: 1.2, thenDragTo: never, withVelocity: .slow, thenHoldForDuration: 1.0)
@@ -780,7 +791,8 @@ final class RondaUITests: WatchedTestCase {
     @MainActor
     private func drag(_ from: XCUIElement, to target: XCUIElement) {
         from.press(forDuration: 0.25, thenDragTo: target)
-        wait(for: [expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: target)], timeout: 3)
+        // From dark to light everything on the screen is painted again: only to ask about the option, the simulator has taken over two seconds.
+        wait(for: [expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: target)], timeout: 10)
         Thread.sleep(forTimeInterval: 0.4)
     }
 
@@ -912,7 +924,9 @@ final class RondaUITests: WatchedTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
         for name in ["Ana", "Leo", "Sara", "Dani"] { field.typeText(name + "\n") }
-        XCTAssertTrue(app.staticTexts["4 jugadores · arrastra para ordenar"].waitForExistence(timeout: 4))
+        // With big letters what comes after it goes on a line of its own.
+        let count = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "4 jugadores")).firstMatch
+        XCTAssertTrue(count.waitForExistence(timeout: 4))
         Thread.sleep(forTimeInterval: 0.6)
         // The last one to sit down can be seen, whatever the keyboard takes up: under the field and above the button.
         let last = app.staticTexts["Dani"]

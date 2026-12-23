@@ -222,6 +222,8 @@ struct DuelArena: View {
                         rematch()
                     }
                 }
+                // Between the two players there is no room for more.
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 .padding(.horizontal, 32)
                 // On the very line between the two players: the middle of the screen, not that of what the clock and the home bar leave.
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

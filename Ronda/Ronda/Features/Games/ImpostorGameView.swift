@@ -131,9 +131,11 @@ struct ImpostorGameView: View {
                             Text("Categoría: \(round?.category ?? "")")
                                 .font(.headline)
                                 .foregroundStyle(.quiet)
+                                .fixedSize(horizontal: false, vertical: true)
                             Text("Escucha, disimula y adivina la palabra.")
                                 .font(.footnote)
                                 .foregroundStyle(.quiet)
+                                .fixedSize(horizontal: false, vertical: true)
                         } else {
                             Text("La palabra es")
                                 .font(.subheadline.weight(.semibold))
@@ -145,6 +147,7 @@ struct ImpostorGameView: View {
                             Text("Categoría: \(round?.category ?? "")")
                                 .font(.headline)
                                 .foregroundStyle(.quiet)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     .transition(.pose(scale: 0.96, fades: true))
@@ -221,6 +224,7 @@ struct ImpostorGameView: View {
                 .iconArrival(.fitting(symbol))
             Text(title)
                 .font(.system(.largeTitle, design: .rounded, weight: .black))
+                .fixedSize(horizontal: false, vertical: true)
             Text(detail)
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(.quiet)
@@ -228,6 +232,7 @@ struct ImpostorGameView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Text("La palabra era «\(round?.word ?? "")»")
                 .font(.headline)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
                 .glassPane((colors.first ?? Neon.violet).opacity(0.2), in: .capsule)

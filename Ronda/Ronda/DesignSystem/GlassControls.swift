@@ -29,6 +29,8 @@ struct GlassSegmented<Value: Hashable & Identifiable>: View {
         } lens: { option, lifted in
             GlassLens(colors: colors(option), lifted: lifted)
         }
+        // From there on the longest word had to shrink on its own, next to others much bigger than it.
+        .dynamicTypeSize(...(compact ? DynamicTypeSize.xxxLarge : .accessibility1))
         .padding(compact ? 3 : 5)
         .glassPane(in: .capsule)
     }
