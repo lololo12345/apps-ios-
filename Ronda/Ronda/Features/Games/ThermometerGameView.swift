@@ -75,7 +75,7 @@ struct ThermometerGameView: View {
                 scaleLabels(spectrum)
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 260)
+        .atLeast(260)
         .neonCard(colors, padding: 24)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("thermo.handover")

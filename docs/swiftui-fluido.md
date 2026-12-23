@@ -91,6 +91,11 @@ son los de un iPhone.
 - Lo que sale de un `ZStack` se va al fondo mientras sale: `.zIndex(1)` si tiene que pasar por delante.
 - En un `Layout` propio, lo que se va cuenta como una vista más hasta que termina: cambiar una celda por otra, con `.transition(.identity)`.
 - Un tablero centrado con un texto de una o dos líneas se mueve en cada turno: `RoomFor` guarda el hueco del más largo.
+- **Quien se queda con lo de antes.** `@Observable` avisa de que algo VA a cambiar, no de que ha cambiado, y avisa a quienes lo miran de uno en uno. Si
+  entre el aviso y el cambio SwiftUI, que está dibujando lo que se mueve, le pregunta a una vista cómo es, la vista contesta con lo de antes, y su aviso ya
+  ha pasado: se queda así hasta el cambio siguiente. Una de cada tres invitaciones dejaba una ficha de las propinas a media luz, y no se podía tocar. Lo
+  que varias vistas iguales tienen que saber a la vez lo pregunta una sola, quien las lleva, y se lo dice a todas; y todo lo que se comparte lo vuelve a
+  decir cuando ya ha cambiado (`SaidTwice`: `var page = 0 { didSet { said(\.page) } }`). Lo vigila `HeardTests`, que lee el código.
 - **Lo que se funde encima de algo igual** (la ficha que aterriza en su sitio), con `.compositingGroup()`: SwiftUI apaga cada capa por su cuenta, y durante
   un instante las palabras y los iconos se ven a tres cuartos aunque debajo ya estén los mismos. Parece un parpadeo.
 
@@ -125,6 +130,8 @@ son los de un iPhone.
   (`FitsBetween`).
 - Con poca altura, los textos se quedan en una línea con puntos suspensivos: `.fixedSize(horizontal: false, vertical: true)` en los que mandan y
   `.layoutPriority` en lo que cede con `Spacer`. `minimumScaleFactor` encoge también por falta de ALTURA.
+- **Un `frame` con mínimo y sin máximo dice que mide lo que le ofrecen, aunque lo de dentro no quepa**: con letra muy grande, el texto se salía por los
+  bordes de la tarjeta y nadie encogía el conjunto, porque nadie lo sabía → `.atLeast(260)`, un `Layout` que nunca dice menos de lo que mide lo que lleva.
 - **Un texto de dos líneas con un efecto encima (`offset`, `scaleEffect`, una transición) puede quedarse en una para siempre**: iOS redondea a píxeles
   enteros dónde empieza y dónde acaba lo que el efecto mueve, y en dos de cada cien sitios le da un píxel menos del que pide. `asMeasured()`, un
   `frame` que no dice nada, le vuelve a ofrecer el sitio del principio (`posed()` y `Passage` ya lo llevan). Un `Layout` propio también vale, pero se

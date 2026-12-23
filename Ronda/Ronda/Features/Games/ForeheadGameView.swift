@@ -174,7 +174,7 @@ struct ForeheadGameView: View {
                     .transition(.swap(calm: reduceMotion))
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 300)
+        .atLeast(300)
         .background {
             if let flashColor {
                 RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
@@ -366,12 +366,14 @@ struct ForeheadSummary: View {
 /// Every answer of the round, right or wrong.
 struct ForeheadAnswers: View {
     let answers: [ForeheadAnswer]
+    /// Two in a row; one under another once the letters are so big that the words would be cut.
+    @ScaledMetric(relativeTo: .footnote) private var narrowest: CGFloat = 130
 
     var body: some View {
         // Their glass in one pass (a round can bring twenty or more), never melting together.
         GlassGroup(spacing: 4) {
             // Not a lazy grid: like `ViewThatFits`, it makes its cells while the screen is being laid out (see `ScrollsIfNeeded`).
-            EvenGrid(columns: .atLeast(130), spacing: 8) {
+            EvenGrid(columns: .atLeast(narrowest), spacing: 8) {
                 ForEach(answers) { answer in
                     Label(answer.word, systemImage: answer.correct ? "checkmark" : "xmark")
                         .font(.footnote.weight(.semibold))

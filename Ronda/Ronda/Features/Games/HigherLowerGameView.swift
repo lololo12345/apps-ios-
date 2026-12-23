@@ -3,6 +3,7 @@ import SwiftUI
 struct HigherLowerGameView: View {
     @Environment(PartySession.self) private var session
     @Environment(\.calmMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// Built up front so the first frame (during the zoom-in) already shows a card.
     @State private var game: HigherLowerGame?
@@ -14,6 +15,12 @@ struct HigherLowerGameView: View {
     }
 
     private let colors = GameKind.higherLower.gradient(for: .normal)
+
+    /// With very large letters it says the same in fewer words: next to the streak, it was cut.
+    private var stake: String {
+        if typeSize.isAccessibilitySize { return "Si fallas:" }
+        return session.lexicon.soberMode ? "Si fallas, sumas" : "Si fallas, bebes"
+    }
 
     var body: some View {
         GameScaffold(game: .higherLower, mode: .normal, locked: (game?.pot ?? 0) > 0) {
@@ -34,18 +41,19 @@ struct HigherLowerGameView: View {
                     .frame(height: 160 * 1.45)
 
                     HStack(spacing: 10) {
-                        SipBadge(count: max(1, game.pot), lexicon: session.lexicon, prefix: session.lexicon.soberMode ? "Si fallas, sumas" : "Si fallas, bebes",
-                                 rolls: true)
+                        SipBadge(count: max(1, game.pot), lexicon: session.lexicon, prefix: stake, rolls: true)
                         if game.streak > 0 {
                             // A streak is on fire: the flame flickers.
+                            let streak = game.streak == 1 ? "1 acierto" : "\(game.streak) seguidos"
                             Label {
-                                Rolling(game.streak == 1 ? "1 acierto" : "\(game.streak) seguidos", value: Double(game.streak))
+                                Rolling(typeSize.isAccessibilitySize ? "\(game.streak)" : streak, value: Double(game.streak))
                             } icon: {
                                 LivingFlame(ink: Neon.amber.ink, size: 15, weight: .bold, growsWith: .subheadline)
                                     .iconMotion(.flare, trigger: game.streak)
                             }
                             .font(.subheadline.weight(.bold))
                             .foregroundStyle(Neon.amber.ink)
+                            .accessibilityLabel(streak)
                             .transition(.alongside(spacing: 10, calm: reduceMotion))
                         }
                     }

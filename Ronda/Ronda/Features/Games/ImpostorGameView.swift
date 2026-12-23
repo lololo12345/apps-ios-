@@ -166,7 +166,7 @@ struct ImpostorGameView: View {
                     .transition(.opacity)
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 170)
+            .atLeast(170)
             Text("Que nadie más mire la pantalla.")
                 .font(.footnote)
                 .foregroundStyle(.quiet)
@@ -192,7 +192,7 @@ struct ImpostorGameView: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, minHeight: 240)
+        .atLeast(240)
         .neonCard(colors, padding: 24)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("impostor.info")
@@ -237,7 +237,7 @@ struct ImpostorGameView: View {
                 .padding(.vertical, 8)
                 .glassPane((colors.first ?? Neon.violet).opacity(0.2), in: .capsule)
         }
-        .frame(maxWidth: .infinity, minHeight: 260)
+        .atLeast(260)
         .neonCard(colors, padding: 24)
         // The table caught the impostor: confetti.
         .overlay {

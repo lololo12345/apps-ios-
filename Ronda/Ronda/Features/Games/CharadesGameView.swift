@@ -103,14 +103,14 @@ struct CharadesGameView: View {
                         .transition(.opacity)
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 110)
+            .atLeast(110)
             Text(hint)
                 .font(.footnote)
                 .foregroundStyle(.quiet)
                 .multilineTextAlignment(.center)
                 .phrase(hint)
         }
-        .frame(maxWidth: .infinity, minHeight: 220)
+        .atLeast(220)
         .neonCard(colors, padding: 24)
     }
 
@@ -127,7 +127,7 @@ struct CharadesGameView: View {
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.quiet)
         }
-        .frame(maxWidth: .infinity, minHeight: 260)
+        .atLeast(260)
         .neonCard(colors, padding: 26)
         .overlay {
             if celebrate { ConfettiBurst(colors: colors) }

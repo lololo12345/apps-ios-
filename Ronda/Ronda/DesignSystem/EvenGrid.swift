@@ -84,6 +84,30 @@ struct EvenGrid: Layout {
     }
 }
 
+extension View {
+    /// As wide as it is offered and at least this tall, with what it holds in the middle; and never shorter than that. A frame with only a minimum
+    /// says it is as short as it is asked to be, though its words don't fit in there: with very large letters they came out over the edges of the
+    /// card, and nobody made it all smaller (`FitsBetween`), because nobody knew.
+    func atLeast(_ height: CGFloat) -> some View { AtLeast(height: height) { self } }
+}
+
+private struct AtLeast: Layout {
+    let height: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let size = subviews.first?.sizeThatFits(offer(proposal)) ?? .zero
+        return CGSize(width: max(size.width, proposal.width ?? 0), height: max(size.height, height))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center, proposal: offer(proposal))
+    }
+
+    private func offer(_ proposal: ProposedViewSize) -> ProposedViewSize {
+        ProposedViewSize(width: proposal.width, height: proposal.height.map { max($0, height) })
+    }
+}
+
 /// As tall as what it holds while there is room for it; from there on, it scrolls.
 ///
 /// Not a `ViewThatFits` with a `ScrollView` for when the rest is too tall. It makes each of its alternatives the moment it needs it, in the middle

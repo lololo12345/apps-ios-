@@ -131,6 +131,9 @@
 - Al pasar de ronda, cambia TODO (datos, turno y fase) dentro del mismo `withAnimation`: lo que se cambia justo antes se
   aplica sin animar, y la carta que sale enseña un instante la palabra o la pregunta de la ronda siguiente.
 - Botones y tarjetas de cristal nunca aparecen con `.opacity` a secas: `.pop(calm:)`, `.controls(calm:)` o un movimiento.
+- Varias vistas iguales que miran el mismo dato de un `@Observable` mientras algo se mueve: alguna puede quedarse con lo de antes (una ficha a
+  media luz, un botón que no responde). Lo pregunta una sola vez quien las lleva y se lo dice a todas; lo que comparten varias pantallas avisa además
+  cuando ya ha cambiado (`SaidTwice` en Ronda).
 - Una sola animación por cambio. Si va en `withAnimation`, no añadas alrededor un `.animation(_:value:)` con otra curva: la tarjeta
   y el hueco de los botones se mueven a ritmos distintos y tiembla. Y un `.animation(_:value:)` dentro de una sección no mueve lo
   que tiene debajo (salta): anima donde cambia el dato.

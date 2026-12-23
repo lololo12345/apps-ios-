@@ -44,7 +44,8 @@ struct GameScaffold<Content: View, Controls: View>: View {
                             GameBarIcon(game: game)
                             Text(game.barTitle)
                                 .lineLimit(1)
-                                .minimumScaleFactor(0.7)
+                                // The longest one with the flame of Hot, in the biggest of the usual sizes: any less and it was cut.
+                                .minimumScaleFactor(0.6)
                             if mode == .hot {
                                 // It burns when the game opens and rests longer than elsewhere: it's there all night.
                                 LivingFlame(ink: Neon.crimson, rest: 8)

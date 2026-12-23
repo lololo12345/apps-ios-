@@ -890,13 +890,15 @@ final class RondaUITests: WatchedTestCase {
         let app = launch(["-tips", "slow"])
         openTips(app)
         let tiles = tipTiles(app), before = tiles.map(light)
-        for (step, tapped) in [0, 2].enumerated() {
+        // With everything in motion («vivo») it was one in three that left a tile behind: there, many more.
+        let taps = Self.isLive ? [0, 2, 1, 3, 0, 2, 1, 3] : [0, 2]
+        for (step, tapped) in taps.enumerated() {
             tiles[tapped].tap()
-            snapshot("67a-tips-waiting-\(step + 1)", app)
+            if step < 2 { snapshot("67a-tips-waiting-\(step + 1)", app) }
             let answered = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: tiles[1])
             wait(for: [answered], timeout: 20)
             letTheConfettiLand()
-            snapshot("67b-tips-given-\(step + 1)", app)
+            if step < 2 { snapshot("67b-tips-given-\(step + 1)", app) }
             checkLight(of: tiles, before)
         }
     }
@@ -915,7 +917,10 @@ final class RondaUITests: WatchedTestCase {
 
     @MainActor
     private func checkLight(of elements: [XCUIElement], _ before: [Double]) {
-        for (element, was) in zip(elements, before) {
+        // With very large letters they don't all fit on the screen: one that couldn't be seen before has nothing to be compared with.
+        let seen = zip(elements, before).filter { $0.1 > 0.02 }
+        XCTAssertGreaterThanOrEqual(seen.count, (ProcessInfo.processInfo.environment["LETTERS"] ?? "").isEmpty ? elements.count : 1)
+        for (element, was) in seen {
             let now = light(of: element)
             print("☀︎ \(element.label): \((was * 1000).rounded() / 1000) → \((now * 1000).rounded() / 1000)")
             XCTAssertEqual(now, was, accuracy: 0.02, "«\(element.label)» does not look as bright as before")

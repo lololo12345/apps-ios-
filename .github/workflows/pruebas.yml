@@ -11,7 +11,8 @@ name: Pruebas
 # Con «repaso», en cada captura iOS dice además lo que ve mal él mismo (textos cortados o que no crecen, cosas pequeñas para un dedo, que se leen
 # mal o sin nombre): en el registro, las líneas que empiezan por «✎». Con «iphone», el iPhone tiene puestos esos ajustes suyos de accesibilidad:
 # «opaco» (Reducir transparencia: el cristal deja de serlo), «negrita» (Texto en negrita), «contraste» (Aumentar contraste) y «quieto» (Reducir
-# movimiento). El registro dice, en las líneas que empiezan por «⚙︎», si de verdad los tiene.
+# movimiento). El registro dice, en las líneas que empiezan por «⚙︎», si de verdad los tiene. Con «con», la app se compila con un cambio de
+# prueba que no se guarda en ningún sitio: un parche de git en base64 (`git diff | base64 -w0`).
 on:
   workflow_dispatch:
     inputs:
@@ -38,6 +39,9 @@ on:
         default: ""
       sin:
         description: "La app, sin lo que cambió este commit (el número entero); vacío, como está"
+        default: ""
+      con:
+        description: "La app, con un cambio de prueba (un parche de git, en base64); vacío, como está"
         default: ""
       semillas:
         description: "Las manos al azar, con los dedos de otra vez («portada:152024»); vacío, nuevos"
@@ -86,6 +90,15 @@ jobs:
           test -s "$RUNNER_TEMP/arreglo.patch"
           git apply -R --3way "$RUNNER_TEMP/arreglo.patch"
           git diff --stat HEAD
+
+      - name: With a change to try
+        if: inputs.con != ''
+        env:
+          CHANGE: ${{ inputs.con }}
+        run: |
+          printf '%s' "$CHANGE" | base64 -d > "$RUNNER_TEMP/cambio.patch"
+          git apply "$RUNNER_TEMP/cambio.patch"
+          git diff HEAD
 
       - name: The iPhone's own settings
         if: inputs.iphone != ''

@@ -85,7 +85,7 @@ struct JuryGameView: View {
                 .font(.callout)
                 .foregroundStyle(.quiet)
         }
-        .frame(maxWidth: .infinity, minHeight: 240)
+        .atLeast(240)
         .neonCard(colors, padding: 24)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("jury.handover")
@@ -102,7 +102,7 @@ struct JuryGameView: View {
                 .font(.footnote)
                 .foregroundStyle(.quiet)
         }
-        .frame(maxWidth: .infinity, minHeight: 180)
+        .atLeast(180)
         .neonCard(colors, padding: 22)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("jury.ballot")

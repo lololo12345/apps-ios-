@@ -951,22 +951,19 @@ extension Workbench {
     /// The same with the screen where it was seen, as it was then: one of the four tips stayed faded, as if somebody were still paying.
     @Test func whichTipStaysFaded() async throws {
         note("   veces  de   a mitad  que una ficha se queda apagada, si cada una mira por su cuenta…")
-        try await countFaded("… lo que se comparte", TipsAsTheyWere.init)
-        try await countFaded("… en una hoja", asSheet: true, TipsAsTheyWere.init)
-        try await countFaded("… sin confeti", confetti: false, TipsAsTheyWere.init)
-        try await countFaded("… y todo cambia de una vez", atOnce: true, TipsAsTheyWere.init)
-        try await countFaded("… y se avisa también después", twice: true, TipsAsTheyWere.init)
+        try await countFaded("… lo que se comparte")
+        try await countFaded("… sin confeti", confetti: false)
+        try await countFaded("… y todo cambia de una vez", atOnce: true)
+        // Whoever holds the tiles is not drawn again, so nobody puts right the one that has read too early.
+        try await countFaded("… y quien las lleva no mira nada", alone: true)
+        try await countFaded("… y quien las lleva no mira nada, de una vez", alone: true, atOnce: true)
+        try await countFaded("… y quien las lleva no mira nada, y se avisa también después", alone: true, twice: true)
     }
 
     /// One invitation after another: the tapped tile waits, the rest fade, and all of them have to come back.
-    private func countFaded(_ name: String, asSheet: Bool = false, confetti: Bool = true, atOnce: Bool = false, twice: Bool = false,
-                            _ screen: @escaping (Till, Said, Bool) -> TipsAsTheyWere) async throws {
+    private func countFaded(_ name: String, confetti: Bool = true, alone: Bool = false, atOnce: Bool = false, twice: Bool = false) async throws {
         let till = Till(twice: twice), said = Said(), window = try Self.stage(), invitations = 120
-        if asSheet {
-            show(Color.black.sheet(isPresented: .constant(true)) { screen(till, said, confetti).displaySettings(self.session) }, in: window)
-        } else {
-            show(screen(till, said, confetti), in: window)
-        }
+        show(TipsAsTheyWere(till: till, said: said, confetti: confetti, alone: alone), in: window)
         try await Task.sleep(for: .milliseconds(1200))
         var behind = 0
         for number in 1...invitations {
@@ -988,8 +985,8 @@ extension Workbench {
             }
         }
         note(String(format: "%8d %4d %8d   %@", behind, invitations, said.between, name as NSString))
-        window.rootViewController?.dismiss(animated: false)
-        try await Task.sleep(for: .milliseconds(100))
+        // Who asked, the first time.
+        if let asked = said.asked { print("QUIEN \(name)\n" + asked.joined(separator: "\n")) }
         window.isHidden = true
         window.rootViewController = nil
     }
@@ -1547,9 +1544,14 @@ private final class Said {
         return Text(verbatim: "\(value)")
     }
 
+    /// Who asked for it, the first time.
+    private(set) var asked: [String]?
+
     func read(_ index: Int, _ value: Int) {
         last[index] = value
-        if isChanging { between += 1 }
+        guard isChanging else { return }
+        between += 1
+        if asked == nil { asked = Thread.callStackSymbols }
     }
 }
 
@@ -1609,9 +1611,11 @@ private struct TipsAsTheyWere: View {
     let till: Till
     let said: Said
     let confetti: Bool
+    /// The tiles look for themselves at everything they need: what holds them looks at nothing.
+    let alone: Bool
 
     var body: some View {
-        let celebrating = confetti && till.given > 0
+        let given = alone ? nil : till.given
         ScrollView {
             GlassSection(title: "Invítame a un café", footer: "Lo cobra Apple como cualquier compra.", tint: Neon.amber) {
                 TipHero()
@@ -1621,7 +1625,7 @@ private struct TipsAsTheyWere: View {
                             ForEach(row) { tip in
                                 tile(tip)
                                     .overlay {
-                                        if celebrating && till.last == tip {
+                                        if confetti, till.last == tip, given ?? till.given > 0 {
                                             ConfettiBurst(colors: tip.colors + [Neon.rose], count: 30).id(till.given)
                                         }
                                     }
@@ -1630,9 +1634,9 @@ private struct TipsAsTheyWere: View {
                         .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                if till.given > 0 {
-                    Text("Ya me has invitado \(till.given) veces.")
-                        .phrase(till.given)
+                if let given, given > 0 {
+                    Text("Ya me has invitado \(given) veces.")
+                        .phrase(given)
                         .transition(.pop(calm: false))
                 }
             }

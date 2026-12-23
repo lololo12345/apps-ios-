@@ -103,7 +103,7 @@ struct ConfessionsGameView: View {
                 .font(.callout)
                 .foregroundStyle(.quiet)
         }
-        .frame(maxWidth: .infinity, minHeight: 240)
+        .atLeast(240)
         .neonCard(colors, padding: 24)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("confess.handover")
@@ -168,7 +168,7 @@ struct ConfessionsGameView: View {
                 .accessibilityIdentifier("confess.verdict")
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 240)
+        .atLeast(240)
         .neonCard(colors, padding: 22)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("confess.card")
@@ -303,8 +303,8 @@ private struct ConfessionEntry: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        // One line: with the keyboard up there is no room for more of them.
-        let promise = typeSize.isAccessibilitySize ? "Nadie sabrá que es tuya" : "Nadie sabrá que es tuya… si no te pillan."
+        // One line: with the keyboard up there is no room for more of them. With very large letters, so few words that they stay large.
+        let promise = typeSize.isAccessibilitySize ? "En secreto" : "Nadie sabrá que es tuya… si no te pillan."
         TextField("Tu respuesta, en secreto…", text: $draft.text, axis: .vertical)
             .lineLimit(2...4)
             .font(.title3)
