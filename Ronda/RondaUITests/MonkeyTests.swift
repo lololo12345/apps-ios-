@@ -59,13 +59,48 @@ final class MonkeyTests: Walk {
             launch(app)
             _ = app.buttons["home.settings"].waitForExistence(timeout: 30)
             rest(1)
+            // Down to its tile first: the list is there, too, when the game closes.
+            enter("game.normal.\(game)", in: app)
+            goHome(app)
+            let before = home()
             enter("game.normal.\(game)", in: app)
             // The bar is left alone, and whoever gets out all the same goes back in.
             hands(on: app, for: 46, in: game, above: 0.13) {
                 if !app.buttons["game.close"].exists, app.buttons["home.settings"].exists { self.enter("game.normal.\(game)", in: app) }
             }
+            goHome(app)
+            check(home(), before, after: game)
             app.terminate()
         }
+    }
+
+    // MARK: - Eyes
+
+    @MainActor
+    private func goHome(_ app: XCUIApplication) {
+        for _ in 0..<3 where app.buttons["game.close"].exists { tap("game.close", app, then: 1.6) }
+        // The icons greet, one after another, and what was given is told by numbers that roll.
+        rest(4)
+    }
+
+    @MainActor
+    private func home() -> XCUIScreenshot { XCUIScreen.main.screenshot() }
+
+    /// Whatever has happened in a game, the home has to be as it was: nothing faded, half-way or out of its place. Under the numbers, which do change.
+    /// An icon may be moving in one of the pictures: that is less than a dozen squares. A tile has some fifty.
+    @MainActor
+    private func check(_ after: XCUIScreenshot, _ before: XCUIScreenshot, after game: String) {
+        guard let now = Look(after.image), let was = Look(before.image) else { return XCTFail("\(game): no hay imagen") }
+        let changes = now.changes(since: was, from: 0.31, to: 0.97)
+        print("☀︎ \(game): \(changes) cuadros distintos en la portada")
+        guard changes > 12 else { return }
+        for (name, picture) in [("antes", before), ("despues", after)] {
+            let attachment = XCTAttachment(screenshot: picture)
+            attachment.name = "portada-\(game)-\(name)"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        XCTFail("\(game): la portada no ha quedado como estaba (\(changes) cuadros)")
     }
 
     // MARK: - Hands

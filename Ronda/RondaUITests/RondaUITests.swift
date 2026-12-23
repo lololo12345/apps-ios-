@@ -911,16 +911,7 @@ final class RondaUITests: WatchedTestCase {
 
     /// How much light there is in what an element shows right now, on average: from 0 to 1.
     @MainActor
-    private func light(of element: XCUIElement) -> Double {
-        let side = 24
-        guard let picture = element.screenshot().image.cgImage, let colors = CGColorSpace(name: CGColorSpace.sRGB),
-              let paper = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4, space: colors,
-                                    bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return 0 }
-        paper.draw(picture, in: CGRect(x: 0, y: 0, width: side, height: side))
-        guard let dots = paper.data?.assumingMemoryBound(to: UInt8.self) else { return 0 }
-        let total = (0..<side * side * 4).reduce(0) { $1 % 4 == 3 ? $0 : $0 + Int(dots[$1]) }
-        return Double(total) / Double(side * side * 3 * 255)
-    }
+    private func light(of element: XCUIElement) -> Double { Look(element.screenshot().image)?.light ?? 0 }
 
     @MainActor
     private func checkLight(of elements: [XCUIElement], _ before: [Double]) {

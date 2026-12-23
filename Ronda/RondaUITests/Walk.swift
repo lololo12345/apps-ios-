@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// Hands to walk through the app without ever waiting for it to stand still, as people do. `FilmTests` is recorded on video and
@@ -135,5 +136,46 @@ class Walk: WatchedTestCase {
             method_setImplementation(method, imp_implementationWithBlock(atOnce))
         }
         #endif
+    }
+}
+
+/// What something looks like, in small squares: enough to see that a part of it has stayed faded, out of its place or half-way.
+struct Look {
+    static let columns = 20
+    let rows: Int
+    /// The light of each square, from 0 to 1, row by row from the top.
+    let squares: [Double]
+
+    init?(_ picture: UIImage) {
+        // Eight dots a side for each square.
+        let side = 8, width = Self.columns * side
+        guard let image = picture.cgImage, image.width > 0, let colors = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        rows = max(1, Self.columns * image.height / image.width)
+        let height = rows * side
+        guard let paper = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4, space: colors,
+                                    bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+        paper.interpolationQuality = .medium
+        paper.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        guard let dots = paper.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
+        var totals = [Int](repeating: 0, count: Self.columns * rows)
+        for y in 0..<height {
+            for x in 0..<width {
+                let dot = (y * width + x) * 4
+                totals[y / side * Self.columns + x / side] += Int(dots[dot]) + Int(dots[dot + 1]) + Int(dots[dot + 2])
+            }
+        }
+        squares = totals.map { Double($0) / Double(side * side * 3 * 255) }
+    }
+
+    /// All of it on average.
+    var light: Double { squares.reduce(0, +) / Double(max(1, squares.count)) }
+
+    /// How many squares have changed, looking only at a part of the height.
+    func changes(since other: Look, from top: Double, to bottom: Double, by least: Double = 0.035) -> Int {
+        guard squares.count == other.squares.count else { return squares.count }
+        return squares.indices.count { index in
+            let height = (Double(index / Self.columns) + 0.5) / Double(rows)
+            return height > top && height < bottom && abs(squares[index] - other.squares[index]) > least
+        }
     }
 }
