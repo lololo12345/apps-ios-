@@ -329,15 +329,11 @@ struct ThermoDial: View {
             .contentShape(Rectangle().inset(by: -14))
             .gesture(
                 DragGesture(minimumDistance: 0)
-                    .onChanged { value in
-                        guard interactive else { return }
-                        needle.follow(Thermometer.position(dx: value.location.x - radius, dy: value.location.y - radius),
-                                      landed: value.translation == .zero, calm: calmMotion)
-                        let tick = Int(needle.value / 5)
-                        if tick != needle.lastTick {
-                            needle.lastTick = tick
-                            Haptics.tick(intensity: 0.4)
-                        }
+                    .onChanged { aim(at: $0.location, radius: radius, landed: $0.translation == .zero) }
+                    .onEnded { value in
+                        // It is there already, unless the iPhone was too busy to hear of the last stretch until the finger was lifted.
+                        let place = Thermometer.position(dx: value.location.x - radius, dy: value.location.y - radius)
+                        if abs(place - needle.value) > 0.5 { aim(at: value.location, radius: radius, landed: true) }
                     },
                 including: interactive ? .all : .subviews
             )
@@ -357,6 +353,15 @@ struct ThermoDial: View {
         .accessibilityIdentifier("thermo.dial")
     }
 
+    private func aim(at finger: CGPoint, radius: CGFloat, landed: Bool) {
+        guard interactive else { return }
+        needle.follow(Thermometer.position(dx: finger.x - radius, dy: finger.y - radius), landed: landed, calm: calmMotion)
+        let tick = Int(needle.value / 5)
+        if tick != needle.lastTick {
+            needle.lastTick = tick
+            Haptics.tick(intensity: 0.4)
+        }
+    }
 }
 
 private enum DialArc {

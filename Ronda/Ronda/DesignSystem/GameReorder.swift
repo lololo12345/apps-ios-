@@ -203,7 +203,7 @@ private extension UIView {
 ///
 /// SwiftUI's own would leave the way clear for the button under it, which every tile is; this one comes first as soon as it starts, and whatever
 /// was going on under the finger (the button, the scroll of the list) is over.
-private final class SteadyHold: UIGestureRecognizer {
+final class SteadyHold: UIGestureRecognizer {
     var canStart: () -> Bool = { false }
     var started: () -> Void = {}
     var moved: () -> Void = {}
@@ -260,7 +260,13 @@ private final class SteadyHold: UIGestureRecognizer {
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
         super.touchesEnded(touches, with: event)
-        state = isHolding ? .ended : .failed
+        guard isHolding else { return state = .failed }
+        // The last stretch counts too, if the iPhone was too busy to hear of it until the finger was lifted.
+        if let point = touches.first?.location(in: nil), point != finger {
+            finger = point
+            moved()
+        }
+        state = .ended
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
