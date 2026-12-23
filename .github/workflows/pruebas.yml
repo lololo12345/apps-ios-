@@ -1,0 +1,91 @@
+name: Pruebas
+
+# Pasa solo las pruebas que se piden, sin esperar a la CI entera, y guarda todo lo que dicen y las capturas que sacan (artefacto `pruebas`).
+# No bloquea nada: se lanza a mano. `cuales` es lo mismo que `-only-testing` de xcodebuild, separado por espacios: «RondaTests»,
+# «RondaTests/PassageTests», «RondaTests/ScreenTests/unaPrueba()», «RondaUITests/RondaUITests/testUnaCosa». La app es la del principio del nombre.
+on:
+  workflow_dispatch:
+    inputs:
+      cuales:
+        description: "Qué pruebas («RondaTests/PassageTests RondaUITests/RondaUITests/testUnaCosa»)"
+        required: true
+
+# Otra petición igual sustituye a la que esté a medias; una distinta va por su lado.
+concurrency:
+  group: pruebas-${{ github.ref }}-${{ inputs.cuales }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    name: Probar
+    runs-on: macos-26
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Which app
+        env:
+          ASKED: ${{ inputs.cuales }}
+        run: |
+          ONLY=$(printf '%s' "$ASKED" | tr -cd 'A-Za-z0-9_/() ')
+          APP=$(printf '%s\n' "$ONLY" | sed -e 's|^ *||' -e 's|[/ ].*||' -e 's|UITests$||' -e 's|Tests$||')
+          test -n "$APP" && test -d "$APP/$APP.xcodeproj"
+          { echo "APP=$APP"; echo "ONLY=$ONLY"; } >> "$GITHUB_ENV"
+          sudo xcode-select -s /Applications/Xcode_26.6.app
+          SIM_ID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)["devices"]
+          for runtime in sorted((k for k in data if "iOS" in k), reverse=True):
+              for device in data[runtime]:
+                  if device["name"].startswith("iPhone 17 Pro"):
+                      print(device["udid"]); sys.exit(0)
+          ')
+          echo "SIM_ID=$SIM_ID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$SIM_ID" 2>/dev/null || true
+
+      - name: Build
+        run: |
+          cd "$APP"
+          xcodebuild build-for-testing -project "$APP.xcodeproj" -scheme "$APP" -destination "id=$SIM_ID" \
+            -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -40; exit 1; }
+
+      - name: Test
+        run: |
+          cd "$APP"
+          set -o pipefail
+          mkdir -p pruebas
+          xcrun simctl bootstatus "$SIM_ID" -b
+          TESTS=()
+          for TEST in $ONLY; do TESTS+=("-only-testing:$TEST"); done
+          xcodebuild test-without-building -project "$APP.xcodeproj" -scheme "$APP" -destination "id=$SIM_ID" -derivedDataPath DerivedData \
+            "${TESTS[@]}" -resultBundlePath Pruebas.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee pruebas/registro.log \
+            | grep -E "✘|error:|Test run|Executed|recorded an issue|Restarting|crash" | cut -c1-300 | tail -100
+
+      - name: Screenshots and crash reports
+        if: always()
+        run: |
+          cd "$APP"
+          mkdir -p raw pruebas/capturas
+          if [ -d Pruebas.xcresult ]; then xcrun xcresulttool export attachments --path Pruebas.xcresult --output-path raw || true; fi
+          python3 - <<'PY'
+          import json, os, subprocess
+          manifest = os.path.join("raw", "manifest.json")
+          for test in json.load(open(manifest)) if os.path.exists(manifest) else []:
+              for item in test.get("attachments", []):
+                  name = (item.get("suggestedHumanReadableName") or item["exportedFileName"]).split("_")[0].replace(" ", "-")
+                  source = os.path.join("raw", item["exportedFileName"])
+                  if source.endswith(".png"):
+                      subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "72", "-Z", "1100", source, "--out",
+                                      os.path.join("pruebas", "capturas", name + ".jpg")], capture_output=True)
+          PY
+          cp ~/Library/Logs/DiagnosticReports/"$APP"-*.ips pruebas/ 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pruebas
+          path: ${{ env.APP }}/pruebas
+          retention-days: 7

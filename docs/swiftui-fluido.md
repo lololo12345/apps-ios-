@@ -79,6 +79,8 @@ son los de un iPhone.
 - Lo que sale de un `ZStack` se va al fondo mientras sale: `.zIndex(1)` si tiene que pasar por delante.
 - En un `Layout` propio, lo que se va cuenta como una vista más hasta que termina: cambiar una celda por otra, con `.transition(.identity)`.
 - Un tablero centrado con un texto de una o dos líneas se mueve en cada turno: `RoomFor` guarda el hueco del más largo.
+- **Lo que se funde encima de algo igual** (la ficha que aterriza en su sitio), con `.compositingGroup()`: SwiftUI apaga cada capa por su cuenta, y durante
+  un instante las palabras y los iconos se ven a tres cuartos aunque debajo ya estén los mismos. Parece un parpadeo.
 
 ## Abrir y cerrar
 - El trabajo de abrir se reparte por todo el árbol: lo que ayuda es que haya menos vistas y menos modificadores, o hacerlo antes o a trozos. Una
