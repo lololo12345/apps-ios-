@@ -112,14 +112,16 @@ open class NSItemProvider: NSObject, @unchecked Sendable {
     open func becomeFirstResponder() -> Bool { true }
     open var next: UIResponder? { nil }
 }
-@MainActor public final class UITouch: NSObject {
-    public func location(in view: UIView?) -> CGPoint { .zero }
+@MainActor open class UITouch: NSObject {
+    public nonisolated override init() {}
+    open func location(in view: UIView?) -> CGPoint { .zero }
     public var timestamp: TimeInterval { 0 }
     public var view: UIView? { nil }
     public enum Phase: Int, Sendable { case began, moved, stationary, ended, cancelled }
     public var phase: Phase { .began }
 }
-@MainActor public final class UIEvent: NSObject {
+@MainActor open class UIEvent: NSObject {
+    public nonisolated override init() {}
     public var allTouches: Set<UITouch>? { nil }
 }
 

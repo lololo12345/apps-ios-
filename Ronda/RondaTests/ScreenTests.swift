@@ -453,6 +453,37 @@ struct ScreenTests {
         #expect(LensRow(size: .zero, count: count, spacing: 4).nearest(to: 30) == 0)
     }
 
+    /// A finger said to be wherever the test wants.
+    private final class PretendFinger: UITouch {
+        var place = CGPoint.zero
+        override func location(in view: UIView?) -> CGPoint { place }
+    }
+
+    /// A busy iPhone hears of a whole slide at once, its landing and its lifting: it counts where it lifts, and not as a tap where it landed.
+    /// Up or down, it was the list that it meant to move.
+    @Test func aSlideHeardOfAllAtOnceCountsWhereItLifts() {
+        func slide(_ places: [CGPoint]) -> (state: UIGestureRecognizer.State, place: CGPoint) {
+            let tap = SteadyTap(), finger = PretendFinger(), event = UIEvent()
+            finger.place = places[0]
+            tap.touchesBegan([finger], with: event)
+            for place in places.dropFirst().dropLast() {
+                finger.place = place
+                tap.touchesMoved([finger], with: event)
+            }
+            finger.place = places[places.count - 1]
+            tap.touchesEnded([finger], with: event)
+            return (tap.state, tap.location(in: nil))
+        }
+        let here = CGPoint(x: 280, y: 400), near = CGPoint(x: 284, y: 405), there = CGPoint(x: 90, y: 408), below = CGPoint(x: 290, y: 520)
+        // A tap, however shaky.
+        #expect(slide([here, here]) == (.ended, here))
+        #expect(slide([here, near, near]) == (.ended, near))
+        #expect(slide([here, there]) == (.ended, there))
+        #expect(slide([here, below]).state == .failed)
+        // Heard of on its way, it belongs to `SidewaysPan`.
+        #expect(slide([here, there, there]).state == .failed)
+    }
+
     /// The beat of a countdown starts and ends at the size of the number, and never jumps.
     @Test func aBeatStartsAndEndsWhereTheNumberIs() {
         #expect(BeatEffect.scale(at: 0) == 1 && BeatEffect.scale(at: 3) == 1)

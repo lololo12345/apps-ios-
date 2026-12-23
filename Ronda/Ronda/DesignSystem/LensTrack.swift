@@ -311,7 +311,10 @@ private struct LensBubble<Hint: View>: View {
 /// A tap on a lens track, told from a drag by how far the finger goes, never by the clock. SwiftUI's own tap gives up on a finger
 /// that stays too long, and the clock also runs while the iPhone is busy: the first tap on «Hot» makes a whole page as it lands,
 /// and by the time the finger could be heard to lift, the tap might have been given up. Nothing happened, and it had to be said twice.
-private final class SteadyTap: UIGestureRecognizer {
+///
+/// A busy iPhone can also hear of a whole slide at once: a finger that lands here and lifts there, with nothing in between for `SidewaysPan` to
+/// follow. It counts where it lifts, and not as a tap where it landed, on the option that was already chosen.
+final class SteadyTap: UIGestureRecognizer {
     /// Where the finger landed and where it was last seen, in the window.
     private var landing: CGPoint?
     private var finger: CGPoint?
@@ -335,7 +338,13 @@ private final class SteadyTap: UIGestureRecognizer {
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
         super.touchesEnded(touches, with: event)
-        if state == .possible { state = .ended }
+        guard state == .possible, let landing, let touch = touches.first else { return }
+        let point = touch.location(in: nil)
+        let across = abs(point.x - landing.x), along = abs(point.y - landing.y)
+        // Up or down, it was the list that it meant to move.
+        guard hypot(across, along) <= Self.reach || across > along else { return state = .failed }
+        finger = point
+        state = .ended
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
