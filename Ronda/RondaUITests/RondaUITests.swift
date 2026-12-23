@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 final class RondaUITests: WatchedTestCase {
@@ -27,6 +28,11 @@ final class RondaUITests: WatchedTestCase {
             app.launchArguments += [letters, "UICTContentSizeCategory" + size]
         }
         app.launch()
+        // `PHONE=opaco negrita` («iphone»): with some of the iPhone's own settings on. Whether it really has them.
+        if let phone = asked["PHONE"], !phone.isEmpty {
+            print("⚙︎ \(phone): opaco \(UIAccessibility.isReduceTransparencyEnabled), negrita \(UIAccessibility.isBoldTextEnabled),"
+                + " contraste \(UIAccessibility.isDarkerSystemColorsEnabled), quieto \(UIAccessibility.isReduceMotionEnabled)")
+        }
         return app
     }
 

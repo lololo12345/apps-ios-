@@ -182,7 +182,8 @@
 - Cierra las hojas con su botón (con identificador), no con gestos.
 - `snapshot` espera medio segundo para no capturar transiciones a medias.
 - En la CI las capturas se sacan con la app quieta, y lo que solo pasa con las animaciones en marcha no sale en ellas (la frase cortada de La Bomba).
-  Antes de entregar, `pruebas.yml` con `vivo` las saca con todo en movimiento (Ronda), y con `repaso` iOS dice en cada una lo que ve mal él mismo.
+  Antes de entregar, `pruebas.yml` con `vivo` las saca con todo en movimiento (Ronda), con `repaso` iOS dice en cada una lo que ve mal él mismo, y con
+  `iphone` («opaco negrita contraste») se ve la app en un iPhone con esos ajustes suyos puestos, que en iOS 26 usa mucha gente.
 - La CI repite una vez un test de interfaz que falla (`-retry-tests-on-failure`): un fallo que se repite es un error real.
 - Si un trabajo de la CI sale «cancelled» sin pasos, GitHub no encontró un Mac: relánzalo, no es un fallo del código. Cada trabajo tiene tres
   turnos: al pedirlo, a los 5 minutos justos y a los 10; a los 15 se da por perdido. Lo que antes lo consigue es esperar al segundo turno y, si

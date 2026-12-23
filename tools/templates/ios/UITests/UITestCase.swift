@@ -9,7 +9,8 @@ class UITestCase: XCTestCase {
     }
 
     /// `.github/workflows/pruebas.yml` can take every picture again by day («claro», `LOOK=light`) or with letters of another size («letra»,
-    /// `LETTERS=AccessibilityL`), to see what can't be read and what gets cut.
+    /// `LETTERS=AccessibilityL`), to see what can't be read and what gets cut; or on an iPhone with some of its own settings on («iphone»,
+    /// `PHONE=opaco negrita`), which it writes down.
     @MainActor
     func launch(_ extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication(), asked = ProcessInfo.processInfo.environment, letters = "-UIPreferredContentSizeCategoryName"
@@ -21,6 +22,10 @@ class UITestCase: XCTestCase {
             app.launchArguments += [letters, "UICTContentSizeCategory" + size]
         }
         app.launch()
+        if let phone = asked["PHONE"], !phone.isEmpty {
+            print("⚙︎ \(phone): opaco \(UIAccessibility.isReduceTransparencyEnabled), negrita \(UIAccessibility.isBoldTextEnabled),"
+                + " contraste \(UIAccessibility.isDarkerSystemColorsEnabled), quieto \(UIAccessibility.isReduceMotionEnabled)")
+        }
         return app
     }
 

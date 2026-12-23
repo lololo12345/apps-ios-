@@ -449,6 +449,9 @@ extension UIGestureRecognizerDelegate {
 @MainActor public final class UIDevice: NSObject { public static var current: UIDevice { fatalError() }; public var name: String { "" }; public var systemVersion: String { "" } }
 public enum UIAccessibility {
     @MainActor public static var isReduceMotionEnabled: Bool { false }
+    @MainActor public static var isReduceTransparencyEnabled: Bool { false }
+    @MainActor public static var isDarkerSystemColorsEnabled: Bool { false }
+    @MainActor public static var isBoldTextEnabled: Bool { false }
     @MainActor public static var isVoiceOverRunning: Bool { false }
 }
 @MainActor public final class UIImpactStub {}
