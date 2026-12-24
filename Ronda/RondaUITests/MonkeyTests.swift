@@ -62,14 +62,15 @@ final class MonkeyTests: Walk {
             // Down to its tile first: the list is there, too, when the game closes.
             enter("game.normal.\(game)", in: app)
             goHome(app)
-            let before = home()
+            let before = home(), places = tiles(app)
             enter("game.normal.\(game)", in: app)
             // The bar is left alone, and whoever gets out all the same goes back in.
             hands(on: app, for: 46, in: game, above: 0.13) {
                 if !app.buttons["game.close"].exists, app.buttons["home.settings"].exists { self.enter("game.normal.\(game)", in: app) }
             }
             goHome(app)
-            check(home(), before, after: game)
+            // They may well have closed the game with a swipe and gone on with the home, and even moved a tile: then there is nothing to compare.
+            if tiles(app) == places { check(home(), before, after: game) } else { print("☀︎ \(game): las manos han movido la portada") }
             app.terminate()
         }
     }
@@ -78,9 +79,23 @@ final class MonkeyTests: Walk {
 
     @MainActor
     private func goHome(_ app: XCUIApplication) {
-        for _ in 0..<3 where app.buttons["game.close"].exists { tap("game.close", app, then: 1.6) }
+        for _ in 0..<4 {
+            // Over the two halves of a duel there is no way out but this one.
+            if app.buttons["duel.back"].exists { tap("duel.back", app, then: 1.2) }
+            guard app.buttons["game.close"].exists else { continue }
+            tap("game.close", app, then: 1.6)
+        }
         // The icons greet, one after another, and what was given is told by numbers that roll.
         rest(4)
+    }
+
+    /// Where each tile is, among those that can be seen.
+    @MainActor
+    private func tiles(_ app: XCUIApplication) -> [String: CGRect] {
+        let screen = app.windows.firstMatch.frame
+        let all = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'game.normal.'")).allElementsBoundByIndex
+        let shown = all.map { ($0.identifier, $0.frame) }.filter { $0.1.intersects(screen) }
+        return Dictionary(shown.map { ($0.0, $0.1.integral) }, uniquingKeysWith: { first, _ in first })
     }
 
     @MainActor
@@ -196,6 +211,38 @@ final class QuickHandsTests: Walk {
     func testHandsAtOnce() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["ASKED"] == "1", "Solo cuando se pide")
         rush(Rush.atOnce, after: [0, 0.01, 0.02, 0.03, 0.045, 0.06, 0.1])
+    }
+
+    /// A tile answers as soon as the sheet that covered it can no longer be seen, though iOS goes on giving that sheet the fingers for as long again.
+    @MainActor
+    func testTileAfterASheet() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["ASKED"] == "1", "Solo cuando se pide")
+        Self.stopWaitingForStillness()
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-film"]
+        launch(app)
+        func middle(_ id: String) -> CGPoint? {
+            let one = app.buttons[id].firstMatch
+            guard one.waitForExistence(timeout: 30) else { XCTFail("Falta \(id)"); return nil }
+            return CGPoint(x: one.frame.midX, y: one.frame.midY)
+        }
+        guard let tile = middle("game.normal.neverHave"), let gear = middle("home.settings"), let people = middle("home.players") else { return }
+        rest(3)
+        for (name, way) in [("Ajustes", gear), ("Jugadores", people)] {
+            var done: CGPoint?
+            for delay in [0.2, 0.4, 0.5, 0.6, 0.7, 0.85, 1.0, 0.4, 0.55, 0.7] {
+                touch([Touch(from: way, lands: 0.02, waits: 0.05)], on: app)
+                rest(2.5)
+                if done == nil { done = middle("Listo") }
+                guard let done else { return }
+                touch([Touch(from: done, lands: 0.02, waits: 0.05), Touch(from: tile, lands: 0.07 + delay, waits: 0.05)], on: app)
+                rest(2.5)
+                let opened = app.buttons["game.close"].exists
+                print("▼ \(name): la ficha, \(delay) s después de «Listo»: \(opened ? "se abre" : "NADA")")
+                XCTAssertEqual(opened, delay > 0.3, "\(name): la ficha, \(delay) s después")
+                if opened { app.buttons["game.close"].firstMatch.tap(); rest(2) }
+            }
+        }
     }
 
     /// - Parameter delays: how long after each finger the next one lands; without a number, as soon as the last one has lifted.

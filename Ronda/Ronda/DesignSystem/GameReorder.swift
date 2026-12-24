@@ -109,6 +109,13 @@ final class TileDrag: SaidTwice {
         return index < rules.order().count
     }
 
+    /// The game at a point of the window.
+    func game(at point: CGPoint) -> GameKind? {
+        guard let ground, let rules, rules.isOpen(), let index = places.index(at: ground.convert(point, from: nil)) else { return nil }
+        let order = rules.order()
+        return index < order.count ? order[index] : nil
+    }
+
     fileprivate func pickUp(with hold: UIGestureRecognizer) {
         guard let ground, let rules else { return }
         let finger = hold.location(in: ground), order = rules.order()

@@ -773,6 +773,30 @@ struct HomeRouteTests {
         #expect(route.game == bomb)
     }
 
+    /// A sheet can no longer be seen, and iOS goes on giving it the fingers for a while: those count for the tile they fall on, and no others.
+    @Test func aTapThatASheetOnItsWayOutTakesCounts() async {
+        let route = HomeRoute()
+        #expect(!route.isLost(landing: .now))
+        route.open(.settings)
+        #expect(!route.isLost(landing: .now + .seconds(5)))
+        route.close()
+        let closed = ContinuousClock.now
+        // It is still there: the second tap of a double one on «Listo».
+        #expect(!route.isLost(landing: closed + .milliseconds(200)))
+        try? await Task.sleep(for: .milliseconds(450))
+        let landing = ContinuousClock.now
+        #expect(route.isLost(landing: landing))
+        route.open(never)
+        #expect(route.game == nil)
+        route.gone()
+        #expect(await comesTrue { route.game == never })
+        // Landed in time and lifted a little later, it counts; from then on the tiles hear for themselves.
+        #expect(route.isLost(landing: landing) && !route.isLost(landing: .now))
+        // Games let the fingers through as they go.
+        route.close()
+        #expect(!route.isLost(landing: .now + .milliseconds(400)))
+    }
+
     /// «¡Aquí!» gives way to «Siguiente» in the same place: the second tap of a double tap must not skip the result.
     @Test func twoTapsInARowCountOnce() {
         let first = ContinuousClock.now + .seconds(1)
