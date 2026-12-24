@@ -28,8 +28,6 @@ final class HomeRoute: SaidTwice {
     @ObservationIgnored private var next: (open: @MainActor () -> Void, until: ContinuousClock.Instant?)?
     /// Goes up with everything that opens: whoever has been waiting knows whether it still matters.
     @ObservationIgnored private var turn = 0
-    /// The last sheet that has been closed: when it set off, and when iOS said that it had gone.
-    @ObservationIgnored private var lastSheet: (left: ContinuousClock.Instant, gone: ContinuousClock.Instant?)?
 
     func open(_ game: ActiveGame) {
         // The same tile twice.
@@ -45,7 +43,6 @@ final class HomeRoute: SaidTwice {
     /// What is open sets off.
     func close() {
         guard game != nil || sheet != nil else { return }
-        lastSheet = sheet == nil ? nil : (.now, nil)
         game = nil
         sheet = nil
         leaving = true
@@ -74,17 +71,9 @@ final class HomeRoute: SaidTwice {
         open()
     }
 
-    /// A sheet is out of sight in a third of a second, but iOS goes on giving it every finger for as long again. Whoever touches a tile then
-    /// sees nothing in the way: that finger, which the tile never hears of, counts too.
-    func isLost(landing: ContinuousClock.Instant) -> Bool {
-        guard let lastSheet, landing - lastSheet.left > .seconds(0.35) else { return false }
-        return lastSheet.gone.map { landing < $0 } ?? true
-    }
-
     private func settle() {
         guard leaving else { return }
         leaving = false
-        lastSheet?.gone = .now
         defer { next = nil }
         guard let next else { return }
         if let until = next.until, until < .now { return }
@@ -423,17 +412,6 @@ private struct GamesPage: View {
                 .accessibilityIdentifier("home.reorderHint")
         }
         .onChange(of: [games, movable], initial: true) { conductor.show(games, movable: movable, in: mode) }
-        .onAppear { hearLostTaps() }
-    }
-
-    private func hearLostTaps() {
-        conductor.fingers.tapped[mode] = { [weak route, weak drag, weak conductor, session, mode] place, landing in
-            guard let route, route.isLost(landing: landing), let kind = drag?.game(at: place), session.players.count >= kind.minimumPlayers
-            else { return }
-            Haptics.tap(.medium)
-            conductor?.open(kind)
-            route.open(ActiveGame(kind: kind, mode: mode))
-        }
     }
 
     private var intensityPicker: some View {

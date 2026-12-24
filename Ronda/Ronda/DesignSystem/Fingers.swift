@@ -11,8 +11,6 @@ import UIKit.UIGestureRecognizerSubclass
 final class Fingers {
     private(set) var down = 0
     private var lifted = ContinuousClock.now
-    /// Who wants to hear of the taps on the window, whatever they fall on: where, and when the finger landed.
-    var tapped: [PartyMode: (CGPoint, ContinuousClock.Instant) -> Void] = [:]
 
     func changed(to count: Int) {
         if count < down { lifted = .now }
@@ -30,7 +28,6 @@ struct FingerWatch: UIViewRepresentable {
         let post = Post(frame: .zero)
         post.isUserInteractionEnabled = false
         post.listener.heard = { [fingers] in fingers.changed(to: $0) }
-        post.listener.tapped = { [fingers] place, landing in fingers.tapped.values.forEach { $0(place, landing) } }
         return post
     }
 
@@ -54,29 +51,19 @@ struct FingerWatch: UIViewRepresentable {
     /// Listens and nothing else: it never takes a finger for itself, and nobody can take one from it.
     fileprivate final class Listener: UIGestureRecognizer {
         var heard: (Int) -> Void = { _ in }
-        var tapped: (CGPoint, ContinuousClock.Instant) -> Void = { _, _ in }
-        /// Of the only finger there is.
-        private var landing: (place: CGPoint, time: ContinuousClock.Instant)?
 
         override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
             super.touchesBegan(touches, with: event)
-            let place = touches.first?.location(in: nil)
-            landing = event.allTouches?.count == 1 ? place.map { ($0, .now) } : nil
             count(event)
         }
 
         override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
             super.touchesEnded(touches, with: event)
-            if let landing, let place = touches.first?.location(in: nil), hypot(place.x - landing.place.x, place.y - landing.place.y) < 10 {
-                tapped(landing.place, landing.time)
-            }
-            landing = nil
             count(event)
         }
 
         override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
             super.touchesCancelled(touches, with: event)
-            landing = nil
             count(event)
         }
 

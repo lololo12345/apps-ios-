@@ -23,6 +23,11 @@ son los de un iPhone.
 - **Quien reproduce los dedos en una prueba se salta los ratos sin ninguno en la pantalla**: dos toques separados medio segundo, mandados juntos, caen
   pegados. Lo que viene después de una pausa se manda aparte, a su hora (`atOnce` en `MonkeyTests`), y nunca antes de un cuarto de segundo desde que
   se levantó el último: hasta entonces no hace caso. Y cada dedo que baja con otro ya puesto toca además su sitio un instante al principio.
+- **Mientras una hoja nativa se va, iOS no da a la app ningún dedo**: la hoja deja de verse a los 0,35 s de cerrarla y los toques se pierden hasta los
+  0,7 s. No los oye ni un reconocedor en la ventana ni otra ventana puesta encima (medido): no hay nada que arreglar en la app. Un juego abierto con
+  el zoom sí deja pasar los dedos mientras se encoge.
+- Un gesto de cerrar que cruza media pantalla en menos de un cuarto de segundo (unos 1.900 puntos por segundo) no cierra nada: iOS no lo toma por un
+  gesto. En una prueba, 0,2 s para una quinta parte de la pantalla.
 - El **primer** paso de oscuro a claro, en el simulador, espera más de un segundo a que Metal compile lo que un iPhone ya trae compilado, y el vistazo que
   XCTest echa a una página larga deja parado lo que se movía otros tres y medio. No es la app: se mira en el segundo cambio.
 
