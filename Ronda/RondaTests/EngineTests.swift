@@ -520,6 +520,12 @@ struct ContentTests {
         for card in CardBank.wouldRatherNormal + CardBank.wouldRatherHot {
             #expect(Dilemma(card) != nil, "\(card)")
         }
+        // Nor does either half of a dilemma come out again with another one.
+        for deck in [CardBank.wouldRatherNormal, CardBank.wouldRatherHot] {
+            let halves = Dictionary(grouping: deck.flatMap { $0.split(separator: "|") }, by: \.self)
+            let repeated = halves.filter { $0.value.count > 1 }.keys.map(String.init)
+            #expect(repeated.isEmpty, "\(repeated)")
+        }
         for card in CardBank.paranoiaNormal + CardBank.paranoiaHot {
             #expect(card.hasPrefix("¿") && card.hasSuffix("?") && card.contains("de la mesa"), "\(card)")
         }
@@ -547,10 +553,17 @@ struct ContentTests {
         #expect(CardBank.impostorNormal.count >= 1265 && CardBank.impostorHot.count >= 845)
         #expect(CardBank.foreheadNormal.count >= 885 && CardBank.foreheadHot.count >= 670)
         #expect(CardBank.spectrumNormal.count >= 455 && CardBank.spectrumHot.count >= 455)
-        // The secret word is never repeated inside a deck, whatever its category.
+        // The secret word is never repeated inside a deck, whatever its category: «Los payasos» and «Payaso» are the same one.
+        let articles: Set<String> = ["el", "la", "los", "las", "un", "una", "unos", "unas"]
         for deck in [CardBank.impostorNormal, CardBank.impostorHot] {
-            let words = deck.compactMap { ImpostorRound.parse($0)?.word.lowercased() }
-            #expect(Set(words).count == words.count)
+            var seen: [String: String] = [:]
+            for card in deck {
+                var words = (ImpostorRound.parse(card)?.word.lowercased() ?? "").split(separator: " ").map(String.init)
+                if words.count > 1, articles.contains(words[0]) { words.removeFirst() }
+                let word = words.map { $0.count > 4 && $0.hasSuffix("s") ? String($0.dropLast()) : $0 }.joined(separator: " ")
+                let before = seen.updateValue(card, forKey: word)
+                #expect(before == nil, "\(card) · \(before ?? "")")
+            }
         }
         for mode in PartyMode.allCases {
             for game in [GameKind.impostor, .forehead, .thermometer] {

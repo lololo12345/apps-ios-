@@ -615,8 +615,8 @@ extension CardBank {
     ]
 
     static let wouldRatherHotPlus: [String] = [
-        "Liarte con tu ex|Liarte con el ex de tu mejor amigo",
-        "Que te pillen tus padres|Que te pillen tus suegros",
+        "Liarte con tu ex|Liarte con tu amor imposible de siempre",
+        "Que te pillen tus suegros|Que te pille tu casero",
         "Que tu crush te pille cotilleando su perfil|Que te pille hablando de él o de ella",
         "Que tu ligue te presente como «un amigo»|Que te presente como el amor de su vida",
         "Que se te escape la risa|Que se te escape un suspiro",
@@ -680,12 +680,12 @@ extension CardBank {
         "Que te pillen con las manos en la masa|Pillar tú a alguien con las manos en la masa",
         "Un tatuaje con el nombre de tu ex|Un tatuaje con la cara de tu ex",
         "Salir con alguien que solo habla de su ex|Salir con alguien que solo habla de su madre",
-        "Ligar en un funeral|Ligar en una boda de tu ex",
+        "Ligar en la boda de tu ex|Ligar en la cena de Navidad de su familia",
         "Un beso apasionado en la boda de tu mejor amigo|Una declaración en mitad del brindis",
         "Bañarte desnudo en el mar|Bañarte desnudo en un lago helado",
         "Nudismo en la playa|Nudismo en casa con las ventanas abiertas",
         "Que tu pareja diga tu nombre mal en la cama|Que tú digas el suyo mal",
-        "Saber cuántas parejas ha tenido tu pareja|No saberlo nunca",
+        "Saber cuántas parejas ha tenido tu pareja|Vivir feliz sin saberlo",
         "Contarle a tu pareja todas tus fantasías|No contarle ninguna",
         "Que tu ligue sea famoso|Que tu ligue sea vidente",
         "Despertar al lado de un desconocido guapísimo|Despertar al lado de tu ex",

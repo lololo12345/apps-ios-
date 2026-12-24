@@ -881,7 +881,7 @@ extension CardBank {
         "Recibir un baile en el regazo|Darlo tú",
         "Una noche con alguien diez veces más guapo|Una noche con alguien diez veces más divertido",
         "Fresas con chocolate|Cerezas con nata",
-        "Hacerlo en la cocina|Hacerlo en el sofá",
+        "Hacerlo en la cocina|Hacerlo en la escalera",
         "Que lean tu última conversación picante en voz alta|Que vean tu última foto picante",
         "Una relación sin sexo|Sexo sin relación",
         "Una noche en un hotel de lujo|Una noche en una cabaña aislada",
