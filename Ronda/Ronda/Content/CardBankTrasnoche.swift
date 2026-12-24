@@ -2947,7 +2947,7 @@ extension CardBank {
         "¿Quién llevaría mejor un delantal sin nada debajo?",
         "¿Quién llevaría mejor una bata de hospital en una cita?",
         "¿Quién perdería la ropa interior en una mudanza?",
-        "¿Quién se perfuma hasta para bajar la basura?",
+        "¿Quién coquetearía hasta con el que lee el contador?",
         "¿Quién perdería la cuenta de sus besos en carnaval?",
         "¿Quién ganaría un concurso de miradas en un bar?",
         "¿Quién ganaría un concurso de besos en el cuello?",
