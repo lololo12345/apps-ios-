@@ -338,7 +338,7 @@ extension CardBank {
         "¿Quién es más probable que se líe con alguien en un ascensor?",
         "¿Quién es más probable que haga ruido a propósito para que lo oigan los vecinos?",
         "¿Quién es más probable que haya pillado a su compañero de piso en plena faena?",
-        "¿Quién es más probable que le hayan pillado sus padres en plena faena?",
+        "¿Quién es más probable que tontee con quien le toma la tensión?",
         "¿Quién es más probable que haya metido a alguien en casa a escondidas?",
         "¿Quién es más probable que se haga un piercing en un sitio secreto?",
         "¿Quién es más probable que tenga la mejor técnica para quitar un sujetador?",

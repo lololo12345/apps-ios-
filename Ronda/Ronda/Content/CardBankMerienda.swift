@@ -647,7 +647,7 @@ extension CardBank {
         "¿Quién es más probable que compre un piano y no aprenda a tocarlo?",
         "¿Quién es más probable que dé la vuelta al mundo y se olvide las fotos?",
         "¿Quién es más probable que responda a un «¿qué tal?» con toda la verdad?",
-        "¿Quién es más probable que le salga todo bien sin tener ni idea de cómo?",
+        "¿Quién es más probable que acierte en todo sin tener ni idea de cómo?",
         "¿Quién es más probable que se quede atrapado dentro de un jersey?",
         "¿Quién es más probable que haga una maqueta de su propia casa?",
         "¿Quién es más probable que bautice a su robot aspirador?",

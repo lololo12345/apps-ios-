@@ -703,7 +703,7 @@ extension CardBank {
         "¿Quién es más probable que salve a una abeja con una cucharilla de agua con azúcar?",
         "¿Quién es más probable que desaparezca cuando haya que mover un sofá?",
         "¿Quién es más probable que diga «eso lo monto yo en diez minutos» y tarde tres días?",
-        "¿Quién es más probable que le sobren piezas al montar un mueble y diga que son de repuesto?",
+        "¿Quién es más probable que monte un mueble, deje piezas sin poner y diga que son de repuesto?",
         "¿Quién es más probable que arregle algo dándole un golpe?",
         "¿Quién es más probable que rompa algo intentando arreglarlo?",
         "¿Quién es más probable que llame al técnico y solo hubiera que enchufarlo?",

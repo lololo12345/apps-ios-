@@ -165,7 +165,7 @@ extension CardBank {
         "¿Quién es más probable que convierta una partida de Twister en otra cosa?",
         "¿Quién es más probable que pare por un calambre en el gemelo?",
         "¿Quién es más probable que se quite el anillo al entrar en un bar?",
-        "¿Quién es más probable que le guste que le den azotes?",
+        "¿Quién es más probable que pida un masaje y acabe dándolo?",
         "¿Quién es más probable que haya pensado en alguien de aquí mientras lo hacía?",
         "¿Quién es más probable que haya tenido sexo con alguien famoso en su pueblo?",
         "¿Quién es más probable que haya liado a una pareja para hacer un trío?",

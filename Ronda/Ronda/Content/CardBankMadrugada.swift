@@ -309,7 +309,7 @@ extension CardBank {
         "¿Quién es más probable que conteste con un beso a una pregunta complicada?",
         "¿Quién es más probable que se quede mirando unos labios en vez de escuchar?",
         "¿Quién es más probable que se pierda en unos ojos y también en la conversación?",
-        "¿Quién es más probable que le tiemble la voz al hablar con quien le gusta?",
+        "¿Quién es más probable que se quede sin voz al hablar con quien le gusta?",
         "¿Quién es más probable que se caiga de la silla por acercarse demasiado?",
         "¿Quién es más probable que tire una copa cuando alguien le roza la pierna?",
         "¿Quién es más probable que roce una pierna por debajo de la mesa y sea la de la mesa?",
