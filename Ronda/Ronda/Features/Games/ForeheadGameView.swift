@@ -152,7 +152,7 @@ struct ForeheadGameView: View {
                 .transition(.swap(calm: reduceMotion))
             } else {
                 ZStack {
-                    Text(word)
+                    WholeWords(word, fits: 6)
                         .font(.system(size: largeCards ? 64 : 54, weight: .black, design: .rounded))
                         .multilineTextAlignment(.center)
                         .minimumScaleFactor(0.4)
@@ -372,24 +372,21 @@ struct ForeheadSummary: View {
 /// Every answer of the round, right or wrong.
 struct ForeheadAnswers: View {
     let answers: [ForeheadAnswer]
-    /// Two in a row; one under another once the letters are so big that the words would be cut.
-    @ScaledMetric(relativeTo: .footnote) private var narrowest: CGFloat = 130
 
     var body: some View {
         // Their glass in one pass (a round can bring twenty or more), never melting together.
         GlassGroup(spacing: 4) {
-            // Not a lazy grid: like `ViewThatFits`, it makes its cells while the screen is being laid out (see `ScrollsIfNeeded`).
-            EvenGrid(columns: .atLeast(narrowest), spacing: 8) {
+            // From «Un tanga» to «Un guitarrista que te dedica la canción»: in columns, the long ones were tiny and even so they ended in «…».
+            Flow(spacing: 8) {
                 ForEach(answers) { answer in
                     Label(answer.word, systemImage: answer.correct ? "checkmark" : "xmark")
                         .font(.footnote.weight(.semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                        .multilineTextAlignment(.leading)
                         .foregroundStyle(answer.correct ? Neon.lime.ink : Neon.quiet)
-                        .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
-                        .padding(.horizontal, 6)
-                        .glassPane((answer.correct ? Neon.lime : Color.gray).opacity(0.14), in: .capsule)
+                        .padding(.horizontal, 12)
+                        // Round at both ends, and still a pane for words with letters so big that they take several lines.
+                        .glassPane((answer.correct ? Neon.lime : Color.gray).opacity(0.14), in: .rect(cornerRadius: 17))
                 }
             }
         }

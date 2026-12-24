@@ -252,7 +252,7 @@ final class PartySession: SaidTwice {
     /// The deck of a game for this group, shuffled: first what has not come out yet. `own` are the cards the group has written.
     func deck(for game: GameKind, mode: PartyMode, own: [String] = []) -> CardDeck {
         let cards = PromptDecks.prompts(for: game, mode: mode, intensity: cardIntensity, audience: audience)
-        return CardDeck((LaunchOptions.longCards ? PromptDecks.longest(of: cards) : cards) + own,
+        return CardDeck((LaunchOptions.longCards ? PromptDecks.longest(of: cards, byWord: [.forehead, .charades, .impostor].contains(game)) : cards) + own,
                         key: DeckKey.of(game.rawValue, mode: mode.rawValue, intensity: cardIntensity.rawValue))
     }
     /// No glows, nothing that moves by itself: Efectos ligeros chosen in Ajustes, or Ahorro automático at work.

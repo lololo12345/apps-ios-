@@ -106,7 +106,7 @@ struct WouldRatherGameView: View {
                 .frame(width: 52)
                 .frame(minHeight: 40, idealHeight: 64, maxHeight: 64)
                 .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(tint.gradient))
-                Text(text)
+                WholeWords(text)
                     .font(.system(largeCards ? .title : .title3, design: .rounded, weight: .bold))
                     .multilineTextAlignment(.leading)
                     .minimumScaleFactor(0.5)

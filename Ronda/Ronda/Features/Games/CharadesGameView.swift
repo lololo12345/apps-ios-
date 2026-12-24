@@ -90,7 +90,7 @@ struct CharadesGameView: View {
             // The same card before and during the round: only its lines change.
             Eyebrow(eyebrow, colors: colors)
             ZStack {
-                Text(word)
+                WholeWords(word, fits: 8)
                     .font(.system(size: largeCards ? 50 : 40, weight: .black, design: .rounded))
                     .multilineTextAlignment(.center)
                     .minimumScaleFactor(0.5)

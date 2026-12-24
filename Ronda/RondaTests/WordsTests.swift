@@ -18,6 +18,7 @@ struct WordsTests {
         case swap = "relevos de la app"
         case number = "números que ruedan"
         case name = "nombres en una tecla"
+        case long = "con una palabra más ancha que su sitio"
     }
 
     init() { LastWords.listen() }
@@ -49,6 +50,7 @@ struct WordsTests {
     private static let rows = 11
     private static let text = "Quien tenga el móvil en la mano, pierde"
     private static let name = "Sara Martínez"
+    private static let long = "Un deshumidificador"
 
     /// In the middle of a space that is a pixel or two bigger each time, as between the card and the buttons of a game.
     private struct Cell: View {
@@ -77,6 +79,14 @@ struct WordsTests {
                     case .swap: Text(text).id(text).transition(.swap(calm: false))
                     case .number: Rolling(stage.turned ? "37 cartas" : "12 cartas", value: stage.turned ? 37 : 12)
                     case .name: Text(name).lineLimit(1).givesWayToTheFinger()
+                    case .long:
+                        let word = stage.turned ? WordsTests.long : "Un gato"
+                        WholeWords(word, fits: 6)
+                            .font(.system(size: 30, weight: .black, design: .rounded))
+                            .minimumScaleFactor(0.4)
+                            .lineLimit(3)
+                            .id(word)
+                            .transition(.swap(calm: false))
                     }
                 }
                 Spacer(minLength: 0)
@@ -179,6 +189,7 @@ struct WordsTests {
     @Test func noWordIsLostInAColumn() async throws { #expect(try await cut(.column) == 0) }
     @Test func noNumberIsCutAsItRolls() async throws { #expect(try await cut(.number) == 0) }
     @Test func noNameIsCutOnItsKey() async throws { #expect(try await cut(.name) == 0) }
+    @Test func noLongWordIsLost() async throws { #expect(try await cut(.long) == 0) }
 
     /// What a bare effect does is iOS's own business, and here it is only written down: whether it still does it (2 of 110, on iOS 26.5).
     @Test func whatABareEffectDoes() async throws { _ = try await cut(.bare) }

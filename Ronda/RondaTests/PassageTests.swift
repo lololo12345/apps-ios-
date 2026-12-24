@@ -361,6 +361,8 @@ struct PassageTests {
                                                       colors: { _ in [Neon.violet, Neon.cyan] }, identifier: { "prueba.\($0.rawValue)" }))
         try await check("una carta", PromptCardView(text: "Yo nunca he cantado en un karaoke", colors: [Neon.violet, Neon.cyan], eyebrow: "Yo nunca",
                                                     symbol: "wineglass.fill"))
+        try await check("una carta con una palabra muy larga", PromptCardView(text: "Yo nunca he roto el deshumidificador de alguien", colors: [Neon.violet, Neon.cyan]))
+        try await check("una palabra enorme", WholeWords("Un deshumidificador", fits: 6).font(.system(size: 54, weight: .black, design: .rounded)))
         try await check("los datos de la portada", HStack {
             StatTile(value: "4", label: "Jugadores", symbol: "person.2.fill", colors: [Neon.cyan, Neon.violet])
             StatTile(value: "Maximiliano José", label: "Más bebe", symbol: "drop.fill", colors: [Neon.cyan, Neon.violet], compactValue: "Maximiliano")

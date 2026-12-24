@@ -66,7 +66,11 @@ final class MonkeyTests: Walk {
             enter("game.normal.\(game)", in: app)
             // The bar is left alone, and whoever gets out all the same goes back in.
             hands(on: app, for: 46, in: game, above: 0.13) {
-                if !app.buttons["game.close"].exists, app.buttons["home.settings"].exists { self.enter("game.normal.\(game)", in: app) }
+                guard !app.buttons["game.close"].exists, app.buttons["home.settings"].exists else { return }
+                // In Hot, where they may have ended up, that tile is another one.
+                let normal = app.buttons["mode.normal"]
+                if normal.exists, !normal.isSelected { self.tap("mode.normal", app, then: 1.6) }
+                self.enter("game.normal.\(game)", in: app)
             }
             goHome(app)
             // They may well have closed the game with a swipe and gone on with the home, and even moved a tile: then there is nothing to compare.

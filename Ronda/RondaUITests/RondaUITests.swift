@@ -1099,7 +1099,8 @@ final class RondaUITests: WatchedTestCase {
     /// accessibility ones: nothing may be cut or overlap.
     @MainActor
     func testLongNamesAndLargeText() {
-        let app = launch(["-longNames", "-longCards", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"])
+        let app = launch(["-longNames", "-longCards", "-revealAnswers", "-round", "30",
+                          "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"])
         XCTAssertTrue(app.buttons["game.normal.neverHave"].waitForExistence(timeout: 8))
         Thread.sleep(forTimeInterval: 0.6)
         snapshot("88-long-home", app)
@@ -1135,6 +1136,7 @@ final class RondaUITests: WatchedTestCase {
         checkFits("rather.next", app)
         // What is at stake chooses its room first. The sign under it had taken twice what it needs, and the two options were cut.
         let options = app.descendants(matching: .any)["rather.card"].frame, question = app.staticTexts["¿Quién ha quedado en minoría?"].frame
+        print("✔ ¿Qué prefieres?: las opciones en \(options) y la pregunta en \(question)")
         XCTAssertTrue(question.minY - options.maxY < 100 || options.height > 320,
                       "\(options.height) for the two options, and \(question.minY - options.maxY) for the sign under them")
         close(app)
@@ -1168,6 +1170,24 @@ final class RondaUITests: WatchedTestCase {
 
         open("game.normal.impostor", in: app)
         snapshot("94-long-impostor", app)
+        close(app)
+
+        // The longest words of all, in huge letters: each one whole on its line.
+        open("game.normal.charades", in: app)
+        snapshot("94b-long-charades", app)
+        close(app)
+
+        open("game.normal.forehead", in: app)
+        app.buttons["forehead.start"].tap()
+        XCTAssertTrue(app.buttons["forehead.correct"].waitForExistence(timeout: 6))
+        snapshot("94c-long-forehead", app)
+        for answer in ["correct", "correct", "pass", "correct", "pass"] {
+            app.buttons["forehead.\(answer)"].tap()
+            sleep(1)
+        }
+        XCTAssertTrue(app.buttons["forehead.next"].waitForExistence(timeout: 40))
+        snapshot("94d-long-forehead-result", app, settled: true)
+        checkFits("forehead.next", app)
         close(app)
 
         app.buttons["home.scoreboard"].tap()

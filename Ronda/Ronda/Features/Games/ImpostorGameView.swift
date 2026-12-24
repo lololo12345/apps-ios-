@@ -115,7 +115,7 @@ struct ImpostorGameView: View {
         let isImpostor = round?.isImpostor(seat) ?? false
         return VStack(spacing: 14) {
             Eyebrow("Jugador \(step + 1) de \(players.count)", colors: colors)
-            Text("Pasa el móvil a \(name(seat))")
+            WholeWords("Pasa el móvil a \(name(seat))")
                 .font(.system(.title2, design: .rounded, weight: .bold))
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.6)
@@ -141,7 +141,7 @@ struct ImpostorGameView: View {
                             Text("La palabra es")
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(.quiet)
-                            Text(round?.word ?? "")
+                            WholeWords(round?.word ?? "", fits: 8)
                                 .font(.system(size: largeCards ? 46 : 38, weight: .black, design: .rounded))
                                 .multilineTextAlignment(.center)
                                 .minimumScaleFactor(0.5)
@@ -187,7 +187,7 @@ struct ImpostorGameView: View {
                 .gradientText(colors)
                 .iconArrival(.fitting(symbol))
                 .accessibilityHidden(true)
-            Text(title)
+            WholeWords(title)
                 .font(.system(.title, design: .rounded, weight: .bold))
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.6)

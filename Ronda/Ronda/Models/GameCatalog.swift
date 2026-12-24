@@ -241,9 +241,10 @@ enum PromptDecks {
         }
     }
 
-    /// The dozen with the most letters (of a dilemma, its longer side counts): the ones that say whether everything fits.
-    static func longest(of cards: [String]) -> [String] {
-        func letters(_ card: String) -> Int { card.split(separator: "|").map(\.count).max() ?? 0 }
+    /// The dozen with the most letters (of a dilemma, its longer side counts): the ones that say whether everything fits. Where a word goes in huge
+    /// letters, those with the longest word.
+    static func longest(of cards: [String], byWord: Bool = false) -> [String] {
+        func letters(_ card: String) -> Int { card.split { $0 == "|" || byWord && $0 == " " }.map(\.count).max() ?? 0 }
         return Array(cards.sorted { letters($0) > letters($1) }.prefix(12))
     }
 

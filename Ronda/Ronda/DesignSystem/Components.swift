@@ -238,7 +238,7 @@ struct PromptCardView: View {
             if let eyebrow {
                 Eyebrow(eyebrow, colors: colors)
             }
-            Text(text)
+            WholeWords(text)
                 .font(.system(largeCards ? .largeTitle : .title, design: .rounded, weight: .bold))
                 .lineSpacing(3)
                 .multilineTextAlignment(.center)

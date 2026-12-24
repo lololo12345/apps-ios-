@@ -566,7 +566,8 @@ struct ScreenTests {
     /// The result of a round is as tall as its answers; when there are too many for the screen, it takes what there is and they scroll.
     @Test func theResultOfARoundNeverOutgrowsTheScreen() {
         func height(_ count: Int, leaving free: CGFloat) -> CGFloat {
-            let answers = (0..<count).map { ForeheadAnswer(word: "Palabra \($0)", correct: true) }
+            // More than half a row each.
+            let answers = (0..<count).map { ForeheadAnswer(word: "Un gato con botas de agua \($0)", correct: true) }
             let result = ForeheadSummary(player: "Ana", answers: answers, seconds: 60, lexicon: Lexicon(soberMode: false), colors: [Neon.violet, Neon.cyan])
             return UIHostingController(rootView: result).sizeThatFits(in: CGSize(width: 370, height: free)).height
         }
@@ -576,6 +577,45 @@ struct ScreenTests {
         #expect(height(6, leaving: 2000) > few + 20, "One more row")
         let whole = height(40, leaving: 2000), squeezed = height(40, leaving: 560)
         #expect(whole > 800 && squeezed <= 560.5 && squeezed > 480)
+    }
+
+    /// Each answer keeps its own width, several to a row while they fit and every row in the middle. The longest takes a whole one.
+    @Test func answersShareARowWhileTheyFit() {
+        let sizes = [100, 100, 100, 300, 50, 60].map { CGSize(width: $0, height: 32) }
+        let places = Flow.places(sizes, in: 320, spacing: 8)
+        #expect(places.map(\.minY) == [0, 0, 0, 40, 80, 80])
+        #expect(places.map(\.minX) == [2, 110, 218, 10, 101, 159])
+        #expect(places.map(\.size) == sizes)
+        #expect(Flow.places([], in: 320, spacing: 8).isEmpty)
+        // Wider than all there is: alone, and none is lost.
+        #expect(Flow.places([CGSize(width: 400, height: 60), CGSize(width: 40, height: 32)], in: 320, spacing: 8).map(\.minY) == [0, 68])
+    }
+
+    /// The longest word of a phrase says how big its letters can be. The first check is for SwiftUI: if one day it stops breaking them in two,
+    /// `WholeWords` is not needed.
+    @Test func noWordIsBrokenInTwo() {
+        func height(_ words: some View, width: CGFloat = 320, height: CGFloat = 2000) -> CGFloat {
+            let card = words.font(.system(size: 54, weight: .black, design: .rounded)).multilineTextAlignment(.center).minimumScaleFactor(0.4)
+            return UIHostingController(rootView: card).sizeThatFits(in: CGSize(width: width, height: height)).height
+        }
+        let line = height(Text("Un"))
+        #expect(height(Text("Un deshumidificador")) > line * 2.7, "SwiftUI ya no parte las palabras")
+        let whole = height(WholeWords("Un deshumidificador"))
+        #expect(whole > line * 1.1 && whole < line * 1.7, "Two lines, smaller: \(whole) of \(line)")
+        #expect(height(WholeWords("Deshumidificador")) < line * 0.85, "One line, smaller")
+        // With room for all of them, a text like any other.
+        for phrase in ["Un explorador", "Un gato con botas de agua", "Un tanga"] {
+            #expect(abs(height(WholeWords(phrase, fits: 4)) - height(Text(phrase))) < 0.5, "\(phrase)")
+        }
+        // Little height is still a reason to be smaller.
+        let squeezed = height(WholeWords("Un deshumidificador en el salón de la abuela"), height: 100)
+        #expect(squeezed > 60 && squeezed <= 100.5, "\(squeezed)")
+    }
+
+    @Test func onlyAPhraseWithALongWordNeedsLookingAfter() {
+        #expect(WholeWords.mayBreak("Un velocirraptor", fits: 10))
+        #expect(!WholeWords.mayBreak("Un guitarrista que te dedica la canción", fits: 11))
+        #expect(!WholeWords.mayBreak("", fits: 3))
     }
 
     /// Big letters and two long ends had squeezed the thermometer's dial out of its card, and with it the secret point.

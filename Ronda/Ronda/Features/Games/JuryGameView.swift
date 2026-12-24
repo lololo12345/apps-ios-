@@ -78,7 +78,7 @@ struct JuryGameView: View {
                 // Each new voter: the lock rattles.
                 .iconArrival(.ring, trigger: step)
                 .accessibilityHidden(true)
-            Text("Pasa el móvil a \(voter(step)?.name ?? "alguien")")
+            WholeWords("Pasa el móvil a \(voter(step)?.name ?? "alguien")")
                 .font(.system(.title, design: .rounded, weight: .bold))
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.6)
@@ -96,7 +96,7 @@ struct JuryGameView: View {
     private func votingCard(step: Int) -> some View {
         VStack(spacing: 14) {
             Eyebrow("Vota \(voter(step)?.name ?? "")", colors: colors)
-            Text(lexicon.adapt(question))
+            WholeWords(lexicon.adapt(question))
                 .font(.system(.title2, design: .rounded, weight: .bold))
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.6)
@@ -121,7 +121,7 @@ struct JuryGameView: View {
                 .font(.headline)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.quiet)
-            Text(names.count == 1 ? "¡\(names[0])!" : "¡Empate!")
+            WholeWords(names.count == 1 ? "¡\(names[0])!" : "¡Empate!")
                 .font(.system(.largeTitle, design: .rounded, weight: .black))
                 .gradientText(colors)
             Text(verdictDetail(names))

@@ -46,7 +46,7 @@ struct BombGameView: View {
                 Spacer(minLength: 0)
                 VStack(spacing: 8) {
                     Eyebrow("Categoría", colors: colors)
-                    Text(category)
+                    WholeWords(category)
                         .font(.system(size: 30, weight: .bold, design: .rounded))
                         .multilineTextAlignment(.center)
                         .minimumScaleFactor(0.6)
