@@ -129,6 +129,14 @@ enum CustomCardRules {
         return text
     }
 
+    /// Whether a text has grown the way it does with a list that is pasted: several lines in one go. A sentence that is dictated comes in one go too,
+    /// after the lines already there.
+    static func looksPasted(_ new: String, over old: String) -> Bool {
+        guard new.utf8.count > old.utf8.count + 40 else { return false }
+        func lines(in text: String) -> Int { text.count(where: \.isNewline) }
+        return lines(in: new) > lines(in: old)
+    }
+
     /// The game a pasted list was written for, when 7 of every 10 pieces say so: «Yo nunca…», «¿Quién es más
     /// probable…?» or plain questions. Retos can't be told apart from the rest.
     static func guessGame(for raw: String) -> GameKind? {

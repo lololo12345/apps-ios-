@@ -640,10 +640,12 @@ final class RondaUITests: WatchedTestCase {
         let never = app.buttons["game.normal.neverHave"], truth = app.buttons["game.normal.truthOrDrink"], roulette = app.buttons["game.normal.roulette"]
         XCTAssertTrue(never.waitForExistence(timeout: 8) && truth.waitForExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 1.2)
+        // A small iPhone shows less of the list, and there these heights are further from the edges, where it goes slower.
+        let time: TimeInterval = app.windows.firstMatch.frame.height < 700 ? 9 : 4
         func carry(to height: CGFloat) {
             never.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
                 .press(forDuration: 1.2, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: height)), withVelocity: .default,
-                       thenHoldForDuration: 4)
+                       thenHoldForDuration: time)
             XCTAssertTrue(never.waitForExistence(timeout: 5), "The tile did not come back")
             Thread.sleep(forTimeInterval: 1.2)
         }
@@ -777,10 +779,13 @@ final class RondaUITests: WatchedTestCase {
         XCTAssertTrue(editor.waitForExistence(timeout: 5))
         editor.tap()
         // A list as it comes from a chat: a title, numbers, one card twice and a goodbye.
-        let list = "Aqui tienes unas preguntas:\n1. Yo nunca he ido a Ibiza\n2. Yo nunca he mentido a mi madre\n3. He bailado encima de una mesa\n4) Yo nunca he ido a Ibiza?\nA beber!"
-        editor.typeText(list)
+        // One line after another: all at once, a slow Mac hands over so many letters together that the app takes them for a pasted list and puts the
+        // keyboard away.
+        let lines = ["Aqui tienes unas preguntas:\n", "1. Yo nunca he ido a Ibiza\n", "2. Yo nunca he mentido a mi madre\n",
+                     "3. He bailado encima de una mesa\n", "4) Yo nunca he ido a Ibiza?\n", "A beber!"]
+        for line in lines { editor.typeText(line) }
         // The simulator's keyboard loses a letter now and then, the first time it comes up: with other words, other cards.
-        XCTAssertEqual(editor.value as? String, list, "Not what was typed")
+        XCTAssertEqual(editor.value as? String, lines.joined(), "Not what was typed")
         let add = app.buttons["paste.add"]
         wait(for: [expectation(for: NSPredicate(format: "label == %@", "Añadir 3"), evaluatedWith: add)], timeout: 5)
         // The simulator's first keyboard shows a tip instead of the keys (and of the bar above them): close it.

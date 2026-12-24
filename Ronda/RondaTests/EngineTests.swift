@@ -896,6 +896,16 @@ struct ContentTests {
         #expect(CustomCardRules.batch(from: "RETOS:\nBaila sin música\nLlama a tu ex", for: .dares).cards == ["Baila sin música", "Llama a tu ex"])
         #expect(CustomCardRules.batch(from: "  \n\n ok \n", for: .dares).cards.isEmpty)
     }
+
+    /// The keyboard goes away for a list that is pasted, never in the middle of what somebody types or dictates.
+    @Test func onlyAPastedListPutsTheKeyboardAway() {
+        let list = "1. Yo nunca he ido a Ibiza\n2. Yo nunca he mentido a mi madre"
+        #expect(CustomCardRules.looksPasted(list, over: ""))
+        #expect(CustomCardRules.looksPasted("Yo nunca he cantado\n" + list, over: "Yo nunca he cantado\n"))
+        #expect(!CustomCardRules.looksPasted("Yo nunca he cantado\nY", over: "Yo nunca he cantado\n"))
+        #expect(!CustomCardRules.looksPasted("Yo nunca he cantado\nYo nunca he besado a nadie en una boda que no era la mía", over: "Yo nunca he cantado\n"))
+        #expect(!CustomCardRules.looksPasted("", over: list))
+    }
 }
 
 @Suite("Mis cartas guardadas")

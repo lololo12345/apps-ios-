@@ -385,7 +385,7 @@ struct PasteCardsSheet: View {
         }
         .onChange(of: text) { old, new in
             // A list just pasted: the keyboard goes away so the preview below can be seen.
-            if new.utf8.count > old.utf8.count + 40, new.contains(where: \.isNewline) { focused = false }
+            if CustomCardRules.looksPasted(new, over: old) { focused = false }
             refresh(guessing: true)
         }
         .onChange(of: game) { reload() }
