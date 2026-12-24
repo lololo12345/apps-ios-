@@ -5,6 +5,7 @@ struct CircleGameView: View {
 
     @Environment(PartySession.self) private var session
     @Environment(\.calmMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     @State private var game: CircleGame?
     @State private var drawn: (card: SpanishCard, rule: CircleGame.Rule, drawer: Player?, finalKing: Bool)?
@@ -35,8 +36,11 @@ struct CircleGameView: View {
                             Image(systemName: "rectangle.stack.fill")
                                 .accessibilityHidden(true)
                         }
+                        let kings = "\(game.kingsDrawn)/4"
                         Label {
-                            Rolling("Reyes: \(game.kingsDrawn)/4", value: Double(game.kingsDrawn))
+                            // With very large letters the crown says the rest: with the word too, they shrank next to the cards that are left.
+                            Rolling(typeSize.isAccessibilitySize ? kings : "Reyes: \(kings)", value: Double(game.kingsDrawn))
+                                .accessibilityLabel("Reyes: \(kings)")
                         } icon: {
                             // Another king: the crown is held up.
                             Image(systemName: "crown.fill")

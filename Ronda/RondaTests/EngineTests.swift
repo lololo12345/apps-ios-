@@ -781,8 +781,22 @@ struct ContentTests {
         #expect(Set(first + next) == Set(cards))
         // All six have come out: the memory starts over.
         #expect(memory.seen(in: "test").isEmpty)
-        #expect(DeckMemory.fingerprint("Yo nunca") == DeckMemory.fingerprint("Yo nunca"))
-        #expect(DeckMemory.fingerprint("a") != DeckMemory.fingerprint("b"))
+    }
+
+    /// What an earlier version wrote down still counts once the app is updated: on disk, a card is always the same text.
+    @Test func whatHadComeOutBeforeAnUpdateStillCounts() throws {
+        let defaults = try #require(UserDefaults(suiteName: "ronda.tests.update"))
+        defaults.removePersistentDomain(forName: "ronda.tests.update")
+        // «a», «b» and one that is no longer in the deck, as the first version kept them.
+        defaults.set(["2o0ongoiv4rrg", "2o0oomrulmxt1", "zzz"], forKey: "deck.seen.test")
+        let memory = DeckMemory(defaults: defaults)
+        var deck = CardDeck(["a", "b", "c", "d"], key: "test", memory: memory)
+        let third = deck.draw()
+        // The one that is gone does not count: with it, these would already be the four of them.
+        #expect(memory.seen(in: "test").count == 3)
+        let last = deck.draw()
+        #expect(Set([third, last]) == ["c", "d"])
+        #expect(memory.seen(in: "test").isEmpty)
     }
 
     @Test func customCardNormalization() {
