@@ -7,7 +7,6 @@ extension CardBank {
     // MARK: - Yo nunca · Hot
 
     static let neverHotNight: [String] = [
-        "Yo nunca he tenido sexo en un coche aparcado en plena calle.",
         "Yo nunca me he tapado con un cojín porque entraba alguien.",
         "Yo nunca he tenido un ligue que no le conté a nadie por vergüenza.",
         "Yo nunca lo he hecho en una tienda de campaña con gente al lado.",
@@ -50,7 +49,6 @@ extension CardBank {
         "Yo nunca me he liado con alguien de la competencia.",
         "Yo nunca me he liado con alguien en el portal de mi casa porque no podía subir.",
         "Yo nunca me he desvestido despacio a propósito para que me miraran.",
-        "Yo nunca he grabado un vídeo picante con mi pareja.",
         "Yo nunca he recibido flores de alguien que no era mi pareja.",
         "Yo nunca he hecho sexting en el transporte público.",
         "Yo nunca he desayunado con el compañero de piso de un ligue mientras el ligue dormía.",
@@ -79,36 +77,27 @@ extension CardBank {
         "Yo nunca he hecho la compra con resaca y la camiseta de un ligue puesta.",
         "Yo nunca he pedido el teléfono a alguien en un semáforo.",
         "Yo nunca he dado instrucciones en la cama como si fuera un navegador.",
-        "Yo nunca he hecho topless o nudismo en una playa.",
         "Yo nunca he jugado a quitarme una prenda por cada fallo.",
         "Yo nunca he ligado con alguien a través de la mesa de al lado en un restaurante.",
         "Yo nunca he hecho manitas por debajo de la mesa con gente delante.",
         "Yo nunca he hecho cola dos veces en la barra para volver a ver al camarero.",
         "Yo nunca he dejado un reguero de ropa desde la puerta hasta la cama.",
         "Yo nunca he quedado con alguien de una app solo para eso y lo dejamos claro desde el principio.",
-        "Yo nunca he propuesto una relación abierta.",
         "Yo nunca he pedido un deseo subido de tono al soplar las velas.",
         "Yo nunca he hecho cosas en el cine aprovechando la oscuridad.",
-        "Yo nunca he tenido que parar porque nos habían pillado.",
         "Yo nunca he empezado una guerra de cosquillas que acabó en otra cosa.",
         "Yo nunca he mandado un mensaje a la persona que tenía al lado en la cama.",
-        "Yo nunca he escuchado a mis vecinos y me ha dado envidia.",
     ]
 
     // MARK: - ¿Quién es más probable? · Hot
 
     static let mostLikelyHotNight: [String] = [
-        "¿Quién es más probable que se líe con alguien antes de que acabe la noche?",
         "¿Quién es más probable que se líe con alguien disfrazado y no le reconozca al día siguiente?",
         "¿Quién es más probable que haya hecho un striptease?",
         "¿Quién es más probable que lo haya hecho en un probador?",
         "¿Quién es más probable que mande una foto picante esta noche?",
         "¿Quién es más probable que pida una segunda ronda en la cama?",
-        "¿Quién es más probable que haya fingido más veces?",
-        "¿Quién es más probable que sea el más ruidoso en la cama?",
-        "¿Quién es más probable que tenga la fantasía más rara?",
         "¿Quién es más probable que se haya liado con alguien de esta mesa sin contarlo?",
-        "¿Quién es más probable que lleve la ropa interior más sexy ahora mismo?",
         "¿Quién es más probable que haya ido a una cita sin ropa interior?",
         "¿Quién es más probable que haya hecho sexting en el trabajo?",
         "¿Quién es más probable que finja una llamada urgente para librarse de una cita?",
@@ -118,7 +107,6 @@ extension CardBank {
         "¿Quién es más probable que tenga celos de un cantante?",
         "¿Quién es más probable que tenga la vida sexual más activa de la mesa?",
         "¿Quién es más probable que llame a un amigo para contarle la jugada nada más terminar?",
-        "¿Quién es más probable que bese a alguien antes de medianoche?",
         "¿Quién es más probable que sea más dominante de lo que parece?",
         "¿Quién es más probable que sea más sumiso de lo que parece?",
         "¿Quién es más probable que haga trampas para que otro se quite la ropa?",
@@ -129,13 +117,11 @@ extension CardBank {
         "¿Quién es más probable que salga de puntillas con los zapatos en la mano?",
         "¿Quién es más probable que esté esperando un mensaje ahora mismo?",
         "¿Quién es más probable que gane al strip póker sin quitarse ni un calcetín?",
-        "¿Quién es más probable que haya tenido un sueño picante con alguien de esta mesa?",
         "¿Quién es más probable que se ponga más rojo con la próxima pregunta?",
         "¿Quién es más probable que tenga guardado un disfraz de policía?",
         "¿Quién es más probable que haya roto algo de una habitación de hotel?",
         "¿Quién es más probable que tenga la mejor técnica de seducción?",
         "¿Quién es más probable que lo haga con el partido puesto de fondo?",
-        "¿Quién es más probable que se haya liado con dos personas en la misma fiesta?",
         "¿Quién es más probable que se tatúe algo que solo se vea sin ropa?",
         "¿Quién es más probable que se enamore dos veces en la misma noche?",
         "¿Quién es más probable que lo haya hecho en el baño de una discoteca?",
@@ -145,18 +131,15 @@ extension CardBank {
 
     static let truthHotNight: [String] = [
         "¿Qué gesto te pone sin que la otra persona se dé cuenta?",
-        "¿Cuál es la parte de tu cuerpo que más te gusta que te besen?",
         "¿Cuál es la prenda que peor se quita?",
         "¿Quién de tus amigos sabe más de tu vida íntima?",
         "¿Cuál ha sido tu mejor noche de sexo y qué la hizo tan buena?",
         "¿Cuál ha sido tu peor noche de sexo y qué falló?",
         "¿Qué te da vergüenza reconocer que te pone?",
-        "¿Qué te da vergüenza pedir en la cama aunque te encantaría?",
         "¿Qué es lo más sexy que sabes cocinar?",
         "¿Qué harías si tu crush te abriera la puerta en toalla?",
         "¿A quién de esta mesa te llevarías a una isla desierta con una sola cama?",
         "¿Quién de esta mesa crees que besa mejor? ¿Por qué?",
-        "¿Cuál es la foto más picante que has mandado y a quién?",
         "¿Qué ligue contarías en tu biografía?",
         "¿Cuál es tu récord de citas en una semana?",
         "¿Cuál es el sitio más raro donde te has excitado sin poder hacer nada?",
@@ -181,19 +164,14 @@ extension CardBank {
         "¿Qué canción pondrías para un striptease?",
         "Del 1 al 10, ¿cuánto te atrae la persona que tienes enfrente?",
         "¿Quién de esta mesa crees que es más salvaje en la cama de lo que aparenta?",
-        "¿Has buscado a alguien de esta mesa en redes para ver fotos antiguas?",
         "¿Cuál es el mensaje más desesperado que has mandado de madrugada?",
         "¿Qué prenda de ropa te hace sentir más sexy?",
         "¿Has tenido sexo con alguien cuyo nombre no recuerdas ahora mismo?",
-        "¿Has usado alguna vez una app de citas estando en pareja?",
     ]
 
     // MARK: - Retos · Hot
 
     static let daresHotNight: [String] = [
-        "{1}, susúrrale a {2} al oído lo que le harías si estuvierais solos.",
-        "{1}, dale a {2} un beso de diez segundos donde {2} elija (con ropa).",
-        "{1}, deja que {2} te muerda suavemente el cuello.",
         "{1}, echa a suertes con {2} quién se quita los zapatos y quién da el masaje.",
         "{1}, haz de robot de masajes: {2} te programa zona, fuerza y velocidad.",
         "{1}, besa a {2} con los ojos vendados sin saber dónde (o bebe 4).",
@@ -201,20 +179,16 @@ extension CardBank {
         "{1}, cuéntale a {2} con qué canción os imaginas bailando a solas.",
         "{1}, cuenta hasta veinte mientras {2} intenta que te pierdas hablándote al oído; si fallas, bebe 3.",
         "{1}, haz que {2} adivine una parte de tu cuerpo tocándola con los ojos cerrados (por encima de la ropa).",
-        "{1}, dale a {2} un beso en la mejilla, otro en el cuello y otro donde quieras.",
         "{1}, ponle a {2} tres condiciones para irse contigo a casa; que diga cuál no cumple.",
-        "{1}, quítate una prenda y que {2} decida cuál.",
         "{1}, lee en voz alta, con voz sensual, el último mensaje que te mandó {2}.",
         "{1}, deja que {2} te ate las manos con una prenda hasta tu próximo turno.",
         "{1}, besa a {2} a través de un trozo de papel o una servilleta.",
         "{1}, pasa un cubito de hielo de tu boca a la de {2} (o bebe 4).",
         "{1}, haz con {2} la pose más sexy que se os ocurra para una foto que nadie publicará.",
         "{1}, sujeta una fresa o una golosina entre los labios y que {2} la coja con la boca.",
-        "{1}, abraza a {2} por detrás durante 20 segundos y susúrrale un piropo.",
         "{1}, hazle a {2} un nudo de corbata con lo que haya a mano y tira de él para acercarle.",
         "{1}, haz un truco de magia: saca un beso de detrás de la oreja de {2}.",
         "{1}, aguanta sin reírte mientras {2} te dice cosas sexys durante 20 segundos.",
-        "{1}, haz un baile sexy de 20 segundos para {2} sin tocarle.",
         "{1}, haz de adivino: léele la mano a {2} y predice su próxima noche loca.",
         "{1}, aguanta la risa mientras {2} te lee al oído la lista de la compra.",
         "{1}, bebe un trago del vaso de {2} sin usar las manos mientras {2} lo sujeta.",
@@ -222,20 +196,18 @@ extension CardBank {
         "{1}, dibuja un corazón con el dedo en la espalda de {2}, por debajo de la camiseta (si {2} acepta).",
         "{1}, haz de Cupido: di qué dos de la mesa harían buena pareja y que se den un abrazo.",
         "{1}, haz un anuncio de ti para {2}: tres virtudes y un defecto.",
-        "{1}, besa a {2} como si fuera la última noche del mundo (o bebe 5).",
         "{1}, haz de azafato y explícale a {2} las normas de seguridad de una noche contigo.",
         "{1}, haz una cita rápida de 30 segundos con {2}: tres preguntas y decides si hay segunda.",
         "{1}, cambia de sitio y siéntate pegado a {2} hasta el final de la partida.",
         "{1}, dale a {2} un beso de esquimal y luego uno de verdad.",
         "{1}, besa el hombro desnudo de {2} (si {2} acepta).",
-        "{1}, cuenta con detalle a {2} tu mejor beso, mirándole a los ojos.",
         "{1}, deja que {2} te venda los ojos y te dé de beber algo misterioso.",
         "{1}, haz que {2} adivine con quién de la mesa te liarías, solo con pistas.",
     ]
 
     // MARK: - ¿Qué prefieres? (opción A | opción B)
 
-    static let wouldRatherNormal: [String] = wouldRatherNormalVerbena + wouldRatherNormalEndless + [
+    static let wouldRatherNormal: [String] = wouldRatherNormalSobremesa + wouldRatherNormalVerbena + wouldRatherNormalEndless + [
         "Poder volar|Poder hacerte invisible",
         "No volver a usar el móvil|No volver a ver series",
         "Vivir en la playa|Vivir en la montaña",
@@ -256,14 +228,11 @@ extension CardBank {
         "No tener wifi nunca|No tener agua caliente nunca",
         "Que tus padres lean tus chats|Que tu jefe lea tus chats",
         "Estornudar cada vez que mientes|Hipar cada vez que te gusta alguien",
-        "Ser el más listo de la sala|Ser el más gracioso de la sala",
         "Perder todas tus fotos|Perder todos tus contactos",
         "Vivir en una ciudad enorme|Vivir en un pueblo pequeño",
         "Cantar todo lo que dices|Bailar cada vez que oyes música",
         "No volver a comer dulce|No volver a comer salado",
-        "Tener un mayordomo|Tener un chef personal",
         "Que todo el mundo oiga tus pensamientos un día|Olvidar todo lo que pasó ayer",
-        "Ser un gato|Ser un perro",
         "Saber todos los cotilleos de la mesa|Que nadie sepa ninguno tuyo",
         "Ir de fiesta todos los fines de semana|Viajar una vez al mes",
         "Tener una casa enorme lejos de todo|Un piso pequeño en el centro",
@@ -277,7 +246,6 @@ extension CardBank {
         "Ser un personaje de dibujos|Ser un personaje de videojuego",
         "Despertarte en el cuerpo de la persona de tu izquierda|En el de la persona de tu derecha",
         "Ver el final de todas las series ya|No poder ver nunca un spoiler",
-        "Tener superfuerza|Tener supervelocidad",
         "Llevar siempre chanclas|Llevar siempre botas de nieve",
         "Que te graben en tu peor borrachera|Que lean en voz alta tu diario de adolescente",
         "Vivir sin redes sociales|Vivir sin plataformas de streaming",
@@ -308,7 +276,7 @@ extension CardBank {
         "Que la mesa decida tu próximo corte de pelo|Que decida tu próximo tatuaje",
     ]
 
-    static let wouldRatherHot: [String] = wouldRatherHotInferno + wouldRatherHotMax + wouldRatherHotPlus + wouldRatherHotEndless + [
+    static let wouldRatherHot: [String] = wouldRatherHotMadrugada + wouldRatherHotInferno + wouldRatherHotMax + wouldRatherHotPlus + wouldRatherHotEndless + [
         "Un mes de besos y nada más|Una semana de todo menos besos",
         "Saber cuál será tu mejor beso|Saber cuál será el último",
         "Perder el bañador en el mar|Perder la toalla en la sauna",
@@ -317,11 +285,8 @@ extension CardBank {
         "Un trío|Una noche entera solo con tu persona favorita",
         "Que te pillen tus padres|Pillar tú a tus padres",
         "Olvidar el nombre de tu ligue|Que olvide el tuyo",
-        "Besar a alguien de esta mesa|No besar a nadie en un mes",
         "Tu ex como el mejor sexo de tu vida|Un desconocido como el mejor sexo de tu vida",
         "Despertarte con un tatuaje nuevo|Despertarte con un anillo puesto",
-        "Una noche que no recuerdas|Una noche que no puedes contar",
-        "Una noche salvaje sin recuerdos|Una noche tranquila que recuerdes siempre",
         "Un ligue que llora con las pelis|Un ligue que se ríe en los momentos serios",
         "Una cita a las seis de la mañana|Una cita a las doce de la noche",
         "Bailar pegado a alguien toda la noche|Que alguien baile solo para ti",
@@ -348,7 +313,6 @@ extension CardBank {
         "Que tu ex vea tu vida sexual actual|Ver tú la de tu ex",
         "Ir a la playa con tu ex y su pareja|Ir a la nieve con tu crush y la suya",
         "Juego de rol de espías|Juego de rol de desconocidos en un bar",
-        "Un beso con sabor a menta|Un beso con sabor a vino",
         "Plumas|Cubitos de hielo",
         "Que tu pareja te escriba guarradas todo el día|Que te las diga al oído una vez",
         "Hacerlo con el móvil grabando|Hacerlo con un espejo delante",
@@ -363,7 +327,6 @@ extension CardBank {
         "Una fiesta en ropa interior|Una fiesta en albornoz y nada debajo",
         "Ligar por apps|Ligar en la barra de un bar",
         "Ser pillado en un parque|Ser pillado en la oficina",
-        "Que tu pareja tenga un acento sexy|Que tenga una voz sexy",
         "Saber lo que piensa de ti en la cama la persona de enfrente|No saberlo nunca",
         "Una semana sin sexo|Una semana sin móvil",
         "Bañaros desnudos esta noche|Jugar a la botella",
@@ -373,7 +336,7 @@ extension CardBank {
 
     // MARK: - Paranoia (se lee en secreto y se contesta con un nombre de la mesa)
 
-    static let paranoiaNormal: [String] = paranoiaNormalVerbena + paranoiaNormalEndless + [
+    static let paranoiaNormal: [String] = paranoiaNormalSobremesa + paranoiaNormalVerbena + paranoiaNormalEndless + [
         "¿Quién de la mesa sería el primero en morir en una película de terror?",
         "¿Quién de la mesa tiene más secretos?",
         "¿Quién de la mesa ronca más fuerte?",
@@ -381,7 +344,6 @@ extension CardBank {
         "¿Quién de la mesa se gasta más dinero en tonterías?",
         "¿Quién de la mesa sería el mejor presidente del Gobierno?",
         "¿Quién de la mesa miente mejor?",
-        "¿Quién de la mesa acabará en la tele?",
         "¿A quién de la mesa le pedirías dinero si lo necesitaras?",
         "¿Quién de la mesa tiene el peor gusto musical?",
         "¿Quién de la mesa es el más dramático?",
@@ -389,7 +351,6 @@ extension CardBank {
         "¿Quién de la mesa tarda más en contestar los mensajes?",
         "¿Quién de la mesa sería un villano de película?",
         "¿A quién de la mesa le contarías un secreto muy gordo?",
-        "¿Quién de la mesa sería el peor guardando una sorpresa?",
         "¿Quién de la mesa cocina peor?",
         "¿Quién de la mesa es el más cotilla?",
         "¿Quién de la mesa tiene más pinta de haber estado en un calabozo?",
@@ -429,14 +390,12 @@ extension CardBank {
         "¿Quién de la mesa es el más friki en secreto?",
         "¿Quién de la mesa sería el primero en enterarse de un cotilleo?",
         "¿Quién de la mesa tiene el peor horario de sueño?",
-        "¿Quién de la mesa sería el líder en un apocalipsis zombi?",
-        "¿Quién de la mesa elegirías para que te defendiera en un juicio?",
         "¿Quién de la mesa tiene más pinta de hablar con los gatos por la calle?",
         "¿Quién de la mesa te cae mejor cuando va borracho?",
         "¿Quién de la mesa sería el peor jugador de cartas?",
     ]
 
-    static let paranoiaHot: [String] = paranoiaHotInferno + paranoiaHotMax + paranoiaHotPlus + paranoiaHotEndless + [
+    static let paranoiaHot: [String] = paranoiaHotMadrugada + paranoiaHotInferno + paranoiaHotMax + paranoiaHotPlus + paranoiaHotEndless + [
         "¿Con quién de la mesa te liarías esta noche?",
         "¿Quién de la mesa crees que es mejor en la cama?",
         "¿Quién de la mesa tiene el cuerpo que más te gusta?",
@@ -475,23 +434,20 @@ extension CardBank {
         "¿Quién de la mesa crees que lo ha hecho en el sitio más raro?",
         "¿Quién de la mesa tiene la voz más sexy?",
         "¿Con quién de la mesa tendrías una relación abierta?",
-        "¿Quién de la mesa crees que ha hecho sexting hoy?",
         "¿A quién de la mesa le darías un beso de tornillo?",
         "¿Con quién de la mesa repetirías una noche… si ya la hubiera habido?",
         "¿Quién de la mesa crees que ligaría hasta en una sala de espera?",
         "¿Quién de la mesa crees que ha ligado gracias a su perro?",
         "¿Quién de la mesa sería la mejor pareja estable?",
-        "¿Quién de la mesa crees que tiene un apodo secreto en la cama?",
         "¿Quién de la mesa crees que tiene un tatuaje secreto en un sitio íntimo?",
         "¿Quién de la mesa crees que ha echado a alguien de su cama por roncar?",
-        "¿Quién de la mesa te pondría más nervioso en una cita?",
         "¿Con quién de la mesa te liarías si fuera el fin del mundo mañana?",
         "¿Quién de la mesa crees que ha arrancado más botones ajenos?",
     ]
 
     // MARK: - Mímica (palabras para representar sin hablar)
 
-    static let charadesNormal: [String] = charadesNormalVerbena + charadesNormalEndless + [
+    static let charadesNormal: [String] = charadesNormalSobremesa + charadesNormalVerbena + charadesNormalEndless + [
         "Superman", "Hacer surf", "Un pingüino", "Cambiar un pañal", "Montar en bicicleta", "Un astronauta",
         "Freír un huevo", "Titanic", "Una cigüeña que trae un bebé", "Colgar un cuadro torcido", "Jugar al tenis", "Un dinosaurio",
         "Hacerse un selfie", "El Rey León", "Un fantasma", "Pescar", "Un robot", "Ir en moto",
@@ -508,7 +464,7 @@ extension CardBank {
         "Montar un mueble sueco", "Un cocodrilo", "Ganar un Óscar", "Hacer un castillo de arena", "Un búho", "El tráfico en hora punta",
     ]
 
-    static let charadesHot: [String] = charadesHotInferno + charadesHotMax + charadesHotPlus + charadesHotEndless + [
+    static let charadesHot: [String] = charadesHotMadrugada + charadesHotInferno + charadesHotMax + charadesHotPlus + charadesHotEndless + [
         "Striptease", "Beso de tornillo", "Primera cita incómoda", "Ligar en una discoteca", "Despedida de soltero",
         "Paseo de la vergüenza", "Body shot", "Chupetón", "Baile en el regazo", "Ducha juntos",
         "Masaje con aceite", "Esposas", "Juego de rol de enfermera", "Quitar un sujetador con una mano", "Sexting",
@@ -518,6 +474,6 @@ extension CardBank {
         "Morder el labio", "Seducir al camarero", "Vecinos ruidosos", "Mandar una foto atrevida", "Botella giratoria",
         "Siete minutos en el paraíso", "Ligar en el gimnasio", "Cama que cruje", "Ropa por el suelo", "Beso en la nuca",
         "Bailar reguetón pegados", "Susurrar al oído", "Sujetador en la lámpara", "Afeitarse para una cita", "Crucero para solteros",
-        "Ligue de verano", "Escaparse de casa de alguien al amanecer", "Juguete escondido en el cajón", "Antifaz", "Nata montada",
+        "Ligue de verano", "Juguete escondido en el cajón", "Antifaz", "Nata montada",
     ]
 }

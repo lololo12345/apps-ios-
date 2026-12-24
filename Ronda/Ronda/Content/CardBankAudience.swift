@@ -55,6 +55,7 @@ extension CardBank {
         "Bebe un sorbo del vaso de quien elijas, mirándole a los ojos.",
         "Haz un chupito de cuerpo: bebe del ombligo de quien quiera, o bebe 4.",
         "Bebe 2 sorbos del vaso de quien elijas, sin usar las manos.",
+        "Durante una ronda, todos beben con la mano izquierda: quien falle, bebe otra vez.",
         "Haz de mesa humana: que alguien beba un chupito apoyado en tu barriga, o bebe 4.",
         // Retos
         "{1}, bebe un sorbo de la boca de {2} (o bebe 4).",
@@ -62,7 +63,6 @@ extension CardBank {
         "{1}, haz un body shot en el ombligo de {2}.",
         "{1}, haz un body shot con {2}: sal en el cuello, chupito y limón en su boca.",
         "{1}, túmbate y deja que {2} te haga un body shot sobre el pecho.",
-        "{1}, deja que {2} beba un chupito de tu ombligo.",
         "{1}, bebe un chupito del escote o del pecho de {2}.",
         "{1}, bebe un sorbo de la copa de {2} mirándole fijamente.",
         "{1}, bebe un trago del vaso de {2} sin usar las manos mientras {2} lo sujeta.",
@@ -70,5 +70,6 @@ extension CardBank {
         "{1}, bébete un chupito sin manos mientras {2} te las sujeta a la espalda.",
         "{1}, retransmite con voz sensual cómo se bebe {2} su próximo trago.",
         "{1}, sírvele un chupito a {2} y bebéoslo con los brazos entrelazados.",
+        "{1}, bebe de la misma copa que {2} a la vez, con dos pajitas y sin dejar de miraros.",
     ]
 }

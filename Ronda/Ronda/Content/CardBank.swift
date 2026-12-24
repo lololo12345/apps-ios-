@@ -5,9 +5,8 @@ import Foundation
 enum CardBank {
     // MARK: - Yo nunca
 
-    static let neverSoft: [String] = neverSoftVerbena + neverSoftEndless + neverSoftMore + [
+    static let neverSoft: [String] = neverSoftSobremesa + neverSoftVerbena + neverSoftEndless + neverSoftMore + [
         "Yo nunca he fingido que me sabía una canción en un concierto.",
-        "Yo nunca he hablado solo por la calle y alguien me ha pillado.",
         "Yo nunca he mandado un audio de más de 3 minutos.",
         "Yo nunca he stalkeado a alguien hasta fotos de hace años.",
         "Yo nunca me he quedado dormido en el transporte y me he pasado de parada.",
@@ -18,8 +17,6 @@ enum CardBank {
         "Yo nunca he saludado a alguien que no me saludaba a mí.",
         "Yo nunca he mentido sobre mi edad.",
         "Yo nunca he usado la ropa de otra persona sin pedir permiso.",
-        "Yo nunca he buscado mi propio nombre en Google.",
-        "Yo nunca he cantado en la ducha como si fuera un concierto.",
         "Yo nunca he roto algo en casa ajena y no lo he dicho.",
         "Yo nunca he leído los mensajes de alguien sin que lo supiera.",
         "Yo nunca he tenido miedo a la oscuridad siendo ya adulto.",
@@ -30,7 +27,6 @@ enum CardBank {
         "Yo nunca he subido una foto y la he borrado por pocos likes.",
         "Yo nunca he suspendido un examen por no estudiar nada.",
         "Yo nunca he fingido estar enfermo para no ir a clase o al trabajo.",
-        "Yo nunca he hecho una maratón de una serie entera en un día.",
         "Yo nunca he perdido el móvil y lo tenía en la mano.",
         "Yo nunca he tropezado en público y he disimulado corriendo.",
         "Yo nunca he regalado algo que me habían regalado a mí.",
@@ -38,19 +34,16 @@ enum CardBank {
         "Yo nunca he hablado mal de alguien que estaba detrás de mí.",
     ]
 
-    static let neverParty: [String] = neverPartyVerbena + neverPartyEndless + neverPartyMore + neverPartySpicy + [
+    static let neverParty: [String] = neverPartySobremesa + neverPartyVerbena + neverPartyEndless + neverPartyMore + neverPartySpicy + [
         "Yo nunca he vomitado en una fiesta.",
         "Yo nunca he despertado sin saber cómo llegué a casa.",
-        "Yo nunca me he colado en una discoteca.",
         "Yo nunca he escrito a mi ex borracho.",
         "Yo nunca he salido de fiesta un lunes.",
         "Yo nunca he perdido el móvil saliendo de fiesta.",
-        "Yo nunca he dormido en un sitio que no era una cama después de salir.",
         "Yo nunca he dicho que era mi cumpleaños para que me invitaran a algo.",
         "Yo nunca he bailado encima de una mesa.",
         "Yo nunca he hecho el ridículo en un karaoke… y me ha encantado.",
         "Yo nunca he ido a trabajar o a clase sin dormir después de salir.",
-        "Yo nunca he llamado a alguien a las 4 de la mañana sin motivo.",
         "Yo nunca me he liado con alguien de este grupo.",
         "Yo nunca he mentido a mis padres sobre dónde estaba.",
         "Yo nunca he perdido una prenda de ropa en una fiesta.",
@@ -61,20 +54,14 @@ enum CardBank {
         "Yo nunca he volcado una copa encima de alguien.",
         "Yo nunca he salido de fiesta con resaca de la noche anterior.",
         "Yo nunca he dejado plantado a alguien en una cita.",
-        "Yo nunca he cogido un taxi y me he quedado dormido.",
         "Yo nunca he comido kebab a las 6 de la mañana.",
         "Yo nunca he fingido conocer a alguien para entrar en una fiesta.",
         "Yo nunca he hecho un baile viral en público.",
-        "Yo nunca he perdido a mis amigos en una discoteca y me he ido solo.",
         "Yo nunca he dado mi número falso a alguien.",
-        "Yo nunca he llorado en una fiesta.",
-        "Yo nunca he dicho «solo una copa» y he vuelto de día.",
     ]
 
-    static let neverHot: [String] = neverHotInferno + neverHotMax + neverHotPlus + neverHotEndless + neverHotMore + neverHotSpicy + neverHotFire + neverHotNight + [
-        "Yo nunca he enviado una foto atrevida.",
+    static let neverHot: [String] = neverHotMadrugada + neverHotInferno + neverHotMax + neverHotPlus + neverHotEndless + neverHotMore + neverHotSpicy + neverHotFire + neverHotNight + [
         "Yo nunca he tenido una cita a ciegas.",
-        "Yo nunca me he liado con alguien el mismo día que lo conocí.",
         "Yo nunca he usado una app de ligar.",
         "Yo nunca he tenido un crush con alguien de esta mesa.",
         "Yo nunca he besado a dos personas en la misma noche.",
@@ -83,15 +70,10 @@ enum CardBank {
         "Yo nunca he ligado con alguien por mensaje sin conocerlo en persona.",
         "Yo nunca he fingido que no me gustaba alguien que sí me gustaba.",
         "Yo nunca me he enamorado de un jefe o de un compañero.",
-        "Yo nunca he dado un beso para ganar una apuesta.",
         "Yo nunca he tenido una relación a distancia.",
-        "Yo nunca he vuelto con un ex.",
         "Yo nunca he tenido un sueño subido de tono con alguien de aquí.",
-        "Yo nunca he dejado a alguien por mensaje.",
         "Yo nunca he besado a alguien por encima de la barra de un bar.",
         "Yo nunca he escrito «¿estás despierto?» a medianoche.",
-        "Yo nunca he hecho un baile sensual para impresionar a alguien.",
-        "Yo nunca he tenido un amigo con derecho a roce.",
         "Yo nunca he buscado a mi crush en todas sus redes.",
         "Yo nunca he mandado un mensaje picante a la persona equivocada.",
         "Yo nunca he besado a alguien de mi mismo sexo.",
@@ -101,62 +83,40 @@ enum CardBank {
 
     // MARK: - ¿Quién es más probable?
 
-    static let mostLikelySoft: [String] = mostLikelySoftVerbena + mostLikelySoftEndless + mostLikelySoftMore + [
-        "¿Quién es más probable que se pierda en su propia ciudad?",
+    static let mostLikelySoft: [String] = mostLikelySoftSobremesa + mostLikelySoftVerbena + mostLikelySoftEndless + mostLikelySoftMore + [
         "¿Quién es más probable que llegue tarde a su propia boda?",
-        "¿Quién es más probable que se haga famoso por un vídeo viral?",
-        "¿Quién es más probable que adopte cinco gatos?",
         "¿Quién es más probable que se olvide de dónde ha aparcado?",
         "¿Quién es más probable que gane un concurso de la tele?",
-        "¿Quién es más probable que se ría en un momento serio?",
-        "¿Quién es más probable que se haga millonario?",
-        "¿Quién es más probable que se apunte al gimnasio y no vaya nunca?",
         "¿Quién es más probable que sobreviva a un apocalipsis zombi?",
         "¿Quién es más probable que tenga una cuenta secreta en redes?",
-        "¿Quién es más probable que se coma la comida de los demás?",
         "¿Quién es más probable que llore con un anuncio?",
         "¿Quién es más probable que deje el móvil sin batería en el peor momento?",
         "¿Quién es más probable que discuta con un desconocido por internet?",
-        "¿Quién es más probable que se vaya a vivir a otro país?",
         "¿Quién es más probable que se olvide del cumpleaños de su pareja?",
-        "¿Quién es más probable que hable con los animales como si fueran personas?",
-        "¿Quién es más probable que se compre algo carísimo e inútil?",
         "¿Quién es más probable que se duerma en el cine?",
     ]
 
-    static let mostLikelyParty: [String] = mostLikelyPartyVerbena + mostLikelyPartyEndless + mostLikelyPartyMore + mostLikelyPartySpicy + [
-        "¿Quién es más probable que acabe llorando esta noche?",
-        "¿Quién es más probable que pierda algo antes de volver a casa?",
+    static let mostLikelyParty: [String] = mostLikelyPartySobremesa + mostLikelyPartyVerbena + mostLikelyPartyEndless + mostLikelyPartyMore + mostLikelyPartySpicy + [
         "¿Quién es más probable que acabe cantando en el karaoke?",
         "¿Quién es más probable que escriba a su ex hoy?",
         "¿Quién es más probable que se duerma el primero?",
-        "¿Quién es más probable que acabe en un after?",
-        "¿Quién es más probable que haga amigos con desconocidos en el baño?",
-        "¿Quién es más probable que pida una ronda de chupitos sin que nadie se lo pida?",
         "¿Quién es más probable que se despierte en casa de otro?",
-        "¿Quién es más probable que suba una historia de la que se arrepienta?",
         "¿Quién es más probable que se líe con alguien esta noche?",
         "¿Quién es más probable que se enfade por una tontería?",
         "¿Quién es más probable que baile con el DJ?",
         "¿Quién es más probable que pierda a todo el grupo?",
-        "¿Quién es más probable que acabe comiendo a las 5 de la mañana?",
         "¿Quién es más probable que diga «solo una más» cinco veces?",
-        "¿Quién es más probable que se haga una foto con un desconocido?",
         "¿Quién es más probable que no recuerde nada mañana?",
         "¿Quién es más probable que pague la cuenta de todos sin querer?",
         "¿Quién es más probable que se quede sin batería el primero?",
     ]
 
-    static let mostLikelyHot: [String] = mostLikelyHotInferno + mostLikelyHotMax + mostLikelyHotPlus + mostLikelyHotEndless + mostLikelyHotMore + mostLikelyHotSpicy + mostLikelyHotFire + mostLikelyHotNight + [
-        "¿Quién es más probable que tenga un rollo esta noche?",
+    static let mostLikelyHot: [String] = mostLikelyHotMadrugada + mostLikelyHotInferno + mostLikelyHotMax + mostLikelyHotPlus + mostLikelyHotEndless + mostLikelyHotMore + mostLikelyHotSpicy + mostLikelyHotFire + mostLikelyHotNight + [
         "¿Quién es más probable que tenga más matches en las apps de ligar?",
         "¿Quién es más probable que se líe con alguien de este grupo?",
-        "¿Quién es más probable que haya enviado una foto atrevida esta semana?",
         "¿Quién es más probable que vuelva con su ex?",
-        "¿Quién es más probable que tenga un crush secreto aquí?",
         "¿Quién es más probable que ligue con el camarero?",
         "¿Quién es más probable que tenga la vida amorosa más caótica?",
-        "¿Quién es más probable que se case con alguien que conoció en una noche?",
         "¿Quién es más probable que tenga una cita esta semana?",
         "¿Quién es más probable que escriba «¿estás despierto?» esta noche?",
         "¿Quién es más probable que bese mejor?",
@@ -172,22 +132,18 @@ enum CardBank {
 
     // MARK: - Verdad o trago
 
-    static let truthSoft: [String] = truthSoftVerbena + truthSoftEndless + truthSoftMore + [
+    static let truthSoft: [String] = truthSoftSobremesa + truthSoftVerbena + truthSoftEndless + truthSoftMore + [
         "¿Cuál es la mentira más gorda que les has contado a tus padres?",
         "¿Qué es lo más vergonzoso que tienes en la galería del móvil?",
         "¿A quién de esta mesa llamarías a las 3 de la mañana con un problema?",
-        "¿Cuál es tu mayor manía que nadie conoce?",
         "¿Qué es lo peor que has cocinado nunca?",
         "¿Cuál es la canción que escuchas a escondidas?",
         "¿Qué es lo más infantil que sigues haciendo?",
         "¿Cuál es tu búsqueda más rara en internet?",
-        "¿Qué superpoder elegirías y para qué lo usarías de verdad?",
         "¿Cuál ha sido tu peor corte de pelo?",
         "¿Qué opinión impopular tienes?",
         "¿Cuál es tu mayor miedo?",
-        "¿Qué es lo último que has buscado en el móvil?",
         "¿Cuál es el regalo más feo que te han hecho?",
-        "¿Qué harías si te tocara la lotería mañana?",
         "¿Cuál es la excusa más absurda que has puesto?",
         "¿A quién de aquí cambiarías la vida un día?",
         "¿Cuál es tu placer culpable?",
@@ -195,9 +151,7 @@ enum CardBank {
         "¿Qué es lo que más te molesta de la persona de tu izquierda?",
     ]
 
-    static let truthParty: [String] = truthPartyVerbena + truthPartyEndless + truthPartyMore + truthPartySpicy + [
-        "¿Cuál es la noche de fiesta de la que menos te acuerdas?",
-        "¿Qué es lo peor que has hecho borracho?",
+    static let truthParty: [String] = truthPartySobremesa + truthPartyVerbena + truthPartyEndless + truthPartyMore + truthPartySpicy + [
         "¿A quién has escrito de fiesta y no debías?",
         "¿Cuál ha sido tu peor resaca y qué la provocó?",
         "¿Alguna vez te has liado con alguien y no recordabas su nombre?",
@@ -207,7 +161,6 @@ enum CardBank {
         "¿Quién de esta mesa crees que tiene más secretos?",
         "¿Cuál es lo más caro que has perdido de fiesta?",
         "¿Con quién de aquí no irías de vacaciones y por qué?",
-        "¿Cuál es el sitio más raro en el que te has dormido?",
         "¿Qué es lo más atrevido que has hecho por una apuesta?",
         "¿A quién de esta mesa conocías menos y ahora te cae mejor?",
         "¿Cuál ha sido el peor plan que has propuesto tú?",
@@ -218,11 +171,10 @@ enum CardBank {
         "¿Has dejado alguna vez a un amigo tirado en una fiesta?",
     ]
 
-    static let truthHot: [String] = truthHotInferno + truthHotMax + truthHotPlus + truthHotEndless + truthHotMore + truthHotSpicy + truthHotFire + truthHotNight + [
+    static let truthHot: [String] = truthHotMadrugada + truthHotInferno + truthHotMax + truthHotPlus + truthHotEndless + truthHotMore + truthHotSpicy + truthHotFire + truthHotNight + [
         "¿Quién de esta mesa te parece más atractivo?",
         "¿Cuál ha sido tu cita más desastrosa?",
         "¿Cuál es tu tipo ideal, con todo detalle?",
-        "¿Qué es lo más atrevido que has hecho por ligar?",
         "¿Has tenido alguna vez un crush con alguien de aquí?",
         "¿Cuál es el lugar más raro donde te has dado un beso?",
         "¿Qué es lo primero en lo que te fijas de alguien?",
@@ -231,7 +183,6 @@ enum CardBank {
         "¿Has escrito alguna vez a alguien solo porque estabas aburrido?",
         "¿Cuánto tiempo ha pasado desde tu último beso?",
         "¿Qué ex volverías a ver solo una noche?",
-        "¿Cuál es tu frase de ligar que nunca falla?",
         "¿Has mentido alguna vez en una cita para quedar bien?",
         "¿Qué famoso sería tu pase libre?",
         "¿Cuál es tu fantasía de cita perfecta?",
@@ -244,31 +195,24 @@ enum CardBank {
     // MARK: - Retos hot
 
     /// Always shown with the option to refuse and drink instead.
-    static let daresHot: [String] = daresHotInferno + daresHotMax + daresHotPlus + daresHotEndless + daresHotMore + daresHotSpicy + daresHotFire + daresHotNight + [
+    static let daresHot: [String] = daresHotMadrugada + daresHotInferno + daresHotMax + daresHotPlus + daresHotEndless + daresHotMore + daresHotSpicy + daresHotFire + daresHotNight + [
         "{1}, descríbele a {2} cómo sería vuestra primera cita, con hora, sitio y final.",
         "{1}, susúrrale algo bonito al oído a {2}.",
         "{1}, baila lento con {2} durante una canción.",
         "{1}, lee en voz alta el último mensaje que le enviaste a tu crush.",
-        "{1}, haz tu mejor mirada seductora a {2} durante 10 segundos sin reírte.",
         "{1}, deja que {2} diga una letra y nombra algo de su cuerpo que empiece por ella y te guste.",
         "{1}, enséñale al grupo la última foto que te hiciste.",
         "{1}, intercambia una prenda con {2} hasta el final de la ronda.",
         "{1}, haz un masaje de hombros de 30 segundos a {2}.",
-        "{1}, declara tu amor a {2} como en una telenovela.",
         "{1}, deja que {2} te escriba un estado en tus redes (y no lo borres en una hora).",
-        "{1}, siéntate en las rodillas de {2} durante una ronda.",
-        "{1}, dile tu mejor frase para ligar a {2} mirándole a los ojos.",
         "{1}, haz una pasarela sexy de un lado a otro de la habitación.",
-        "{1}, dale la mano a {2} durante la próxima ronda entera.",
         "{1}, cuenta con detalle tu última cita.",
         "{1}, deja que {2} elija a quién le das un abrazo de 10 segundos.",
-        "{1}, imita cómo ligas cuando sales de fiesta.",
         "{1}, escribe un piropo a {2} y que lo lea en voz alta.",
         "{1}, besa la mano de {2} como en la época medieval.",
         "{1}, haz un baile sensual de 15 segundos sin música.",
         "{1}, enseña la última conversación de tu app de ligar (o di que no tienes).",
         "{1}, deja que {2} te haga una pregunta íntima. Contesta con sinceridad.",
-        "{1}, mira a {2} a los ojos 20 segundos. El primero que se ría bebe.",
         "{1}, describe a tu crush ideal usando a gente de esta mesa.",
         "{1}, elige una seña con {2}: cada vez que uno la haga, el otro le tira un beso, toda la ronda.",
         "{1} y {2}, brindad con los brazos entrelazados.",
@@ -279,7 +223,7 @@ enum CardBank {
 
     // MARK: - La Bomba (categorías)
 
-    static let bombNormal: [String] = bombNormalVerbena + bombNormalEndless + bombNormalMore + [
+    static let bombNormal: [String] = bombNormalSobremesa + bombNormalVerbena + bombNormalEndless + bombNormalMore + [
         "Marcas de cerveza", "Cócteles", "Canciones del verano", "Series de Netflix", "Futbolistas",
         "Cantantes españoles", "Películas de Disney", "Marcas de coche", "Capitales de Europa", "Frutas",
         "Cosas que hay en una nevera", "Palabras que rimen con «fiesta»", "Apps del móvil", "Animales del zoo",
@@ -294,10 +238,10 @@ enum CardBank {
         "Personajes de Los Simpson",
     ]
 
-    static let bombHot: [String] = bombHotInferno + bombHotMax + bombHotPlus + bombHotEndless + bombHotMore + bombHotSpicy + bombHotFire + [
-        "Sitios para una primera cita", "Apps de ligar", "Frases para ligar", "Partes del cuerpo que más te gustan",
+    static let bombHot: [String] = bombHotMadrugada + bombHotInferno + bombHotMax + bombHotPlus + bombHotEndless + bombHotMore + bombHotSpicy + bombHotFire + [
+        "Sitios para una primera cita", "Apps de ligar", "Partes del cuerpo que más te gustan",
         "Famosos que te parecen atractivos", "Canciones para un momento romántico", "Excusas para no quedar con alguien",
-        "Cosas que se hacen en una cita", "Películas románticas", "Sitios donde dar un beso", "Cosas que te ponen de alguien",
+        "Cosas que se hacen en una cita", "Películas románticas", "Cosas que te ponen de alguien",
         "Motivos para dejar a alguien", "Regalos de San Valentín", "Bebidas para una cita", "Cosas que no se dicen en una primera cita",
         "Emojis que mandas al ligar", "Planes para un finde en pareja", "Señales de que le gustas a alguien",
         "Prendas de ropa sexys", "Series con escenas subidas de tono", "Cosas que haces antes de una cita",
