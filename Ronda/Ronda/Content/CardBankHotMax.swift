@@ -580,7 +580,7 @@ extension CardBank {
         "{1}, pregúntale a {2} cuál es su punto débil y prométele no usarlo… hasta tu próximo turno.",
         "{1}, deja que {2} te susurre su fantasía y di si te apuntas.",
         "{1}, hazle a {2} la proposición más indecente que se te ocurra.",
-        "{1}, finge con {2} que os pillan los padres en plena faena.",
+        "{1}, finge con {2} que os pilla el casero en plena faena.",
         "{1}, haz el sonido de tu orgasmo para {2} y que lo puntúe.",
         "{1}, deja que {2} te haga cosquillas donde quiera durante diez segundos.",
         "{1}, deja que {2} te escriba su nombre con pintalabios donde quiera.",

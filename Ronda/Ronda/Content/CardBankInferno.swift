@@ -609,7 +609,7 @@ extension CardBank {
         "Destinos para un rollo de verano",
         "Cosas de una noche loca que no contarías a tu madre",
         "Bebidas para romper el hielo",
-        "Personajes de dibujos animados que ponen",
+        "Personajes de novela con los que te escaparías",
         "Cosas que harías en un ascensor parado",
         "Cosas que crujen",
         "Excusas para tocar a alguien",
