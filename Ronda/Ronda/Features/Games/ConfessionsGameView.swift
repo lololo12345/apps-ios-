@@ -38,8 +38,8 @@ struct ConfessionsGameView: View {
 
     var body: some View {
         GameScaffold(game: .confessions, mode: mode, locked: phase != .prompt) {
-            VStack(spacing: 16) {
-                Spacer(minLength: 6)
+            VStack(spacing: 0) {
+                Spacer(minLength: 8)
                 Group {
                     switch phase {
                     case .prompt:
@@ -55,7 +55,7 @@ struct ConfessionsGameView: View {
                 }
                 .id(cardID)
                 .transition(.deal(reduceMotion: reduceMotion))
-                Spacer(minLength: 6)
+                Spacer(minLength: 8)
             }
         } controls: {
             controls
@@ -331,6 +331,9 @@ private struct ConfessionEntry: View {
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.5)
+            // Smaller to go on one line, never for want of height: under a question of two lines, with the keyboard of a small iPhone up, it could
+            // not be read.
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

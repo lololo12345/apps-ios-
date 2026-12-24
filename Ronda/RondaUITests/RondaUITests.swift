@@ -1133,6 +1133,10 @@ final class RondaUITests: WatchedTestCase {
         XCTAssertTrue(app.buttons["rather.next"].waitForExistence(timeout: 8))
         snapshot("92b-long-would-rather", app, settled: true)
         checkFits("rather.next", app)
+        // What is at stake chooses its room first. The sign under it had taken twice what it needs, and the two options were cut.
+        let options = app.descendants(matching: .any)["rather.card"].frame, question = app.staticTexts["¿Quién ha quedado en minoría?"].frame
+        XCTAssertTrue(question.minY - options.maxY < 100 || options.height > 320,
+                      "\(options.height) for the two options, and \(question.minY - options.maxY) for the sign under them")
         close(app)
 
         open("game.normal.jury", in: app)

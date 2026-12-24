@@ -28,26 +28,30 @@ struct WouldRatherGameView: View {
         GameScaffold(game: .wouldRather, mode: mode) {
             VStack(spacing: 14) {
                 Spacer(minLength: 4)
-                if let dilemma {
-                    VStack(spacing: 10) {
-                        option(lexicon.adapt(dilemma.first), letter: "A", hand: "hand.point.up.fill", tint: colors[0])
-                        Text("o")
-                            .font(.system(.title2, design: .rounded, weight: .black))
-                            .gradientText(colors)
-                            .frame(width: 46, height: 46)
-                            .glassPane(in: .circle)
-                            .padding(.vertical, -26)
-                            .zIndex(1)
-                        option(lexicon.adapt(dilemma.second), letter: "B", hand: "hand.point.down.fill", tint: colors[1])
+                // Each of the two in a stack that stays, which is the one that asks for room: what comes in and goes away keeps for itself how much
+                // it matters (`layoutPriority`), and with little height the sign below chose before the options.
+                ZStack {
+                    if let dilemma {
+                        VStack(spacing: 10) {
+                            option(lexicon.adapt(dilemma.first), letter: "A", hand: "hand.point.up.fill", tint: colors[0], knot: .bottom)
+                            Text("o")
+                                .font(.system(.title2, design: .rounded, weight: .black))
+                                .gradientText(colors)
+                                .frame(width: 46, height: 46)
+                                .glassPane(in: .circle)
+                                .padding(.vertical, -26)
+                                .zIndex(1)
+                            option(lexicon.adapt(dilemma.second), letter: "B", hand: "hand.point.down.fill", tint: colors[1], knot: .top)
+                        }
+                        .id(dealt)
+                        .transition(.deal(reduceMotion: reduceMotion))
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("rather.card")
                     }
-                    .id(dealt)
-                    .transition(.deal(reduceMotion: reduceMotion))
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("rather.card")
-                    // They take what they need of all that the rest can spare.
-                    .layoutPriority(2)
                 }
-                Group {
+                // They take what they need of all that the rest can spare.
+                .layoutPriority(2)
+                ZStack {
                     if case .countdown(let value) = phase {
                         Rolling(value)
                             .font(.system(size: 80, weight: .black, design: .rounded))
@@ -86,8 +90,8 @@ struct WouldRatherGameView: View {
         .onDisappear { countdownTask?.cancel() }
     }
 
-    private func option(_ text: String, letter: String, hand: String, tint: Color) -> some View {
-        GivesWay(from: 154, to: 56, air: 18, tightest: 8) {
+    private func option(_ text: String, letter: String, hand: String, tint: Color, knot: VerticalEdge) -> some View {
+        GivesWay(from: 154, to: 56, air: 18, tightest: 8, knot: knot) {
             HStack(spacing: 14) {
                 let name = Text(letter).font(.system(.title2, design: .rounded, weight: .black))
                 // Without room for both, the letter alone.
@@ -105,7 +109,7 @@ struct WouldRatherGameView: View {
                 Text(text)
                     .font(.system(largeCards ? .title : .title3, design: .rounded, weight: .bold))
                     .multilineTextAlignment(.leading)
-                    .minimumScaleFactor(0.6)
+                    .minimumScaleFactor(0.5)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, 18)
@@ -186,6 +190,9 @@ private struct GivesWay: Layout {
     let to: CGFloat
     let air: CGFloat
     let tightest: CGFloat
+    /// The edge with the «o» that joins the two options: it lies over this much of it.
+    let knot: VerticalEdge
+    private static let covered: CGFloat = 15
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         guard let content = subviews.first else { return .zero }
@@ -194,8 +201,12 @@ private struct GivesWay: Layout {
         return CGSize(width: proposal.width ?? natural.width, height: min(tallest, max(to, proposal.height ?? tallest)))
     }
 
+    /// In the middle, or as far from it as it takes for the «o» not to touch it.
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        subviews.first?.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center,
-                              proposal: ProposedViewSize(width: bounds.width, height: bounds.height - tightest * 2))
+        guard let content = subviews.first else { return }
+        let room = ProposedViewSize(width: bounds.width, height: bounds.height - tightest - Self.covered)
+        let half = content.sizeThatFits(room).height / 2
+        let y = knot == .bottom ? min(bounds.midY, bounds.maxY - Self.covered - half) : max(bounds.midY, bounds.minY + Self.covered + half)
+        content.place(at: CGPoint(x: bounds.midX, y: y), anchor: .center, proposal: room)
     }
 }
