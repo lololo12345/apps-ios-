@@ -704,7 +704,7 @@ extension CardBank {
         "Confesar tu fantasía a la mesa|Cumplirla con alguien de la mesa",
         "Un beso de diez segundos con quien elija la mesa|Quitarte dos prendas",
         "Que tu ligue cocine desnudo|Que te despierte desnudo con el café",
-        "Hacerlo cinco minutos perfectos cada día|Una noche increíble al mes",
+        "Hacerlo cinco minutos perfectos cada día|Hacerlo una noche increíble al mes",
         "Que te hagan un striptease|Hacer tú el striptease",
         "Un masaje de una hora y a dormir|Cinco minutos de locura y a casa",
         "Hacerlo a escondidas en una fiesta|Hacerlo con la casa entera para vosotros",

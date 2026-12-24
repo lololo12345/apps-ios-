@@ -936,7 +936,7 @@ extension CardBank {
         "{1}, enséñale a {2} cómo pedirías un taxi solo con las caderas.",
         "{1}, enséñale a {2} la cara que pones cuando te gusta alguien y no quieres que se note.",
         "{1}, enséñale a {2} cómo te quitarías unas gafas de sol en una película.",
-        "{1}, enséñale a {2} tu andar de «ya sé que me miras»",
+        "{1}, enséñale a {2} tu andar de «ya sé que me miras».",
         "{1}, enséñale a {2} cómo comes un helado en una primera cita y en la quinta.",
         "{1}, enséñale a {2} el emoji que más usas para ligar imitándolo con la cara.",
         "{1}, invita a {2} a un café con tanta intención que nadie piense en el café.",
@@ -1133,7 +1133,7 @@ extension CardBank {
         "{1}, susúrrale a {2} los ingredientes de tu noche ideal como si fuera una receta.",
         "{1}, susúrrale a {2} «confía en mí» y dale a probar algo con los ojos cerrados.",
         "{1}, tápale la boca a {2} con un dedo y acaba tú la frase que estaba diciendo.",
-        "{1}, termina este mensaje para {2}: «No te lo quería decir por WhatsApp, pero…»",
+        "{1}, termina este mensaje para {2}: «No te lo quería decir por WhatsApp, pero…».",
         "{1}, tócale el pelo a {2}, luego la mejilla y luego nada: a ver cuánto tarda en pedirte más.",
         "{1}, vístete de {2} con una prenda suya e imita cómo entraría en tu dormitorio.",
     ]

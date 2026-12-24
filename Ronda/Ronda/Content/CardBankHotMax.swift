@@ -790,7 +790,7 @@ extension CardBank {
         "Que tus amigos lean tus mensajes picantes|Que tu pareja lea los de tu grupo de amigos",
         "Ver a tu jefe en una web para adultos|Que tu jefe te vea a ti",
         "Contar cuántas parejas has tenido|Contar tu postura favorita",
-        "Acostarte con alguien que no para de hablar|Con alguien que no dice ni una palabra",
+        "Acostarte con alguien que no para de hablar|Acostarte con alguien que no dice ni una palabra",
         "Ligar con el ex de un amigo|Que un amigo ligue con el tuyo",
         "Perder la ropa en una apuesta|Perder la dignidad en un karaoke",
         "Un baño desnudo en el mar de noche|Una ducha con desconocidos en un festival",

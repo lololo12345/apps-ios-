@@ -630,7 +630,7 @@ extension CardBank {
         "Que tu ligue hable en sueños|Que tu ligue ande en sueños",
         "Un beso que dure una canción|Una canción que te recuerde a un beso",
         "Que tu ex trabaje contigo|Que tu ex viva enfrente",
-        "Pijama de seda|Dormir sin nada",
+        "Dormir con un pijama de seda|Dormir sin nada",
         "Que tu pareja tenga mucha experiencia|Que aprendáis juntos",
         "Que tu ex sea tu jefe|Que tu jefe sea tu ex",
         "Confesar tu fantasía más rara|Cumplir la fantasía de otro",
