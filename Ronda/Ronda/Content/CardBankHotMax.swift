@@ -755,7 +755,7 @@ extension CardBank {
         "Que te elijan para un calendario de desnudos|Hacer de modelo de lencería",
         "Que se filtre un vídeo tuyo bailando sexy|Que se filtre un audio tuyo gimiendo",
         "Que tu nombre sea un emoji de berenjena en el móvil de alguien|Que sea un emoji de melocotón",
-        "Ligar en un funeral|Ligar en una comunión",
+        "Ligar en un funeral|Ligar en un juicio",
         "Un rollo con tu monitor de gimnasio|Un rollo con tu fisioterapeuta",
         "Un rollo con tu vecino|Un rollo con tu compañero de trabajo",
         "Un beso que te deje sin aire|Un susurro que te deje sin palabras",
