@@ -678,10 +678,19 @@ struct BigButtonLabel: View {
     /// Each tap plays the icon's own gesture: the arrow pushes forward, the check stamps, the hand waves.
     let taps: Int
     let ink: Color
-    /// A line of its text, before any shrinking.
-    @ScaledMetric(relativeTo: .headline) private var line: CGFloat = 20
 
     var body: some View {
+        ZStack {
+            // The room of a whole line: as tall as its neighbour, even if it is the only one whose words had to shrink.
+            Text(verbatim: "0").hidden()
+            label
+        }
+        .font(.headline)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 8)
+    }
+
+    private var label: some View {
         Label {
             // One line always: a long name («Soy Maximiliano: ver el punto») shrinks a little instead of
             // making one button taller than its neighbour. With big letters on a small iPhone it takes a bit more than a little.
@@ -711,10 +720,6 @@ struct BigButtonLabel: View {
         // The icon moves over for the new words.
         .motion(.smooth(duration: 0.28), value: title)
         .foregroundStyle(ink)
-        .font(.headline)
-        // As tall as its neighbour, even if it is the only one whose words had to shrink.
-        .frame(maxWidth: .infinity, minHeight: line)
-        .padding(.vertical, 8)
     }
 }
 
