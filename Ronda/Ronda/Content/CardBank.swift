@@ -93,7 +93,7 @@ enum CardBank {
         "¿Quién es más probable que deje el móvil sin batería en el peor momento?",
         "¿Quién es más probable que discuta con un desconocido por internet?",
         "¿Quién es más probable que se olvide del cumpleaños de su pareja?",
-        "¿Quién es más probable que se duerma en el cine?",
+        "¿Quién es más probable que pulse «aceptar» sin leer nada?",
     ]
 
     static let mostLikelyParty: [String] = mostLikelyPartyMerienda + mostLikelyPartySobremesa + mostLikelyPartyVerbena + mostLikelyPartyEndless + mostLikelyPartyMore + mostLikelyPartySpicy + [
@@ -154,7 +154,7 @@ enum CardBank {
     static let truthParty: [String] = truthPartyMerienda + truthPartySobremesa + truthPartyVerbena + truthPartyEndless + truthPartyMore + truthPartySpicy + [
         "¿A quién has escrito de fiesta y no debías?",
         "¿Cuál ha sido tu peor resaca y qué la provocó?",
-        "¿Alguna vez te has liado con alguien y no recordabas su nombre?",
+        "¿Qué prenda tuya ha ido a más fiestas que nadie?",
         "¿Cuál es la peor cita que has tenido?",
         "¿Qué secreto de alguien de esta mesa has contado?",
         "¿Has mentido alguna vez en este juego?",
@@ -168,12 +168,12 @@ enum CardBank {
         "¿Cuándo fue la última vez que mentiste a alguien de aquí?",
         "¿Qué es lo que nunca harías de fiesta… y ya has hecho?",
         "¿Cuál es tu bebida de la vergüenza?",
-        "¿Has dejado alguna vez a un amigo tirado en una fiesta?",
+        "¿Qué pedirías si la casa invitara a todo?",
     ]
 
     static let truthHot: [String] = truthHotTrasnoche + truthHotMadrugada + truthHotInferno + truthHotMax + truthHotPlus + truthHotEndless + truthHotMore + truthHotSpicy + truthHotFire + truthHotNight + [
         "¿Quién de esta mesa te parece más atractivo?",
-        "¿Cuál ha sido tu cita más desastrosa?",
+        "¿Qué te hace cerrar los ojos sin querer?",
         "¿Cuál es tu tipo ideal, con todo detalle?",
         "¿Has tenido alguna vez un crush con alguien de aquí?",
         "¿Cuál es el lugar más raro donde te has dado un beso?",

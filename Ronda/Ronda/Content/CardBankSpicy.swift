@@ -46,7 +46,7 @@ extension CardBank {
         "Yo nunca he doblado la ropa de alguien mientras se duchaba.",
         "Yo nunca he entrado en un sex shop.",
         "Yo nunca he discutido con alguien por el lado bueno de la cama.",
-        "Yo nunca he besado a alguien a oscuras sin saber quién era.",
+        "Yo nunca he dejado una frase a medias al ver entrar a alguien.",
         "Yo nunca me he liado con dos hermanos.",
         "Yo nunca he dejado una nota en la almohada.",
         "Yo nunca he llevado mi peor ropa interior el mejor día.",
@@ -104,10 +104,10 @@ extension CardBank {
         "Yo nunca he hecho body shots.",
         "Yo nunca me he liado con dos personas en la misma discoteca.",
         "Yo nunca he hecho el pino o una locura para impresionar a alguien de fiesta.",
-        "Yo nunca he cargado con los abrigos de todo el grupo.",
+        "Yo nunca he llevado una foto de familia a una fiesta para enseñarla.",
         "Yo nunca he usado la excusa de ir al baño para irme con alguien.",
         "Yo nunca he tenido un rollo en un festival.",
-        "Yo nunca me he liado con alguien en la playa de madrugada.",
+        "Yo nunca me he quedado a cargo de un perro en plena fiesta.",
         "Yo nunca he dado un beso de tornillo en público para dar celos.",
         "Yo nunca he subido a casa a alguien con mis compañeros de piso despiertos.",
         "Yo nunca he ido a una fiesta de piscina en la que acabaron sobrando los bañadores.",
@@ -152,7 +152,7 @@ extension CardBank {
         "¿Quién es más probable que haya coqueteado para que le hicieran un descuento?",
         "¿Quién es más probable que sea un salvaje con cara de no haber roto un plato?",
         "¿Quién es más probable que haya hecho realidad una fantasía de película?",
-        "¿Quién es más probable que pida un striptease en su cumpleaños?",
+        "¿Quién es más probable que se presente dos veces a la misma persona para ligar?",
         "¿Quién es más probable que aprenda a cocinar un solo plato, y sea para ligar?",
         "¿Quién es más probable que tenga el mayor número de ex en Instagram?",
         "¿Quién es más probable que haya dejado a alguien a medias?",
@@ -181,7 +181,7 @@ extension CardBank {
     ]
 
     static let mostLikelyPartySpicy: [String] = [
-        "¿Quién es más probable que acabe besando a alguien de la mesa esta noche?",
+        "¿Quién es más probable que deje el abrigo en un sitio y lo busque en otro?",
         "¿Quién es más probable que haga body shots en esta fiesta?",
         "¿Quién es más probable que acabe bailando en el regazo de alguien?",
         "¿Quién es más probable que pierda la camiseta antes de las tres?",
@@ -195,12 +195,12 @@ extension CardBank {
         "¿Quién es más probable que mande un mensaje picante a su ex esta noche?",
         "¿Quién es más probable que se líe con alguien en un taxi?",
         "¿Quién es más probable que haga un baile sexy encima de una mesa?",
-        "¿Quién es más probable que tenga un rollo en el próximo festival?",
+        "¿Quién es más probable que lleve una bolsa de hielo por media ciudad?",
         "¿Quién es más probable que se líe con alguien solo por su acento?",
         "¿Quién es más probable que rompa la norma de «nada de líos en el grupo»?",
         "¿Quién es más probable que acabe en la playa de madrugada con alguien?",
         "¿Quién es más probable que use la excusa del baño para irse con alguien?",
-        "¿Quién es más probable que haga topless en la próxima fiesta?",
+        "¿Quién es más probable que reparta tiritas a las cuatro de la mañana?",
     ]
 
     // MARK: - Verdad o trago
@@ -246,7 +246,7 @@ extension CardBank {
         "¿Has ligado con alguien que no hablaba tu idioma? ¿Cómo os entendisteis?",
         "¿Te has liado con alguien en la cena de empresa? Cuéntalo.",
         "¿Qué es lo que más te pone de la persona de tu izquierda?",
-        "¿Qué es lo que más te pone de la persona de tu derecha?",
+        "¿Cuánto tardas en mirar el móvil después de una cita?",
         "Si tuvieras que acostarte con alguien de aquí sí o sí, ¿a quién eliges?",
         "¿A quién de esta mesa le contarías tu próximo ligue el primero?",
         "¿De qué parte del cuerpo de alguien te beberías un chupito?",
@@ -277,7 +277,7 @@ extension CardBank {
         "¿Cuál es el sitio más raro donde te has liado de fiesta?",
         "¿Has dado alguna vez un número falso? ¿A quién y por qué?",
         "¿Has mandado alguna vez un mensaje picante borracho? ¿A quién?",
-        "¿Has hecho un baile en el regazo a alguien? ¿A quién?",
+        "¿Qué sitio de tu ciudad solo conoces de noche?",
         "¿Te has liado con alguien de un grupo de amigos en el que estabas prohibido?",
         "¿Cuál es el ligue de fiesta que más te ha durado?",
         "¿Has ligado alguna vez con alguien solo para que te invitara a copas?",
@@ -292,7 +292,7 @@ extension CardBank {
     // MARK: - Retos hot
 
     static let daresHotSpicy: [String] = [
-        "{1}, besa a {2} en los labios durante 5 segundos (o bebe 4).",
+        "{1}, deja que {2} te haga una pregunta por cada botón, cordón o anilla que lleves; tres como mucho.",
         "{1}, quítate la camiseta hasta tu próximo turno.",
         "{1}, quítate los pantalones o la falda hasta tu próximo turno (o bebe 5).",
         "{1}, pídele matrimonio a {2} con lo primero que encuentres en la mesa.",
