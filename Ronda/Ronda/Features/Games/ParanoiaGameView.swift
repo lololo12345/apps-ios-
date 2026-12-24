@@ -75,6 +75,7 @@ struct ParanoiaGameView: View {
                 .font(.callout)
                 .foregroundStyle(.quiet)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, minHeight: 220, maxHeight: 340)
         .neonCard(colors, padding: 26)
@@ -96,6 +97,7 @@ struct ParanoiaGameView: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.quiet)
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                 BigButton(title: "Ya he dicho un nombre", symbol: "megaphone.fill", tint: colors[0], identifier: "paranoia.said") {
                     Haptics.tap(.medium)
                     withAnimation(.dealing) { phase = .named }

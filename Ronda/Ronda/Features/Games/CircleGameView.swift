@@ -113,6 +113,7 @@ struct CircleGameView: View {
                 Text(note)
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Neon.amber.ink)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity)

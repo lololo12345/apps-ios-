@@ -85,6 +85,7 @@ struct JuryGameView: View {
             Text("Su voto es secreto: que nadie mire.")
                 .font(.callout)
                 .foregroundStyle(.quiet)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .atLeast(240)
         .neonCard(colors, padding: 24)
@@ -102,6 +103,7 @@ struct JuryGameView: View {
             Text("Toca a quien elijas. Nadie sabrá que has sido tú.")
                 .font(.footnote)
                 .foregroundStyle(.quiet)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .atLeast(180)
         .neonCard(colors, padding: 22)
@@ -125,6 +127,7 @@ struct JuryGameView: View {
             Text(verdictDetail(names))
                 .font(.callout.weight(.semibold))
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
             // Big groups scroll inside the card instead of pushing the button off screen.
             ScrollView {
                 VStack(spacing: 8) {

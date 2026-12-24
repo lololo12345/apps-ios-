@@ -72,6 +72,7 @@ struct ThermometerGameView: View {
                 .font(.callout)
                 .foregroundStyle(.quiet)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
             if let spectrum {
                 scaleLabels(spectrum)
             }

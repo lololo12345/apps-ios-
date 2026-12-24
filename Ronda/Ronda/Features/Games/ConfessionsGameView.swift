@@ -103,6 +103,7 @@ struct ConfessionsGameView: View {
             Text("Que nadie lea lo que escribe.")
                 .font(.callout)
                 .foregroundStyle(.quiet)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .atLeast(240)
         .neonCard(colors, padding: 24)

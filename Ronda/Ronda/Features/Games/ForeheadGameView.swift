@@ -226,6 +226,7 @@ struct ForeheadGameView: View {
                     Text("Este móvil no tiene sensor de movimiento: usad los botones.")
                         .font(.footnote)
                         .foregroundStyle(.quiet)
+                        .fixedSize(horizontal: false, vertical: true)
                         .transition(.opacity)
                 }
             }
@@ -354,6 +355,7 @@ struct ForeheadSummary: View {
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(.quiet)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
             // Only a round with more of them than fit on the screen scrolls.
             ScrollsIfNeeded { ForeheadAnswers(answers: answers) }
         }

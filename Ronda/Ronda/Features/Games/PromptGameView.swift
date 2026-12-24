@@ -117,6 +117,7 @@ struct PromptGameView: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.quiet)
                         .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                     PickAndContinue(players: session.players, accent: colors.first ?? Neon.violet, requiresPick: true,
                                     identifier: "prompt.next") { picked in
                         session.give(penalty, to: picked)

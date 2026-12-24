@@ -88,6 +88,7 @@ struct HigherLowerGameView: View {
                     .font(.caption)
                     .foregroundStyle(.quiet)
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity)
             }
         }

@@ -135,6 +135,7 @@ struct WouldRatherGameView: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.quiet)
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                 PickAndContinue(players: session.players, accent: colors[0], title: { $0.isEmpty ? "Empate: siguiente" : "Siguiente" },
                                 identifier: "rather.next") { losers in
                     session.give(penalty, to: losers)

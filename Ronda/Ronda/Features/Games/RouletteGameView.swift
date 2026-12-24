@@ -109,6 +109,7 @@ struct RouletteGameView: View {
             Text(detail)
                 .font(.callout)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity)
     }

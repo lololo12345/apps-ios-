@@ -139,6 +139,15 @@ final class RondaUITests: WatchedTestCase {
         XCTAssertTrue(entered, "A tap on Hot, and the home is still in \(picker.isSelected ? "Hot" : "Normal")")
     }
 
+    /// With big letters its button starts off the screen. Left to XCTest, the list is still being brought up as the tap lands, and all the tap
+    /// does is stop it.
+    @MainActor
+    private func acceptHot(_ app: XCUIApplication) {
+        let accept = app.buttons["hot.accept"]
+        bringIntoView(accept, in: app)
+        accept.tap()
+    }
+
     @MainActor
     private func close(_ app: XCUIApplication) {
         let button = app.buttons["game.close"]
@@ -272,7 +281,7 @@ final class RondaUITests: WatchedTestCase {
 
         // The Hot versions of the new games.
         enterHot(app)
-        app.buttons["hot.accept"].tap()
+        acceptHot(app)
         open("game.hot.wouldRather", in: app)
         snapshot("24-would-rather-hot", app)
         close(app)
@@ -351,7 +360,7 @@ final class RondaUITests: WatchedTestCase {
 
         // Hot versions.
         enterHot(app)
-        app.buttons["hot.accept"].tap()
+        acceptHot(app)
         open("game.hot.impostor", in: app)
         snapshot("49-impostor-hot", app)
         close(app)
@@ -451,7 +460,7 @@ final class RondaUITests: WatchedTestCase {
 
         // Hot versions.
         enterHot(app)
-        app.buttons["hot.accept"].tap()
+        acceptHot(app)
         open("game.hot.jury", in: app)
         snapshot("63-jury-hot", app)
         close(app)
@@ -466,7 +475,7 @@ final class RondaUITests: WatchedTestCase {
         XCTAssertTrue(app.buttons["mode.hot"].waitForExistence(timeout: 8))
         enterHot(app)
         snapshot("20-hot-consent", app)
-        app.buttons["hot.accept"].tap()
+        acceptHot(app)
         XCTAssertTrue(app.buttons["game.hot.dares"].waitForExistence(timeout: 5))
         snapshot("21-home-hot", app)
 

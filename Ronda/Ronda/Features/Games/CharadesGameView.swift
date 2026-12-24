@@ -108,6 +108,7 @@ struct CharadesGameView: View {
                 .font(.footnote)
                 .foregroundStyle(.quiet)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .phrase(hint)
         }
         .atLeast(220)
@@ -127,6 +128,7 @@ struct CharadesGameView: View {
                 .font(.title3.weight(.semibold))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.quiet)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .atLeast(260)
         .neonCard(colors, padding: 26)

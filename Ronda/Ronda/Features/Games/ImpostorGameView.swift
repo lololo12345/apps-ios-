@@ -164,6 +164,7 @@ struct ImpostorGameView: View {
                             .font(.headline)
                             .foregroundStyle(.quiet)
                             .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .transition(.opacity)
                 }
@@ -172,6 +173,7 @@ struct ImpostorGameView: View {
             Text("Que nadie más mire la pantalla.")
                 .font(.footnote)
                 .foregroundStyle(.quiet)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity)
         .neonCard(colors, padding: 24)
