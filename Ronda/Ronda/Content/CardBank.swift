@@ -97,13 +97,13 @@ enum CardBank {
     ]
 
     static let mostLikelyParty: [String] = mostLikelyPartyMerienda + mostLikelyPartySobremesa + mostLikelyPartyVerbena + mostLikelyPartyEndless + mostLikelyPartyMore + mostLikelyPartySpicy + [
-        "¿Quién es más probable que acabe cantando en el karaoke?",
+        "¿Quién es más probable que presente a dos personas sin saberse ningún nombre?",
         "¿Quién es más probable que escriba a su ex hoy?",
-        "¿Quién es más probable que se duerma el primero?",
+        "¿Quién es más probable que acabe la noche con los zapatos de otro?",
         "¿Quién es más probable que se despierte en casa de otro?",
         "¿Quién es más probable que se líe con alguien esta noche?",
         "¿Quién es más probable que se enfade por una tontería?",
-        "¿Quién es más probable que baile con el DJ?",
+        "¿Quién es más probable que salga de fondo en las fotos de otro grupo?",
         "¿Quién es más probable que pierda a todo el grupo?",
         "¿Quién es más probable que diga «solo una más» cinco veces?",
         "¿Quién es más probable que no recuerde nada mañana?",
@@ -115,7 +115,7 @@ enum CardBank {
         "¿Quién es más probable que tenga más matches en las apps de ligar?",
         "¿Quién es más probable que se líe con alguien de este grupo?",
         "¿Quién es más probable que vuelva con su ex?",
-        "¿Quién es más probable que ligue con el camarero?",
+        "¿Quién es más probable que reciba un cóctel que no ha pedido?",
         "¿Quién es más probable que tenga la vida amorosa más caótica?",
         "¿Quién es más probable que tenga una cita esta semana?",
         "¿Quién es más probable que escriba «¿estás despierto?» esta noche?",
@@ -127,7 +127,7 @@ enum CardBank {
         "¿Quién es más probable que ligue usando una frase de película?",
         "¿Quién es más probable que tenga una cita en el sitio más raro?",
         "¿Quién es más probable que se ponga rojo con este juego?",
-        "¿Quién es más probable que acabe la noche con más números nuevos?",
+        "¿Quién es más probable que apunte su teléfono en el brazo de alguien?",
     ]
 
     // MARK: - Verdad o trago
