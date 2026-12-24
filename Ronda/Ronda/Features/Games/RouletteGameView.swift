@@ -106,7 +106,7 @@ struct RouletteGameView: View {
             Text(title)
                 .font(.title2.weight(.black))
                 .gradientText(colors)
-            Text(detail)
+            Text(detail.tied)
                 .font(.callout)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)

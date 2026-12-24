@@ -104,7 +104,7 @@ struct CircleGameView: View {
             Text(title)
                 .font(.title2.weight(.black))
                 .gradientText(drawn?.finalKing == true ? [Neon.crimson, Neon.orange] : colors)
-            Text(detail)
+            Text(detail.tied)
                 .font(.body)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)

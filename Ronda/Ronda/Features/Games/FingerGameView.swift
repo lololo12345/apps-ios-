@@ -177,7 +177,7 @@ struct FingerGameView: View {
         switch result {
         case .one:
             title = "¡Ese dedo!"
-            detail = lexicon.adapt(task)
+            detail = lexicon.adapt(task).tied
         case .teams(let first):
             title = "Dos equipos"
             detail = "Azul: \(first.count) · Rosa: \(frozen.count - first.count). ¡A jugar!"

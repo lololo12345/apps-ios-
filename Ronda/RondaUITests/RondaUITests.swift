@@ -1134,10 +1134,11 @@ final class RondaUITests: WatchedTestCase {
         XCTAssertTrue(app.buttons["rather.next"].waitForExistence(timeout: 8))
         snapshot("92b-long-would-rather", app, settled: true)
         checkFits("rather.next", app)
-        // What is at stake chooses its room first. The sign under it had taken twice what it needs, and the two options were cut.
+        // What is at stake chooses its room first. The sign under it had taken twice what it needs, and the two options were cut. What iOS says that
+        // they measure ends with their glow, some fifty points under them: the question comes 26 later, and it was 76 with the mistake.
         let options = app.descendants(matching: .any)["rather.card"].frame, question = app.staticTexts["¿Quién ha quedado en minoría?"].frame
         print("✔ ¿Qué prefieres?: las opciones en \(options) y la pregunta en \(question)")
-        XCTAssertTrue(question.minY - options.maxY < 100 || options.height > 320,
+        XCTAssertTrue(question.minY - options.maxY < 50 || options.height > 390,
                       "\(options.height) for the two options, and \(question.minY - options.maxY) for the sign under them")
         close(app)
 

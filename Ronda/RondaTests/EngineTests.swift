@@ -201,6 +201,13 @@ struct CardTextTests {
         }
     }
 
+    @Test func aNumberStaysWithTheWordBeforeIt() {
+        #expect("Tú eliges la peor y esa persona bebe 1.".tied == "Tú eliges la peor y esa persona bebe\u{A0}1.")
+        #expect("Bebe 2 sorbos y reparte 10.".tied == "Bebe\u{A0}2 sorbos y reparte\u{A0}10.")
+        #expect("3 segundos".tied == "3 segundos")
+        #expect("Sin números".tied == "Sin números")
+    }
+
     @Test func namesAreListedInSpanish() {
         #expect(["Ana", "Leo", "Sara"].spanishList == "Ana, Leo y Sara")
         #expect(["Ana", "Leo"].spanishList == "Ana y Leo")

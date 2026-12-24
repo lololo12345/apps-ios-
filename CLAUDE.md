@@ -140,6 +140,8 @@
   las palabras de al lado va oculto, o se lee su nombre técnico.
 - Las pausas («este botón no responde hasta dentro de medio segundo») se miden con `ContinuousClock`, nunca con `Date`: si alguien atrasa el reloj
   del iPhone, el botón se queda sordo hasta que vuelva a ser la hora de antes.
+- `.layoutPriority` nunca en algo que entra y sale con una transición de la app: se la queda ella y no hace nada. En una pila por fuera del `if`.
+- Una palabra más ancha que su sitio no encoge, se parte en dos líneas: letras grandes, con `WholeWords` (Ronda).
 - Una sola animación por cambio. Si va en `withAnimation`, no añadas alrededor un `.animation(_:value:)` con otra curva: la tarjeta
   y el hueco de los botones se mueven a ritmos distintos y tiembla. Y un `.animation(_:value:)` dentro de una sección no mueve lo
   que tiene debajo (salta): anima donde cambia el dato.
@@ -196,7 +198,8 @@
 - `snapshot` espera medio segundo para no capturar transiciones a medias.
 - En la CI las capturas se sacan con la app quieta, y lo que solo pasa con las animaciones en marcha no sale en ellas (la frase cortada de La Bomba).
   Antes de entregar, `pruebas.yml` con `vivo` las saca con todo en movimiento (Ronda), con `repaso` iOS dice en cada una lo que ve mal él mismo, y con
-  `iphone` («opaco negrita contraste») se ve la app en un iPhone con esos ajustes suyos puestos, que en iOS 26 usa mucha gente.
+  `iphone` («opaco negrita contraste») se ve la app en un iPhone con esos ajustes suyos puestos, que en iOS 26 usa mucha gente. Con `modelo` («iPhone SE
+  (3rd generation)») se pasan en otro iPhone: el más pequeño enseña lo que en el 17 Pro cabe por los pelos.
 - La CI repite una vez un test de interfaz que falla (`-retry-tests-on-failure`): un fallo que se repite es un error real.
 - Si un trabajo de la CI sale «cancelled» sin pasos, GitHub no encontró un Mac: relánzalo, no es un fallo del código. Cada trabajo tiene tres
   turnos: al pedirlo, a los 5 minutos justos y a los 10; a los 15 se da por perdido. Lo que antes lo consigue es esperar al segundo turno y, si

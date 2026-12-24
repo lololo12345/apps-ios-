@@ -11,7 +11,7 @@ struct WholeWords: View {
     /// - Parameter fits: a word of this many letters goes on a line in the narrowest window, as big as the letters may get before the sizes of
     ///   accessibility. A phrase with no longer words is a text like any other.
     init(_ text: String, fits: Int = 10) {
-        self.text = text
+        self.text = text.tied
         self.fits = fits
     }
 

@@ -31,6 +31,13 @@ enum CardText {
     }
 }
 
+extension String {
+    /// Each number with the word before it: «…y esa persona bebe 1.» never leaves the 1 alone on the last line.
+    var tied: String {
+        contains(where: \.isNumber) ? replacingOccurrences(of: #" (?=\d)"#, with: "\u{A0}", options: .regularExpression) : self
+    }
+}
+
 /// Words that change in alcohol-free mode, so every screen stays consistent.
 struct Lexicon: Sendable {
     let soberMode: Bool

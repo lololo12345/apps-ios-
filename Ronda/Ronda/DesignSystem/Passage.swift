@@ -43,6 +43,8 @@ extension View {
     /// The size that something asked for, whatever an effect around it makes of it. An effect gives what it moves a size in whole pixels: iOS rounds
     /// where it starts and where it ends, and in between there may be one less than it needs. A text in two lines has then room for only one, and
     /// stays like that: «¡BOOM! Quien tenga el móvil en…». A frame that says nothing offers again what there was at the start.
+    ///
+    /// It keeps to itself how much matters what it holds: `layoutPriority` goes outside of it, on a stack that stays when this comes in and goes away.
     nonisolated func asMeasured() -> some View { frame(width: nil, height: nil, alignment: .topLeading) }
 
     /// An effect with a pace of its own, for something that was going to move anyway. What it is put on keeps the one it had. With none, all alike.

@@ -144,7 +144,15 @@ son los de un iPhone.
 - **Un texto de dos líneas con un efecto encima (`offset`, `scaleEffect`, una transición) puede quedarse en una para siempre**: iOS redondea a píxeles
   enteros dónde empieza y dónde acaba lo que el efecto mueve, y en dos de cada cien sitios le da un píxel menos del que pide. `asMeasured()`, un
   `frame` que no dice nada, le vuelve a ofrecer el sitio del principio (`posed()` y `Passage` ya lo llevan). Un `Layout` propio también vale, pero se
-  queda con la prioridad y la alineación de lo que lleva dentro. Lo vigila `WordsTests`. En las capturas de la CI, con la app quieta, no se ve.
+  queda con la alineación de lo que lleva dentro. Lo vigila `WordsTests`. En las capturas de la CI, con la app quieta, no se ve.
+- **Ese `frame` se queda con la prioridad de lo que lleva dentro**: un `.layoutPriority(2)` en algo que entra y sale con una transición de la app no
+  hace nada, y un `Group` por fuera tampoco vale, porque también acaba dentro de la transición. La pide una pila que no se va:
+  `ZStack { if let carta { … .transition(…) } }.layoutPriority(2)`. En ¿Qué prefieres? el rótulo cogía el doble de lo suyo y las opciones, lo mínimo.
+- **Una palabra más ancha que su sitio no encoge: se parte** («velocirrap», «tor»). `minimumScaleFactor` es para cuando faltan líneas, no anchura.
+  `WholeWords` mide el mismo texto con una palabra en cada línea (no se ve nunca), coloca la frase así de ancha y un `visualEffect` la deja en su
+  sitio. Sin estados ni `UIFont`: con cualquier letra y en la misma pasada. En letras enormes les pasaba a siete de cada cien palabras.
+- Una lista de cosas de cualquier largo («Un tanga», «Un guitarrista que te dedica la canción») no va en columnas: `Flow`, cada una con su ancho.
+- Un número no empieza una línea lejos de su palabra («…y esa persona bebe» / «1.»): espacio que no se parte (`tied`; `WholeWords` ya lo pone).
 - Una frase suelta ocupa dos líneas con letra grande y entonces se va a la izquierda: `.multilineTextAlignment(.center)` en el armazón.
 - Un resultado que sale encima de la zona de juego no puede tapar lo elegido, ni encoger esa zona: se busca el hueco (`FingerPick.clearSpot`).
 - Los símbolos más altos que su línea estiran el botón: `.padding(.vertical, -6)`.
