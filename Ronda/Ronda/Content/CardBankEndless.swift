@@ -207,7 +207,7 @@ extension CardBank {
         "Yo nunca lo he hecho en el coche de mis padres.",
         "Yo nunca lo he hecho en una mudanza, entre cajas.",
         "Yo nunca he juntado dos camas de hotel y me he caído por el hueco.",
-        "Yo nunca lo he hecho en una fiesta en casa ajena, en una habitación cualquiera.",
+        "Yo nunca me he manchado la espalda de pintura por apoyarme donde no debía, besándome.",
         "Yo nunca lo he hecho en el trabajo en horario de trabajo.",
         "Yo nunca he tenido que dar explicaciones por una factura de hotel.",
         "Yo nunca lo he hecho durante más de dos horas seguidas.",
@@ -512,7 +512,7 @@ extension CardBank {
         "¿Quién es más probable que lleve la cuenta exacta de con cuántos ha estado?",
         "¿Quién es más probable que saque un juego de prendas cuando la noche se enfría?",
         "¿Quién es más probable que tenga el mejor culo de la mesa?",
-        "¿Quién es más probable que ligue más esta noche?",
+        "¿Quién es más probable que se quede mirando cómo alguien se remanga?",
         "¿Quién es más probable que se lleve a casa a alguien que acaba de conocer?",
     ]
 
@@ -829,7 +829,7 @@ extension CardBank {
         "Conducir un coche de carreras|Pilotar un avión",
         "Tener la casa siempre limpia sin esfuerzo|Tener la nevera siempre llena sin pagar",
         "Ser mago de verdad|Ser vidente de verdad",
-        "No poder usar redes sociales un año|No poder ver la tele un año",
+        "Que llueva solo en tu balcón|Que haga sol solo en tu balcón",
         "Escribir solo con la mano izquierda|Hablar solo en susurros",
         "Tener una fiesta de cumpleaños enorme|Tener una cena íntima con los tuyos",
         "Volver a ver tu película favorita por primera vez|Volver a leer tu libro favorito por primera vez",

@@ -158,7 +158,7 @@ enum CardBank {
         "¿Cuál es la peor cita que has tenido?",
         "¿Qué secreto de alguien de esta mesa has contado?",
         "¿Has mentido alguna vez en este juego?",
-        "¿Quién de esta mesa crees que tiene más secretos?",
+        "¿Con qué amigo no deberías salir nunca entre semana?",
         "¿Cuál es lo más caro que has perdido de fiesta?",
         "¿Con quién de aquí no irías de vacaciones y por qué?",
         "¿Qué es lo más atrevido que has hecho por una apuesta?",
@@ -240,7 +240,7 @@ enum CardBank {
 
     static let bombHot: [String] = bombHotTrasnoche + bombHotMadrugada + bombHotInferno + bombHotMax + bombHotPlus + bombHotEndless + bombHotMore + bombHotSpicy + bombHotFire + [
         "Sitios para una primera cita", "Apps de ligar", "Cosas que se estropean si hablas",
-        "Famosos que te parecen atractivos", "Canciones para un momento romántico", "Excusas para no quedar con alguien",
+        "Famosos que te parecen atractivos", "Cosas que pasan en un camerino", "Excusas para no quedar con alguien",
         "Cosas que se hacen en una cita", "Películas románticas", "Cosas que te ponen de alguien",
         "Motivos para dejar a alguien", "Regalos de San Valentín", "Bebidas para una cita", "Cosas que no se dicen en una primera cita",
         "Emojis que mandas al ligar", "Planes para un finde en pareja", "Señales de que le gustas a alguien",

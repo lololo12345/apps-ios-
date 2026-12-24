@@ -66,7 +66,6 @@ extension CardBank {
         "{1}, bebe un sorbo de la copa de {2} mirándole fijamente.",
         "{1}, bebe un trago del vaso de {2} sin usar las manos mientras {2} lo sujeta.",
         "{1}, deja que {2} te dé de beber un sorbo de su vaso.",
-        "{1}, bébete un chupito sin manos mientras {2} te las sujeta a la espalda.",
         "{1}, retransmite con voz sensual cómo se bebe {2} su próximo trago.",
         "{1}, sírvele un chupito a {2} y bebéoslo con los brazos entrelazados.",
         "{1}, bebe de la misma copa que {2} a la vez, con dos pajitas y sin dejar de miraros.",

@@ -67,7 +67,7 @@ extension CardBank {
         "Yo nunca he dormido con alguien solo para no volver a casa.",
         "Yo nunca he ligado con alguien solo para conseguir algo.",
         "Yo nunca he coqueteado para que me hicieran un descuento.",
-        "Yo nunca he pensado en otra persona mientras lo hacía.",
+        "Yo nunca me he quedado sin cobertura justo al mandar algo picante.",
         "Yo nunca he tenido sexo pensando en alguien de esta mesa.",
         "Yo nunca he escrito a alguien de esta mesa con intenciones.",
         "Yo nunca he soñado que me acostaba con un amigo y luego no podía mirarle a la cara.",
@@ -329,7 +329,7 @@ extension CardBank {
         "{1}, dale un beso de tornillo a {2} (o bebe 5).",
         "{1}, aprende en 20 segundos el saludo secreto que invente {2}; tiene que llevar un beso.",
         "{1}, responde «te queda bien» a todo lo que diga {2} hasta tu próximo turno.",
-        "{1}, haz una pose de foto sexy encima de {2} y que alguien la saque.",
+        "{1}, pídele a {2} que te pregunte tres cosas; a la tercera contestas con un beso.",
         "{1}, mándale un mensaje picante a tu última conversación de ligar y enseña la respuesta.",
         "{1}, deja que {2} elija un emoji y se lo mandas a tu crush.",
         "{1}, besa a {2} detrás de la oreja.",
@@ -356,10 +356,10 @@ extension CardBank {
     // MARK: - La Bomba (categorías)
 
     static let bombHotSpicy: [String] = [
-        "Sitios públicos donde lo has hecho o lo harías", "Juegos para hacer en la cama", "Cosas que hacer con nata",
+        "Cosas que un mayordomo no debería ver", "Juegos para hacer en la cama", "Cosas que hacer con nata",
         "Uniformes que ponen", "Cosas que se hacen con los ojos cerrados", "Señales de que esta noche hay tema",
         "Excusas para irte con alguien de una fiesta", "Cosas que no deberías mandar al grupo de la familia",
-        "Cosas que se hacen debajo de una manta", "Cosas gratis que te llevas de un hotel", "Sonidos de la cama",
+        "Cosas que se hacen debajo de una manta", "Cosas gratis que te llevas de un hotel", "Cosas que huelen a noche larga",
         "Cosas que es mejor que sean largas", "Cosas que resbalan", "Películas para ver en pareja y no ver",
         "Cosas que hacer en un probador", "Famosos con los que harías un trío", "Profesiones que quedan bien en un perfil de citas",
         "Cosas que se ponen calientes", "Emojis que nunca mandarías a tu madre", "Mensajes para empezar algo a medianoche",
