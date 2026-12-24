@@ -35,6 +35,8 @@ struct BombGameView: View {
     @State private var shakes: CGFloat = 0
     @State private var flash = false
 
+    /// It may need more height than there is, as in `GameScaffold`: a small iPhone, or big letters.
+    private var tight: Bool { session.shortWindow || typeSize >= .xxLarge }
     private var colors: [Color] { GameKind.bomb.gradient(for: mode) }
     private var penalty: Int { PromptDecks.penalty(for: .bomb, mode: mode) }
 
@@ -48,8 +50,9 @@ struct BombGameView: View {
                         .font(.system(size: 30, weight: .bold, design: .rounded))
                         .multilineTextAlignment(.center)
                         .minimumScaleFactor(0.6)
-                        // With very large letters under it, everything shrinks together (see `FitsBetween`) and not only what matters most.
-                        .fixedSize(horizontal: false, vertical: typeSize.isAccessibilitySize)
+                        // Where there is little room the bomb gives way, and from there on everything shrinks together (see `FitsBetween`): alone,
+                        // over the names of the whole table, what matters most ended in «…».
+                        .fixedSize(horizontal: false, vertical: tight)
                         .id(category)
                         .transition(.swap(calm: reduceMotion))
                         .accessibilityIdentifier("bomb.category")
@@ -58,9 +61,11 @@ struct BombGameView: View {
                 .neonCard(colors)
                 .layoutPriority(2)
 
-                // The air around it is the first to go where there is little height: on a small iPhone, with the names below.
+                // The air around it is the first to go where there is little height (on a small iPhone, with the names below), and then its size:
+                // it is always the same drawing, shown as small as its room.
                 BombDrawing(fuse: fuse, phase: phase.drawing, reduceMotion: reduceMotion)
-                    .frame(minHeight: 150, maxHeight: 230)
+                    .frame(minHeight: tight ? 90 : 150, maxHeight: 230)
+                    .visualEffect { bomb, room in bomb.scaleEffect(min(1, room.size.height / 150)) }
                     .layoutPriority(0.5)
 
                 RoomFor {
