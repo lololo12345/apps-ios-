@@ -107,7 +107,8 @@
 - Letra muy grande (los tamaños de accesibilidad): `pruebas.yml` con `letra` = «AccessibilityL» saca así todas las capturas. Lo que hace de
   barra (la cabecera de un juego, los selectores) deja de crecer en `.xxxLarge`, como las barras de iOS; dos botones que no caben uno al lado
   del otro van uno encima del otro (`ButtonRow` en Ronda); en una tarjeta que encoge entera, ningún texto encoge por su cuenta (`fixedSize` en
-  vertical); lo que no cabe se desplaza, con los botones siempre a mano; los dibujos llevan su propia letra.
+  vertical); lo que no cabe se desplaza, con los botones siempre a mano; los dibujos llevan su propia letra, y uno que se deja encoger
+  (`aspectRatio(contentMode: .fit)`, `GeometryReader`) desaparece si el texto crece: `fixedSize` en vertical.
 - Al enfocar un campo de texto, el botón principal no puede quedar bajo el teclado: se envía con `onSubmit`
   o se recoge el contenido de encima.
 - No uses `.interactive()` en el cristal de una etiqueta de `Menu` ni de un botón: se queda los toques.

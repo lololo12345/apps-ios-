@@ -172,6 +172,8 @@ struct ThermometerGameView: View {
         }
         // Both ends as tall as the longer one, even when only one of them needs two lines.
         .fixedSize(horizontal: false, vertical: true)
+        // Half a card wide: any bigger and the long words are split in two, and the dial above has to shrink for them.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("thermo.scale")
     }
@@ -339,6 +341,9 @@ struct ThermoDial: View {
             )
         }
         .aspectRatio(2, contentMode: .fit)
+        // It is all in the card that would let itself be squeezed: with big letters and two long ends there was no dial left, and nobody
+        // could see the point. Short of room, the whole card gets smaller.
+        .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement()
         .accessibilityLabel("Termómetro")
         .modifier(DialValue(needle: needle, showsNeedle: showsNeedle, target: target))

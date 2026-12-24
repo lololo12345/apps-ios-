@@ -578,6 +578,22 @@ struct ScreenTests {
         #expect(whole > 800 && squeezed <= 560.5 && squeezed > 480)
     }
 
+    /// Big letters and two long ends had squeezed the thermometer's dial out of its card, and with it the secret point.
+    @Test func theDialKeepsItsShapeWhenThereIsNoRoom() {
+        let dial = ThermoDial(colors: [Neon.cyan, Neon.crimson], target: 40, needle: ThermoNeedle(), showsNeedle: false, interactive: false)
+        let size = UIHostingController(rootView: dial.frame(maxWidth: 340)).sizeThatFits(in: CGSize(width: 300, height: 20))
+        #expect(abs(size.height - 150) < 1, "\(size)")
+    }
+
+    /// Side by side, the one whose words have to shrink is as tall as the other.
+    @Test(arguments: [DynamicTypeSize.large, .accessibility2]) func twoButtonsInARowAreJustAsTall(letters: DynamicTypeSize) {
+        func height(_ title: String) -> CGFloat {
+            let button = BigButton(title: title, symbol: "checkmark", tint: Neon.lime) {}
+            return UIHostingController(rootView: button.dynamicTypeSize(letters)).sizeThatFits(in: CGSize(width: 175, height: 400)).height
+        }
+        #expect(abs(height("Sí") - height("¡La ha acertado!")) < 1)
+    }
+
     // MARK: - Numbers that roll
 
     @Test func aNumberIsCutIntoDigitsThatKeepTheirPlace() {
