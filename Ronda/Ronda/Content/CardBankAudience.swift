@@ -18,7 +18,6 @@ extension CardBank {
         "¿Quién de la mesa te cae mejor cuando va borracho?",
         // La Bomba
         "Marcas de cerveza",
-        "Marcas de cerveza españolas",
         "Cócteles",
         "Cosas que se dicen de resaca",
         // Mímica
@@ -58,21 +57,18 @@ extension CardBank {
         "Bebe 2 sorbos del vaso de quien elijas, sin usar las manos.",
         "Haz de mesa humana: que alguien beba un chupito apoyado en tu barriga, o bebe 4.",
         // Retos
-        "{1}, lame un poco de sal del cuello de {2} y bebe un chupito.",
         "{1}, bebe un sorbo de la boca de {2} (o bebe 4).",
-        "{1}, bebe un trago de la boca de {2} (o bebed 4 cada uno).",
         "{1} y {2}, compartid un chupito de boca a boca (o bebed 3 cada uno).",
         "{1}, haz un body shot en el ombligo de {2}.",
-        "{1}, haz un body shot del cuello de {2}, o bebe 3.",
         "{1}, haz un body shot con {2}: sal en el cuello, chupito y limón en su boca.",
         "{1}, túmbate y deja que {2} te haga un body shot sobre el pecho.",
         "{1}, deja que {2} beba un chupito de tu ombligo.",
-        "{1}, bebe un chupito del ombligo de {2}.",
         "{1}, bebe un chupito del escote o del pecho de {2}.",
         "{1}, bebe un sorbo de la copa de {2} mirándole fijamente.",
         "{1}, bebe un trago del vaso de {2} sin usar las manos mientras {2} lo sujeta.",
         "{1}, deja que {2} te dé de beber un sorbo de su vaso.",
-        "{1}, brinda con {2} con los brazos entrelazados y bebed a la vez.",
+        "{1}, bébete un chupito sin manos mientras {2} te las sujeta a la espalda.",
+        "{1}, retransmite con voz sensual cómo se bebe {2} su próximo trago.",
         "{1}, sírvele un chupito a {2} y bebéoslo con los brazos entrelazados.",
     ]
 }

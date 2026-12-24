@@ -224,10 +224,11 @@ final class QuickHandsTests: Walk {
         guard let cross = middle("game.close") else { return }
         let screen = app.windows.firstMatch.frame.size
         let rules = CGPoint(x: screen.width - cross.x, y: cross.y)
-        /// Down, as whoever closes what is open with the finger.
+        /// Down, as whoever closes what is open with the finger. A short flick: iOS takes no notice of one that covers half the screen in less
+        /// than a quarter of a second (some 1,900 points a second or more), and the game would stay open.
         func swipe(_ time: Double) -> Touch {
-            Touch(from: CGPoint(x: screen.width / 2, y: screen.height * 0.3), to: CGPoint(x: screen.width / 2, y: screen.height * 0.85),
-                  lands: time, waits: 0.02, travels: 0.16)
+            Touch(from: CGPoint(x: screen.width / 2, y: screen.height * 0.3), to: CGPoint(x: screen.width / 2, y: screen.height * 0.5),
+                  lands: time, waits: 0.02, travels: 0.2)
         }
         func sideways(_ time: Double) -> Touch {
             Touch(from: CGPoint(x: screen.width * 0.2, y: screen.height * 0.35), to: CGPoint(x: screen.width * 0.85, y: screen.height * 0.38),

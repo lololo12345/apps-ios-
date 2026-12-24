@@ -164,7 +164,8 @@ son los de un iPhone.
   parpadear a sus vecinos.
 - Un botón `.glassProminent` que pasa de apagado a encendido toma su color al instante, pero el texto sigue blanco un tercio de segundo: el que
   espera a que se elija algo va pintado (`BigButton(waits: true)`).
-- El cristal pequeño cambia de claro a oscuro él solo, y tarde. Es cosa del sistema.
+- El cristal pequeño cambia de claro a oscuro a la vez que lo demás (medido con fotos: la fila, «Listo», la tarjeta y la página, en la misma foto). Si
+  una prueba dice que llega tarde, es ella: mirar el árbol de accesibilidad para la app un par de segundos. Se cronometra solo con fotos.
 - Un cristal que no toca ver, dentro de un `GlassEffectContainer`, se saca de la pantalla con un `.offset` de verdad. Con `.opacity(0)` sigue
   costando, y el grupo entero se compone aparte.
 - `foregroundStyle` con dos o tres niveles en un contenedor pone los símbolos de dentro en modo paleta (cada capa, de un color): un nivel, y el
