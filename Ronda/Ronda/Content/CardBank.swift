@@ -12,7 +12,7 @@ enum CardBank {
         "Yo nunca me he quedado dormido en el transporte y me he pasado de parada.",
         "Yo nunca he dicho «estoy de camino» sin haber salido de casa.",
         "Yo nunca he comido algo que se había caído al suelo.",
-        "Yo nunca he fingido una llamada para escapar de una conversación.",
+        "Yo nunca he puesto voz de persona mayor para llamar por teléfono.",
         "Yo nunca he llorado viendo una película de dibujos.",
         "Yo nunca he saludado a alguien que no me saludaba a mí.",
         "Yo nunca he mentido sobre mi edad.",
@@ -36,7 +36,7 @@ enum CardBank {
 
     static let neverParty: [String] = neverPartyMerienda + neverPartySobremesa + neverPartyVerbena + neverPartyEndless + neverPartyMore + neverPartySpicy + [
         "Yo nunca he vomitado en una fiesta.",
-        "Yo nunca he despertado sin saber cómo llegué a casa.",
+        "Yo nunca he dado la mano a alguien para no perderme y era otra persona.",
         "Yo nunca he escrito a mi ex borracho.",
         "Yo nunca he salido de fiesta un lunes.",
         "Yo nunca he perdido el móvil saliendo de fiesta.",
@@ -64,7 +64,7 @@ enum CardBank {
         "Yo nunca he tenido una cita a ciegas.",
         "Yo nunca he usado una app de ligar.",
         "Yo nunca he tenido un crush con alguien de esta mesa.",
-        "Yo nunca he besado a dos personas en la misma noche.",
+        "Yo nunca he dicho «yo no ronco» antes de una mala noche.",
         "Yo nunca he mentido en mi perfil de una app de ligar.",
         "Yo nunca he besado a alguien con sabor a ajo y he seguido como si nada.",
         "Yo nunca he ligado con alguien por mensaje sin conocerlo en persona.",
@@ -77,7 +77,7 @@ enum CardBank {
         "Yo nunca he buscado a mi crush en todas sus redes.",
         "Yo nunca he mandado un mensaje picante a la persona equivocada.",
         "Yo nunca he besado a alguien de mi mismo sexo.",
-        "Yo nunca he tenido una cita que acabó en desayuno.",
+        "Yo nunca he presumido de saber dar masajes sin haber dado ninguno.",
         "Yo nunca he guardado una foto de mi ex.",
     ]
 
@@ -103,9 +103,9 @@ enum CardBank {
         "¿Quién es más probable que se despierte en casa de otro?",
         "¿Quién es más probable que se líe con alguien esta noche?",
         "¿Quién es más probable que se enfade por una tontería?",
-        "¿Quién es más probable que salga de fondo en las fotos de otro grupo?",
+        "¿Quién es más probable que aplauda al piloto, al camarero y al taxista?",
         "¿Quién es más probable que pierda a todo el grupo?",
-        "¿Quién es más probable que diga «solo una más» cinco veces?",
+        "¿Quién es más probable que diga «yo conduzco» y sea verdad?",
         "¿Quién es más probable que no recuerde nada mañana?",
         "¿Quién es más probable que pague la cuenta de todos sin querer?",
         "¿Quién es más probable que se quede sin batería el primero?",
@@ -198,8 +198,8 @@ enum CardBank {
     static let daresHot: [String] = daresHotTrasnoche + daresHotMadrugada + daresHotInferno + daresHotMax + daresHotPlus + daresHotEndless + daresHotMore + daresHotSpicy + daresHotFire + daresHotNight + [
         "{1}, descríbele a {2} cómo sería vuestra primera cita, con hora, sitio y final.",
         "{1}, susúrrale algo bonito al oído a {2}.",
-        "{1}, baila lento con {2} durante una canción.",
-        "{1}, lee en voz alta el último mensaje que le enviaste a tu crush.",
+        "{1}, dile a {2} tres cosas en las que te fijarías si entrara ahora por la puerta.",
+        "{1}, confiesa qué parte de {2} has mirado hoy sin querer.",
         "{1}, deja que {2} diga una letra y nombra algo de su cuerpo que empiece por ella y te guste.",
         "{1}, enséñale al grupo la última foto que te hiciste.",
         "{1}, intercambia una prenda con {2} hasta el final de la ronda.",
@@ -211,7 +211,7 @@ enum CardBank {
         "{1}, escribe un piropo a {2} y que lo lea en voz alta.",
         "{1}, besa la mano de {2} como en la época medieval.",
         "{1}, haz un baile sensual de 15 segundos sin música.",
-        "{1}, enseña la última conversación de tu app de ligar (o di que no tienes).",
+        "{1}, describe la habitación donde pasarías una noche con {2}.",
         "{1}, deja que {2} te haga una pregunta íntima. Contesta con sinceridad.",
         "{1}, describe a tu crush ideal usando a gente de esta mesa.",
         "{1}, elige una seña con {2}: cada vez que uno la haga, el otro le tira un beso, toda la ronda.",
@@ -239,7 +239,7 @@ enum CardBank {
     ]
 
     static let bombHot: [String] = bombHotTrasnoche + bombHotMadrugada + bombHotInferno + bombHotMax + bombHotPlus + bombHotEndless + bombHotMore + bombHotSpicy + bombHotFire + [
-        "Sitios para una primera cita", "Apps de ligar", "Partes del cuerpo que más te gustan",
+        "Sitios para una primera cita", "Apps de ligar", "Cosas que se estropean si hablas",
         "Famosos que te parecen atractivos", "Canciones para un momento romántico", "Excusas para no quedar con alguien",
         "Cosas que se hacen en una cita", "Películas románticas", "Cosas que te ponen de alguien",
         "Motivos para dejar a alguien", "Regalos de San Valentín", "Bebidas para una cita", "Cosas que no se dicen en una primera cita",
