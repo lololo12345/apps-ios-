@@ -3004,7 +3004,7 @@ extension CardBank {
         "Todos los que hayan mirado hoy las historias de un ex beben 2.",
         "Todos los que hayan dormido con la camiseta de otra persona beben 1.",
         "Todos los que se hayan bañado desnudos beben 2.",
-        "Todos los que hayan dicho «solo como amigos» y no beben 2.",
+        "Todos los que hayan dicho «solo como amigos» y hayan acabado en algo más beben 2.",
         "Todos los que hayan fingido una llamada para huir de una cita beben 2.",
         "Quien tenga el ex más reciente bebe 2.",
         "Quien lleve más tiempo sin besar a nadie recibe un beso en la mejilla, o bebe 2.",
