@@ -73,7 +73,7 @@ extension CardBank {
         "Yo nunca me he masturbado pensando en alguien de esta mesa.",
         "Yo nunca me he masturbado en un sitio público.",
         "Yo nunca me he masturbado en el trabajo.",
-        "Yo nunca me han pillado masturbándome.",
+        "Yo nunca he disimulado fatal cuando casi me pillan masturbándome.",
         "Yo nunca he dejado una marca que tuve que explicar en el trabajo.",
         "Yo nunca he vuelto a casa sin la ropa interior.",
         "Yo nunca he pedido un taxi desde el baño de un ligue.",

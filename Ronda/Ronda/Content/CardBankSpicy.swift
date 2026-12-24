@@ -31,7 +31,7 @@ extension CardBank {
         "Yo nunca me he roto algo o me he hecho daño en plena faena.",
         "Yo nunca he roto una cama.",
         "Yo nunca he usado un vibrador con otra persona.",
-        "Yo nunca me han atado a la cama.",
+        "Yo nunca he dejado que me aten a la cama.",
         "Yo nunca he dado o recibido azotes en la cama.",
         "Yo nunca he usado aceite de masaje para algo más que un masaje.",
         "Yo nunca he usado nata o chocolate en la cama.",

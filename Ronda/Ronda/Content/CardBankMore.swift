@@ -157,7 +157,7 @@ extension CardBank {
         "Yo nunca he mirado a alguien de esta mesa más de la cuenta.",
         "Yo nunca he comprado un juguete erótico.",
         "Yo nunca he hecho un striptease.",
-        "Yo nunca me han pillado en plena faena.",
+        "Yo nunca he tenido público sin querer en plena faena.",
         "Yo nunca he pillado a alguien en plena faena.",
         "Yo nunca he tenido un rollo con un compañero de trabajo.",
         "Yo nunca he tenido un rollo con alguien que vivía justo encima o justo debajo.",

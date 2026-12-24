@@ -507,6 +507,9 @@ struct ContentTests {
     @Test func neverHaveCardsStartConsistently() {
         for card in CardBank.neverSoft + CardBank.neverParty + CardBank.neverHot {
             #expect(card.hasPrefix("Yo nunca"), "\(card)")
+            // It goes on with something of mine: «Yo nunca me han echado de un bar» starts with one subject and ends with another.
+            let words = card.split(separator: " ").dropFirst(2)
+            #expect(words.first == "he" || words.dropFirst().first == "he" && ["me", "le", "les", "lo"].contains(words.first), "\(card)")
         }
         for card in CardBank.mostLikelySoft + CardBank.mostLikelyParty + CardBank.mostLikelyHot {
             #expect(card.hasPrefix("¿Quién es más probable") && card.hasSuffix("?"), "\(card)")

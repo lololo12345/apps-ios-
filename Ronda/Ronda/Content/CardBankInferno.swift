@@ -117,7 +117,7 @@ extension CardBank {
         "Yo nunca me he liado con alguien en el coche aparcado delante de mi casa.",
         "Yo nunca he empañado los cristales de un coche.",
         "Yo nunca he subido la calefacción para que alguien se quitara ropa.",
-        "Yo nunca me ha pillado un vecino en el portal.",
+        "Yo nunca he dicho «buenas noches» a un vecino en el portal a mitad de un beso.",
         "Yo nunca he tenido una noche que no recuerdo pero que me contaron con detalle.",
         "Yo nunca he despertado al lado de alguien y he fingido seguir dormido.",
         "Yo nunca he repetido con alguien que juré que no repetiría.",
