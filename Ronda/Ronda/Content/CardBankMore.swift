@@ -379,7 +379,7 @@ extension CardBank {
         "¿Quién es más probable que se case tres veces?",
         "¿Quién es más probable que haya tenido sexo más de tres veces en un día?",
         "¿Quién es más probable que tenga un crush con alguien comprometido?",
-        "¿Quién es más probable que coquetee con todo el mundo sin darse cuenta?",
+        "¿Quién es más probable que mande un beso a un desconocido por la ventanilla?",
         "¿Quién es más probable que bese como en las películas?",
         "¿Quién es más probable que dé los mejores masajes?",
         "¿Quién es más probable que haya pagado un motel?",

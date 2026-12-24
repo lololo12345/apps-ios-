@@ -120,7 +120,7 @@ extension CardBank {
         "¿Quién es más probable que haya tenido sexo en un barco?",
         "¿Quién es más probable que haya tenido sexo en la mesa de la cocina?",
         "¿Quién es más probable que haya tenido sexo en una casa que no era ni suya ni de su ligue?",
-        "¿Quién es más probable que se enamore de un camarero en una sola noche?",
+        "¿Quién es más probable que ligue en un partido de solteros contra casados?",
         "¿Quién es más probable que haya hecho algo que vio en un vídeo porno?",
         "¿Quién es más probable que vea porno esta noche cuando llegue a casa?",
         "¿Quién es más probable que tenga una señal secreta para irse de una fiesta con alguien?",

@@ -367,7 +367,7 @@ extension CardBank {
     ]
 
     static let fingerNormalVerbena: [String] = [
-        "Imita a un animal hasta que la mesa lo adivine, o bebe 2.",
+        "Imita a un personaje de dibujos hasta que la mesa lo adivine, o bebe 2.",
         "Di tres cosas que te gusten de quien tienes a la izquierda.",
         "Todos a imitar tu postura: el último en hacerlo bebe 1.",
         "Habla sin decir la letra «a» hasta tu próximo turno, o bebe 2.",
@@ -416,7 +416,7 @@ extension CardBank {
 
     static let confessionsNormalVerbena: [String] = [
         "El objeto que llevas años buscando.",
-        "La canción que te sabes entera sin querer.",
+        "La canción que pides siempre y nunca ponen.",
         "Tu primer trabajo y lo peor de él.",
         "La compra más inútil que has hecho.",
         "Lo que harías mañana con un millón de euros.",
