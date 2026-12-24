@@ -3,7 +3,7 @@ import Foundation
 /// Cards for El Impostor («Categoría|Palabra»), En la frente (one thing to guess), Termómetro, Jurado secreto,
 /// El Dedo and Confesiones. Written by hand; duplicates against every other deck removed when generated.
 extension CardBank {
-    static let impostorNormal: [String] = impostorNormalSobremesa + [
+    static let impostorNormal: [String] = impostorNormalMerienda + impostorNormalSobremesa + [
         "Lugares|Playa",
         "Lugares|Aeropuerto",
         "Lugares|Hospital",
@@ -755,7 +755,7 @@ extension CardBank {
         "Verano|Bronceador",
     ]
 
-    static let impostorHot: [String] = impostorHotMadrugada + impostorHotInferno + [
+    static let impostorHot: [String] = impostorHotTrasnoche + impostorHotMadrugada + impostorHotInferno + [
         "En la cama|Esposas",
         "En la cama|Antifaz",
         "En la cama|Lencería",
@@ -1182,7 +1182,7 @@ extension CardBank {
         "Noche de hotel|Ventanal",
         "Noche de hotel|Ascensor de cristal",
         "Noche de hotel|Recepcionista",
-        "Noche de hotel|Desayuno buffet",
+        "Noche de hotel|Desayuno bufé",
         "Noche de hotel|Cama king size",
         "Noche de hotel|Llave magnética",
         "Noche de hotel|Late checkout",
@@ -1278,7 +1278,7 @@ extension CardBank {
         "Cosas de la mañana después|Huida silenciosa",
     ]
 
-    static let foreheadNormal: [String] = foreheadNormalSobremesa + [
+    static let foreheadNormal: [String] = foreheadNormalMerienda + foreheadNormalSobremesa + [
         "Papá Noel",
         "Los Reyes Magos",
         "El ratoncito Pérez",
@@ -1750,7 +1750,7 @@ extension CardBank {
         "Un sapo",
     ]
 
-    static let foreheadHot: [String] = foreheadHotMadrugada + foreheadHotInferno + [
+    static let foreheadHot: [String] = foreheadHotTrasnoche + foreheadHotMadrugada + foreheadHotInferno + [
         "Una despedida de soltera",
         "Un stripper",
         "Una bailarina de barra",
@@ -2196,7 +2196,7 @@ extension CardBank {
         "Catwoman",
     ]
 
-    static let spectrumNormal: [String] = spectrumNormalSobremesa + spectrumNormalVerbena + [
+    static let spectrumNormal: [String] = spectrumNormalMerienda + spectrumNormalSobremesa + spectrumNormalVerbena + [
         "Frío|Caliente",
         "Barato|Caro",
         "Aburrido|Divertido",
@@ -2452,7 +2452,7 @@ extension CardBank {
         "Muy de ahorrar|Muy de gastar",
     ]
 
-    static let spectrumHot: [String] = spectrumHotMadrugada + spectrumHotInferno + [
+    static let spectrumHot: [String] = spectrumHotTrasnoche + spectrumHotMadrugada + spectrumHotInferno + [
         "Inocente|Pervertido",
         "Nada sexy|Muy sexy",
         "Cita horrible|Cita perfecta",
@@ -2701,7 +2701,7 @@ extension CardBank {
         "Peor mensaje a un ex|Mejor mensaje a un ex",
     ]
 
-    static let juryNormal: [String] = juryNormalSobremesa + juryNormalVerbena + [
+    static let juryNormal: [String] = juryNormalMerienda + juryNormalSobremesa + juryNormalVerbena + [
         "¿Quién tiene la risa más contagiosa?",
         "¿Quién es el más pesado cuando bebe?",
         "¿Quién sería el peor compañero de piso?",
@@ -3022,7 +3022,7 @@ extension CardBank {
         "¿Quién sería el más polémico en un reality?",
     ]
 
-    static let juryHot: [String] = juryHotMadrugada + juryHotInferno + [
+    static let juryHot: [String] = juryHotTrasnoche + juryHotMadrugada + juryHotInferno + [
         "¿Quién besa mejor?",
         "¿Quién tiene más experiencia en la cama?",
         "¿Quién tiene menos experiencia de la que presume?",
@@ -3460,7 +3460,7 @@ extension CardBank {
         "¿Quién ha hecho la mejor maleta para una escapada de sexo?",
     ]
 
-    static let fingerNormal: [String] = fingerNormalSobremesa + fingerNormalVerbena + [
+    static let fingerNormal: [String] = fingerNormalMerienda + fingerNormalSobremesa + fingerNormalVerbena + [
         "Bebe 2 sorbos.",
         "Bebe 3 sorbos y elige a alguien que beba contigo.",
         "Reparte 3 sorbos como quieras.",
@@ -3569,7 +3569,7 @@ extension CardBank {
         "Elige a alguien que haga una imitación, o beba 2.",
     ]
 
-    static let fingerHot: [String] = fingerHotMadrugada + fingerHotInferno + [
+    static let fingerHot: [String] = fingerHotTrasnoche + fingerHotMadrugada + fingerHotInferno + [
         "Bebe 3 sorbos.",
         "Elige a alguien y dale un beso en la mejilla, o bebe 2.",
         "Cuenta tu experiencia más atrevida en 30 segundos, o bebe 3.",
@@ -3796,7 +3796,7 @@ extension CardBank {
         "Te libras: elige a dos que se besen por ti.",
     ]
 
-    static let confessionsNormal: [String] = confessionsNormalSobremesa + confessionsNormalVerbena + [
+    static let confessionsNormal: [String] = confessionsNormalMerienda + confessionsNormalSobremesa + confessionsNormalVerbena + [
         "Tu peor cita, en una frase.",
         "Lo más raro que has buscado en internet.",
         "Lo más vergonzoso que te ha pasado en público.",
@@ -3983,7 +3983,7 @@ extension CardBank {
         "La frase de tu madre o tu padre que más repites.",
     ]
 
-    static let confessionsHot: [String] = confessionsHotMadrugada + confessionsHotInferno + [
+    static let confessionsHot: [String] = confessionsHotTrasnoche + confessionsHotMadrugada + confessionsHotInferno + [
         "Tu peor beso, en una frase.",
         "Tu fantasía más inconfesable, versión resumida.",
         "La frase más picante que te han dicho.",
@@ -4208,7 +4208,7 @@ extension CardBank {
         "La categoría de porno que más ves.",
         "El porno que te da vergüenza admitir que ves.",
         "El videoclip que te pareció demasiado sexy para verlo en el salón.",
-        "La voz de la radio o de un pódcast que te ha puesto.",
+        "La voz de la radio o de un podcast que te ha puesto.",
         "La persona de tu trabajo con la que has fantaseado.",
         "La persona de tu pasado con la que sigues fantaseando.",
         "La fantasía que tuviste esta semana.",

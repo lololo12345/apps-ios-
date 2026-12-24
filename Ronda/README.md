@@ -67,11 +67,11 @@ y **siempre se puede pasar** bebiendo.
 - **Orden en la mesa:** los jugadores se apuntan en el orden en que estáis sentados, así funcionan «izquierda» y «derecha».
 - **Los juegos, a vuestro gusto:** se mantiene pulsado un juego en el inicio y se arrastra a otro sitio; los demás hacen
   hueco al momento. También en Ajustes → Juegos visibles, con «Orden original» para volver a como venía.
-- **Más de 18.400 cartas:** Yo nunca (529 Suave, 504 Fiesta, 1.348 Hot), ¿Quién es más probable? (409 / 404 / 819),
-  Verdad o trago (397 / 388 / 890), 816 retos Hot, ¿Qué prefieres? (418 / 667 Hot), Paranoia (334 / 544 Hot),
-  Mímica (662 / 635 Hot), El Impostor (1.266 palabras / 849 Hot), En la frente (887 / 671 Hot), Termómetro (455 escalas / 459 Hot),
-  Jurado secreto (511 / 643 Hot), Confesiones (418 / 547 Hot), El Dedo (367 / 442 Hot),
-  1.142 categorías para La Bomba (596 Hot) y 15 casillas en la Ruleta Hot.
+- **Más de 25.800 cartas:** Yo nunca (764 Suave, 717 Fiesta, 1.644 Hot), ¿Quién es más probable? (607 / 584 / 1.067),
+  Verdad o trago (588 / 539 / 1.176), 1.109 retos Hot, ¿Qué prefieres? (656 / 897 Hot), Paranoia (527 / 743 Hot),
+  Mímica (981 / 850 Hot), El Impostor (1.963 palabras / 1.133 Hot), En la frente (1.263 / 878 Hot), Termómetro (657 escalas / 654 Hot),
+  Jurado secreto (706 / 843 Hot), Confesiones (618 / 743 Hot), El Dedo (567 / 642 Hot),
+  1.773 categorías para La Bomba (887 Hot) y 15 casillas en la Ruleta Hot.
   El apartado Hot es muy atrevido (solo adultos que estén de acuerdo); nunca gráfico y siempre se puede pasar bebiendo.
 - **Sin repeticiones:** Ronda recuerda qué cartas han salido, aunque cierres la app, y no repite ninguna hasta que
   salgan todas las de ese juego. En Ajustes se puede empezar desde cero.

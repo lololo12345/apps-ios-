@@ -617,9 +617,9 @@ struct ContentTests {
         for card in CardBank.fingerNormal + CardBank.fingerHot + CardBank.confessionsNormal + CardBank.confessionsHot {
             #expect(card.hasSuffix(".") && !card.contains("|"), "\(card)")
         }
-        #expect(CardBank.juryNormal.count >= 320 && CardBank.juryHot.count >= 450)
-        #expect(CardBank.fingerNormal.count >= 110 && CardBank.fingerHot.count >= 240)
-        #expect(CardBank.confessionsNormal.count >= 190 && CardBank.confessionsHot.count >= 340)
+        #expect(CardBank.juryNormal.count >= 700 && CardBank.juryHot.count >= 840)
+        #expect(CardBank.fingerNormal.count >= 565 && CardBank.fingerHot.count >= 640)
+        #expect(CardBank.confessionsNormal.count >= 615 && CardBank.confessionsHot.count >= 740)
         for mode in PartyMode.allCases {
             for game in [GameKind.jury, .finger, .confessions] {
                 #expect(GameKind.games(for: mode).contains(game))
@@ -711,16 +711,15 @@ struct ContentTests {
 
     @Test func thereAreThousandsOfCardsAndNoneRepeats() {
         let all = CardBank.allCards
-        #expect(all.count >= 3800)
+        #expect(all.count >= 25_800)
         #expect(Set(all).count == all.count)
-        #expect(CardBank.neverHot.count >= 480 && CardBank.truthHot.count >= 340 && CardBank.mostLikelyHot.count >= 320)
     }
 
     @Test func normalDecksAreBigAndClean() {
-        #expect(CardBank.neverSoft.count >= 525 && CardBank.neverParty.count >= 500 && CardBank.mostLikelySoft.count >= 405)
-        #expect(CardBank.mostLikelyParty.count >= 400 && CardBank.truthSoft.count >= 395 && CardBank.truthParty.count >= 385)
-        #expect(CardBank.wouldRatherNormal.count >= 415 && CardBank.paranoiaNormal.count >= 330 && CardBank.fingerNormal.count >= 365)
-        #expect(CardBank.confessionsNormal.count >= 415 && CardBank.charadesNormal.count >= 660 && CardBank.juryNormal.count >= 510)
+        #expect(CardBank.neverSoft.count >= 760 && CardBank.neverParty.count >= 715 && CardBank.mostLikelySoft.count >= 605)
+        #expect(CardBank.mostLikelyParty.count >= 580 && CardBank.truthSoft.count >= 585 && CardBank.truthParty.count >= 535)
+        #expect(CardBank.wouldRatherNormal.count >= 655 && CardBank.paranoiaNormal.count >= 525 && CardBank.bombNormal.count >= 885)
+        #expect(CardBank.charadesNormal.count >= 980 && CardBank.impostorNormal.count >= 1960 && CardBank.spectrumNormal.count >= 655)
         let verbena = CardBank.neverSoftVerbena + CardBank.neverPartyVerbena + CardBank.mostLikelySoftVerbena
             + CardBank.mostLikelyPartyVerbena + CardBank.truthSoftVerbena + CardBank.truthPartyVerbena
             + CardBank.paranoiaNormalVerbena + CardBank.fingerNormalVerbena + CardBank.confessionsNormalVerbena
@@ -731,9 +730,16 @@ struct ContentTests {
                          CardBank.charadesNormalSobremesa, CardBank.impostorNormalSobremesa, CardBank.foreheadNormalSobremesa,
                          CardBank.spectrumNormalSobremesa, CardBank.juryNormalSobremesa, CardBank.fingerNormalSobremesa,
                          CardBank.confessionsNormalSobremesa].flatMap { $0 }
-        // Normal mode is what a sober table (or a younger one) plays: nothing sexual in the new batch.
+        let merienda = [CardBank.neverSoftMerienda, CardBank.neverPartyMerienda, CardBank.mostLikelySoftMerienda,
+                        CardBank.mostLikelyPartyMerienda, CardBank.truthSoftMerienda, CardBank.truthPartyMerienda,
+                        CardBank.bombNormalMerienda, CardBank.wouldRatherNormalMerienda,
+                        CardBank.paranoiaNormalMerienda, CardBank.charadesNormalMerienda,
+                        CardBank.impostorNormalMerienda, CardBank.foreheadNormalMerienda,
+                        CardBank.spectrumNormalMerienda, CardBank.juryNormalMerienda, CardBank.fingerNormalMerienda,
+                        CardBank.confessionsNormalMerienda].flatMap { $0 }
+        // Normal mode is what a sober table (or a younger one) plays: nothing sexual in the new batches.
         let adult = ["sexo", "sexual", "desnud", "lencer", "condón", "orgasm", "porno", "erótic", "excitad"]
-        for card in verbena + sobremesa {
+        for card in verbena + sobremesa + merienda {
             #expect(!adult.contains { card.lowercased().contains($0) }, "\(card)")
         }
         for card in CardBank.wouldRatherNormalVerbena + CardBank.spectrumNormalVerbena {
@@ -742,12 +748,10 @@ struct ContentTests {
     }
 
     @Test func hotDecksAreHuge() {
-        #expect(CardBank.allCards.count >= 18400)
-        #expect(CardBank.neverHot.count >= 1345 && CardBank.mostLikelyHot.count >= 815 && CardBank.truthHot.count >= 890)
-        #expect(CardBank.daresHot.count >= 815 && CardBank.wouldRatherHot.count >= 665 && CardBank.paranoiaHot.count >= 540)
-        #expect(CardBank.charadesHot.count >= 635 && CardBank.bombHot.count >= 595 && CardBank.impostorHot.count >= 845)
-        #expect(CardBank.foreheadHot.count >= 670 && CardBank.juryHot.count >= 640 && CardBank.confessionsHot.count >= 545)
-        #expect(CardBank.spectrumHot.count >= 455 && CardBank.fingerHot.count >= 440)
+        #expect(CardBank.neverHot.count >= 1640 && CardBank.mostLikelyHot.count >= 1065 && CardBank.truthHot.count >= 1175)
+        #expect(CardBank.daresHot.count >= 1105 && CardBank.wouldRatherHot.count >= 895 && CardBank.paranoiaHot.count >= 740)
+        #expect(CardBank.charadesHot.count >= 845 && CardBank.bombHot.count >= 885 && CardBank.impostorHot.count >= 1130)
+        #expect(CardBank.foreheadHot.count >= 875 && CardBank.spectrumHot.count >= 650)
         for dare in CardBank.daresHotPlus + CardBank.daresHotMax + CardBank.daresHotInferno {
             #expect(CardText.requiredPlayers(dare) >= 1, "\(dare)")
         }

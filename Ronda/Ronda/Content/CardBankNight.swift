@@ -207,7 +207,7 @@ extension CardBank {
 
     // MARK: - ¿Qué prefieres? (opción A | opción B)
 
-    static let wouldRatherNormal: [String] = wouldRatherNormalSobremesa + wouldRatherNormalVerbena + wouldRatherNormalEndless + [
+    static let wouldRatherNormal: [String] = wouldRatherNormalMerienda + wouldRatherNormalSobremesa + wouldRatherNormalVerbena + wouldRatherNormalEndless + [
         "Poder volar|Poder hacerte invisible",
         "No volver a usar el móvil|No volver a ver series",
         "Vivir en la playa|Vivir en la montaña",
@@ -276,7 +276,7 @@ extension CardBank {
         "Que la mesa decida tu próximo corte de pelo|Que decida tu próximo tatuaje",
     ]
 
-    static let wouldRatherHot: [String] = wouldRatherHotMadrugada + wouldRatherHotInferno + wouldRatherHotMax + wouldRatherHotPlus + wouldRatherHotEndless + [
+    static let wouldRatherHot: [String] = wouldRatherHotTrasnoche + wouldRatherHotMadrugada + wouldRatherHotInferno + wouldRatherHotMax + wouldRatherHotPlus + wouldRatherHotEndless + [
         "Un mes de besos y nada más|Una semana de todo menos besos",
         "Saber cuál será tu mejor beso|Saber cuál será el último",
         "Perder el bañador en el mar|Perder la toalla en la sauna",
@@ -336,7 +336,7 @@ extension CardBank {
 
     // MARK: - Paranoia (se lee en secreto y se contesta con un nombre de la mesa)
 
-    static let paranoiaNormal: [String] = paranoiaNormalSobremesa + paranoiaNormalVerbena + paranoiaNormalEndless + [
+    static let paranoiaNormal: [String] = paranoiaNormalMerienda + paranoiaNormalSobremesa + paranoiaNormalVerbena + paranoiaNormalEndless + [
         "¿Quién de la mesa sería el primero en morir en una película de terror?",
         "¿Quién de la mesa tiene más secretos?",
         "¿Quién de la mesa ronca más fuerte?",
@@ -395,7 +395,7 @@ extension CardBank {
         "¿Quién de la mesa sería el peor jugador de cartas?",
     ]
 
-    static let paranoiaHot: [String] = paranoiaHotMadrugada + paranoiaHotInferno + paranoiaHotMax + paranoiaHotPlus + paranoiaHotEndless + [
+    static let paranoiaHot: [String] = paranoiaHotTrasnoche + paranoiaHotMadrugada + paranoiaHotInferno + paranoiaHotMax + paranoiaHotPlus + paranoiaHotEndless + [
         "¿Con quién de la mesa te liarías esta noche?",
         "¿Quién de la mesa crees que es mejor en la cama?",
         "¿Quién de la mesa tiene el cuerpo que más te gusta?",
@@ -447,7 +447,7 @@ extension CardBank {
 
     // MARK: - Mímica (palabras para representar sin hablar)
 
-    static let charadesNormal: [String] = charadesNormalSobremesa + charadesNormalVerbena + charadesNormalEndless + [
+    static let charadesNormal: [String] = charadesNormalMerienda + charadesNormalSobremesa + charadesNormalVerbena + charadesNormalEndless + [
         "Superman", "Hacer surf", "Un pingüino", "Cambiar un pañal", "Montar en bicicleta", "Un astronauta",
         "Freír un huevo", "Titanic", "Una cigüeña que trae un bebé", "Colgar un cuadro torcido", "Jugar al tenis", "Un dinosaurio",
         "Hacerse un selfie", "El Rey León", "Un fantasma", "Pescar", "Un robot", "Ir en moto",
@@ -464,7 +464,7 @@ extension CardBank {
         "Montar un mueble sueco", "Un cocodrilo", "Ganar un Óscar", "Hacer un castillo de arena", "Un búho", "El tráfico en hora punta",
     ]
 
-    static let charadesHot: [String] = charadesHotMadrugada + charadesHotInferno + charadesHotMax + charadesHotPlus + charadesHotEndless + [
+    static let charadesHot: [String] = charadesHotTrasnoche + charadesHotMadrugada + charadesHotInferno + charadesHotMax + charadesHotPlus + charadesHotEndless + [
         "Striptease", "Beso de tornillo", "Primera cita incómoda", "Ligar en una discoteca", "Despedida de soltero",
         "Paseo de la vergüenza", "Body shot", "Chupetón", "Baile en el regazo", "Ducha juntos",
         "Masaje con aceite", "Esposas", "Juego de rol de enfermera", "Quitar un sujetador con una mano", "Sexting",
