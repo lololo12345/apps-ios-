@@ -7,6 +7,8 @@ final class RondaUITests: WatchedTestCase {
     private static let isLive = ProcessInfo.processInfo.environment["LIVE"] == "1"
     /// As long as La Bomba can take to go off (`BombFuse.durationRange`), and a little more. When everything keeps still, it is in no time.
     private static let fuse: TimeInterval = isLive ? 48 : 10
+    /// `LETTERS=AccessibilityL` («letra»): everything takes up more, and less of it fits on the screen at once.
+    private static let hasLargeLetters = !(ProcessInfo.processInfo.environment["LETTERS"] ?? "").isEmpty
 
     override func setUp() {
         // There, what counts is the pictures.
@@ -640,8 +642,9 @@ final class RondaUITests: WatchedTestCase {
         let never = app.buttons["game.normal.neverHave"], truth = app.buttons["game.normal.truthOrDrink"], roulette = app.buttons["game.normal.roulette"]
         XCTAssertTrue(never.waitForExistence(timeout: 8) && truth.waitForExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 1.2)
-        // A small iPhone shows less of the list, and there these heights are further from the edges, where it goes slower.
-        let time: TimeInterval = app.windows.firstMatch.frame.height < 700 ? 9 : 4
+        // A small iPhone shows less of the list, and there these heights are further from the edges, where it goes slower. With very large letters
+        // there is much more of it to go through.
+        let time: TimeInterval = app.windows.firstMatch.frame.height < 700 || Self.hasLargeLetters ? 9 : 4
         func carry(to height: CGFloat) {
             never.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
                 .press(forDuration: 1.2, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: height)), withVelocity: .default,
@@ -889,9 +892,11 @@ final class RondaUITests: WatchedTestCase {
         let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: retry)
         wait(for: [gone], timeout: 5)
         letTheConfettiLand()
-        let tiles = tipTiles(offline), before = tiles.map(light)
+        let tiles = tipTiles(offline)
+        bringIntoView(tiles[2], in: offline)
+        let before = tiles.map(light)
         // A second tip: the thank-you row counts it.
-        offline.buttons["tip.ronda"].tap()
+        tiles[2].tap()
         letTheConfettiLand()
         snapshot("67-tips-twice", offline)
         checkLight(of: tiles, before)
@@ -903,10 +908,13 @@ final class RondaUITests: WatchedTestCase {
     func testTipsOneAfterAnother() {
         let app = launch(["-tips", "slow"])
         openTips(app)
-        let tiles = tipTiles(app), before = tiles.map(light)
+        let tiles = tipTiles(app)
         // With everything in motion («vivo») it was one in three that left a tile behind: there, many more.
         let taps = Self.isLive ? [0, 2, 1, 3, 0, 2, 1, 3] : [0, 2]
         for (step, tapped) in taps.enumerated() {
+            // All of it in sight before it is tapped: otherwise iOS moves the list to reach it, and what shows of the others is another part of them.
+            bringIntoView(tiles[tapped], in: app)
+            let before = tiles.map(light)
             tiles[tapped].tap()
             if step < 2 { snapshot("67a-tips-waiting-\(step + 1)", app) }
             let answered = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: tiles[1])
@@ -933,7 +941,7 @@ final class RondaUITests: WatchedTestCase {
     private func checkLight(of elements: [XCUIElement], _ before: [Double]) {
         // With very large letters they don't all fit on the screen: one that couldn't be seen before has nothing to be compared with.
         let seen = zip(elements, before).filter { $0.1 > 0.02 }
-        XCTAssertGreaterThanOrEqual(seen.count, (ProcessInfo.processInfo.environment["LETTERS"] ?? "").isEmpty ? elements.count : 1)
+        XCTAssertGreaterThanOrEqual(seen.count, Self.hasLargeLetters ? 1 : elements.count)
         for (element, was) in seen {
             let now = light(of: element)
             print("☀︎ \(element.label): \((was * 1000).rounded() / 1000) → \((now * 1000).rounded() / 1000)")
