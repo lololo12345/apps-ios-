@@ -308,7 +308,7 @@ final class RondaUITests: WatchedTestCase {
             app.buttons["impostor.seen"].tap()
         }
         XCTAssertTrue(app.buttons["impostor.vote"].waitForExistence(timeout: 4))
-        snapshot("41-impostor-clues", app)
+        snapshot("41-impostor-clues", app, settled: true)
         app.buttons["impostor.vote"].tap()
         XCTAssertTrue(app.buttons["pick.Ana"].waitForExistence(timeout: 4))
         app.buttons["pick.Ana"].tap()
@@ -427,7 +427,7 @@ final class RondaUITests: WatchedTestCase {
         sleep(1)
         snapshot("56-finger-waiting", app)
         XCTAssertTrue(app.buttons["finger.again"].waitForExistence(timeout: 6))
-        snapshot("57-finger-chosen", app)
+        snapshot("57-finger-chosen", app, settled: true)
         app.buttons["finger.again"].tap()
         app.buttons["finger.mode.teams"].tap()
         app.buttons["finger.simulate"].tap()
@@ -1090,11 +1090,11 @@ final class RondaUITests: WatchedTestCase {
         snapshot("100-home-scrolled-light", light)
     }
 
-    /// Eight players with names as long as the app allows (16 letters) and the largest text size before the
+    /// Eight players with names as long as the app allows (16 letters), the longest cards of each game and the largest text size before the
     /// accessibility ones: nothing may be cut or overlap.
     @MainActor
     func testLongNamesAndLargeText() {
-        let app = launch(["-longNames", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"])
+        let app = launch(["-longNames", "-longCards", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"])
         XCTAssertTrue(app.buttons["game.normal.neverHave"].waitForExistence(timeout: 8))
         Thread.sleep(forTimeInterval: 0.6)
         snapshot("88-long-home", app)
@@ -1140,10 +1140,15 @@ final class RondaUITests: WatchedTestCase {
         close(app)
 
         open("game.normal.bomb", in: app)
+        let category = app.staticTexts["bomb.category"]
+        XCTAssertTrue(category.waitForExistence(timeout: 5))
+        let whole = category.frame.height
         app.buttons["bomb.start"].tap()
         XCTAssertTrue(app.buttons["bomb.next"].waitForExistence(timeout: Self.fuse))
         snapshot("92d-long-bomb", app, settled: true)
         checkFits("bomb.next", app)
+        // On as many lines as before, a little smaller at most: with all the names under it, it ended in «…» on a single one.
+        XCTAssertGreaterThan(category.frame.height, whole * 0.6, "The names have cut the category")
         close(app)
 
         open("game.normal.roulette", in: app)

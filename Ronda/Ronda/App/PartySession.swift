@@ -31,6 +31,8 @@ enum LaunchOptions {
     static let showsConfetti = ProcessInfo.processInfo.arguments.contains("-showConfetti")
     /// UI tests: every lens track shows its lens lifted (the clear bubble of a drag), to check how it looks.
     static let liftsLenses = ProcessInfo.processInfo.arguments.contains("-liftLens")
+    /// UI tests: only the longest cards come out, to check that they fit wherever they go.
+    static let longCards = ProcessInfo.processInfo.arguments.contains("-longCards")
     /// The app is only the host of the unit tests: it leaves the App Store to them (their own local store).
     static let isUnitTesting = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
 
@@ -249,8 +251,9 @@ final class PartySession: SaidTwice {
 
     /// The deck of a game for this group, shuffled: first what has not come out yet. `own` are the cards the group has written.
     func deck(for game: GameKind, mode: PartyMode, own: [String] = []) -> CardDeck {
-        CardDeck(PromptDecks.prompts(for: game, mode: mode, intensity: cardIntensity, audience: audience) + own,
-                 key: DeckKey.of(game.rawValue, mode: mode.rawValue, intensity: cardIntensity.rawValue))
+        let cards = PromptDecks.prompts(for: game, mode: mode, intensity: cardIntensity, audience: audience)
+        return CardDeck((LaunchOptions.longCards ? PromptDecks.longest(of: cards) : cards) + own,
+                        key: DeckKey.of(game.rawValue, mode: mode.rawValue, intensity: cardIntensity.rawValue))
     }
     /// No glows, nothing that moves by itself: Efectos ligeros chosen in Ajustes, or Ahorro automático at work.
     var effectiveLightEffects: Bool { lightEffects || saving != nil }

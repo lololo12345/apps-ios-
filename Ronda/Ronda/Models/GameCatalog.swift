@@ -241,6 +241,12 @@ enum PromptDecks {
         }
     }
 
+    /// The dozen with the most letters (of a dilemma, its longer side counts): the ones that say whether everything fits.
+    static func longest(of cards: [String]) -> [String] {
+        func letters(_ card: String) -> Int { card.split(separator: "|").map(\.count).max() ?? 0 }
+        return Array(cards.sorted { letters($0) > letters($1) }.prefix(12))
+    }
+
     private static let withDrinks = Set(CardBank.needsDrinks.map(DeckMemory.number))
     private static let notForMinors = withDrinks.union(CardBank.adultsOnly.map(DeckMemory.number))
 
