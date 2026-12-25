@@ -10,6 +10,7 @@ struct PromptGameView: View {
     @Environment(\.calmMotion) private var reduceMotion
     /// The group's cards are read once, when the game opens: nothing here watches the store.
     @Environment(\.modelContext) private var context
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     @State private var deck = CardDeck()
     @State private var card: (text: String, involved: [Player], price: Int?)?
@@ -92,6 +93,8 @@ struct PromptGameView: View {
         switch kind {
         case .neverHave: lexicon.soberMode ? "Quien sí, suma" : "Quien sí, bebe"
         case .mostLikely: lexicon.soberMode ? "El más señalado suma" : "El más señalado bebe"
+        // The price of a dare rolls, all on one line: with the biggest letters, only this much fits.
+        case .dares where typeSize.isAccessibilitySize: "Si pasas:"
         case .truthOrDrink, .dares: lexicon.soberMode ? "Si pasas, sumas" : "Si pasas, bebes"
         default: ""
         }

@@ -504,7 +504,9 @@ final class RondaUITests: WatchedTestCase {
         for round in 1...6 {
             XCTAssertTrue(pass.waitForExistence(timeout: 5))
             let price = Int(pass.label.filter(\.isNumber)) ?? 0
-            let badge = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Si pasas, bebes \(price) sorbos")).firstMatch
+            // With the biggest letters it says less: «Si pasas: 5 sorbos».
+            let words = NSPredicate(format: "label BEGINSWITH 'Si pasas' AND label ENDSWITH %@", " \(price) sorbos")
+            let badge = app.descendants(matching: .any).matching(words).firstMatch
             XCTAssertTrue(badge.waitForExistence(timeout: 5), "The button says «\(pass.label)» and the badge doesn't")
             XCTAssertFalse(card.label.contains("bebe \(price)"), "The card still says it: \(card.label)")
             if round == 1 { snapshot("22b-dares-price", app) }
