@@ -151,7 +151,8 @@ public final class UITraitCollection: NSObject, @unchecked Sendable {
     public var accessibilityContrast: UIAccessibilityContrast { .normal }
 }
 public enum UIAccessibilityContrast: Int, Sendable { case unspecified = -1, normal, high }
-public struct UIContentSizeCategory: Hashable, Sendable { public static let large = Self() }
+public struct UIContentSizeCategory: Hashable, Sendable { public static let large = Self(), accessibilityLarge = Self() }
+extension UIView { public var maximumContentSizeCategory: UIContentSizeCategory? { get { nil } set {} } }
 @MainActor public struct UITraitOverrides {
     public var displayScale: CGFloat { get { 3 } set {} }
     public var userInterfaceStyle: UIUserInterfaceStyle { get { .dark } set {} }

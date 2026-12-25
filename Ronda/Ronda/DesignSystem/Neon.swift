@@ -337,6 +337,7 @@ struct DisplaySettings: ViewModifier {
 
 /// Under a sheet, iOS turns whatever has the tint of the app to grey. Nobody sees it, behind the sheet, but it is a change for the whole
 /// screen, and every word of the home was drawn again as the sheet came up and as it went down. This keeps the tint as it is.
+/// On its way it tells the window how far its letters grow.
 ///
 /// Only for the home, that lies under all of them. In a sheet it did the opposite: iOS takes it back as the sheet goes away, and everything
 /// in it was drawn once more on its way down.
@@ -352,7 +353,9 @@ struct KeepsItsTint: UIViewRepresentable {
     private final class Anchor: UIView {
         override func didMoveToWindow() {
             super.didMoveToWindow()
-            guard window != nil else { return }
+            guard let window else { return }
+            // `DisplaySettings.largestLetters`, for what iOS draws by itself: the «−» of a list, its alerts. They grew on without the words.
+            window.maximumContentSizeCategory = .accessibilityLarge
             // The view of the screen it is on: everything on it takes the tint from there.
             var above: UIResponder? = next
             while let responder = above, !(responder is UIViewController) { above = responder.next }
