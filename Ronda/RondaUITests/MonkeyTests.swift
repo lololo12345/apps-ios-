@@ -244,8 +244,9 @@ final class QuickHandsTests: Walk {
         rush(Rush.atOnce, after: [0, 0.01, 0.02, 0.03, 0.045, 0.06, 0.1])
     }
 
-    /// The cross and, in the same breath, something else: iOS took the game for closed and left its screen up, empty. The home was there and nothing
-    /// in it answered (`HomeRoute.clearTheWay`). Among them, the very fingers of the random hands that found it. After each go, the gear has to work.
+    /// A game is closed, another tile is touched as it goes and what opens is closed on its way in. iOS took it for closed and left its screen up,
+    /// empty: the home was there and nothing in it answered (`HomeRoute.clearTheWay`). Among them, the very fingers of the random hands that found
+    /// it. After each go, the gear has to open Ajustes.
     @MainActor
     func testTwoHandsOnTheWayOut() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["ASKED"] == "1", "Solo cuando se pide")
@@ -271,24 +272,26 @@ final class QuickHandsTests: Walk {
         }
         open()
         guard cross.exists else { return XCTFail("No se abre el juego") }
-        let left = CGPoint(x: cross.frame.midX, y: cross.frame.midY), right = CGPoint(x: screen.width - left.x, y: left.y)
+        let left = CGPoint(x: cross.frame.midX, y: cross.frame.midY)
         func tap(_ place: CGPoint, _ time: Double) -> Touch { Touch(from: place, lands: time, waits: 0.05) }
-        func up(_ time: Double) -> Touch {
-            Touch(from: CGPoint(x: screen.width * 0.52, y: screen.height * 0.88), to: CGPoint(x: screen.width * 0.08, y: screen.height * 0.33),
-                  lands: time, waits: 0.02, travels: 0.3)
+        func aside(_ time: Double) -> Touch {
+            Touch(from: CGPoint(x: screen.width * 0.3, y: screen.height * 0.48), to: CGPoint(x: screen.width * 0.7, y: screen.height * 0.49),
+                  lands: time, waits: 0.02, travels: 0.2)
         }
+        let first = CGPoint(x: home.midX, y: home.midY), second = CGPoint(x: screen.width - home.midX, y: home.midY)
         /// The bursts of a seed, as `MonkeyTests` sends them.
         func seeded(_ seed: UInt64, _ bursts: ClosedRange<Int>) -> [(touches: [Touch], squeezed: Bool)] {
             var luck = Luck(state: seed)
             return (1...bursts.upperBound).map { (Touch.burst(on: screen, above: 0.13, luck: &luck), !$0.isMultiple(of: 2)) }.suffix(bursts.count)
         }
         var ways: [(name: String, bursts: [(touches: [Touch], squeezed: Bool)])] = []
-        for delay in [0.02, 0.04, 0.07, 0.12, 0.2, 0.3, 0.45] {
-            ways.append(("la cruz y «?» a los \(delay) s", [([tap(left, 0.02), tap(right, 0.02 + delay)], false)]))
-            ways.append(("«?» y la cruz a los \(delay) s", [([tap(right, 0.02), tap(left, 0.02 + delay)], false)]))
-            ways.append(("la cruz y un dedo hacia arriba a los \(delay) s", [([tap(left, 0.02), up(0.02 + delay)], false)]))
+        for delay in [0.1, 0.2, 0.3, 0.4, 0.5, 0.65, 0.85] {
+            let start = [tap(left, 0.02), tap(second, 0.5)], next = 0.5 + delay
+            ways.append(("cruz, ficha y cruz a los \(delay) s", [(start + [tap(left, next)], false)]))
+            ways.append(("cruz, ficha y un dedo hacia un lado a los \(delay) s", [(start + [aside(next)], false)]))
+            ways.append(("cruz, ficha, cruz a los \(delay) s y otra ficha", [(start + [tap(left, next), tap(first, next + 0.04)], false)]))
         }
-        for _ in 0..<4 {
+        for _ in 0..<3 {
             ways.append(("927461", seeded(927_461, 1...2)))
             ways.append(("581268", seeded(581_268, 15...16)))
         }
@@ -303,12 +306,18 @@ final class QuickHandsTests: Walk {
                 if rules.exists { rules.tap(); rest(1.2) }
                 // It may well be open still: only the home is being looked at.
                 guard !cross.exists else { continue }
+                // The gear goes away with the list, and they may have moved it.
+                for _ in 0..<3 where !done.exists && gear.frame.minY < 40 { app.swipeDown(velocity: .fast); rest(1) }
                 if !done.exists { touch([tap(CGPoint(x: gear.frame.midX, y: gear.frame.midY), 0.02)], on: app) }
                 if done.waitForExistence(timeout: 4) {
                     done.tap()
                     rest(1.4)
                 } else {
-                    print("⛔︎ no contesta: \(way.name)")
+                    print("⛔︎ no contesta: \(way.name), con el engranaje en \(gear.frame)")
+                    let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+                    picture.name = "sorda-\(goes)"
+                    picture.lifetime = .keepAlways
+                    add(picture)
                     stuck[way.name, default: 0] += 1
                     startAgain()
                 }
