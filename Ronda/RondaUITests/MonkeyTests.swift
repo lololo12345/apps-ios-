@@ -65,18 +65,35 @@ final class MonkeyTests: Walk {
             let before = home(), places = tiles(app)
             enter("game.normal.\(game)", in: app)
             // The bar is left alone, and whoever gets out all the same goes back in.
-            hands(on: app, for: 46, in: game, above: 0.13) {
-                guard !app.buttons["game.close"].exists, app.buttons["home.settings"].exists else { return }
-                // In Hot, where they may have ended up, that tile is another one.
-                let normal = app.buttons["mode.normal"]
-                if normal.exists, !normal.isSelected { self.tap("mode.normal", app, then: 1.6) }
-                self.enter("game.normal.\(game)", in: app)
-            }
+            hands(on: app, for: 46, in: game, above: 0.13) { self.goBackIn(game, app) }
             goHome(app)
-            // They may well have closed the game with a swipe and gone on with the home, and even moved a tile: then there is nothing to compare.
-            if tiles(app) == places { check(home(), before, after: game) } else { print("☀︎ \(game): las manos han movido la portada") }
+            // They may well have closed the game with a swipe and gone on with the home, and even moved a tile or opened a sheet: then there is
+            // nothing to compare.
+            if !app.navigationBars.firstMatch.exists, tiles(app) == places {
+                check(home(), before, after: game)
+            } else {
+                print("☀︎ \(game): las manos han movido la portada")
+            }
             app.terminate()
         }
+    }
+
+    /// They have closed the game with a swipe, and gone on with the home.
+    @MainActor
+    private func goBackIn(_ game: String, _ app: XCUIApplication) {
+        guard !app.buttons["game.close"].exists else { return }
+        // One corner of the home is the gear. A sheet over it (only they have a bar like that), or the first night all over again: who knows what
+        // they have changed there, so it starts afresh.
+        if app.navigationBars.firstMatch.exists || !app.buttons["home.settings"].exists {
+            print("☞ \(game): han abierto otra cosa (\(app.navigationBars.firstMatch.exists ? app.navigationBars.firstMatch.identifier : "sin portada"))")
+            launch(app)
+            _ = app.buttons["home.settings"].waitForExistence(timeout: 30)
+            rest(1)
+        }
+        // In Hot, where they may have ended up, that tile is another one.
+        let normal = app.buttons["mode.normal"]
+        if normal.exists, !normal.isSelected { tap("mode.normal", app, then: 1.6) }
+        enter("game.normal.\(game)", in: app)
     }
 
     // MARK: - Eyes
@@ -130,6 +147,8 @@ final class MonkeyTests: Walk {
     @MainActor
     private func hands(on app: XCUIApplication, for seconds: Double, in place: String, above: Double = 0.07, often: () -> Void = {}) {
         let seed = Self.seeds[place] ?? .random(in: 1...999_999)
+        // Before anything else: if the test is cut short, they can still be brought back.
+        print("☞ \(place): semilla \(seed)")
         var luck = Luck(state: seed)
         let screen = app.windows.firstMatch.frame.size
         guard screen.height > 0 else { return XCTFail("\(place): no hay pantalla") }

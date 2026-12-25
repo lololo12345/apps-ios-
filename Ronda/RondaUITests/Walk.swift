@@ -90,6 +90,16 @@ class Walk: WatchedTestCase {
             if now == place { break }
             place = now
         }
+        guard tile.isHittable else {
+            // The home is there and does not answer: what lies over it, in the log and in a picture.
+            print(app.debugDescription)
+            let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            picture.name = "tapada-\(id)"
+            picture.lifetime = .keepAlways
+            add(picture)
+            XCTFail("\(id) no se deja tocar")
+            return false
+        }
         mark(id)
         tile.tap()
         rest(1.6)
