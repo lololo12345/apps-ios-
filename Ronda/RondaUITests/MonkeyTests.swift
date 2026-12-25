@@ -238,62 +238,78 @@ final class QuickHandsTests: Walk {
         rush(Rush.atOnce, after: [0, 0.01, 0.02, 0.03, 0.045, 0.06, 0.1])
     }
 
-    /// One hand closes the game while another one is on it too. iOS took it for closed and left its screen up, empty: the home was there and nothing
-    /// in it answered (`HomeRoute.clearTheWay`). After each go, the gear has to open Ajustes.
+    /// The cross and, in the same breath, something else: iOS took the game for closed and left its screen up, empty. The home was there and nothing
+    /// in it answered (`HomeRoute.clearTheWay`). Among them, the very fingers of the random hands that found it. After each go, the gear has to work.
     @MainActor
     func testTwoHandsOnTheWayOut() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["ASKED"] == "1", "Solo cuando se pide")
         Self.stopWaitingForStillness()
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-film"]
-        launch(app)
         let tile = app.buttons["game.normal.neverHave"], gear = app.buttons["home.settings"], cross = app.buttons["game.close"]
-        guard tile.waitForExistence(timeout: 30) else { return XCTFail("Falta la portada") }
-        rest(2)
-        let screen = app.windows.firstMatch.frame.size
-        let tilePlace = CGPoint(x: tile.frame.midX, y: tile.frame.midY), gearPlace = CGPoint(x: gear.frame.midX, y: gear.frame.midY)
-        for _ in 0..<3 where !cross.exists {
-            touch([Touch(from: tilePlace, lands: 0.02, waits: 0.05)], on: app)
-            rest(1.5)
+        func startAgain() {
+            launch(app)
+            _ = tile.waitForExistence(timeout: 30)
+            rest(2)
         }
+        startAgain()
+        guard tile.exists else { return XCTFail("Falta la portada") }
+        let screen = app.windows.firstMatch.frame.size, home = tile.frame
+        func open() {
+            for _ in 0..<3 where !cross.exists {
+                // They may have moved the home, or gone somewhere else.
+                if !tile.exists || tile.frame != home { startAgain() }
+                touch([Touch(from: CGPoint(x: home.midX, y: home.midY), lands: 0.02, waits: 0.05)], on: app)
+                rest(1.4)
+            }
+        }
+        open()
         guard cross.exists else { return XCTFail("No se abre el juego") }
-        let crossPlace = CGPoint(x: cross.frame.midX, y: cross.frame.midY)
-        func drag(_ from: (Double, Double), _ to: (Double, Double), _ travels: Double, at time: Double = 0.02) -> Touch {
-            Touch(from: CGPoint(x: screen.width * from.0, y: screen.height * from.1), to: CGPoint(x: screen.width * to.0, y: screen.height * to.1),
-                  lands: time, waits: 0.02, travels: travels)
+        let left = CGPoint(x: cross.frame.midX, y: cross.frame.midY), right = CGPoint(x: screen.width - left.x, y: left.y)
+        func tap(_ place: CGPoint, _ time: Double) -> Touch { Touch(from: place, lands: time, waits: 0.05) }
+        func up(_ time: Double) -> Touch {
+            Touch(from: CGPoint(x: screen.width * 0.52, y: screen.height * 0.88), to: CGPoint(x: screen.width * 0.08, y: screen.height * 0.33),
+                  lands: time, waits: 0.02, travels: 0.3)
         }
-        let drags: [(String, (Double) -> Touch)] = [
-            ("un poco hacia abajo", { drag((0.5, 0.3), (0.5, 0.38), 0.6, at: $0) }),
-            ("hacia abajo", { drag((0.5, 0.3), (0.5, 0.6), 0.5, at: $0) }),
-            ("un poco hacia un lado", { drag((0.2, 0.4), (0.4, 0.4), 0.6, at: $0) }),
-            ("hacia un lado", { drag((0.1, 0.4), (0.85, 0.42), 0.4, at: $0) })
-        ]
-        var stuck: [String] = [], goes = 0
-        for (name, going) in drags {
-            for delay in [0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65] {
-                for (other, second) in [("la cruz", { Touch(from: crossPlace, lands: $0, waits: 0.05) }), ("otro arrastre", drags[1].1)] {
-                    if !cross.exists { touch([Touch(from: tilePlace, lands: 0.02, waits: 0.05)], on: app); rest(1.4) }
-                    touch([going(0.02), second(0.02 + delay)], on: app)
-                    rest(2.6)
-                    goes += 1
-                    // It may well be open still: they have changed their minds.
-                    guard !cross.exists else { continue }
-                    touch([Touch(from: gearPlace, lands: 0.02, waits: 0.05)], on: app)
-                    let done = app.buttons["Listo"]
-                    if done.waitForExistence(timeout: 4) {
-                        done.tap()
-                        rest(1.4)
-                    } else {
-                        stuck.append("\(name) y \(other) a los \(delay) s")
-                        launch(app)
-                        _ = gear.waitForExistence(timeout: 30)
-                        rest(1.5)
-                    }
+        /// The bursts of a seed, as `MonkeyTests` sends them.
+        func seeded(_ seed: UInt64, _ bursts: ClosedRange<Int>) -> [(touches: [Touch], squeezed: Bool)] {
+            var luck = Luck(state: seed)
+            return (1...bursts.upperBound).map { (Touch.burst(on: screen, above: 0.13, luck: &luck), !$0.isMultiple(of: 2)) }.suffix(bursts.count)
+        }
+        var ways: [(name: String, bursts: [(touches: [Touch], squeezed: Bool)])] = []
+        for delay in [0.02, 0.04, 0.07, 0.12, 0.2, 0.3, 0.45] {
+            ways.append(("la cruz y «?» a los \(delay) s", [([tap(left, 0.02), tap(right, 0.02 + delay)], false)]))
+            ways.append(("«?» y la cruz a los \(delay) s", [([tap(right, 0.02), tap(left, 0.02 + delay)], false)]))
+            ways.append(("la cruz y un dedo hacia arriba a los \(delay) s", [([tap(left, 0.02), up(0.02 + delay)], false)]))
+        }
+        for _ in 0..<4 {
+            ways.append(("927461", seeded(927_461, 1...2)))
+            ways.append(("581268", seeded(581_268, 15...16)))
+        }
+        var stuck: [String: Int] = [:], goes = 0
+        for _ in 0..<2 {
+            for way in ways {
+                open()
+                for burst in way.bursts { touch(burst.touches, squeezed: burst.squeezed, on: app) }
+                rest(2.6)
+                goes += 1
+                let rules = app.buttons["rules.close"], done = app.buttons["Listo"]
+                if rules.exists { rules.tap(); rest(1.2) }
+                // It may well be open still: only the home is being looked at.
+                guard !cross.exists else { continue }
+                if !done.exists { touch([tap(CGPoint(x: gear.frame.midX, y: gear.frame.midY), 0.02)], on: app) }
+                if done.waitForExistence(timeout: 4) {
+                    done.tap()
+                    rest(1.4)
+                } else {
+                    print("⛔︎ no contesta: \(way.name)")
+                    stuck[way.name, default: 0] += 1
+                    startAgain()
                 }
             }
         }
-        print("✔ dos manos al cerrar: \(goes) veces, \(stuck.count) sin respuesta")
-        XCTAssertEqual(stuck, [], "La portada no contesta")
+        print("✔ dos manos al cerrar: \(goes) veces, \(stuck.values.reduce(0, +)) sin respuesta")
+        XCTAssertEqual(stuck, [:], "La portada no contesta")
     }
 
     /// - Parameter delays: how long after each finger the next one lands; without a number, as soon as the last one has lifted.
