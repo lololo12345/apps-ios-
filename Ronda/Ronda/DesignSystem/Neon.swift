@@ -335,9 +335,32 @@ struct DisplaySettings: ViewModifier {
     }
 }
 
+/// `DisplaySettings.largestLetters`, for what iOS draws by itself: the «−» of a list, its alerts. They grew on without the words.
+@MainActor
+enum LetterCap {
+    /// Before there is any window: a list that was already made kept its first «−» as big as it had been.
+    static func start() {
+        NotificationCenter.default.addObserver(forName: UIScene.willConnectNotification, object: nil, queue: nil) { note in
+            nonisolated(unsafe) let scene = note.object
+            MainActor.assumeIsolated { apply(to: scene as? UIWindowScene) }
+        }
+        NotificationCenter.default.addObserver(forName: UIContentSizeCategory.didChangeNotification, object: nil, queue: nil) { _ in
+            MainActor.assumeIsolated { UIApplication.shared.connectedScenes.forEach { apply(to: $0 as? UIWindowScene) } }
+        }
+    }
+
+    private static func apply(to scene: UIWindowScene?) {
+        guard let scene else { return }
+        if UIApplication.shared.preferredContentSizeCategory > .accessibilityLarge {
+            scene.traitOverrides.preferredContentSizeCategory = .accessibilityLarge
+        } else if scene.traitOverrides.contains(UITraitPreferredContentSizeCategory.self) {
+            scene.traitOverrides.remove(UITraitPreferredContentSizeCategory.self)
+        }
+    }
+}
+
 /// Under a sheet, iOS turns whatever has the tint of the app to grey. Nobody sees it, behind the sheet, but it is a change for the whole
 /// screen, and every word of the home was drawn again as the sheet came up and as it went down. This keeps the tint as it is.
-/// On its way it tells the window how far its letters grow.
 ///
 /// Only for the home, that lies under all of them. In a sheet it did the opposite: iOS takes it back as the sheet goes away, and everything
 /// in it was drawn once more on its way down.
@@ -351,31 +374,13 @@ struct KeepsItsTint: UIViewRepresentable {
     func updateUIView(_ view: UIView, context: Context) {}
 
     private final class Anchor: UIView {
-        private var resizing: (any NSObjectProtocol)?
-
         override func didMoveToWindow() {
             super.didMoveToWindow()
             guard window != nil else { return }
-            capLetters()
-            if resizing == nil {
-                resizing = NotificationCenter.default.addObserver(forName: UIContentSizeCategory.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
-                    MainActor.assumeIsolated { self?.capLetters() }
-                }
-            }
             // The view of the screen it is on: everything on it takes the tint from there.
             var above: UIResponder? = next
             while let responder = above, !(responder is UIViewController) { above = responder.next }
             (above as? UIViewController)?.viewIfLoaded?.tintAdjustmentMode = .normal
-        }
-
-        /// `DisplaySettings.largestLetters`, for what iOS draws by itself: the «−» of a list, its alerts. They grew on without the words.
-        private func capLetters() {
-            guard let window, let asked = window.windowScene?.traitCollection.preferredContentSizeCategory else { return }
-            if asked > .accessibilityLarge {
-                window.traitOverrides.preferredContentSizeCategory = .accessibilityLarge
-            } else if window.traitOverrides.contains(UITraitPreferredContentSizeCategory.self) {
-                window.traitOverrides.remove(UITraitPreferredContentSizeCategory.self)
-            }
         }
     }
 }

@@ -167,7 +167,8 @@ extension UITraitOverrides {
     public var preferredContentSizeCategory: UIContentSizeCategory { get { .large } set {} }
 }
 extension UIViewController { public var traitOverrides: UITraitOverrides { get { UITraitOverrides() } set {} } }
-extension UIView { public var traitOverrides: UITraitOverrides { get { UITraitOverrides() } set {} } }
+extension UIWindowScene { public var traitOverrides: UITraitOverrides { get { UITraitOverrides() } set {} } }
+extension UIApplication { public var preferredContentSizeCategory: UIContentSizeCategory { .large } }
 public final class UIImage: NSObject, @unchecked Sendable {
     public init?(named: String) { nil }
     public init?(systemName: String) { nil }
@@ -383,7 +384,7 @@ public struct UIEdgeInsets: Equatable, Sendable { public var top: CGFloat = 0, l
 extension NSObject { @MainActor public var accessibilityElementsHidden: Bool { get { false } set {} } }
 public func CACurrentMediaTime() -> CFTimeInterval { 0 }
 @MainActor public final class UIScreen: NSObject { public nonisolated override init() {}; public var maximumFramesPerSecond: Int { 120 }; public var bounds: CGRect { .zero } }
-@MainActor open class UIScene: UIResponder {}
+@MainActor open class UIScene: UIResponder { public nonisolated static let willConnectNotification = Notification.Name("UISceneWillConnectNotification") }
 @MainActor public final class UIWindowScene: UIScene { public var traitCollection: UITraitCollection { UITraitCollection(userInterfaceStyle: .dark) }; public var screen: UIScreen { UIScreen() }; public var keyWindow: UIWindow? { nil }; public var windows: [UIWindow] { [] } }
 
 @MainActor public protocol UIGestureRecognizerDelegate: AnyObject {
