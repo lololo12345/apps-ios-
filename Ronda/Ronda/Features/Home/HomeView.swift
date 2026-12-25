@@ -75,6 +75,7 @@ final class HomeRoute: SaidTwice {
                 idle = busy ? 0 : idle + 1
                 guard idle >= (open ? 4 : 2) else { continue }
                 left.dismiss(animated: false)
+                idle = 0
                 if open { return comeInAgain() }
             }
         }

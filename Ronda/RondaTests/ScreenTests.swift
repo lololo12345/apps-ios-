@@ -865,6 +865,8 @@ struct HomeRouteTests {
 
     /// And somebody has touched another tile meanwhile: its game comes in all the same.
     @Test func aGameThatCannotComeInOverAnEmptyScreenTriesAgain() async throws {
+        // Whoever was watching in the test before sees that there is nothing left, and goes.
+        try await Task.sleep(for: .milliseconds(600))
         let root = try #require(UIApplication.shared.frontWindow?.rootViewController)
         let route = HomeRoute(), left = UIViewController()
         left.modalPresentationStyle = .overFullScreen
