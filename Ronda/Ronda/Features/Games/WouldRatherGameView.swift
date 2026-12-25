@@ -6,6 +6,7 @@ struct WouldRatherGameView: View {
 
     @Environment(PartySession.self) private var session
     @Environment(\.calmMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.largeCards) private var largeCards
 
     private enum Phase: Equatable {
@@ -72,7 +73,7 @@ struct WouldRatherGameView: View {
                             .glassPane(colors[0].opacity(0.25), in: .capsule)
                             .transition(.swap(calm: reduceMotion))
                     } else {
-                        SipBadge(count: penalty, lexicon: lexicon, prefix: lexicon.soberMode ? "La minoría suma" : "La minoría bebe")
+                        SipBadge(count: penalty, lexicon: lexicon, prefix: typeSize.isAccessibilitySize ? "Minoría:" : lexicon.soberMode ? "La minoría suma" : "La minoría bebe")
                             .transition(.swap(calm: reduceMotion))
                     }
                 }
