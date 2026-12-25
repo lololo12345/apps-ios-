@@ -101,6 +101,8 @@ final class MonkeyTests: Walk {
     @MainActor
     private func goHome(_ app: XCUIApplication) {
         for _ in 0..<4 {
+            // The rules, if they have asked for them.
+            if app.buttons["rules.close"].exists { tap("rules.close", app, then: 1.2) }
             // Over the two halves of a duel there is no way out but this one.
             if app.buttons["duel.back"].exists { tap("duel.back", app, then: 1.2) }
             guard app.buttons["game.close"].exists else { continue }

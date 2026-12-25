@@ -57,6 +57,12 @@ extension PricedCard {
 }
 
 extension String {
+    /// One sentence each, with its full stop: the rules of a game on their sheet.
+    var sentences: [String] {
+        let parts = components(separatedBy: ". ")
+        return parts.enumerated().map { $0.offset < parts.count - 1 ? $0.element + "." : $0.element }
+    }
+
     /// Each number with the word before it: «…y esa persona bebe 1.» never leaves the 1 alone on the last line.
     var tied: String {
         contains(where: \.isNumber) ? replacingOccurrences(of: #" (?=\d)"#, with: "\u{A0}", options: .regularExpression) : self

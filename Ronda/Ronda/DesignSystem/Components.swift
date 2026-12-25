@@ -16,7 +16,7 @@ struct GameScaffold<Content: View, Controls: View>: View {
     @Environment(\.calmMotion) private var calmMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(PartySession.self) private var session
-    @State private var showRules = false
+    @State private var rules: OpenRules?
 
     var body: some View {
         let colors = game.gradient(for: mode)
@@ -64,14 +64,16 @@ struct GameScaffold<Content: View, Controls: View>: View {
                         Spacer()
 
                         Button {
-                            showRules = true
+                            guard rules == nil else { return }
+                            rules = OpenRules(detent: rulesSheet(colors).detent(letters: typeSize))
                         } label: {
                             Image(systemName: "questionmark").font(.headline).frame(width: 24, height: 24)
-                                .iconMotion(.pop, trigger: showRules)
+                                .iconMotion(.pop, trigger: rules != nil)
                         }
                         .buttonStyle(.glass)
                         .buttonBorderShape(.circle)
                         .accessibilityLabel("Cómo se juega")
+                        .accessibilityIdentifier("game.help")
                     }
                 }
                 // It stops growing at the biggest of the usual sizes, like the iPhone's own bars: from there on the name of the game was
@@ -93,9 +95,11 @@ struct GameScaffold<Content: View, Controls: View>: View {
         }
         // Close and help buttons take the game's own colour instead of the app's violet.
         .tint((colors.first ?? Neon.violet).ink)
-        .sheet(isPresented: $showRules) {
-            RulesSheet(game: game, colors: colors, lexicon: session.lexicon, roundSeconds: session.roundLength.rawValue)
-                .presentationDetents([.medium, .large])
+        .sheet(item: $rules) { rules in
+            rulesSheet(colors)
+                .presentationDetents([rules.detent])
+                // A root of its own, like every sheet: it gets the display settings again.
+                .displaySettings(session)
         }
         .interactiveDismissDisabled(locked)
         .defersSystemGestures(on: locked ? .all : [])
@@ -107,6 +111,10 @@ struct GameScaffold<Content: View, Controls: View>: View {
             if !Task.isCancelled { UIApplication.shared.isIdleTimerDisabled = true }
         }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+    }
+
+    private func rulesSheet(_ colors: [Color]) -> RulesSheet {
+        RulesSheet(game: game, colors: colors, lexicon: session.lexicon, roundSeconds: session.roundLength.rawValue)
     }
 }
 
@@ -163,63 +171,6 @@ private struct GameBarIcon: View {
                 guard (try? await Task.sleep(for: .seconds(20))) != nil else { return }
                 dozing = true
             }
-    }
-}
-
-struct RulesSheet: View {
-    let game: GameKind
-    let colors: [Color]
-    let lexicon: Lexicon
-    var roundSeconds = 60
-
-    var body: some View {
-        // Scrolls when the rules are long (El Impostor) or the text is big, instead of being cut at half height.
-        ScrollView {
-            content
-                .padding(24)
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        .presentationDragIndicator(.visible)
-        .presentationBackground(Neon.surface)
-    }
-
-    private var content: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Label(game.title, systemImage: game.symbol)
-                .font(.title2.weight(.bold))
-                .gradientText(colors)
-            Text(rules)
-                .font(.body)
-                .foregroundStyle(.quiet)
-                .fixedSize(horizontal: false, vertical: true)
-            if lexicon.soberMode {
-                note("star.fill", "Modo sin alcohol: cada sorbo es un punto en el marcador.")
-            }
-            note("hand.raised.fill", "Siempre puedes pasar: nadie está obligado a nada.")
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    /// The rules with this group's rounds (Ajustes → Rondas): their seconds and, in En la frente, the words it takes.
-    private var rules: String {
-        let text = lexicon.adapt(game.howToPlay).replacingOccurrences(of: "60 segundos", with: "\(roundSeconds) segundos")
-        guard game == .forehead else { return text }
-        let marks = Forehead.marks(seconds: roundSeconds)
-        return text.replacingOccurrences(of: "con 6 aciertos", with: "con \(marks.star) aciertos")
-            .replacingOccurrences(of: "con menos de 3,", with: "con menos de \(marks.safe),")
-    }
-
-    /// Icons in a fixed column, so both notes start at the same place.
-    private func note(_ symbol: String, _ text: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: symbol)
-                .frame(width: 20)
-                .accessibilityHidden(true)
-            Text(text)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .font(.footnote.weight(.semibold))
-        .foregroundStyle(.quiet)
     }
 }
 

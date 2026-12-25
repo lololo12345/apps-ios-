@@ -109,6 +109,9 @@
   del otro van uno encima del otro (`ButtonRow` en Ronda); en una tarjeta que encoge entera, ningún texto encoge por su cuenta (`fixedSize` en
   vertical); lo que no cabe se desplaza, con los botones siempre a mano; los dibujos llevan su propia letra, y uno que se deja encoger
   (`aspectRatio(contentMode: .fit)`, `GeometryReader`) desaparece si el texto crece: `fixedSize` en vertical.
+  Lo que tiene que caber en la pantalla deja de crecer en `.accessibility2`, el doble de lo normal (`DisplaySettings` en Ronda): con las tres
+  letras mayores se cortan los botones y la carta sale más pequeña, porque lo de alrededor le quita el sitio. Lo que se desplaza sí crece hasta el final.
+- Una hoja con poco que decir mide lo que dice, y se sabe antes de abrirla (`RulesSheet` en Ronda), con su botón de cerrar.
 - Al enfocar un campo de texto, el botón principal no puede quedar bajo el teclado: se envía con `onSubmit`
   o se recoge el contenido de encima.
 - No uses `.interactive()` en el cristal de una etiqueta de `Menu` ni de un botón: se queda los toques.

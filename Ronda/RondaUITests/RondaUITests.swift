@@ -521,6 +521,28 @@ final class RondaUITests: WatchedTestCase {
         XCTAssertTrue(counter.waitForExistence(timeout: 5), "The scoreboard has not got \(total)")
     }
 
+    /// The «?» of a game: a sheet no taller than what it says, all of it in sight, and a cross to close it.
+    @MainActor
+    func testTheRulesOnTheirSheet() {
+        let app = launch()
+        let screen = app.windows.firstMatch.frame
+        for (game, picture) in [("neverHave", "23b-rules"), ("impostor", "23c-rules-long")] {
+            open("game.normal.\(game)", in: app)
+            app.buttons["game.help"].tap()
+            let cross = app.buttons["rules.close"], last = app.staticTexts["Siempre puedes pasar: nadie está obligado a nada."]
+            XCTAssertTrue(cross.waitForExistence(timeout: 5))
+            snapshot(picture, app, settled: true)
+            // With very large letters the longest ones do not fit, and scroll.
+            if !Self.hasLargeLetters {
+                XCTAssertTrue(last.isHittable, "\(game): the last line cannot be seen")
+                XCTAssertLessThan(screen.maxY - last.frame.maxY, 100, "\(game): there is an empty stretch under the last line")
+            }
+            cross.tap()
+            XCTAssertTrue(cross.waitForNonExistence(timeout: 5), "\(game): the cross does not close the rules")
+            close(app)
+        }
+    }
+
     @MainActor
     func testSettingsAndSoberMode() {
         let app = launch()

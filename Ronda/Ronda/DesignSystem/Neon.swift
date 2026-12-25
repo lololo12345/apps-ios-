@@ -309,12 +309,18 @@ struct DisplaySettings: ViewModifier {
     let largeCards: Bool
     let dimLights: Bool
     let motion: MotionSpeed
+    let letters: DynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+
+    /// The biggest letters of what has to fit on the screen as it is: twice the usual ones. iOS goes on to more than three times, and there the buttons
+    /// were cut («Sí, tengo 18 o m…») and what is around a card left it so little room that its own words came out smaller than here.
+    static let largestLetters = DynamicTypeSize.accessibility2
 
     func body(content: Content) -> some View {
         let speed = motion
         let calm = systemReduceMotion || speed == .off
         content
+            .dynamicTypeSize(...letters)
             .environment(\.calmMotion, calm)
             .environment(\.idleMotion, !calm && !lightEffects && !LaunchOptions.holdsStill)
             .environment(\.lightEffects, lightEffects)
@@ -357,9 +363,10 @@ struct KeepsItsTint: UIViewRepresentable {
 }
 
 extension View {
-    func displaySettings(_ session: PartySession) -> some View {
-        modifier(DisplaySettings(lightEffects: session.effectiveLightEffects, paintedPanes: session.lightEffects,
-                                 largeCards: session.largeCards, dimLights: session.dimLights, motion: session.motionSpeed))
+    /// - Parameter letters: how far its letters grow. A page that is only read, and scrolls, takes the biggest ones there are.
+    func displaySettings(_ session: PartySession, letters: DynamicTypeSize = DisplaySettings.largestLetters) -> some View {
+        modifier(DisplaySettings(lightEffects: session.effectiveLightEffects, paintedPanes: session.lightEffects, largeCards: session.largeCards,
+                                 dimLights: session.dimLights, motion: session.motionSpeed, letters: letters))
     }
 
     /// `.animation(_:value:)` that follows Ajustes → Animaciones (faster, or none).

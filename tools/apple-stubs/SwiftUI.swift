@@ -719,6 +719,7 @@ extension View {
     public nonisolated func presentationDetents(_ d: Set<PresentationDetent>) -> some View { m }
     public nonisolated func presentationDragIndicator(_ v: Visibility) -> some View { m }
     public nonisolated func presentationBackground<S: ShapeStyle>(_ s: S) -> some View { m }
+    public nonisolated func presentationBackground<V: View>(alignment: Alignment = .center, @ViewBuilder content: () -> V) -> some View { m }
     public nonisolated func presentationCornerRadius(_ r: CGFloat?) -> some View { m }
     public nonisolated func presentationSizing(_ s: some PresentationSizing) -> some View { m }
     public nonisolated func alert<A: View>(_ title: String, isPresented: Binding<Bool>, @ViewBuilder actions: () -> A) -> some View { m }

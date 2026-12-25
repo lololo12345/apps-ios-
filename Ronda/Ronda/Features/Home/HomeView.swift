@@ -593,7 +593,7 @@ struct HomeSheet: View {
             }
         }
         // Each sheet is a root of its own: it gets the display settings (Animaciones, Luz tenue…) again.
-        .displaySettings(session)
+        .displaySettings(session, letters: sheet == .settings ? .accessibility5 : DisplaySettings.largestLetters)
     }
 }
 

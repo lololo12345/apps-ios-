@@ -136,6 +136,18 @@ struct CardTextTests {
         #expect(result.involved.isEmpty)
     }
 
+    /// On their sheet the rules go one to a line: each of them has to be a whole sentence.
+    @Test(arguments: GameKind.allCases)
+    func theRulesAreWholeSentences(game: GameKind) {
+        for sober in [false, true] {
+            let text = Lexicon(soberMode: sober).adapt(game.howToPlay), rules = text.sentences
+            #expect(rules.joined(separator: " ") == text)
+            for rule in rules {
+                #expect(rule.count > 12 && rule.hasSuffix(".") && rule.first?.isUppercase == true, "\(game): «\(rule)»")
+            }
+        }
+    }
+
     @Test func soberLexiconRewritesDrinking() {
         let sober = Lexicon(soberMode: true)
         #expect(sober.drink(2) == "suma 2 puntos")
