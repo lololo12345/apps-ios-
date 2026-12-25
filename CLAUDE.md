@@ -185,6 +185,12 @@
 - Contenido escrito a mano: sin duplicados, opciones distintas entre sí, sin respuestas ambiguas. Un test lo verifica.
   Con miles de cartas, además: corrector ortográfico, y comparar cada una con las demás por palabras (las que repiten idea no son iguales
   letra a letra, y el test no las ve).
+  Para eso está `tools/ronda_cards.py`: `ideas <archivo>` ANTES de meter cartas nuevas (enseña las más parecidas a cada una), `pairs --new <commit>`
+  después, `marks` (tildes y signos), `swap` (cambia una por otra sin que varíe la cuenta, y la quita de las listas de menores) y `count`. Con
+  `--model` compara también por lo que significan, y ve las que dicen lo mismo con otras palabras.
+- Cartas de Ronda: hasta 9 palabras en Mímica y 7 en En la frente; «Yo nunca» sigue con «he» o «me he»; ninguna mitad de un dilema en dos cartas;
+  en Hot nada gráfico, nada que suene a niños y nada sin consentimiento; en Normal nada de alcohol ni ligues (también la juegan menores), salvo en
+  «Fiesta», que es solo para adultos. Lo vigilan los tests, y `check_swift.sh` no: pasa `run_logic_tests.sh` después de tocar una carta.
 - Aleatoriedad reproducible con semilla (`SplitMix`) cuando todos deben ver lo mismo (retos diarios, planes del día).
 
 **Tests de interfaz**
