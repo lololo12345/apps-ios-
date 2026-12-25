@@ -175,7 +175,7 @@ extension CardBank {
         "Yo nunca he jugado a beer pong.",
         "Yo nunca he brindado con la copa vacía.",
         "Yo nunca he bebido de un vaso donde había caído algo raro.",
-        "Yo nunca he fumado algo que no sabía lo que era.",
+        "Yo nunca he brindado por alguien a quien no conocía de nada.",
         "Yo nunca he tenido que pedir perdón por algo que dije en una fiesta.",
         "Yo nunca he olvidado completamente una noche entera.",
         "Yo nunca he visto un vídeo mío de fiesta que no recordaba.",
