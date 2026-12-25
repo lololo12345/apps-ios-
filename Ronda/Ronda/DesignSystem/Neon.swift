@@ -351,15 +351,31 @@ struct KeepsItsTint: UIViewRepresentable {
     func updateUIView(_ view: UIView, context: Context) {}
 
     private final class Anchor: UIView {
+        private var resizing: (any NSObjectProtocol)?
+
         override func didMoveToWindow() {
             super.didMoveToWindow()
-            guard let window else { return }
-            // `DisplaySettings.largestLetters`, for what iOS draws by itself: the «−» of a list, its alerts. They grew on without the words.
-            window.maximumContentSizeCategory = .accessibilityLarge
+            guard window != nil else { return }
+            capLetters()
+            if resizing == nil {
+                resizing = NotificationCenter.default.addObserver(forName: UIContentSizeCategory.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.capLetters() }
+                }
+            }
             // The view of the screen it is on: everything on it takes the tint from there.
             var above: UIResponder? = next
             while let responder = above, !(responder is UIViewController) { above = responder.next }
             (above as? UIViewController)?.viewIfLoaded?.tintAdjustmentMode = .normal
+        }
+
+        /// `DisplaySettings.largestLetters`, for what iOS draws by itself: the «−» of a list, its alerts. They grew on without the words.
+        private func capLetters() {
+            guard let window, let asked = window.windowScene?.traitCollection.preferredContentSizeCategory else { return }
+            if asked > .accessibilityLarge {
+                window.traitOverrides.preferredContentSizeCategory = .accessibilityLarge
+            } else if window.traitOverrides.contains(UITraitPreferredContentSizeCategory.self) {
+                window.traitOverrides.remove(UITraitPreferredContentSizeCategory.self)
+            }
         }
     }
 }

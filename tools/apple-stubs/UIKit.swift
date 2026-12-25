@@ -151,14 +151,23 @@ public final class UITraitCollection: NSObject, @unchecked Sendable {
     public var accessibilityContrast: UIAccessibilityContrast { .normal }
 }
 public enum UIAccessibilityContrast: Int, Sendable { case unspecified = -1, normal, high }
-public struct UIContentSizeCategory: Hashable, Sendable { public static let large = Self(), accessibilityLarge = Self() }
-extension UIView { public var maximumContentSizeCategory: UIContentSizeCategory? { get { nil } set {} } }
+public struct UIContentSizeCategory: Hashable, Sendable {
+    public static let large = Self(), accessibilityLarge = Self()
+    public static let didChangeNotification = Notification.Name("UIContentSizeCategoryDidChangeNotification")
+    public static func > (left: Self, right: Self) -> Bool { false }
+}
+public struct UITraitPreferredContentSizeCategory {}
+extension UITraitOverrides {
+    public func contains(_ trait: UITraitPreferredContentSizeCategory.Type) -> Bool { false }
+    public mutating func remove(_ trait: UITraitPreferredContentSizeCategory.Type) {}
+}
 @MainActor public struct UITraitOverrides {
     public var displayScale: CGFloat { get { 3 } set {} }
     public var userInterfaceStyle: UIUserInterfaceStyle { get { .dark } set {} }
     public var preferredContentSizeCategory: UIContentSizeCategory { get { .large } set {} }
 }
 extension UIViewController { public var traitOverrides: UITraitOverrides { get { UITraitOverrides() } set {} } }
+extension UIView { public var traitOverrides: UITraitOverrides { get { UITraitOverrides() } set {} } }
 public final class UIImage: NSObject, @unchecked Sendable {
     public init?(named: String) { nil }
     public init?(systemName: String) { nil }
@@ -375,7 +384,7 @@ extension NSObject { @MainActor public var accessibilityElementsHidden: Bool { g
 public func CACurrentMediaTime() -> CFTimeInterval { 0 }
 @MainActor public final class UIScreen: NSObject { public nonisolated override init() {}; public var maximumFramesPerSecond: Int { 120 }; public var bounds: CGRect { .zero } }
 @MainActor open class UIScene: UIResponder {}
-@MainActor public final class UIWindowScene: UIScene { public var screen: UIScreen { UIScreen() }; public var keyWindow: UIWindow? { nil }; public var windows: [UIWindow] { [] } }
+@MainActor public final class UIWindowScene: UIScene { public var traitCollection: UITraitCollection { UITraitCollection(userInterfaceStyle: .dark) }; public var screen: UIScreen { UIScreen() }; public var keyWindow: UIWindow? { nil }; public var windows: [UIWindow] { [] } }
 
 @MainActor public protocol UIGestureRecognizerDelegate: AnyObject {
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool
