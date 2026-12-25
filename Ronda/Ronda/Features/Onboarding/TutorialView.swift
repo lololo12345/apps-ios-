@@ -291,7 +291,7 @@ enum TutorialStep: Int, CaseIterable, Identifiable {
             "Escribid los nombres en el orden en que estáis sentados. Ronda decide a quién le toca y sabe a quién tienes a cada lado."
         case .modes:
             canUseHot
-                ? "Normal, en Suave o Fiesta, vale para cualquier grupo. Hot es más picante y solo para mayores de edad, con un aviso antes. Y Mezcla junta los dos."
+                ? "Normal, en Suave o Fiesta, es para cualquier grupo. Hot es más picante y solo para adultos, con un aviso antes. Mezcla junta los dos."
                 : "Normal vale para cualquier grupo: las cartas son suaves y no hay alcohol. Hot es solo para adultos, así que aquí se juega en Normal."
         case .play:
             sober
