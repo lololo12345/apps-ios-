@@ -201,6 +201,18 @@ struct CardTextTests {
         }
     }
 
+    /// Nor is there anything in Hot that belongs to children, however innocent the card is: no school, no cartoons, no clowns.
+    @Test func hotHasNothingChildish() {
+        let childish = "\\b(niñ[oa]s?|colegi\\w*|instituto|guardería|parvulari\\w*|dibujos animados|payasos?|adolescen\\w*|juguetería|quinceañer\\w*)\\b"
+        let hot = [CardBank.neverHot, CardBank.mostLikelyHot, CardBank.truthHot, CardBank.daresHot, CardBank.bombHot, CardBank.wouldRatherHot,
+                   CardBank.paranoiaHot, CardBank.charadesHot, CardBank.impostorHot, CardBank.foreheadHot, CardBank.spectrumHot, CardBank.juryHot,
+                   CardBank.fingerHot, CardBank.confessionsHot].flatMap { $0 }
+        #expect(hot.count > 13_000)
+        for text in hot + CardBank.rouletteHot.flatMap({ [$0.title, $0.detail] }) {
+            #expect(text.range(of: childish, options: [.regularExpression, .caseInsensitive]) == nil, "\(text)")
+        }
+    }
+
     @Test func aNumberStaysWithTheWordBeforeIt() {
         #expect("Tú eliges la peor y esa persona bebe 1.".tied == "Tú eliges la peor y esa persona bebe\u{A0}1.")
         #expect("Bebe 2 sorbos y reparte 10.".tied == "Bebe\u{A0}2 sorbos y reparte\u{A0}10.")
