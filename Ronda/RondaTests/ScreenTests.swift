@@ -781,7 +781,7 @@ struct ScreenTests {
 
 /// Two quick fingers on the home: iOS closes the app if a game has to make room for another before it has come to rest (`HomeRoute`).
 @MainActor
-@Suite("Una cosa detrás de otra")
+@Suite("Una cosa detrás de otra", .serialized)
 struct HomeRouteTests {
     private let never = ActiveGame(kind: .neverHave, mode: .normal), bomb = ActiveGame(kind: .bomb, mode: .normal)
 
@@ -861,6 +861,18 @@ struct HomeRouteTests {
         #expect(root.presentedViewController === left)
         route.close()
         #expect(await comesTrue { root.presentedViewController == nil })
+    }
+
+    /// And somebody has touched another tile meanwhile: its game comes in all the same.
+    @Test func aGameThatCannotComeInOverAnEmptyScreenTriesAgain() async throws {
+        let root = try #require(UIApplication.shared.frontWindow?.rootViewController)
+        let route = HomeRoute(), left = UIViewController()
+        left.modalPresentationStyle = .overFullScreen
+        root.present(left, animated: false)
+        route.open(bomb)
+        #expect(await comesTrue { root.presentedViewController == nil })
+        #expect(await comesTrue { route.game == nil })
+        #expect(await comesTrue { route.game == bomb })
     }
 
     private func comesTrue(_ check: () -> Bool) async -> Bool {

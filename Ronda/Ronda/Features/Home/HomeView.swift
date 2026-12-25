@@ -28,6 +28,9 @@ final class HomeRoute: SaidTwice {
     @ObservationIgnored private var next: (open: @MainActor () -> Void, until: ContinuousClock.Instant?)?
     /// Goes up with everything that opens: whoever has been waiting knows whether it still matters.
     @ObservationIgnored private var turn = 0
+    /// Lies in what is open: in no window, there is nothing to be seen of it.
+    @ObservationIgnored fileprivate(set) weak var content: UIView?
+    @ObservationIgnored private var watch: Task<Void, Never>?
 
     func open(_ game: ActiveGame) {
         // The same tile twice.
@@ -52,19 +55,42 @@ final class HomeRoute: SaidTwice {
             try? await Task.sleep(for: .seconds(1.5))
             if turn == closed { settle() }
         }
-        Task { await clearTheWay() }
+        clearTheWay()
     }
 
-    /// With several fingers on a game that is closing (one on the cross, another one dragging it down), iOS may take it for closed and leave its
-    /// screen up all the same: empty, clear, and with every finger for itself. The home could be seen, and nothing in it answered any more.
-    private func clearTheWay() async {
-        var idle = 0
-        for _ in 0..<40 {
-            try? await Task.sleep(for: .seconds(0.25))
-            guard game == nil, sheet == nil, let left = UIApplication.shared.frontWindow?.rootViewController?.presentedViewController else { return }
-            // On its way, it goes by itself. Twice in a row not going anywhere, it never will.
-            idle = left.isBeingDismissed || left.transitionCoordinator != nil ? 0 : idle + 1
-            if idle >= 2 { left.dismiss(animated: false) }
+    /// With several fingers on a game that is closing (one on the cross, another one on its way down), iOS may take it for closed and leave its
+    /// screen up all the same: empty, clear, and with every finger for itself. The home could be seen, and nothing in it answered any more. A tile
+    /// touched meanwhile is no better: its game cannot come in over that, and only the home knows that it should be there.
+    private func clearTheWay() {
+        watch?.cancel()
+        watch = Task {
+            var idle = 0
+            for _ in 0..<240 {
+                guard (try? await Task.sleep(for: .seconds(0.25))) != nil else { return }
+                let open = game != nil || sheet != nil
+                if open, content?.window != nil { return }
+                guard let left = UIApplication.shared.frontWindow?.rootViewController?.presentedViewController else { return }
+                // On its way, it goes by itself. Several times in a row not going anywhere, it never will.
+                let busy = left.isBeingDismissed || left.transitionCoordinator != nil || left.presentedViewController != nil
+                idle = busy ? 0 : idle + 1
+                guard idle >= (open ? 4 : 2) else { continue }
+                left.dismiss(animated: false)
+                if open { return comeInAgain() }
+            }
+        }
+    }
+
+    /// What should be open, once more from the start.
+    private func comeInAgain() {
+        let (game, sheet) = (game, sheet)
+        self.game = nil
+        self.sheet = nil
+        leaving = true
+        next = ({ [weak self] in self?.game = game; self?.sheet = sheet }, nil)
+        let closed = turn
+        Task {
+            try? await Task.sleep(for: .seconds(0.3))
+            if turn == closed { settle() }
         }
     }
 
@@ -81,8 +107,13 @@ final class HomeRoute: SaidTwice {
             next = (open, leaving ? nil : .now + .seconds(0.8))
             return
         }
+        comeIn(open)
+    }
+
+    private func comeIn(_ open: @MainActor () -> Void) {
         turn += 1
         open()
+        clearTheWay()
     }
 
     private func settle() {
@@ -91,8 +122,7 @@ final class HomeRoute: SaidTwice {
         defer { next = nil }
         guard let next else { return }
         if let until = next.until, until < .now { return }
-        turn += 1
-        next.open()
+        comeIn(next.open)
     }
 }
 
@@ -573,12 +603,27 @@ private struct HomePresentations: ViewModifier {
             .fullScreenCover(item: Binding { route.game } set: { if $0 == nil, route.game != nil { route.close() } }, onDismiss: { route.gone() }) { game in
                 // Native zoom: the tile grows into the game and shrinks back when closing.
                 GameRouter(game: game)
+                    .background { Sighting(route: route) }
                     .navigationTransition(.zoom(sourceID: game.id, in: zoom))
             }
             .sheet(item: Binding { route.sheet } set: { if $0 == nil, route.sheet != nil { route.close() } }, onDismiss: { route.gone() }) { sheet in
                 HomeSheet(sheet: sheet) { route.close() }
+                    .background { Sighting(route: route) }
             }
     }
+}
+
+/// Tells the home that what it has opened is really there.
+private struct Sighting: UIViewRepresentable {
+    let route: HomeRoute
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) { route.content = view }
 }
 
 /// What opens from the header of the home.
