@@ -355,6 +355,8 @@ struct SessionTests {
         session.hotUnlocked = true
         #expect(session.mixes && session.cardIntensity == .party)
         #expect(session.games(for: .normal).contains(.dares) && session.games(for: .hot) == GameKind.games(for: .hot))
+        // What other tests have dealt, or this one the last time, is kept on the iPhone: with little left to come out, the played ones come back.
+        DeckMemory.standard.forgetAll()
         let hot = Set(CardBank.neverHot), party = Set(CardBank.neverSoft + CardBank.neverParty)
         deck = session.questions(for: .neverHave, mode: .normal) { $0 == .hot ? ["Yo nunca he escrito una carta."] : [] }
         #expect(deck.isMixed)

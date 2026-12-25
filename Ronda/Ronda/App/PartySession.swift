@@ -148,8 +148,8 @@ final class PartySession: SaidTwice {
     /// Group consent for the Hot section: asked every launch, or once if «rememberHot» is on.
     var hotUnlocked = false {
         didSet {
-            save(hotUnlocked, Key.hotAccepted)
             said(\.hotUnlocked)
+            save(hotUnlocked, Key.hotAccepted)
             // Without it there is nothing to mix.
             if !hotUnlocked, intensity == .mix { intensity = .party }
         }
