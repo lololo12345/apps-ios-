@@ -19,8 +19,8 @@ struct ConfessionsGameView: View {
         case revealed(Int, Confession.Verdict)
     }
 
-    @State private var deck = CardDeck()
-    @State private var prompt = ""
+    @State private var deck = GameDeck()
+    @State private var card = GameDeck.Card()
     @State private var phase: Phase = .prompt
     /// What the writer is typing, in an object of its own: a key press redraws the field, its counter and «Enviar»,
     /// not the whole game.
@@ -33,6 +33,9 @@ struct ConfessionsGameView: View {
     @FocusState private var typing: Bool
 
     private var colors: [Color] { GameKind.confessions.gradient(for: mode) }
+    private var prompt: String { card.text }
+    /// In Mezcla, a card of Hot brings its own colours.
+    private var cardColors: [Color] { GameKind.confessions.gradient(for: card.mode ?? mode) }
     private var lexicon: Lexicon { session.lexicon }
     private var players: [Player] { session.players }
 
@@ -43,7 +46,7 @@ struct ConfessionsGameView: View {
                 Group {
                     switch phase {
                     case .prompt:
-                        PromptCardView(text: lexicon.adapt(prompt), colors: colors, eyebrow: "Todos contestáis en secreto", symbol: GameKind.confessions.symbol)
+                        PromptCardView(text: lexicon.adapt(prompt), colors: cardColors, eyebrow: "Todos contestáis en secreto", symbol: GameKind.confessions.symbol)
                     case .handover(let step):
                         handoverCard(step: step)
                     case .writing(let step):
@@ -53,6 +56,7 @@ struct ConfessionsGameView: View {
                         confessionCard(index: index, verdict: verdict)
                     }
                 }
+                .hotSeal(card.mode, in: mode)
                 .id(cardID)
                 .transition(.deal(reduceMotion: reduceMotion))
                 Spacer(minLength: 8)
@@ -62,7 +66,7 @@ struct ConfessionsGameView: View {
         }
         .onAppear {
             guard prompt.isEmpty else { return }
-            deck = session.deck(for: .confessions, mode: mode)
+            deck = session.questions(for: .confessions, mode: mode)
             newRound(dealing: false)
             Haptics.prepare()
         }
@@ -90,10 +94,10 @@ struct ConfessionsGameView: View {
 
     private func handoverCard(step: Int) -> some View {
         VStack(spacing: 16) {
-            Eyebrow("Confesión \(step + 1) de \(players.count)", colors: colors)
+            Eyebrow("Confesión \(step + 1) de \(players.count)", colors: cardColors)
             Image(systemName: "envelope.fill")
                 .font(.system(size: 50, weight: .bold))
-                .gradientText(colors)
+                .gradientText(cardColors)
                 .iconArrival(.letter, trigger: step)
                 .accessibilityHidden(true)
             WholeWords("Pasa el móvil a \(writer(step)?.name ?? "alguien")")
@@ -106,14 +110,14 @@ struct ConfessionsGameView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .atLeast(240)
-        .neonCard(colors, padding: 24)
+        .neonCard(cardColors, padding: 24)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("confess.handover")
     }
 
     private func writingCard(step: Int) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Eyebrow("Escribe \(writer(step)?.name ?? "")", colors: colors, alignment: .leading)
+            Eyebrow("Escribe \(writer(step)?.name ?? "")", colors: cardColors, alignment: .leading)
             Text(lexicon.adapt(prompt))
                 .font(.system(.title3, design: .rounded, weight: .bold))
                 .fixedSize(horizontal: false, vertical: true)
@@ -121,7 +125,7 @@ struct ConfessionsGameView: View {
         }
         .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .neonCard(colors, padding: 22)
+        .neonCard(cardColors, padding: 22)
         // The keyboard comes up once the card has landed: two big movements at once get in each other's way.
         .task {
             if !LaunchOptions.holdsStill { try? await Task.sleep(for: .milliseconds(350)) }
@@ -136,7 +140,7 @@ struct ConfessionsGameView: View {
         let confession = shuffled.indices.contains(index) ? shuffled[index] : nil
         let author = players.first { $0.id == confession?.author }?.name ?? "alguien"
         return VStack(spacing: 14) {
-            Eyebrow("Confesión \(index + 1) de \(shuffled.count)", colors: colors)
+            Eyebrow("Confesión \(index + 1) de \(shuffled.count)", colors: cardColors)
             Text(lexicon.adapt(prompt))
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.quiet)
@@ -151,7 +155,7 @@ struct ConfessionsGameView: View {
                 VStack(spacing: 6) {
                     Text(verdict == .caught ? "¡Pillado! Era de \(author)" : "¡Fallo! Era de \(author)")
                         .font(.title3.weight(.black))
-                        .gradientText(colors)
+                        .gradientText(cardColors)
                     Text(verdict == .caught ? "\(author) \(lexicon.drink(Confession.penalty))." : "\(author) reparte \(lexicon.sips(Confession.penalty)) a quien quiera.")
                         .font(.headline)
                         .multilineTextAlignment(.center)
@@ -160,10 +164,10 @@ struct ConfessionsGameView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
-                .glassPane((colors.first ?? Neon.rose).opacity(0.18), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .glassPane((cardColors.first ?? Neon.rose).opacity(0.18), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 // Someone guessed the author: confetti.
                 .overlay {
-                    if verdict == .caught { ConfettiBurst(colors: colors) }
+                    if verdict == .caught { ConfettiBurst(colors: cardColors) }
                 }
                 .transition(.pop(calm: reduceMotion))
                 .accessibilityElement(children: .combine)
@@ -171,7 +175,7 @@ struct ConfessionsGameView: View {
             }
         }
         .atLeast(240)
-        .neonCard(colors, padding: 22)
+        .neonCard(cardColors, padding: 22)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("confess.card")
     }
@@ -191,7 +195,7 @@ struct ConfessionsGameView: View {
                 BigButton(title: "Otra pregunta", symbol: "shuffle", tint: tint, prominent: false, identifier: "confess.skip") {
                     Haptics.select()
                     withAnimation(.dealing) {
-                        prompt = deck.draw() ?? prompt
+                        card = deck.draw() ?? card
                         dealt += 1
                     }
                 }
@@ -245,7 +249,7 @@ struct ConfessionsGameView: View {
             written = []
             shuffled = []
             firstSeat = players.firstIndex { $0.id == session.currentPlayer?.id } ?? 0
-            prompt = deck.draw() ?? prompt
+            card = deck.draw() ?? card
             // The game's first round writes on the card that is already on screen: a new one would be built twice as it opens.
             if dealing { dealt += 1 }
             phase = .prompt

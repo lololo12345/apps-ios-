@@ -17,8 +17,8 @@ struct JuryGameView: View {
         case results
     }
 
-    @State private var deck = CardDeck()
-    @State private var question = ""
+    @State private var deck = GameDeck()
+    @State private var card = GameDeck.Card()
     @State private var phase: Phase = .question
     @State private var tally = JuryTally()
     @State private var firstSeat = 0
@@ -28,6 +28,9 @@ struct JuryGameView: View {
     @ScaledMetric(relativeTo: .subheadline) private var rowHeight: CGFloat = 42
 
     private var colors: [Color] { GameKind.jury.gradient(for: mode) }
+    private var question: String { card.text }
+    /// In Mezcla, a card of Hot brings its own colours.
+    private var cardColors: [Color] { GameKind.jury.gradient(for: card.mode ?? mode) }
     private var lexicon: Lexicon { session.lexicon }
     private var players: [Player] { session.players }
 
@@ -38,7 +41,7 @@ struct JuryGameView: View {
                 Group {
                     switch phase {
                     case .question:
-                        PromptCardView(text: lexicon.adapt(question), colors: colors, eyebrow: "Leedla en voz alta", symbol: GameKind.jury.symbol)
+                        PromptCardView(text: lexicon.adapt(question), colors: cardColors, eyebrow: "Leedla en voz alta", symbol: GameKind.jury.symbol)
                     case .handover(let step):
                         handoverCard(step: step)
                     case .voting(let step):
@@ -47,6 +50,7 @@ struct JuryGameView: View {
                         resultsCard
                     }
                 }
+                .hotSeal(card.mode, in: mode)
                 .id("\(dealt)-\(phase)")
                 .transition(.deal(reduceMotion: reduceMotion))
                 Spacer(minLength: 6)
@@ -56,7 +60,7 @@ struct JuryGameView: View {
         }
         .onAppear {
             guard question.isEmpty else { return }
-            deck = session.deck(for: .jury, mode: mode)
+            deck = session.questions(for: .jury, mode: mode)
             newRound(dealing: false)
             Haptics.prepare()
         }
@@ -71,10 +75,10 @@ struct JuryGameView: View {
 
     private func handoverCard(step: Int) -> some View {
         VStack(spacing: 16) {
-            Eyebrow("Voto \(step + 1) de \(players.count)", colors: colors)
+            Eyebrow("Voto \(step + 1) de \(players.count)", colors: cardColors)
             Image(systemName: "lock.fill")
                 .font(.system(size: 50, weight: .bold))
-                .gradientText(colors)
+                .gradientText(cardColors)
                 // Each new voter: the lock rattles.
                 .iconArrival(.ring, trigger: step)
                 .accessibilityHidden(true)
@@ -88,14 +92,14 @@ struct JuryGameView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .atLeast(240)
-        .neonCard(colors, padding: 24)
+        .neonCard(cardColors, padding: 24)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("jury.handover")
     }
 
     private func votingCard(step: Int) -> some View {
         VStack(spacing: 14) {
-            Eyebrow("Vota \(voter(step)?.name ?? "")", colors: colors)
+            Eyebrow("Vota \(voter(step)?.name ?? "")", colors: cardColors)
             WholeWords(lexicon.adapt(question))
                 .font(.system(.title2, design: .rounded, weight: .bold))
                 .multilineTextAlignment(.center)
@@ -106,7 +110,7 @@ struct JuryGameView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .atLeast(180)
-        .neonCard(colors, padding: 22)
+        .neonCard(cardColors, padding: 22)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("jury.ballot")
     }
@@ -123,7 +127,7 @@ struct JuryGameView: View {
                 .foregroundStyle(.quiet)
             WholeWords(names.count == 1 ? "¡\(names[0])!" : "¡Empate!")
                 .font(.system(.largeTitle, design: .rounded, weight: .black))
-                .gradientText(colors)
+                .gradientText(cardColors)
             Text(verdictDetail(names))
                 .font(.callout.weight(.semibold))
                 .multilineTextAlignment(.center)
@@ -144,10 +148,10 @@ struct JuryGameView: View {
             .frame(maxHeight: CGFloat(min(players.count, 6)) * rowHeight)
         }
         .frame(maxWidth: .infinity)
-        .neonCard(colors, padding: 22)
+        .neonCard(cardColors, padding: 22)
         // One clear winner of the vote: confetti.
         .overlay {
-            if names.count == 1 { ConfettiBurst(colors: colors) }
+            if names.count == 1 { ConfettiBurst(colors: cardColors) }
         }
         .onAppear { barsShown = true }
         .accessibilityElement(children: .contain)
@@ -173,7 +177,7 @@ struct JuryGameView: View {
                     .font(.headline.monospacedDigit())
             }
             FillBar(fraction: barsShown ? fraction : 0,
-                    fill: winner ? AnyShapeStyle(LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing))
+                    fill: winner ? AnyShapeStyle(LinearGradient(colors: cardColors, startPoint: .leading, endPoint: .trailing))
                                  : AnyShapeStyle(Color.primary.opacity(0.38)),
                     height: 8)
                 // One after another, once the card has landed.
@@ -209,7 +213,7 @@ struct JuryGameView: View {
                 BigButton(title: "Otra pregunta", symbol: "shuffle", tint: tint, prominent: false, identifier: "jury.skip") {
                     Haptics.select()
                     withAnimation(.dealing) {
-                        question = deck.draw() ?? question
+                        card = deck.draw() ?? card
                         dealt += 1
                     }
                 }
@@ -244,7 +248,7 @@ struct JuryGameView: View {
             tally = JuryTally()
             barsShown = false
             firstSeat = players.firstIndex { $0.id == session.currentPlayer?.id } ?? 0
-            question = deck.draw() ?? question
+            card = deck.draw() ?? card
             // The game's first round writes on the card that is already on screen: a new one would be built twice as it opens.
             if dealing { dealt += 1 }
             phase = .question

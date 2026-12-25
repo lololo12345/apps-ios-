@@ -14,10 +14,26 @@ enum PartyMode: String, CaseIterable, Identifiable, Codable, Sendable {
 enum Intensity: String, CaseIterable, Identifiable, Codable, Sendable {
     case soft
     case party
+    /// The questions of Fiesta with those of Hot among them. Only for a group that has said yes to Hot (see `PartySession.mixes`).
+    case mix
 
     var id: String { rawValue }
-    var title: String { self == .soft ? "Suave" : "Fiesta" }
-    var symbol: String { self == .soft ? "leaf.fill" : "music.note" }
+
+    var title: String {
+        switch self {
+        case .soft: "Suave"
+        case .party: "Fiesta"
+        case .mix: "Mezcla"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .soft: "leaf.fill"
+        case .party: "music.note"
+        case .mix: "shuffle"
+        }
+    }
 }
 
 enum GameKind: String, CaseIterable, Identifiable, Codable, Sendable {
@@ -162,6 +178,11 @@ enum GameKind: String, CaseIterable, Identifiable, Codable, Sendable {
         case .normal: self != .dares
         case .hot: self != .higherLower && self != .duels
         }
+    }
+
+    /// The games of questions: in Mezcla they have cards of both sections. Retos, which only has them in Hot, comes too.
+    var mixes: Bool {
+        [.neverHave, .mostLikely, .truthOrDrink, .dares, .wouldRather, .paranoia, .jury, .confessions].contains(self)
     }
 
     /// Which games belong to each section, in the order the app comes with.

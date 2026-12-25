@@ -14,13 +14,16 @@ struct WouldRatherGameView: View {
         case pick
     }
 
-    @State private var deck = CardDeck()
+    @State private var deck = GameDeck()
     @State private var dilemma: Dilemma?
+    /// The section it comes from: in Mezcla, either.
+    @State private var cardMode: PartyMode?
     @State private var phase: Phase = .question
     @State private var dealt = 0
     @State private var countdownTask: Task<Void, Never>?
 
     private var colors: [Color] { GameKind.wouldRather.gradient(for: mode) }
+    private var cardColors: [Color] { GameKind.wouldRather.gradient(for: cardMode ?? mode) }
     private var penalty: Int { PromptDecks.penalty(for: .wouldRather, mode: mode) }
     private var lexicon: Lexicon { session.lexicon }
 
@@ -33,15 +36,16 @@ struct WouldRatherGameView: View {
                 ZStack {
                     if let dilemma {
                         VStack(spacing: 10) {
-                            option(lexicon.adapt(dilemma.first), letter: "A", hand: "hand.point.up.fill", tint: colors[0], knot: .bottom)
+                            option(lexicon.adapt(dilemma.first), letter: "A", hand: "hand.point.up.fill", tint: cardColors[0], knot: .bottom)
+                                .hotSeal(cardMode, in: mode)
                             Text("o")
                                 .font(.system(.title2, design: .rounded, weight: .black))
-                                .gradientText(colors)
+                                .gradientText(cardColors)
                                 .frame(width: 46, height: 46)
                                 .glassPane(in: .circle)
                                 .padding(.vertical, -26)
                                 .zIndex(1)
-                            option(lexicon.adapt(dilemma.second), letter: "B", hand: "hand.point.down.fill", tint: colors[1], knot: .top)
+                            option(lexicon.adapt(dilemma.second), letter: "B", hand: "hand.point.down.fill", tint: cardColors[1], knot: .top)
                         }
                         .id(dealt)
                         .transition(.deal(reduceMotion: reduceMotion))
@@ -83,7 +87,7 @@ struct WouldRatherGameView: View {
         }
         .onAppear {
             guard dilemma == nil else { return }
-            deck = session.deck(for: .wouldRather, mode: mode)
+            deck = session.questions(for: .wouldRather, mode: mode)
             draw()
             Haptics.prepare()
         }
@@ -153,11 +157,12 @@ struct WouldRatherGameView: View {
         var raw = deck.draw()
         // A malformed card is skipped rather than shown half-empty.
         var guardCount = 0
-        while let candidate = raw, Dilemma(candidate) == nil, guardCount < 5 {
+        while let candidate = raw, Dilemma(candidate.text) == nil, guardCount < 5 {
             raw = deck.draw()
             guardCount += 1
         }
-        dilemma = raw.flatMap(Dilemma.init)
+        dilemma = raw.flatMap { Dilemma($0.text) }
+        cardMode = raw?.mode
         dealt += 1
     }
 

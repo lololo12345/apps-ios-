@@ -12,8 +12,8 @@ struct PromptGameView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    @State private var deck = CardDeck()
-    @State private var card: (text: String, involved: [Player], price: Int?)?
+    @State private var deck = GameDeck()
+    @State private var card: (text: String, involved: [Player], price: Int?, mode: PartyMode)?
     @State private var pointingPhase: PointingPhase = .question
     @State private var countdownTask: Task<Void, Never>?
     @State private var loaded = false
@@ -27,8 +27,12 @@ struct PromptGameView: View {
     }
 
     private var colors: [Color] { kind.gradient(for: mode) }
+    /// The section of the card on the table: in Mezcla, one of either. The game stays as it is; it is the card that brings its own colours.
+    private var cardMode: PartyMode { card?.mode ?? mode }
     /// What this card costs: what it says itself («o bebe 5»), or what they all do.
-    private var penalty: Int { card?.price ?? PromptDecks.penalty(for: kind, mode: mode) }
+    private var penalty: Int { card?.price ?? PromptDecks.penalty(for: kind, mode: cardMode) }
+    /// The price goes from one card to the next: in Retos always, and between a question of Fiesta and one of Hot.
+    private var priceMoves: Bool { kind == .dares || kind == .truthOrDrink && deck.isMixed }
     private var lexicon: Lexicon { session.lexicon }
 
     var body: some View {
@@ -42,8 +46,9 @@ struct PromptGameView: View {
                         DeckStack(colors: colors)
                         // The first card is on the table from the start, blank until the deck is shuffled: dealing it only
                         // writes on it, instead of building a second card just as the zoom starts.
-                        PromptCardView(text: card.map { lexicon.adapt($0.text) } ?? " ", colors: colors,
+                        PromptCardView(text: card.map { lexicon.adapt($0.text) } ?? " ", colors: kind.gradient(for: cardMode),
                                        eyebrow: card.map { eyebrow(for: $0.involved) } ?? " ", symbol: kind.symbol)
+                            .hotSeal(cardMode, in: mode)
                             .id(dealt)
                             .transition(.deal(reduceMotion: reduceMotion))
                             // Always over the deck: whatever leaves goes to the back otherwise, and the card would slip under it
@@ -60,8 +65,8 @@ struct PromptGameView: View {
                         .transition(.swap(calm: reduceMotion))
                         .accessibilityLabel("Cuenta atrás \(value)")
                 } else {
-                    // In Retos the price goes from one card to the next: it rolls like the pot of Mayor o menor.
-                    SipBadge(count: penalty, lexicon: lexicon, prefix: badgePrefix, rolls: kind == .dares)
+                    // A price that goes from one card to the next rolls like the pot of Mayor o menor.
+                    SipBadge(count: penalty, lexicon: lexicon, prefix: badgePrefix, rolls: priceMoves)
                         .transition(.swap(calm: reduceMotion))
                 }
                 Spacer(minLength: 8)
@@ -80,9 +85,9 @@ struct PromptGameView: View {
 
     private func eyebrow(for involved: [Player]) -> String {
         switch kind {
-        case .neverHave: mode == .hot ? "Yo nunca · Hot" : "Yo nunca"
+        case .neverHave: cardMode == .hot ? "Yo nunca · Hot" : "Yo nunca"
         // Every card already starts with «¿Quién es más probable…?»: the eyebrow says how to answer instead.
-        case .mostLikely: mode == .hot ? "Señalad · Hot" : "A la de 3, señalad"
+        case .mostLikely: cardMode == .hot ? "Señalad · Hot" : "A la de 3, señalad"
         case .truthOrDrink: "Le toca a \(session.currentPlayer?.name ?? "alguien")"
         case .dares: involved.isEmpty ? "Reto para \(session.currentPlayer?.name ?? "alguien")" : "Reto"
         default: kind.title
@@ -93,8 +98,8 @@ struct PromptGameView: View {
         switch kind {
         case .neverHave: lexicon.soberMode ? "Quien sí, suma" : "Quien sí, bebe"
         case .mostLikely: lexicon.soberMode ? "El más señalado suma" : "El más señalado bebe"
-        // The price of a dare rolls, all on one line: with the biggest letters, only this much fits.
-        case .dares where typeSize.isAccessibilitySize: "Si pasas:"
+        // A price that rolls goes all on one line: with the biggest letters, only this much fits.
+        case _ where priceMoves && typeSize.isAccessibilitySize: "Si pasas:"
         case .truthOrDrink, .dares: lexicon.soberMode ? "Si pasas, sumas" : "Si pasas, bebes"
         default: ""
         }
@@ -156,7 +161,7 @@ struct PromptGameView: View {
     // MARK: - Flow
 
     private func setUp() {
-        deck = session.deck(for: kind, mode: mode, own: CustomCard.texts(for: kind, mode: mode, in: context))
+        deck = session.questions(for: kind, mode: mode) { CustomCard.texts(for: kind, mode: $0, in: context) }
         // The first card is there as the game opens, with its price: nothing rolls up to it in the middle of the zoom.
         var atOnce = Transaction()
         atOnce.disablesAnimations = true
@@ -168,15 +173,16 @@ struct PromptGameView: View {
     }
 
     private func draw() {
-        guard let template = deck.draw() else {
+        guard let dealtCard = deck.draw() else {
             card = nil
             return
         }
+        let template = dealtCard.text
         // Only where passing has a price: in the others, all that the card says is part of it.
         let priced = kind == .dares || kind == .truthOrDrink ? PricedCard(template) : PricedCard(text: template, price: nil)
         var generator = SystemRandomNumberGenerator()
         let filled = CardText.fill(priced.text, players: session.players, first: session.currentPlayer, using: &generator)
-        card = (filled.text, filled.involved, priced.price)
+        card = (filled.text, filled.involved, priced.price, dealtCard.mode ?? mode)
         if loaded { dealt += 1 }
     }
 

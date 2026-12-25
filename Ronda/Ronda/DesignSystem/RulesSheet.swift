@@ -7,6 +7,8 @@ struct RulesSheet: View {
     let colors: [Color]
     let lexicon: Lexicon
     var roundSeconds = 60
+    /// Mezcla: there are cards of Hot among the rest.
+    var mixed = false
 
     @Environment(\.dismiss) private var dismiss
 
@@ -20,7 +22,7 @@ struct RulesSheet: View {
             .tint((colors.first ?? Neon.violet).ink)
     }
 
-    private var page: RulesPage { RulesPage(game: game, colors: colors, soberMode: lexicon.soberMode, rules: rules.sentences) }
+    private var page: RulesPage { RulesPage(game: game, colors: colors, soberMode: lexicon.soberMode, rules: rules.sentences + (mixed ? ["Jugáis en Mezcla: las cartas con la llama son de Hot."] : [])) }
 
     /// Dragging it down closes it too, but not everybody knows, and VoiceOver needs something to land on.
     private var cross: some View {

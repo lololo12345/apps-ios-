@@ -341,6 +341,61 @@ struct SessionTests {
         #expect(!session.effectiveLightEffects && session.saving == nil)
     }
 
+    /// Mezcla: only for adults who have said yes to Hot, and as many cards of one as of the other.
+    @Test func mixingPutsTheQuestionsOfHotAmongTheOthers() {
+        let defaults = makeDefaults()
+        let session = PartySession(defaults: defaults, uiTesting: false)
+        session.ageStatus = .adult
+        session.intensity = .mix
+        // Chosen, but nobody has agreed to anything yet.
+        #expect(!session.mixes && !session.games(for: .normal).contains(.dares))
+        var deck = session.questions(for: .neverHave, mode: .normal)
+        #expect(!deck.isMixed)
+
+        session.hotUnlocked = true
+        #expect(session.mixes && session.cardIntensity == .party)
+        #expect(session.games(for: .normal).contains(.dares) && session.games(for: .hot) == GameKind.games(for: .hot))
+        let hot = Set(CardBank.neverHot), party = Set(CardBank.neverSoft + CardBank.neverParty)
+        deck = session.questions(for: .neverHave, mode: .normal) { $0 == .hot ? ["Yo nunca he escrito una carta."] : [] }
+        #expect(deck.isMixed)
+        var dealt: [GameDeck.Card] = []
+        for _ in 0..<400 { if let card = deck.draw() { dealt.append(card) } }
+        #expect(dealt.filter { $0.mode == .hot }.count == 200 && dealt.count == 400)
+        #expect(dealt.allSatisfy { $0.mode == .hot ? hot.contains($0.text) || $0.text.hasSuffix("escrito una carta.") : party.contains($0.text) })
+        #expect(Set(dealt.map(\.text)).count == 400)
+        // By fours, never more than four of the same one after another.
+        #expect(!(0..<396).contains { start in Set(dealt[start..<start + 5].map(\.mode)).count == 1 })
+
+        // Games without questions stay as they were, and so does Hot.
+        #expect(!session.questions(for: .impostor, mode: .normal).isMixed && !session.questions(for: .neverHave, mode: .hot).isMixed)
+        for game in GameKind.allCases where game.mixes && game != .dares { #expect(session.questions(for: game, mode: .normal).isMixed, "\(game)") }
+        var dares = session.questions(for: .dares, mode: .normal)
+        #expect(!dares.isMixed && dares.draw()?.mode == .hot)
+
+        // What comes out in Mezcla has come out in Hot too.
+        let played = Set(dealt.filter { $0.mode == .hot }.map(\.text))
+        var alone = session.deck(for: .neverHave, mode: .hot)
+        #expect(!(0..<400).contains { _ in alone.draw().map(played.contains) ?? true })
+    }
+
+    @Test func mixingEndsWithTheConsentAndIsNeverForMinors() {
+        let defaults = makeDefaults()
+        let session = PartySession(defaults: defaults, uiTesting: false)
+        session.ageStatus = .adult
+        session.hotUnlocked = true
+        session.intensity = .mix
+        // Remembered, it is there on the next launch. If not, it is asked again, and until then it is Fiesta.
+        session.rememberHot = true
+        #expect(PartySession(defaults: defaults, uiTesting: false).mixes)
+        session.rememberHot = false
+        #expect(PartySession(defaults: defaults, uiTesting: false).intensity == .party)
+        session.ageStatus = .minor
+        #expect(!session.mixes && session.cardIntensity == .soft && !session.games(for: .normal).contains(.dares))
+        #expect(!session.questions(for: .neverHave, mode: .normal).isMixed)
+        session.hotUnlocked = false
+        #expect(session.intensity == .party)
+    }
+
     @Test func theHomeShowsTheGamesTheGroupHasNotHidden() {
         let session = PartySession(defaults: makeDefaults(), uiTesting: false)
         #expect(session.shownGames(for: .normal) == GameKind.games(for: .normal))

@@ -491,6 +491,88 @@ final class RondaUITests: WatchedTestCase {
         close(app)
     }
 
+    /// Mezcla: it asks first, and then the cards of Hot come among those of Fiesta, with their flame and their price.
+    @MainActor
+    func testMixingFiestaAndHot() {
+        let app = launch()
+        let mix = app.buttons["intensity.mix"], party = app.buttons["intensity.party"], accept = app.buttons["mixing.accept"]
+        XCTAssertTrue(mix.waitForExistence(timeout: 8))
+        mix.tap()
+        XCTAssertTrue(accept.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.8)
+        snapshot("22b-mixing-asks", app)
+        // Closed without a yes, everything is as it was.
+        app.buttons["mixing.close"].tap()
+        XCTAssertTrue(accept.waitForNonExistence(timeout: 5))
+        wait(for: [expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: party)], timeout: 5)
+        XCTAssertFalse(app.buttons["game.normal.dares"].exists)
+
+        mix.tap()
+        XCTAssertTrue(accept.waitForExistence(timeout: 5))
+        bringIntoView(accept, in: app)
+        accept.tap()
+        XCTAssertTrue(app.buttons["game.normal.dares"].waitForExistence(timeout: 5))
+        XCTAssertTrue(accept.waitForNonExistence(timeout: 5) && mix.isSelected)
+        Thread.sleep(forTimeInterval: 0.8)
+        snapshot("22c-mixing-home", app)
+
+        // The first one is always of Fiesta here, and the second of Hot.
+        let seal = app.descendants(matching: .any)["card.hot"]
+        app.buttons["game.normal.neverHave"].tap()
+        XCTAssertTrue(app.buttons["prompt.next"].waitForExistence(timeout: 5))
+        XCTAssertFalse(seal.exists)
+        app.buttons["prompt.next"].tap()
+        XCTAssertTrue(seal.waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 0.6)
+        snapshot("22d-mixing-never", app)
+        app.buttons["game.help"].tap()
+        XCTAssertTrue(app.buttons["rules.close"].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.6)
+        snapshot("22e-mixing-rules", app)
+        app.buttons["rules.close"].tap()
+        XCTAssertTrue(app.buttons["rules.close"].waitForNonExistence(timeout: 5))
+        close(app)
+
+        // A truth of Hot costs 3, and one of Fiesta 2.
+        app.buttons["game.normal.truthOrDrink"].tap()
+        XCTAssertTrue(app.buttons["Pasa: bebe 2"].waitForExistence(timeout: 5))
+        app.buttons["prompt.done"].tap()
+        XCTAssertTrue(app.buttons["Pasa: bebe 3"].waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 0.6)
+        snapshot("22f-mixing-truth", app)
+        close(app)
+
+        for (game, skip, name) in [("wouldRather", "rather.skip", "22g-mixing-rather"), ("jury", "jury.skip", "22h-mixing-jury"),
+                                   ("confessions", "confess.skip", "22i-mixing-confessions")] {
+            let tile = app.buttons["game.normal.\(game)"]
+            bringIntoView(tile, in: app)
+            tile.tap()
+            XCTAssertTrue(app.buttons[skip].waitForExistence(timeout: 5), game)
+            app.buttons[skip].tap()
+            Thread.sleep(forTimeInterval: 1)
+            snapshot(name, app)
+            close(app)
+        }
+        app.terminate()
+
+        let light = launch(["-appearance", "light"])
+        XCTAssertTrue(light.buttons["intensity.mix"].waitForExistence(timeout: 8))
+        light.buttons["intensity.mix"].tap()
+        XCTAssertTrue(light.buttons["mixing.accept"].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.8)
+        snapshot("22j-mixing-asks-light", light)
+        light.buttons["mixing.accept"].tap()
+        XCTAssertTrue(light.buttons["mixing.accept"].waitForNonExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1)
+        snapshot("22k-mixing-home-light", light)
+        let dares = light.buttons["game.normal.dares"]
+        bringIntoView(dares, in: light)
+        dares.tap()
+        XCTAssertTrue(light.buttons["prompt.done"].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.6)
+        snapshot("22l-mixing-dares-light", light)
+    }
+
     /// A dare that says itself what passing costs («…(o bebe 5).») is played at that price: the badge and the button say it, the card no longer does, and
     /// it is what the scoreboard gets.
     @MainActor

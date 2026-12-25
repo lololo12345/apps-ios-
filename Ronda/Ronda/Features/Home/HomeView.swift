@@ -17,6 +17,8 @@ struct ActiveGame: Identifiable, Hashable {
 final class HomeRoute: SaidTwice {
     enum Sheet: String, Identifiable {
         case players, scoreboard, settings
+        /// What everybody has to agree on before Mezcla.
+        case mixing
         var id: String { rawValue }
     }
 
@@ -211,6 +213,7 @@ struct HomeView: View {
         .modifier(HomeStock(route: route, supply: supply, conductor: conductor))
         .modifier(HomeIcons(route: route, conductor: conductor))
         .modifier(HomePresentations(route: route, zoom: zoom))
+        .modifier(MixConsent(route: route))
         .onAppear {
             guard !tilesVisible else { return }
             withAnimation(reduceMotion ? nil : .smooth(duration: 0.5)) { tilesVisible = true }
@@ -440,7 +443,8 @@ private struct GamesPage: View {
                         isOpen: { session.mode == mode && (mode == .normal || session.hotUnlocked) },
                         order: { session.shownGames(for: mode) }) { kind in
                 // The same tile, painted: glass can't pass over the glass of the others, nor go so lightly after a finger.
-                GameTile(kind: kind, mode: mode, enabled: session.players.count >= kind.minimumPlayers, lexicon: session.lexicon, solid: true)
+                GameTile(kind: kind, mode: mode, enabled: session.players.count >= kind.minimumPlayers, mixed: mode == .normal && session.mixes && kind.mixes,
+                         lexicon: session.lexicon, solid: true)
                     .background { RoundedRectangle(cornerRadius: GameTile.radius, style: .continuous).fill(Neon.canvas) }
                     .environment(\.paintedPanes, true)
             }
@@ -463,7 +467,13 @@ private struct GamesPage: View {
         @Bindable var session = session
         return GlassSegmented(options: Intensity.allCases, selection: $session.intensity, compact: true,
                               title: \.title, symbol: { $0.symbol },
-                              colors: { $0 == .soft ? [Neon.cyan, Neon.violet] : [Neon.magenta, Neon.violet] },
+                              colors: { option in
+                                  switch option {
+                                  case .soft: [Neon.cyan, Neon.violet]
+                                  case .party: [Neon.magenta, Neon.violet]
+                                  case .mix: [Neon.magenta, Neon.crimson]
+                                  }
+                              },
                               identifier: { "intensity.\($0.rawValue)" })
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("home.intensity")
@@ -472,12 +482,15 @@ private struct GamesPage: View {
     /// The container draws the glass of every tile and follows where each one goes, but not its size nor its opacity: a
     /// tile here only ever moves. Scaled, it would leave the edge of its own glass sticking out behind it.
     private func tiles(_ games: [GameKind]) -> some View {
-        EvenGrid(columns: .fixed(2), spacing: 12, places: drag.places) {
+        let mixes = mode == .normal && session.mixes
+        return EvenGrid(columns: .fixed(2), spacing: 12, places: drag.places) {
             ForEach(Array(games.enumerated()), id: \.element) { index, kind in
-                TilePlace(index: index, supply: supply, tile: HomeTile(kind: kind, mode: mode, index: index,
+                TilePlace(index: index, supply: supply, tile: HomeTile(kind: kind, mode: mode, index: index, mixed: mixes && kind.mixes,
                                                                        enabled: session.players.count >= kind.minimumPlayers,
                                                                        lexicon: session.lexicon, settled: settled,
                                                                        route: route, conductor: conductor, drag: drag, zoom: zoom))
+                    // Retos comes and goes with Mezcla, and the rest make room for it.
+                    .transition(.pose(y: reduceMotion ? 0 : 26, fades: true))
             }
         }
     }
@@ -514,6 +527,8 @@ private struct HomeTile: View {
     let kind: GameKind
     let mode: PartyMode
     let index: Int
+    /// Mezcla: it has cards of Hot too.
+    let mixed: Bool
     let enabled: Bool
     let lexicon: Lexicon
     let settled: Bool
@@ -535,7 +550,7 @@ private struct HomeTile: View {
             conductor.open(kind)
             route.open(game)
         } label: {
-            GameTile(kind: kind, mode: mode, enabled: enabled, lexicon: lexicon, cue: conductor.cue(for: kind, in: mode))
+            GameTile(kind: kind, mode: mode, enabled: enabled, mixed: mixed, lexicon: lexicon, cue: conductor.cue(for: kind, in: mode))
                 // What grows into the game carries the tile's own colour and corners (its glass stays in the
                 // grid, with the container), so the whole tile seems to lift off and to land back.
                 .matchedTransitionSource(id: game.id, in: zoom) { source in
@@ -614,6 +629,37 @@ private struct HomePresentations: ViewModifier {
     }
 }
 
+/// Mezcla has cards of Hot, so it asks for the same as Hot the first time. Closed without a yes, the picker goes back to where it was.
+private struct MixConsent: ViewModifier {
+    let route: HomeRoute
+    @Environment(PartySession.self) private var session
+    @State private var before = Intensity.party
+    @State private var asked = false
+
+    private struct Moment: Equatable {
+        let intensity: Intensity
+        let accepted: Bool
+        /// Nothing is open over the home.
+        let free: Bool
+    }
+
+    func body(content: Content) -> some View {
+        content.onChange(of: Moment(intensity: session.intensity, accepted: session.hotUnlocked, free: route.game == nil && route.sheet == nil)) { old, new in
+            if new.intensity != old.intensity {
+                if new.intensity == .mix { before = old.intensity }
+                asked = false
+            }
+            guard new.intensity == .mix, !new.accepted, new.free else { return }
+            if asked {
+                withAnimation(.lens) { session.intensity = before }
+            } else {
+                asked = true
+                route.open(.mixing)
+            }
+        }
+    }
+}
+
 /// Tells the home that what it has opened is really there.
 private struct Sighting: UIViewRepresentable {
     let route: HomeRoute
@@ -650,6 +696,8 @@ struct HomeSheet: View {
             case .settings:
                 SettingsView()
                     .modelContainer(CardStore.container)
+            case .mixing:
+                MixingSheet(close: close)
             }
         }
         // Each sheet is a root of its own: it gets the display settings (Animaciones, Luz tenue…) again.
@@ -835,6 +883,7 @@ struct GameTile: View {
     let kind: GameKind
     let mode: PartyMode
     let enabled: Bool
+    var mixed = false
     var lexicon = Lexicon(soberMode: false)
     /// The home screen's conductor tells the icon when to move.
     var cue: IconConductor.Cue?
@@ -844,6 +893,7 @@ struct GameTile: View {
     /// Every tile is as tall as the rest, and all of them grow with the size of the text.
     @ScaledMetric(relativeTo: .title3) private var height = GameTile.height
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.calmMotion) private var calmMotion
 
     var body: some View {
         let colors = kind.gradient(for: mode)
@@ -867,6 +917,9 @@ struct GameTile: View {
                 .minimumScaleFactor(0.6)
         }
         .frame(maxWidth: .infinity, minHeight: height, alignment: .topLeading)
+        .overlay(alignment: .topTrailing) {
+            if mixed { HotSeal(size: 26).transition(.pop(calm: calmMotion)) }
+        }
         .background(alignment: .bottomTrailing) {
             CornerSymbol(symbol: kind.symbol, colors: colors, size: 76, strength: 0.10, angle: -14, lean: CGSize(width: 8, height: 8))
         }
@@ -878,7 +931,81 @@ struct GameTile: View {
     }
 }
 
+/// «Mezcla», the first time: what it is, and what everybody has to agree on.
+struct MixingSheet: View {
+    let close: () -> Void
+    @Environment(PartySession.self) private var session
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        // With big letters it is taller than the screen: then it scrolls.
+        ScrollView { page }
+            .scrollBounceBehavior(.basedOnSize)
+            .overlay(alignment: .topTrailing) {
+                Button(action: close) {
+                    Image(systemName: "xmark").font(.headline).frame(width: 24, height: 24)
+                }
+                .buttonStyle(.glass)
+                .buttonBorderShape(.circle)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .accessibilityLabel("Cerrar")
+                .accessibilityIdentifier("mixing.close")
+                .padding(.top, 24)
+                .padding(.trailing, 20)
+            }
+            .tint(Neon.rose.ink)
+            .presentationDragIndicator(.visible)
+            .presentationBackground { NightBackground(colors: [Neon.crimson, Neon.violet]) }
+            .presentationDetents([detent])
+    }
+
+    private var page: some View {
+        MixingPage(lexicon: session.lexicon) {
+            session.hotUnlocked = true
+            withAnimation(.smooth(duration: 0.45)) { session.intensity = .mix }
+            close()
+        }
+    }
+
+    /// As tall as what it says (see `RulesSheet.detent`).
+    private var detent: PresentationDetent {
+        guard let window = UIApplication.shared.frontWindow else { return .large }
+        let host = UIHostingController(rootView: page.environment(session).dynamicTypeSize(typeSize))
+        let height = host.sizeThatFits(in: CGSize(width: window.bounds.width - 16, height: .greatestFiniteMagnitude)).height
+        return height < window.bounds.height * 0.85 ? .height(height.rounded(.up)) : .large
+    }
+}
+
+/// What there is to read in it. A view of its own: it is measured by itself before the sheet comes up.
+private struct MixingPage: View {
+    let lexicon: Lexicon
+    let onAccept: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(spacing: 14) {
+                NeonBadge(symbol: Intensity.mix.symbol, colors: [Neon.magenta, Neon.crimson], motion: nil)
+                Text("Mezcla")
+                    .font(.title2.weight(.bold))
+                    .accessibilityAddTraits(.isHeader)
+            }
+            // Clear of the cross.
+            .padding(.trailing, 48)
+            Text("Yo nunca, Verdad o trago y los demás juegos de preguntas, con las de Fiesta y las de Hot en la misma baraja. Las de Hot llevan una llama.")
+                .foregroundStyle(.primary.opacity(0.95))
+                .fixedSize(horizontal: false, vertical: true)
+            HotConsentCard(mixing: true, onAccept: onAccept)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 20)
+        .padding(.top, 24)
+        .padding(.bottom, 14)
+    }
+}
+
 struct HotConsentCard: View {
+    /// For Mezcla, where Hot comes in among the rest.
+    var mixing = false
     let onAccept: () -> Void
     @Environment(PartySession.self) private var session
 
@@ -893,10 +1020,10 @@ struct HotConsentCard: View {
             .foregroundStyle(Neon.rose.ink)
             VStack(alignment: .leading, spacing: 10) {
                 consentLine("person.badge.shield.checkmark.fill", "Todos los que jugáis sois mayores de edad.")
-                consentLine("hand.thumbsup.fill", "Todo el grupo quiere jugar al modo Hot.")
+                consentLine("hand.thumbsup.fill", mixing ? "Todo el grupo quiere que salgan cartas de Hot." : "Todo el grupo quiere jugar al modo Hot.")
                 consentLine("hand.raised.fill", session.lexicon.adapt("Cualquiera puede pasar de un reto o pregunta: bebe y listo, sin dar explicaciones."))
             }
-            BigButton(title: "Todos estamos de acuerdo", symbol: "flame.fill", tint: Neon.crimson, identifier: "hot.accept", action: onAccept)
+            BigButton(title: "Todos estamos de acuerdo", symbol: "flame.fill", tint: Neon.crimson, identifier: mixing ? "mixing.accept" : "hot.accept", action: onAccept)
         }
         .neonCard([Neon.crimson, Neon.magenta])
     }

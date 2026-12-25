@@ -481,6 +481,15 @@ struct PartyMechanicsTests {
 
 @Suite("Contenido")
 struct ContentTests {
+    /// In Mezcla both decks are on the same table.
+    @Test func noQuestionIsBothInNormalAndInHot() {
+        for game in GameKind.allCases where game.mixes && game != .dares {
+            let normal = Set(PromptDecks.prompts(for: game, mode: .normal, intensity: .party, audience: .adults))
+            let both = normal.intersection(PromptDecks.prompts(for: game, mode: .hot, intensity: .party, audience: .adults))
+            #expect(both.isEmpty, "\(game): \(both)")
+        }
+    }
+
     @Test func everyGameHasEnoughCardsInEveryMode() {
         for mode in PartyMode.allCases {
             for game in GameKind.games(for: mode) where game.supportsCustomCards || game == .bomb {

@@ -19,12 +19,15 @@ struct ParanoiaGameView: View {
         case revealed
     }
 
-    @State private var deck = CardDeck()
-    @State private var question = ""
+    @State private var deck = GameDeck()
+    @State private var card = GameDeck.Card()
     @State private var phase: Phase = .handover
     @State private var dealt = 0
 
     private var colors: [Color] { GameKind.paranoia.gradient(for: mode) }
+    private var question: String { card.text }
+    /// In Mezcla, a card of Hot brings its own colours.
+    private var cardColors: [Color] { GameKind.paranoia.gradient(for: card.mode ?? mode) }
     private var penalty: Int { PromptDecks.penalty(for: .paranoia, mode: mode) }
     private var lexicon: Lexicon { session.lexicon }
     private var reader: String { session.currentPlayer?.name ?? "quien tenga el móvil" }
@@ -38,13 +41,14 @@ struct ParanoiaGameView: View {
                     case .handover:
                         hiddenCard(title: "Pasa el móvil a \(reader)", detail: "Que nadie más mire la pantalla.", symbol: "iphone.gen3.radiowaves.left.and.right")
                     case .secret:
-                        PromptCardView(text: lexicon.adapt(question), colors: colors, eyebrow: "Solo para \(reader)", symbol: "eye.fill")
+                        PromptCardView(text: lexicon.adapt(question), colors: cardColors, eyebrow: "Solo para \(reader)", symbol: "eye.fill")
                     case .named:
                         hiddenCard(title: "¿Quieres saber la pregunta?", detail: lexicon.soberMode ? "Suma \(lexicon.sips(penalty)) y se lee en voz alta." : "Bebe \(lexicon.sips(penalty)) y se lee en voz alta.", symbol: "questionmark.circle.fill")
                     case .revealed:
-                        PromptCardView(text: lexicon.adapt(question), colors: colors, eyebrow: "La pregunta era…", symbol: GameKind.paranoia.symbol)
+                        PromptCardView(text: lexicon.adapt(question), colors: cardColors, eyebrow: "La pregunta era…", symbol: GameKind.paranoia.symbol)
                     }
                 }
+                .hotSeal(card.mode, in: mode)
                 .id("\(dealt)-\(phase)")
                 .transition(.deal(reduceMotion: reduceMotion))
                 Spacer(minLength: 8)
@@ -54,8 +58,8 @@ struct ParanoiaGameView: View {
         }
         .onAppear {
             guard question.isEmpty else { return }
-            deck = session.deck(for: .paranoia, mode: mode)
-            question = deck.draw() ?? ""
+            deck = session.questions(for: .paranoia, mode: mode)
+            card = deck.draw() ?? card
             Haptics.prepare()
         }
     }
@@ -64,7 +68,7 @@ struct ParanoiaGameView: View {
         VStack(spacing: 16) {
             Image(systemName: symbol)
                 .font(.system(size: 54, weight: .bold))
-                .gradientText(colors)
+                .gradientText(cardColors)
                 .idleIconMotion(.fitting(symbol), rest: 1.8)
                 .accessibilityHidden(true)
             WholeWords(title)
@@ -78,7 +82,7 @@ struct ParanoiaGameView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, minHeight: 220, maxHeight: 340)
-        .neonCard(colors, padding: 26)
+        .neonCard(cardColors, padding: 26)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("paranoia.card")
     }
@@ -134,7 +138,7 @@ struct ParanoiaGameView: View {
         // All in one change: the card that leaves keeps its own question instead of flashing the next one.
         withAnimation(.dealing) {
             session.nextTurn()
-            question = deck.draw() ?? question
+            card = deck.draw() ?? card
             dealt += 1
             phase = .handover
         }

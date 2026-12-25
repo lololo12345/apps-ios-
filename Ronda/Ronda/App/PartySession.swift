@@ -146,7 +146,14 @@ final class PartySession: SaidTwice {
 
     var mode: PartyMode = .normal { didSet { said(\.mode) } }
     /// Group consent for the Hot section: asked every launch, or once if «rememberHot» is on.
-    var hotUnlocked = false { didSet { save(hotUnlocked, Key.hotAccepted); said(\.hotUnlocked) } }
+    var hotUnlocked = false {
+        didSet {
+            save(hotUnlocked, Key.hotAccepted)
+            said(\.hotUnlocked)
+            // Without it there is nothing to mix.
+            if !hotUnlocked, intensity == .mix { intensity = .party }
+        }
+    }
     private(set) var turn: TurnOrder { didSet { said(\.turn) } }
 
 
@@ -222,6 +229,7 @@ final class PartySession: SaidTwice {
         turn = TurnOrder(count: initialPlayers.count, start: uiTesting ? 0 : defaults.integer(forKey: Key.turn))
         // Stored-property observers do not run in init: the remembered consent is read here.
         hotUnlocked = !uiTesting && rememberHot && defaults.bool(forKey: Key.hotAccepted)
+        if intensity == .mix, !hotUnlocked { intensity = .party }
         if !uiTesting {
             // Posted when Low Power Mode changes, or the heat of the iPhone; delivered on the main queue.
             let center = NotificationCenter.default
@@ -249,14 +257,25 @@ final class PartySession: SaidTwice {
     /// Which cards this group gets.
     var audience: Audience { !canUseHot ? .minors : soberMode ? .sober : .adults }
     /// Suave / Fiesta. Fiesta is nights out, drinks and flings: never for somebody who has said «soy menor», whatever was chosen before.
-    var cardIntensity: Intensity { canUseHot ? intensity : .soft }
+    /// Mezcla plays with the cards of Fiesta, plus those of Hot.
+    var cardIntensity: Intensity { !canUseHot || intensity == .soft ? .soft : .party }
+    /// The games of questions have cards of Hot among those of Fiesta. Everybody has to have said yes to that, as they do to go into Hot.
+    var mixes: Bool { intensity == .mix && canUseHot && hotUnlocked }
 
     /// The deck of a game for this group, shuffled: first what has not come out yet. `own` are the cards the group has written.
     func deck(for game: GameKind, mode: PartyMode, own: [String] = []) -> CardDeck {
         var cards = PromptDecks.prompts(for: game, mode: mode, intensity: cardIntensity, audience: audience)
         if let words = LaunchOptions.cardsWith { cards.removeAll { !$0.contains(words) } }
         return CardDeck((LaunchOptions.longCards ? PromptDecks.longest(of: cards, byWord: [.forehead, .charades, .impostor].contains(game)) : cards) + own,
-                        key: DeckKey.of(game.rawValue, mode: mode.rawValue, intensity: cardIntensity.rawValue))
+                        // In Hot the cards are the same whatever is chosen in Normal, and so is what has already come out.
+                        key: DeckKey.of(game.rawValue, mode: mode.rawValue, intensity: (mode == .hot ? .party : cardIntensity).rawValue))
+    }
+
+    /// What a game of questions deals from: that deck or, in Mezcla, that one and the one of Hot. `own` are the cards the group has written for each section.
+    func questions(for game: GameKind, mode: PartyMode, own: (PartyMode) -> [String] = { _ in [] }) -> GameDeck {
+        var modes = [mode]
+        if mode == .normal, mixes, game.mixes { modes = game.belongs(to: .normal) ? [.normal, .hot] : [.hot] }
+        return GameDeck(modes.map { ($0, deck(for: game, mode: $0, own: own($0))) }, inOrder: LaunchOptions.isUITesting)
     }
     /// No glows, nothing that moves by itself: Efectos ligeros chosen in Ajustes, or Ahorro automático at work.
     var effectiveLightEffects: Bool { lightEffects || saving != nil }
@@ -299,7 +318,8 @@ final class PartySession: SaidTwice {
 
     /// The games of a section, in the group's order.
     func games(for mode: PartyMode) -> [GameKind] {
-        GameOrder.games(for: mode, order: gameOrder)
+        // Mezcla brings Retos along.
+        GameOrder.complete(gameOrder).filter { $0.belongs(to: mode) || mode == .normal && mixes && $0.mixes }
     }
 
     /// Those that the home shows (Ajustes → Juegos visibles). If every game were hidden, it would show them all rather than nothing.

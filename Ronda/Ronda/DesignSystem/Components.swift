@@ -114,7 +114,8 @@ struct GameScaffold<Content: View, Controls: View>: View {
     }
 
     private func rulesSheet(_ colors: [Color]) -> RulesSheet {
-        RulesSheet(game: game, colors: colors, lexicon: session.lexicon, roundSeconds: session.roundLength.rawValue)
+        RulesSheet(game: game, colors: colors, lexicon: session.lexicon, roundSeconds: session.roundLength.rawValue,
+                   mixed: mode == .normal && session.mixes && game.mixes)
     }
 }
 
@@ -207,6 +208,40 @@ struct PromptCardView: View {
         .overlay { LivingRim(colors: colors) }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("prompt.card")
+    }
+}
+
+/// The flame that seals a card of Hot dealt among those of Fiesta (Mezcla), or the tile of a game that has them.
+struct HotSeal: View {
+    var size: CGFloat = 32
+
+    var body: some View {
+        Image(systemName: "flame.fill")
+            .font(.system(size: size * 0.47, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background {
+                Circle()
+                    .fill(LinearGradient(colors: [Neon.orange, Neon.crimson], startPoint: .top, endPoint: .bottom))
+                    .shadow(color: Neon.crimson.opacity(0.45), radius: size * 0.2, y: 2)
+            }
+            .overlay { Circle().strokeBorder(.white.opacity(0.3), lineWidth: 1) }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Con preguntas de Hot")
+    }
+}
+
+extension View {
+    /// Stuck on the top corner of the card, half off it: it travels with it, and never touches the words.
+    func hotSeal(_ card: PartyMode?, in mode: PartyMode) -> some View {
+        overlay(alignment: .topTrailing) {
+            if card == .hot, mode == .normal {
+                HotSeal()
+                    .offset(x: 8, y: -11)
+                    .accessibilityLabel("Carta de Hot")
+                    .accessibilityIdentifier("card.hot")
+            }
+        }
     }
 }
 
