@@ -999,7 +999,7 @@ private struct MixingPage: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 20)
         .padding(.top, 24)
-        .padding(.bottom, 14)
+        .padding(.bottom, 24)
     }
 }
 
@@ -1008,6 +1008,9 @@ struct HotConsentCard: View {
     var mixing = false
     let onAccept: () -> Void
     @Environment(PartySession.self) private var session
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// The icons grow with their line, and their column with them: with big letters the thumb touched the words.
+    @ScaledMetric(relativeTo: .callout) private var iconColumn: CGFloat = 24
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -1023,7 +1026,8 @@ struct HotConsentCard: View {
                 consentLine("hand.thumbsup.fill", mixing ? "Todo el grupo quiere que salgan cartas de Hot." : "Todo el grupo quiere jugar al modo Hot.")
                 consentLine("hand.raised.fill", session.lexicon.adapt("Cualquiera puede pasar de un reto o pregunta: bebe y listo, sin dar explicaciones."))
             }
-            BigButton(title: "Todos estamos de acuerdo", symbol: "flame.fill", tint: Neon.crimson, identifier: mixing ? "mixing.accept" : "hot.accept", action: onAccept)
+            // With very big letters the whole sentence does not fit in a small iPhone, however much it shrinks.
+            BigButton(title: typeSize.isAccessibilitySize ? "Estamos de acuerdo" : "Todos estamos de acuerdo", symbol: "flame.fill", tint: Neon.crimson, identifier: mixing ? "mixing.accept" : "hot.accept", action: onAccept)
         }
         .neonCard([Neon.crimson, Neon.magenta])
     }
@@ -1033,7 +1037,8 @@ struct HotConsentCard: View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Image(systemName: symbol)
                 .foregroundStyle(Neon.rose.ink)
-                .frame(width: 24)
+                .font(.callout)
+                .frame(width: iconColumn)
                 .accessibilityHidden(true)
             Text(text)
                 .font(.callout)
