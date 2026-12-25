@@ -52,6 +52,20 @@ final class HomeRoute: SaidTwice {
             try? await Task.sleep(for: .seconds(1.5))
             if turn == closed { settle() }
         }
+        Task { await clearTheWay() }
+    }
+
+    /// With several fingers on a game that is closing (one on the cross, another one dragging it down), iOS may take it for closed and leave its
+    /// screen up all the same: empty, clear, and with every finger for itself. The home could be seen, and nothing in it answered any more.
+    private func clearTheWay() async {
+        var idle = 0
+        for _ in 0..<40 {
+            try? await Task.sleep(for: .seconds(0.25))
+            guard game == nil, sheet == nil, let left = UIApplication.shared.frontWindow?.rootViewController?.presentedViewController else { return }
+            // On its way, it goes by itself. Twice in a row not going anywhere, it never will.
+            idle = left.isBeingDismissed || left.transitionCoordinator != nil ? 0 : idle + 1
+            if idle >= 2 { left.dismiss(animated: false) }
+        }
     }
 
     /// It is no longer on screen. What was waiting comes in right after, once SwiftUI has finished with the one that has gone.

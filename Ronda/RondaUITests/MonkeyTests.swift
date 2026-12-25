@@ -238,6 +238,64 @@ final class QuickHandsTests: Walk {
         rush(Rush.atOnce, after: [0, 0.01, 0.02, 0.03, 0.045, 0.06, 0.1])
     }
 
+    /// One hand closes the game while another one is on it too. iOS took it for closed and left its screen up, empty: the home was there and nothing
+    /// in it answered (`HomeRoute.clearTheWay`). After each go, the gear has to open Ajustes.
+    @MainActor
+    func testTwoHandsOnTheWayOut() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["ASKED"] == "1", "Solo cuando se pide")
+        Self.stopWaitingForStillness()
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-film"]
+        launch(app)
+        let tile = app.buttons["game.normal.neverHave"], gear = app.buttons["home.settings"], cross = app.buttons["game.close"]
+        guard tile.waitForExistence(timeout: 30) else { return XCTFail("Falta la portada") }
+        rest(2)
+        let screen = app.windows.firstMatch.frame.size
+        let tilePlace = CGPoint(x: tile.frame.midX, y: tile.frame.midY), gearPlace = CGPoint(x: gear.frame.midX, y: gear.frame.midY)
+        for _ in 0..<3 where !cross.exists {
+            touch([Touch(from: tilePlace, lands: 0.02, waits: 0.05)], on: app)
+            rest(1.5)
+        }
+        guard cross.exists else { return XCTFail("No se abre el juego") }
+        let crossPlace = CGPoint(x: cross.frame.midX, y: cross.frame.midY)
+        func drag(_ from: (Double, Double), _ to: (Double, Double), _ travels: Double, at time: Double = 0.02) -> Touch {
+            Touch(from: CGPoint(x: screen.width * from.0, y: screen.height * from.1), to: CGPoint(x: screen.width * to.0, y: screen.height * to.1),
+                  lands: time, waits: 0.02, travels: travels)
+        }
+        let drags: [(String, (Double) -> Touch)] = [
+            ("un poco hacia abajo", { drag((0.5, 0.3), (0.5, 0.38), 0.6, at: $0) }),
+            ("hacia abajo", { drag((0.5, 0.3), (0.5, 0.6), 0.5, at: $0) }),
+            ("un poco hacia un lado", { drag((0.2, 0.4), (0.4, 0.4), 0.6, at: $0) }),
+            ("hacia un lado", { drag((0.1, 0.4), (0.85, 0.42), 0.4, at: $0) })
+        ]
+        var stuck: [String] = [], goes = 0
+        for (name, going) in drags {
+            for delay in [0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65] {
+                for (other, second) in [("la cruz", { Touch(from: crossPlace, lands: $0, waits: 0.05) }), ("otro arrastre", drags[1].1)] {
+                    if !cross.exists { touch([Touch(from: tilePlace, lands: 0.02, waits: 0.05)], on: app); rest(1.4) }
+                    touch([going(0.02), second(0.02 + delay)], on: app)
+                    rest(2.6)
+                    goes += 1
+                    // It may well be open still: they have changed their minds.
+                    guard !cross.exists else { continue }
+                    touch([Touch(from: gearPlace, lands: 0.02, waits: 0.05)], on: app)
+                    let done = app.buttons["Listo"]
+                    if done.waitForExistence(timeout: 4) {
+                        done.tap()
+                        rest(1.4)
+                    } else {
+                        stuck.append("\(name) y \(other) a los \(delay) s")
+                        launch(app)
+                        _ = gear.waitForExistence(timeout: 30)
+                        rest(1.5)
+                    }
+                }
+            }
+        }
+        print("✔ dos manos al cerrar: \(goes) veces, \(stuck.count) sin respuesta")
+        XCTAssertEqual(stuck, [], "La portada no contesta")
+    }
+
     /// - Parameter delays: how long after each finger the next one lands; without a number, as soon as the last one has lifted.
     @MainActor
     private func rush(_ rushes: [Rush], after delays: [Double?]) {

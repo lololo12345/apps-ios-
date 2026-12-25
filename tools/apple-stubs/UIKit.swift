@@ -340,6 +340,7 @@ public final class UIBezierPath: NSObject {
     public var overrideUserInterfaceStyle: UIUserInterfaceStyle { get { .unspecified } set {} }
     public var parent: UIViewController? { nil }
     public var isBeingDismissed: Bool { false }
+    public var presentedViewController: UIViewController? { nil }
     public var transitionCoordinator: (any UIViewControllerTransitionCoordinator)? { nil }
     open func viewWillAppear(_ animated: Bool) {}
     open func viewWillDisappear(_ animated: Bool) {}
