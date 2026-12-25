@@ -67,7 +67,9 @@ y **siempre se puede pasar** bebiendo.
 - **Orden en la mesa:** los jugadores se apuntan en el orden en que estáis sentados, así funcionan «izquierda» y «derecha».
 - **Los juegos, a vuestro gusto:** se mantiene pulsado un juego en el inicio y se arrastra a otro sitio; los demás hacen
   hueco al momento. También en Ajustes → Juegos visibles, con «Orden original» para volver a como venía.
-- **Más de 25.800 cartas:** Yo nunca (764 Suave, 717 Fiesta, 1.644 Hot), ¿Quién es más probable? (607 / 584 / 1.067),
+- **Mezcla:** junto a Suave y Fiesta. Los juegos de preguntas reparten a la vez cartas de Fiesta y de Hot (las de Hot llevan una llama y sus
+  colores), y Retos se suma a la portada. Solo para mayores de edad, con el mismo aviso que Hot.
+- **Más de 24.400 cartas:** Yo nunca (383 Suave, 428 Fiesta, 879 Hot), ¿Quién es más probable? (606 / 584 / 1.066),
   Verdad o trago (588 / 539 / 1.176), 1.109 retos Hot, ¿Qué prefieres? (656 / 897 Hot), Paranoia (527 / 743 Hot),
   Mímica (981 / 850 Hot), El Impostor (1.963 palabras / 1.133 Hot), En la frente (1.263 / 878 Hot), Termómetro (657 escalas / 654 Hot),
   Jurado secreto (706 / 843 Hot), Confesiones (618 / 743 Hot), El Dedo (567 / 642 Hot),

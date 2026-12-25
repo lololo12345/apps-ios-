@@ -219,7 +219,7 @@ struct CardTextTests {
         let hot = [CardBank.neverHot, CardBank.mostLikelyHot, CardBank.truthHot, CardBank.daresHot, CardBank.bombHot, CardBank.wouldRatherHot,
                    CardBank.paranoiaHot, CardBank.charadesHot, CardBank.impostorHot, CardBank.foreheadHot, CardBank.spectrumHot, CardBank.juryHot,
                    CardBank.fingerHot, CardBank.confessionsHot].flatMap { $0 }
-        #expect(hot.count > 13_000)
+        #expect(hot.count > 12_000)
         for text in hot + CardBank.rouletteHot.flatMap({ [$0.title, $0.detail] }) {
             #expect(text.range(of: childish, options: [.regularExpression, .caseInsensitive]) == nil, "\(text)")
         }
@@ -795,26 +795,26 @@ struct ContentTests {
 
     @Test func thereAreThousandsOfCardsAndNoneRepeats() {
         let all = CardBank.allCards
-        #expect(all.count >= 25_800)
+        #expect(all.count >= 24_400)
         #expect(Set(all).count == all.count)
     }
 
     @Test func normalDecksAreBigAndClean() {
-        #expect(CardBank.neverSoft.count >= 760 && CardBank.neverParty.count >= 715 && CardBank.mostLikelySoft.count >= 605)
+        #expect(CardBank.neverSoft.count >= 380 && CardBank.neverParty.count >= 425 && CardBank.mostLikelySoft.count >= 605)
         #expect(CardBank.mostLikelyParty.count >= 580 && CardBank.truthSoft.count >= 585 && CardBank.truthParty.count >= 535)
         #expect(CardBank.wouldRatherNormal.count >= 655 && CardBank.paranoiaNormal.count >= 525 && CardBank.bombNormal.count >= 885)
         #expect(CardBank.charadesNormal.count >= 980 && CardBank.impostorNormal.count >= 1960 && CardBank.spectrumNormal.count >= 655)
-        let verbena = CardBank.neverSoftVerbena + CardBank.neverPartyVerbena + CardBank.mostLikelySoftVerbena
+        let verbena = CardBank.neverSoft + CardBank.mostLikelySoftVerbena
             + CardBank.mostLikelyPartyVerbena + CardBank.truthSoftVerbena + CardBank.truthPartyVerbena
             + CardBank.paranoiaNormalVerbena + CardBank.fingerNormalVerbena + CardBank.confessionsNormalVerbena
             + CardBank.juryNormalVerbena + CardBank.charadesNormalVerbena + CardBank.bombNormalVerbena
-        let sobremesa = [CardBank.neverSoftSobremesa, CardBank.neverPartySobremesa, CardBank.mostLikelySoftSobremesa,
+        let sobremesa = [CardBank.mostLikelySoftSobremesa,
                          CardBank.mostLikelyPartySobremesa, CardBank.truthSoftSobremesa, CardBank.truthPartySobremesa,
                          CardBank.bombNormalSobremesa, CardBank.wouldRatherNormalSobremesa, CardBank.paranoiaNormalSobremesa,
                          CardBank.charadesNormalSobremesa, CardBank.impostorNormalSobremesa, CardBank.foreheadNormalSobremesa,
                          CardBank.spectrumNormalSobremesa, CardBank.juryNormalSobremesa, CardBank.fingerNormalSobremesa,
                          CardBank.confessionsNormalSobremesa].flatMap { $0 }
-        let merienda = [CardBank.neverSoftMerienda, CardBank.neverPartyMerienda, CardBank.mostLikelySoftMerienda,
+        let merienda = [CardBank.mostLikelySoftMerienda,
                         CardBank.mostLikelyPartyMerienda, CardBank.truthSoftMerienda, CardBank.truthPartyMerienda,
                         CardBank.bombNormalMerienda, CardBank.wouldRatherNormalMerienda,
                         CardBank.paranoiaNormalMerienda, CardBank.charadesNormalMerienda,
@@ -832,7 +832,7 @@ struct ContentTests {
     }
 
     @Test func hotDecksAreHuge() {
-        #expect(CardBank.neverHot.count >= 1640 && CardBank.mostLikelyHot.count >= 1065 && CardBank.truthHot.count >= 1175)
+        #expect(CardBank.neverHot.count >= 875 && CardBank.mostLikelyHot.count >= 1065 && CardBank.truthHot.count >= 1175)
         #expect(CardBank.daresHot.count >= 1105 && CardBank.wouldRatherHot.count >= 895 && CardBank.paranoiaHot.count >= 740)
         #expect(CardBank.charadesHot.count >= 845 && CardBank.bombHot.count >= 885 && CardBank.impostorHot.count >= 1130)
         #expect(CardBank.foreheadHot.count >= 875 && CardBank.spectrumHot.count >= 650)
