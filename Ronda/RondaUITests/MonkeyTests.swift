@@ -62,14 +62,14 @@ final class MonkeyTests: Walk {
             // Down to its tile first: the list is there, too, when the game closes.
             enter("game.normal.\(game)", in: app)
             goHome(app)
-            let before = home(), places = tiles(app)
+            let before = home(), places = tiles(app), cards = chosen(app)
             enter("game.normal.\(game)", in: app)
             // The bar is left alone, and whoever gets out all the same goes back in.
             hands(on: app, for: 46, in: game, above: 0.13) { self.goBackIn(game, app) }
             goHome(app)
-            // They may well have closed the game with a swipe and gone on with the home, and even moved a tile or opened a sheet: then there is
-            // nothing to compare.
-            if !app.navigationBars.firstMatch.exists, tiles(app) == places {
+            // They may well have closed the game with a swipe and gone on with the home, and even moved a tile, gone from Fiesta to Suave or
+            // opened a sheet: then there is nothing to compare.
+            if !app.navigationBars.firstMatch.exists, tiles(app) == places, chosen(app) == cards {
                 check(home(), before, after: game)
             } else {
                 print("☀︎ \(game): las manos han movido la portada")
@@ -119,6 +119,12 @@ final class MonkeyTests: Walk {
         let all = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'game.normal.'")).allElementsBoundByIndex
         let shown = all.map { ($0.identifier, $0.frame) }.filter { $0.1.intersects(screen) }
         return Dictionary(shown.map { ($0.0, $0.1.integral) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Suave or Fiesta.
+    @MainActor
+    private func chosen(_ app: XCUIApplication) -> [String] {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'intensity.'")).allElementsBoundByIndex.filter(\.isSelected).map(\.identifier)
     }
 
     @MainActor
