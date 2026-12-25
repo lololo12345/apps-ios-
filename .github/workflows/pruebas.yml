@@ -139,8 +139,13 @@ jobs:
       - name: Build
         run: |
           cd "$APP"
-          xcodebuild build-for-testing -project "$APP.xcodeproj" -scheme "$APP" -destination "id=$SIM_ID" \
-            -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -40; exit 1; }
+          build() {
+            xcodebuild build-for-testing -project "$APP.xcodeproj" -scheme "$APP" -destination "id=$SIM_ID" \
+              -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO > build.log 2>&1
+          }
+          # Hay Macs que tardan en ver su propio simulador, y Xcode se rinde a los cuatro minutos: se le espera y se compila otra vez.
+          build || { grep -q "Unable to find a device" build.log && xcrun simctl bootstatus "$SIM_ID" -b && build; } \
+            || { grep -E "error:" build.log | sort -u | head -40; exit 1; }
 
       - name: Test
         # Las que se saltan en la CI porque tardan (`MonkeyTests`) saben así que alguien las ha pedido.
