@@ -341,6 +341,7 @@ public final class UIBezierPath: NSObject {
     public var parent: UIViewController? { nil }
     public var isBeingDismissed: Bool { false }
     public var presentedViewController: UIViewController? { nil }
+    public var modalPresentationStyle: UIModalPresentationStyle { get { .fullScreen } set {} }
     public var transitionCoordinator: (any UIViewControllerTransitionCoordinator)? { nil }
     open func viewWillAppear(_ animated: Bool) {}
     open func viewWillDisappear(_ animated: Bool) {}
@@ -484,3 +485,4 @@ extension Array {
     public mutating func remove(atOffsets offsets: IndexSet) { for index in offsets.reversed() { remove(at: index) } }
 }
 extension NSString { public func size(withAttributes a: [NSAttributedString.Key: Any]? = nil) -> CGSize { .zero } }
+public enum UIModalPresentationStyle: Sendable { case fullScreen, overFullScreen }

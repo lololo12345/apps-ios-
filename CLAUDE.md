@@ -111,6 +111,7 @@
   (`aspectRatio(contentMode: .fit)`, `GeometryReader`) desaparece si el texto crece: `fixedSize` en vertical.
   La letra de la app deja de crecer en `.accessibility2`, el doble de lo normal (`DisplaySettings` en Ronda): con las tres
   letras mayores se cortan los botones, la carta sale más pequeña (lo de alrededor le quita el sitio) y en Ajustes se parten las palabras.
+  Lo que dibuja iOS (el «−» de una lista, los avisos) solo respeta el tope si se pone en la escena antes de que haya ventana (`LetterCap`).
 - Una hoja con poco que decir mide lo que dice, y se sabe antes de abrirla (`RulesSheet` en Ronda), con su botón de cerrar.
 - Al enfocar un campo de texto, el botón principal no puede quedar bajo el teclado: se envía con `onSubmit`
   o se recoge el contenido de encima.
@@ -177,6 +178,8 @@
 - No cierres un `fullScreenCover` para abrir otro enseguida: cambia el contenido dentro del mismo (`.id(...)`). Y si se abre con el zoom nativo, que
   su `item` no pase nunca de una cosa a otra: con dos toques seguidos, uno mientras lo anterior aún crece o se encoge, iOS cierra la app. Lo que se
   toca entretanto espera a `onDismiss` (`HomeRoute` en Ronda).
+- Con varios dedos sobre un juego que se cierra con el zoom nativo, iOS puede darlo por cerrado y dejar su pantalla puesta, vacía y transparente: la
+  portada se ve y no contesta. Quien lo abre mira después si sigue ahí (`presentedViewController`) y la quita (`HomeRoute.clearTheWay` en Ronda).
 - Nada de `LazyVGrid` ni `LazyVStack` en una pantalla que se anima, ni un `ForEach` dentro de un `ViewThatFits`: SwiftUI les pide las celdas desde otro
   hilo y Swift 6 cierra la app. Un `Layout` propio (`EvenGrid`, `ScrollsIfNeeded` en Ronda).
 - Un `accessibilityIdentifier` en un contenedor tapa los de sus hijos: añade antes `.accessibilityElement(children: .contain)`.

@@ -851,6 +851,18 @@ struct HomeRouteTests {
         #expect(route.game == bomb)
     }
 
+    /// With several fingers on a game that closes, iOS left its screen up, empty, and nothing in the home answered any more.
+    @Test func anEmptyScreenLeftOverTheHomeIsTakenAway() async throws {
+        let root = try #require(UIApplication.shared.frontWindow?.rootViewController)
+        let route = HomeRoute(), left = UIViewController()
+        route.open(never)
+        left.modalPresentationStyle = .overFullScreen
+        root.present(left, animated: false)
+        #expect(root.presentedViewController === left)
+        route.close()
+        #expect(await comesTrue { root.presentedViewController == nil })
+    }
+
     private func comesTrue(_ check: () -> Bool) async -> Bool {
         for _ in 0..<300 {
             if check() { return true }
