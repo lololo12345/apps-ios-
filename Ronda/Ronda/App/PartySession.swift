@@ -33,6 +33,8 @@ enum LaunchOptions {
     static let liftsLenses = ProcessInfo.processInfo.arguments.contains("-liftLens")
     /// UI tests: only the longest cards come out, to check that they fit wherever they go.
     static let longCards = ProcessInfo.processInfo.arguments.contains("-longCards")
+    /// UI tests: only the cards that say this come out (`-cardsWith "(o bebe"`).
+    static let cardsWith = value(after: "-cardsWith")
     /// The app is only the host of the unit tests: it leaves the App Store to them (their own local store).
     static let isUnitTesting = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
 
@@ -251,7 +253,8 @@ final class PartySession: SaidTwice {
 
     /// The deck of a game for this group, shuffled: first what has not come out yet. `own` are the cards the group has written.
     func deck(for game: GameKind, mode: PartyMode, own: [String] = []) -> CardDeck {
-        let cards = PromptDecks.prompts(for: game, mode: mode, intensity: cardIntensity, audience: audience)
+        var cards = PromptDecks.prompts(for: game, mode: mode, intensity: cardIntensity, audience: audience)
+        if let words = LaunchOptions.cardsWith { cards.removeAll { !$0.contains(words) } }
         return CardDeck((LaunchOptions.longCards ? PromptDecks.longest(of: cards, byWord: [.forehead, .charades, .impostor].contains(game)) : cards) + own,
                         key: DeckKey.of(game.rawValue, mode: mode.rawValue, intensity: cardIntensity.rawValue))
     }

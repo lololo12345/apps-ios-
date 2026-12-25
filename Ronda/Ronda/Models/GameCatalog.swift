@@ -132,7 +132,7 @@ enum GameKind: String, CaseIterable, Identifiable, Codable, Sendable {
         case .neverHave: "Sale una frase «Yo nunca…». Quien SÍ lo haya hecho bebe. Marca en la app quién ha bebido para llevar la cuenta y pasa a la siguiente."
         case .mostLikely: "Lee la pregunta en voz alta. A la de 3, todos señaláis a la vez a alguien. Quien reciba más dedos bebe 2. Si hay empate, beben todos los empatados."
         case .truthOrDrink: "Le toca a quien sale en pantalla: o contesta la pregunta con sinceridad, o bebe y pasa."
-        case .dares: "La app elige a dos jugadores y un reto. Se puede rechazar siempre: quien no quiera hacerlo bebe 3 y no pasa nada."
+        case .dares: "La app elige a dos jugadores y un reto. Se puede rechazar siempre: quien no quiera hacerlo bebe lo que pone debajo y no pasa nada."
         case .bomb: "Sale una categoría. Pulsad «Encender» y pasad el móvil diciendo cada uno una palabra. La bomba explota en un momento al azar: quien la tenga, bebe."
         case .higherLower: "Adivina si la siguiente carta será mayor o menor. Cada acierto suma 1 al bote; si fallas o hay empate, te bebes el bote entero. Con 3 aciertos puedes plantarte y pasarle el bote al siguiente."
         case .circle: "Por turnos, sacad una carta de la baraja española. Cada número tiene una norma. Quien saque el cuarto Rey se lleva el castigo final."

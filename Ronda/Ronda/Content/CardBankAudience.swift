@@ -58,8 +58,8 @@ extension CardBank {
         "Durante una ronda, todos beben con la mano izquierda: quien falle, bebe otra vez.",
         "Haz de mesa humana: que alguien beba un chupito apoyado en tu barriga, o bebe 4.",
         // Retos
-        "{1} y {2}, compartid un chupito de boca a boca (o bebed 3 cada uno).",
         "{1}, haz un body shot en el ombligo de {2}.",
+        "{1}, comparte con {2} un chupito de boca a boca (o bebe 5).",
         "{1}, haz un body shot con {2}: sal en el cuello, chupito y limón en su boca.",
         "{1}, túmbate y deja que {2} te haga un body shot sobre el pecho.",
         "{1}, bebe un chupito del escote o del pecho de {2}.",

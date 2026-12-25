@@ -491,6 +491,34 @@ final class RondaUITests: WatchedTestCase {
         close(app)
     }
 
+    /// A dare that says itself what passing costs («…(o bebe 5).») is played at that price: the badge and the button say it, the card no longer does, and
+    /// it is what the scoreboard gets.
+    @MainActor
+    func testADareCostsWhatItSays() {
+        let app = launch(["-cardsWith", "(o bebe "])
+        enterHot(app)
+        acceptHot(app)
+        open("game.hot.dares", in: app)
+        let pass = app.buttons["prompt.pass"], card = app.descendants(matching: .any)["prompt.card"].firstMatch
+        var total = 0, prices: Set<Int> = []
+        for round in 1...6 {
+            XCTAssertTrue(pass.waitForExistence(timeout: 5))
+            let price = Int(pass.label.filter(\.isNumber)) ?? 0
+            let badge = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Si pasas, bebes \(price) sorbos")).firstMatch
+            XCTAssertTrue(badge.waitForExistence(timeout: 5), "The button says «\(pass.label)» and the badge doesn't")
+            XCTAssertFalse(card.label.contains("bebe \(price)"), "The card still says it: \(card.label)")
+            if round == 1 { snapshot("22b-dares-price", app) }
+            total += price
+            prices.insert(price)
+            pass.tap()
+            Thread.sleep(forTimeInterval: 0.8)
+        }
+        XCTAssertNotEqual(prices, [3], "Every one of them cost what a dare always does")
+        close(app)
+        let counter = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "\(total), Sorbos")).firstMatch
+        XCTAssertTrue(counter.waitForExistence(timeout: 5), "The scoreboard has not got \(total)")
+    }
+
     @MainActor
     func testSettingsAndSoberMode() {
         let app = launch()

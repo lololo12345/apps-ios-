@@ -31,6 +31,31 @@ enum CardText {
     }
 }
 
+/// A dare may say itself what passing costs («…(o bebe 5).», «…, o bebe 4.»). That is then the price on the badge, on the «Pasa» button and in the
+/// scoreboard, and the card is left with the dare alone: said in both places, it was said twice, and with two different numbers.
+struct PricedCard: Equatable, Sendable {
+    let text: String
+    /// As written: Ajustes → Castigos scales it later, like any other. Nil when the card says nothing, and it costs what its game always does.
+    let price: Int?
+}
+
+extension PricedCard {
+    /// Only the very end of the card: «si se ríe, bebe 2» is part of the dare.
+    private static let tail = #",?\s*\(?\bo (bebe|suma) \d{1,2}( sorbos?| puntos?)?\)?\.?\s*$"#
+
+    init(_ card: String) {
+        guard let tail = card.range(of: Self.tail, options: .regularExpression), tail.lowerBound > card.startIndex,
+              let price = Int(card[tail].filter(\.isNumber)), price > 0 else {
+            self.init(text: card, price: nil)
+            return
+        }
+        let dare = String(card[..<tail.lowerBound])
+        // The full stop was after the price; «¿…? (o bebe 3).» needs no other.
+        let unfinished = card[tail].contains(".") && !dare.hasSuffix("?") && !dare.hasSuffix("!") && !dare.hasSuffix(".")
+        self.init(text: unfinished ? dare + "." : dare, price: price)
+    }
+}
+
 extension String {
     /// Each number with the word before it: «…y esa persona bebe 1.» never leaves the 1 alone on the last line.
     var tied: String {

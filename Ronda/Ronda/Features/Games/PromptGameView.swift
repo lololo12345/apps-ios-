@@ -12,7 +12,7 @@ struct PromptGameView: View {
     @Environment(\.modelContext) private var context
 
     @State private var deck = CardDeck()
-    @State private var card: (text: String, involved: [Player])?
+    @State private var card: (text: String, involved: [Player], price: Int?)?
     @State private var pointingPhase: PointingPhase = .question
     @State private var countdownTask: Task<Void, Never>?
     @State private var loaded = false
@@ -26,7 +26,8 @@ struct PromptGameView: View {
     }
 
     private var colors: [Color] { kind.gradient(for: mode) }
-    private var penalty: Int { PromptDecks.penalty(for: kind, mode: mode) }
+    /// What this card costs: what it says itself («o bebe 5»), or what they all do.
+    private var penalty: Int { card?.price ?? PromptDecks.penalty(for: kind, mode: mode) }
     private var lexicon: Lexicon { session.lexicon }
 
     var body: some View {
@@ -41,7 +42,7 @@ struct PromptGameView: View {
                         // The first card is on the table from the start, blank until the deck is shuffled: dealing it only
                         // writes on it, instead of building a second card just as the zoom starts.
                         PromptCardView(text: card.map { lexicon.adapt($0.text) } ?? " ", colors: colors,
-                                       eyebrow: card.map { eyebrow(for: $0) } ?? " ", symbol: kind.symbol)
+                                       eyebrow: card.map { eyebrow(for: $0.involved) } ?? " ", symbol: kind.symbol)
                             .id(dealt)
                             .transition(.deal(reduceMotion: reduceMotion))
                             // Always over the deck: whatever leaves goes to the back otherwise, and the card would slip under it
@@ -58,7 +59,8 @@ struct PromptGameView: View {
                         .transition(.swap(calm: reduceMotion))
                         .accessibilityLabel("Cuenta atrás \(value)")
                 } else {
-                    SipBadge(count: penalty, lexicon: lexicon, prefix: badgePrefix)
+                    // In Retos the price goes from one card to the next: it rolls like the pot of Mayor o menor.
+                    SipBadge(count: penalty, lexicon: lexicon, prefix: badgePrefix, rolls: kind == .dares)
                         .transition(.swap(calm: reduceMotion))
                 }
                 Spacer(minLength: 8)
@@ -75,13 +77,13 @@ struct PromptGameView: View {
 
     // MARK: - Labels
 
-    private func eyebrow(for card: (text: String, involved: [Player])) -> String {
+    private func eyebrow(for involved: [Player]) -> String {
         switch kind {
         case .neverHave: mode == .hot ? "Yo nunca · Hot" : "Yo nunca"
         // Every card already starts with «¿Quién es más probable…?»: the eyebrow says how to answer instead.
         case .mostLikely: mode == .hot ? "Señalad · Hot" : "A la de 3, señalad"
         case .truthOrDrink: "Le toca a \(session.currentPlayer?.name ?? "alguien")"
-        case .dares: card.involved.isEmpty ? "Reto para \(session.currentPlayer?.name ?? "alguien")" : "Reto"
+        case .dares: involved.isEmpty ? "Reto para \(session.currentPlayer?.name ?? "alguien")" : "Reto"
         default: kind.title
         }
     }
@@ -152,8 +154,13 @@ struct PromptGameView: View {
 
     private func setUp() {
         deck = session.deck(for: kind, mode: mode, own: CustomCard.texts(for: kind, mode: mode, in: context))
-        draw()
-        loaded = true
+        // The first card is there as the game opens, with its price: nothing rolls up to it in the middle of the zoom.
+        var atOnce = Transaction()
+        atOnce.disablesAnimations = true
+        withTransaction(atOnce) {
+            draw()
+            loaded = true
+        }
         Haptics.prepare()
     }
 
@@ -162,9 +169,11 @@ struct PromptGameView: View {
             card = nil
             return
         }
+        // Only where passing has a price: in the others, all that the card says is part of it.
+        let priced = kind == .dares || kind == .truthOrDrink ? PricedCard(template) : PricedCard(text: template, price: nil)
         var generator = SystemRandomNumberGenerator()
-        let filled = CardText.fill(template, players: session.players, first: session.currentPlayer, using: &generator)
-        card = (filled.text, filled.involved)
+        let filled = CardText.fill(priced.text, players: session.players, first: session.currentPlayer, using: &generator)
+        card = (filled.text, filled.involved, priced.price)
         if loaded { dealt += 1 }
     }
 

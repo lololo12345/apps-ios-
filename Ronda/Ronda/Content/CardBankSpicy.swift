@@ -6,7 +6,7 @@ extension CardBank {
     // MARK: - Yo nunca
 
     static let neverHotSpicy: [String] = [
-        "Yo nunca lo he hecho en la cama de otra persona sin que lo supiera.",
+        "Yo nunca lo he hecho en una cama prestada sin contárselo al dueño.",
         "Yo nunca lo he hecho en el sofá de un amigo.",
         "Yo nunca lo he hecho con alguien mientras había gente en la habitación de al lado.",
         "Yo nunca lo he hecho en una fiesta mientras seguía la fiesta.",
@@ -340,7 +340,7 @@ extension CardBank {
         "{1}, pon voz de documental y describe a {2} en su hábitat nocturno.",
         "{1}, haz una carrera de besos: besa a todos los de la mesa en la mejilla en 15 segundos.",
         "{1}, quítate una prenda por cada persona que diga que te ha mirado esta noche.",
-        "{1} y {2}, compartid un chupito de boca a boca (o bebed 3 cada uno).",
+        "{1}, comparte con {2} un chupito de boca a boca (o bebe 5).",
         "{1}, deja que {2} te sople en el cuello mientras aguantas sin reírte.",
         "{1}, hazle a {2} el mejor chupetón falso que puedas en el brazo.",
         "{1}, ponle a {2} un reto picante para otra noche y apúntatelo en el móvil.",

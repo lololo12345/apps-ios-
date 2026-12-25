@@ -763,7 +763,7 @@ extension CardBank {
         "{1}, pregúntale a {2} algo que solo te atreverías a preguntar a oscuras.",
         "{1}, deja que {2} te dé un beso en el ombligo (si aceptas).",
         "{1}, dile a {2} qué le harías en la ducha, en una frase.",
-        "{1}, quédate en ropa interior con {2} hasta la siguiente ronda; si alguno no quiere, bebéis los dos.",
+        "{1}, viste a {2} con un abrigo imaginario, botón a botón y muy despacio.",
         "{1}, deja que {2} te susurre algo y repítelo en voz alta.",
         "{1}, haz una foto artística de los labios de {2} y bórrala delante de todos.",
         "{1}, besa la nuca de {2} durante 5 segundos.",

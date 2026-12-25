@@ -213,6 +213,34 @@ struct CardTextTests {
         }
     }
 
+    /// «…(o bebe 5).»: that is the price on the badge, on the button and in the scoreboard, and the card is left with the dare.
+    @Test func aDareCostsWhatItSays() {
+        #expect(PricedCard("{1}, dale un beso de tornillo a {2} (o bebe 5).") == PricedCard(text: "{1}, dale un beso de tornillo a {2}.", price: 5))
+        #expect(PricedCard("{1}, quítate una prenda sin usar las manos, o bebe 4.") == PricedCard(text: "{1}, quítate una prenda sin usar las manos.", price: 4))
+        #expect(PricedCard("{1}, dale a {2} un pico, o bebe 3 sorbos.") == PricedCard(text: "{1}, dale a {2} un pico.", price: 3))
+        // As the group writes its own: with no full stop, in a question, with two digits, in alcohol-free mode.
+        #expect(PricedCard("Haz diez flexiones o bebe 2") == PricedCard(text: "Haz diez flexiones", price: 2))
+        #expect(PricedCard("¿A quién escribirías ahora? (o bebe 3).") == PricedCard(text: "¿A quién escribirías ahora?", price: 3))
+        #expect(PricedCard("¡Baila! o suma 12 puntos") == PricedCard(text: "¡Baila!", price: 12))
+        // What happens in the middle of the dare is part of it, and so is a price that is not in sips.
+        for card in ["{1}, haz reír a {2}; si no se ríe, bebes 2.", "{1}, pon la mejilla: {2} elige entre darte un beso o beber 2.", "Haz el pino o bebe 2 chupitos.",
+                     "{1}, susúrrale algo bonito a {2}.", "o bebe 3"] {
+            #expect(PricedCard(card) == PricedCard(text: card, price: nil), "\(card)")
+        }
+    }
+
+    /// Every dare says it in a way that is understood, and what is left of it is a whole sentence.
+    @Test func noDareIsLeftWithItsPriceInside() {
+        let dares = CardBank.daresHot.map(PricedCard.init)
+        #expect(dares.count { $0.price != nil } >= 40)
+        for dare in dares {
+            #expect(dare.price.map { (1...6).contains($0) } ?? true, "\(dare)")
+            #expect(dare.text.range(of: #"\bo beb(e|ed|éis)\b"#, options: .regularExpression) == nil, "\(dare.text)")
+            #expect(!dare.text.contains(" .") && !dare.text.contains("..") && !dare.text.hasSuffix(","), "\(dare.text)")
+            #expect(dare.text.last.map { ".!?»".contains($0) } == true, "\(dare.text)")
+        }
+    }
+
     @Test func aNumberStaysWithTheWordBeforeIt() {
         #expect("Tú eliges la peor y esa persona bebe 1.".tied == "Tú eliges la peor y esa persona bebe\u{A0}1.")
         #expect("Bebe 2 sorbos y reparte 10.".tied == "Bebe\u{A0}2 sorbos y reparte\u{A0}10.")
